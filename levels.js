@@ -1262,9 +1262,9 @@ window.TRAINING_LEVEL = {
   title: 'Cheviot Blackwood Trail',
   subtitle: 'The Dark Forest Approach',
   location: 'Cheviot Forest, Borderland',
-  stageLength: 1650,
-  checkpointX: 800,
-  bossArenaX: 1460,
+  stageLength: 2700,
+  checkpointX: 1350,
+  bossArenaX: 2520,
   palette: {
     skyTop: '#041210',
     skyBottom: '#144439',
@@ -1284,7 +1284,7 @@ window.TRAINING_LEVEL = {
       type: 'grave_zombie',
       name: 'Forest-Risen Thrall',
       hp: 2,
-      speed: 28,
+      speed: 26,
       width: 30,
       height: 46,
       behavior: 'lurch',
@@ -1299,19 +1299,54 @@ window.TRAINING_LEVEL = {
     height: 90
   },
   platforms: [
-    { x: 340, y: 295, w: 150, h: 16 },
-    { x: 540, y: 245, w: 150, h: 16 },
-    { x: 960, y: 285, w: 150, h: 16 }
+    { x: 520, y: 295, w: 150, h: 16 },
+    { x: 700, y: 245, w: 150, h: 16 },
+    { x: 1460, y: 270, w: 160, h: 16 }
   ],
   pits: [],
   chests: [
-    { x: 615, y: 245, reward: 'holywater' }
+    { x: 1540, y: 270, reward: 'holywater' }
   ],
-  trainingPrompts: [
-    { minX: 0, maxX: 290, speaker: 'FATHER JOHNATHAN', text: 'Use [A / D] or [← / →] to walk. Raised in Durham by Archbishop Malachi, I was sent north alone when St. Cuthbert\'s fell silent.' },
-    { minX: 290, maxX: 590, speaker: 'FATHER JOHNATHAN', text: 'Press [SPACE] to Jump, or tap twice to Double Jump. Grab that chest ahead—and remember, some chests in the wild are cursed traps!' },
-    { minX: 590, maxX: 900, speaker: 'FATHER JOHNATHAN', text: 'Press [J / Z] to attack, hold [W / ↑] to aim up, and press [Q] to switch between collected Relic Weapons!' },
-    { minX: 900, maxX: 1210, speaker: 'FATHER JOHNATHAN', text: 'Hold [S / ↓] to kneel, or tap [SHIFT / K] to Dodge Roll. Why would Malachi send only a young priest into these haunted woods?' },
-    { minX: 1210, maxX: 1700, speaker: 'FATHER JOHNATHAN', text: 'Press [E] for Rosary Smite when charged—now through the forest gate to St. Cuthbert\'s Kirk!' }
+  trainingSteps: [
+    {
+      id: 'move',
+      kind: 'action',
+      speaker: 'TRAINING',
+      text: 'Hold [A / D] or [← / →] to walk down the forest trail.',
+      storySpeaker: 'FATHER JOHNATHAN',
+      storyText: 'Raised in Durham by Archbishop Malachi, I was sent north alone when St. Cuthbert\'s fell silent.'
+    },
+    {
+      id: 'jump',
+      kind: 'action',
+      speaker: 'TRAINING',
+      text: 'Press [SPACE] to Jump — tap [SPACE] twice midair to Double Jump onto the ridge!',
+      storySpeaker: 'FATHER JOHNATHAN',
+      storyText: 'The elders whispered that Malachi\'s ambitions reach beyond Durham... yet I trusted him like a father.'
+    },
+    {
+      id: 'attack',
+      kind: 'action',
+      speaker: 'TRAINING',
+      text: 'Press [J] or [Z] to hurl your Crucifix! Hold [W / ↑] to aim straight up.',
+      storySpeaker: 'FATHER JOHNATHAN',
+      storyText: 'Even the woodland dead stir here. Beware wild chests too—some hold cursed traps!'
+    },
+    {
+      id: 'weapon',
+      kind: 'action',
+      speaker: 'TRAINING',
+      text: 'Open the chest ahead, then press [Q] to switch between Relic Weapons!',
+      storySpeaker: 'FATHER JOHNATHAN',
+      storyText: 'A consecrated relic is a priest\'s shield. Darkness thickens toward St. Cuthbert\'s Kirk.'
+    },
+    {
+      id: 'dodge',
+      kind: 'action',
+      speaker: 'TRAINING',
+      text: 'Hold [S / ↓] to kneel, or tap [SHIFT / K] to Dodge Roll! Press [E] for Rosary Smite.',
+      storySpeaker: 'FATHER JOHNATHAN',
+      storyText: 'I am ready. Beyond the North Gate lies St. Cuthbert\'s Kirk—God guide my hand!'
+    }
   ]
 };

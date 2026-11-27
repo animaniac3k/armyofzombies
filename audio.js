@@ -16,8 +16,34 @@ window.GameAudio = (() => {
   let seqTimer = null;
   let stepIndex = 0;
   let loopCount = 0;
+  let awaitingUnlock = false;
+  let unlockBound = false;
+
+  function onAudioUnlocked() {
+    if (ctx && ctx.state === 'running' && currentTrack && awaitingUnlock && !musicMuted) {
+      awaitingUnlock = false;
+      stepIndex = 0;
+      loopCount = 0;
+      tickSequencer();
+    }
+  }
+
+  function bindUnlockListeners() {
+    if (unlockBound || typeof window === 'undefined') return;
+    unlockBound = true;
+    const unlock = () => {
+      const c = ensureContext();
+      if (c && c.state === 'running') {
+        onAudioUnlocked();
+      }
+    };
+    ['pointerdown', 'keydown', 'click', 'touchstart'].forEach((evt) => {
+      window.addEventListener(evt, unlock, { capture: true, passive: true });
+    });
+  }
 
   function ensureContext() {
+    bindUnlockListeners();
     if (!ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
@@ -43,7 +69,7 @@ window.GameAudio = (() => {
       }
     }
     if (ctx && ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
+      ctx.resume().then(onAudioUnlocked).catch(() => {});
     }
     return ctx;
   }
@@ -320,6 +346,37 @@ window.GameAudio = (() => {
   };
 
   const TRACKS = {
+    title: {
+      // Main Screen Theme: Medieval D-Dorian Lute & Cathedral Harp Ballad
+      stepMs: 148,
+      leadWave: 'triangle',
+      arpWave: 'sine',
+      bellPitch: 146.83,
+      lead: [
+        62, 0, 69, 0, 67, 65, 64, 0, 62, 0, 65, 67, 69, 0, 0, 0,
+        72, 0, 71, 69, 67, 0, 65, 64, 62, 0, 64, 62, 60, 0, 62, 0
+      ],
+      bass: [
+        38, 0, 45, 0, 38, 0, 45, 0, 38, 0, 45, 0, 38, 0, 45, 0,
+        36, 0, 43, 0, 38, 0, 45, 0, 33, 0, 40, 0, 38, 0, 45, 0
+      ],
+      arp: [
+        50, 57, 62, 57, 50, 57, 62, 57, 50, 57, 62, 57, 50, 57, 62, 57,
+        48, 55, 60, 55, 50, 57, 62, 57, 45, 52, 57, 52, 50, 57, 62, 57
+      ],
+      leadB: [
+        69, 0, 72, 0, 74, 0, 72, 71, 69, 0, 67, 65, 64, 0, 62, 0,
+        65, 0, 67, 69, 71, 0, 69, 67, 65, 64, 62, 60, 62, 0, 0, 0
+      ],
+      bassB: [
+        41, 0, 48, 0, 43, 0, 50, 0, 38, 0, 45, 0, 36, 0, 43, 0,
+        41, 0, 48, 0, 43, 0, 50, 0, 33, 0, 40, 0, 38, 0, 45, 0
+      ],
+      arpB: [
+        53, 60, 65, 60, 55, 62, 67, 62, 50, 57, 62, 57, 48, 55, 60, 55,
+        53, 60, 65, 60, 55, 62, 67, 62, 45, 52, 57, 52, 50, 57, 62, 57
+      ]
+    },
     kirk: STAGE1_TRACK,
     stage1: STAGE1_TRACK,
     stage2: {
@@ -511,6 +568,11 @@ window.GameAudio = (() => {
 
   function tickSequencer() {
     if (!currentTrack || musicMuted) return;
+    if (!ctx || ctx.state !== 'running') {
+      awaitingUnlock = true;
+      return;
+    }
+    awaitingUnlock = false;
     const tr = TRACKS[currentTrack] || TRACKS.stage1;
     if (!tr) return;
     const len = tr.lead.length;
@@ -574,14 +636,24 @@ window.GameAudio = (() => {
   }
 
   function startMusic(trackName = 'kirk') {
-    ensureContext();
-    if (currentTrack === trackName && seqTimer) return;
+    const c = ensureContext();
+    if (currentTrack === trackName && seqTimer) {
+      if (c && c.state === 'running' && awaitingUnlock && !musicMuted) {
+        onAudioUnlocked();
+      }
+      return;
+    }
     stopMusic();
     currentTrack = trackName;
     stepIndex = 0;
     loopCount = 0;
     const tr = TRACKS[trackName] || TRACKS.kirk;
-    if (!musicMuted) tickSequencer();
+    if (c && c.state === 'running') {
+      awaitingUnlock = false;
+      if (!musicMuted) tickSequencer();
+    } else {
+      awaitingUnlock = true;
+    }
     seqTimer = setInterval(tickSequencer, tr.stepMs);
   }
 

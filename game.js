@@ -212,6 +212,10 @@
       this.keys = {};
       this.levelIndex = 0;
       this.inTraining = false;
+      this.trainingStepIdx = 0;
+      this.trainingShowingStory = false;
+      this.trainingStoryTimer = 0;
+      this.trainingSwitchedWeapon = false;
       this.score = 0;
       this.lives = 3;
       this.unlockedWeapons = ['crucifix'];
@@ -269,7 +273,17 @@
     }
 
     bindInputs() {
+      const wakeTitleMusic = () => {
+        if (
+          (this.screenMode === 'title' || this.screenMode === 'options' || this.screenMode === 'credits') &&
+          window.GameAudio
+        ) {
+          window.GameAudio.startMusic('title');
+        }
+      };
+      window.addEventListener('pointerdown', wakeTitleMusic);
       window.addEventListener('keydown', (e) => {
+        wakeTitleMusic();
         if (!this.running) return;
         const code = e.code;
         if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(code)) {
@@ -441,6 +455,9 @@
     cycleWeapon() {
       const idx = this.unlockedWeapons.indexOf(this.player.weapon);
       this.player.weapon = this.unlockedWeapons[(idx + 1) % this.unlockedWeapons.length];
+      if (this.inTraining && this.unlockedWeapons.length > 1) {
+        this.trainingSwitchedWeapon = true;
+      }
       this.ui.syncWeaponButtons(this.player.weapon);
     }
 
@@ -497,6 +514,7 @@
       this.dyingTimer = 0;
       this.dyingFinal = false;
       this.bossActive = false;
+      this.bossCutsceneDelay = 0;
       this.projectiles = [];
       this.particles = [];
       this.floatingTexts = [];
@@ -507,7 +525,7 @@
       // Populate stage enemies
       const archetypes = lvl.enemies;
       if (this.inTraining) {
-        [720, 1080].forEach((tx, idx) => {
+        [1120, 1980].forEach((tx, idx) => {
           const arch = archetypes[idx % archetypes.length];
           this.enemies.push({
             ...arch,
@@ -599,6 +617,9 @@
         this.worldMap = null;
         if (mode === 'title' && this.ui && this.ui.syncTitleMenu) {
           this.ui.syncTitleMenu(this.titleMenuIndex);
+        }
+        if (window.GameAudio) {
+          window.GameAudio.startMusic('title');
         }
         this.ensureLoop();
       }
@@ -717,6 +738,10 @@
         document.activeElement.blur();
       }
       this.inTraining = true;
+      this.trainingStepIdx = 0;
+      this.trainingShowingStory = false;
+      this.trainingStoryTimer = 0;
+      this.trainingSwitchedWeapon = false;
       this.completedLevels.clear();
       this.unlockedWeapons = [this.options.weapon || 'crucifix'];
       this.screenMode = 'playing';
@@ -725,6 +750,7 @@
       this.waitingForStart = false;
       this.bannerTimer = 0;
       this.setWeapon(this.options.weapon || 'crucifix');
+      if (window.GameAudio) window.GameAudio.startMusic('stage3');
       this.ensureLoop();
     }
 
@@ -1189,7 +1215,33 @@
         return true;
       });
 
-      // Trigger Boss Fight (or complete Training Cloister)
+      // Training Step Progression: Action Bubble -> Completed -> Story Bubble -> Next Action
+      if (this.inTraining && lvl.trainingSteps && this.trainingStepIdx < lvl.trainingSteps.length) {
+        const step = lvl.trainingSteps[this.trainingStepIdx];
+        const zoneNextX = [420, 860, 1340, 1840, 2600][this.trainingStepIdx] || 2600;
+        if (!this.trainingShowingStory) {
+          let done = false;
+          if (step.id === 'move') done = p.x >= 200;
+          else if (step.id === 'jump') done = !p.onGround || p.x >= 720;
+          else if (step.id === 'attack') done = p.fireCooldown > 0 || p.x >= 1200;
+          else if (step.id === 'weapon') done = this.trainingSwitchedWeapon || p.x >= 1700;
+          else if (step.id === 'dodge') done = p.crouching || p.dodgeTimer > 0 || p.smiteTimer > 0 || p.x >= 2240;
+          if (done) {
+            this.trainingShowingStory = true;
+            this.trainingStoryTimer = 3.2;
+          }
+        } else {
+          this.trainingStoryTimer -= dt;
+          if ((this.trainingStoryTimer <= 0 && p.x >= zoneNextX) || p.x >= zoneNextX + 140) {
+            if (this.trainingStepIdx < lvl.trainingSteps.length - 1) {
+              this.trainingStepIdx += 1;
+              this.trainingShowingStory = false;
+            }
+          }
+        }
+      }
+
+      // Trigger Boss Fight (or complete Training Forest)
       if (this.inTraining && p.x >= lvl.bossArenaX) {
         this.inTraining = false;
         SFX.chest();
@@ -1198,7 +1250,9 @@
       }
       if (!this.inTraining && !this.bossActive && p.x >= lvl.bossArenaX) {
         this.bossActive = true;
-        const startBossBattle = () => {
+        if (this.options.cutscenes) {
+          this.bossCutsceneDelay = 1.0;
+        } else {
           this.screenMode = 'playing';
           this.waitingForStart = false;
           this.bannerTimer = 0;
@@ -1207,11 +1261,24 @@
             window.GameAudio.startMusic('boss');
             SFX.bellToll();
           }
-        };
-        if (this.options.cutscenes) {
+        }
+      }
+
+      if (this.bossCutsceneDelay > 0) {
+        this.bossCutsceneDelay -= dt;
+        if (this.bossCutsceneDelay <= 0) {
+          this.bossCutsceneDelay = 0;
+          const startBossBattle = () => {
+            this.screenMode = 'playing';
+            this.waitingForStart = false;
+            this.bannerTimer = 0;
+            if (this.ui && this.ui.onScreenChange) this.ui.onScreenChange('playing');
+            if (window.GameAudio) {
+              window.GameAudio.startMusic('boss');
+              SFX.bellToll();
+            }
+          };
           this.playCutscene('boss', this.levelIndex, startBossBattle);
-        } else {
-          startBossBattle();
         }
       }
 
@@ -1236,8 +1303,8 @@
       // Update Enemies
       this.updateEnemies(dt);
 
-      // Update Boss
-      if (this.bossActive && this.boss) {
+      // Update Boss (pause AI during the 1s boss reveal before cutscene)
+      if (this.bossActive && this.boss && this.bossCutsceneDelay <= 0) {
         this.updateBoss(dt, lvl);
       }
 
@@ -1816,12 +1883,12 @@
       if (!wm) return;
       const levels = window.GAME_LEVELS;
       const nodes = [
-        { x: 112, y: 312, label: "I. ST. CUTHBERT'S KIRK" },
-        { x: 242, y: 266, label: 'II. CROSSMOOR' },
-        { x: 368, y: 212, label: 'III. BLACKWOOD' },
-        { x: 486, y: 258, label: 'IV. FIRTH VIADUCT' },
-        { x: 598, y: 174, label: 'V. OLD TOWN' },
-        { x: 706, y: 114, label: 'VI. CATHEDRAL' }
+        { x: 112, y: 312, label: "ST. CUTHBERT'S KIRK" },
+        { x: 242, y: 266, label: 'CROSSMOOR' },
+        { x: 368, y: 212, label: 'BLACKWOOD' },
+        { x: 486, y: 258, label: 'FIRTH VIADUCT' },
+        { x: 598, y: 174, label: 'OLD TOWN' },
+        { x: 706, y: 114, label: 'CATHEDRAL' }
       ];
 
       // Deep Sea & Parchment-Night Cartography Backdrop
@@ -1832,7 +1899,18 @@
       ctx.fillStyle = seaGrad;
       ctx.fillRect(0, 0, W, H);
 
-      // Subtle Sea Wave Lines
+      // Subtle Cartographic Rhumb Lines radiating from Compass Rose
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.05)';
+      ctx.lineWidth = 1;
+      for (let a = 0; a < 12; a++) {
+        const ang = (a * Math.PI * 2) / 12;
+        ctx.beginPath();
+        ctx.moveTo(64, 102);
+        ctx.lineTo(64 + Math.cos(ang) * 900, 102 + Math.sin(ang) * 900);
+        ctx.stroke();
+      }
+
+      // Subtle Sea Wave Lines & Coastal Islets
       ctx.strokeStyle = 'rgba(56, 189, 248, 0.08)';
       ctx.lineWidth = 1.2;
       for (let wy = 70; wy < H - 30; wy += 28) {
@@ -1844,6 +1922,11 @@
         }
         ctx.stroke();
       }
+      // Rocky Firth Islets
+      ctx.fillStyle = '#182232';
+      [[468, 178, 9, 4], [528, 342, 12, 5], [742, 290, 10, 4]].forEach(([ix, iy, rx, ry]) => {
+        ctx.beginPath(); ctx.ellipse(ix, iy, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+      });
 
       // Organic Landmass Silhouette (Northumbria -> Lowlands -> Firth -> Edinburgh)
       ctx.save();
@@ -1852,7 +1935,7 @@
       landGrad.addColorStop(0.5, '#26211c');
       landGrad.addColorStop(1, '#1a202c');
       ctx.fillStyle = landGrad;
-      ctx.strokeStyle = 'rgba(251, 191, 36, 0.32)';
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.36)';
       ctx.lineWidth = 2.5;
       ctx.beginPath();
       ctx.moveTo(35, 360);
@@ -1868,34 +1951,42 @@
       ctx.stroke();
       ctx.restore();
 
-      // Cheviot Hills & Woodland Contour Lines
-      ctx.strokeStyle = 'rgba(217, 119, 6, 0.16)';
+      // Winding River Tweed & Borderland Tributary
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.24)';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(190, 335);
+      ctx.bezierCurveTo(225, 305, 270, 315, 310, 290);
+      ctx.bezierCurveTo(350, 265, 410, 280, 455, 255);
+      ctx.stroke();
+
+      // Cheviot Hills, Highland Peaks & Blackwood Pine Clusters
+      ctx.strokeStyle = 'rgba(217, 119, 6, 0.2)';
       ctx.lineWidth = 1.5;
-      [[155, 292], [185, 286], [315, 235], [345, 228]].forEach(([hx, hy]) => {
+      [[155, 292], [185, 286], [280, 232], [315, 235], [345, 228], [550, 210], [575, 202]].forEach(([hx, hy]) => {
         ctx.beginPath();
-        ctx.moveTo(hx - 22, hy);
-        ctx.quadraticCurveTo(hx, hy - 18, hx + 22, hy);
+        ctx.moveTo(hx - 20, hy);
+        ctx.quadraticCurveTo(hx, hy - 18, hx + 20, hy);
         ctx.stroke();
       });
+      // Miniature forest pine clusters near Blackwood
+      ctx.fillStyle = 'rgba(16, 185, 129, 0.22)';
+      [[312, 194], [326, 186], [338, 198], [398, 226], [412, 218], [424, 230]].forEach(([px, py]) => {
+        ctx.beginPath();
+        ctx.moveTo(px, py - 12);
+        ctx.lineTo(px - 6, py);
+        ctx.lineTo(px + 6, py);
+        ctx.closePath();
+        ctx.fill();
+      });
 
-      // Rounded Map Border
-      ctx.strokeStyle = 'rgba(251, 191, 36, 0.4)';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.roundRect(14, 14, W - 28, H - 28, 14);
-      ctx.stroke();
-
-      // Scroll-Style Header Ribbon
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
-      ctx.beginPath();
-      ctx.roundRect(24, 20, W - 48, 34, 10);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(251, 191, 36, 0.35)';
-      ctx.lineWidth = 1;
-      ctx.stroke();
-
+      // Clean Frameless Header Typography
+      ctx.save();
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.9)';
+      ctx.shadowBlur = 4;
+      ctx.shadowOffsetY = 1;
       ctx.fillStyle = '#fde047';
-      ctx.font = 'bold 14px "Cinzel", Georgia, serif';
+      ctx.font = 'bold 15px "Cinzel", Georgia, serif';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
       const curLvl = levels[wm.levelIndex];
@@ -1903,19 +1994,26 @@
       const headerTxt = wm.mode === 'end'
         ? `STAGE ${curLvl.roman} CONQUERED — PILGRIMAGE MAP`
         : `PILGRIMAGE MAP — APPROACHING STAGE ${curLvl.roman}`;
-      ctx.fillText(headerTxt, 38, 37);
+      ctx.fillText(headerTxt, 28, 34);
       ctx.textAlign = 'right';
       ctx.fillStyle = '#94a3b8';
       ctx.font = '600 11px "Crimson Pro", Georgia, serif';
-      ctx.fillText('[SPACE / ENTER / CLICK] CONTINUE', W - 38, 37);
+      ctx.fillText('[SPACE / ENTER / CLICK] CONTINUE', W - 28, 34);
+      ctx.restore();
 
-      // Compass Rose (Top-Left)
+      // Ornate 8-Point Compass Rose (Top-Left)
       ctx.save();
       ctx.translate(64, 102);
-      ctx.strokeStyle = 'rgba(251, 191, 36, 0.38)';
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.42)';
       ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.arc(0, 0, 20, 0, Math.PI * 2); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(0, -25); ctx.lineTo(0, 25); ctx.moveTo(-25, 0); ctx.lineTo(25, 0); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(0, -25); ctx.lineTo(0, 25);
+      ctx.moveTo(-25, 0); ctx.lineTo(25, 0);
+      ctx.moveTo(-15, -15); ctx.lineTo(15, 15);
+      ctx.moveTo(15, -15); ctx.lineTo(-15, 15);
+      ctx.stroke();
       ctx.fillStyle = '#fde047';
       ctx.font = 'bold 9px "Cinzel", Georgia, serif';
       ctx.textAlign = 'center';
@@ -2074,32 +2172,24 @@
         }
       });
 
-      // Rounded Scroll Legend Bar
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
-      ctx.strokeStyle = 'rgba(251, 191, 36, 0.35)';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.roundRect(26, 364, W - 52, 60, 12);
-      ctx.fill();
-      ctx.stroke();
-
+      // Concise Story Information for Current Location
+      ctx.save();
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.92)';
+      ctx.shadowBlur = 4;
+      ctx.shadowOffsetY = 1;
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
-      const doneNames = Array.from(this.completedLevels).sort().map((idx) => levels[idx].roman).join(', ') || 'None yet';
-      ctx.fillStyle = '#34d399';
-      ctx.font = 'bold 10.5px "Cinzel", Georgia, serif';
-      ctx.fillText(`CONSECRATED: ${doneNames}`, 44, 374);
-
+      const focusLvl = wm.mode === 'end' && levels[nextIdx] ? levels[nextIdx] : curLvl;
       ctx.fillStyle = '#fde047';
-      ctx.fillText(`HERE: Stage ${curLvl.roman} — ${curLvl.title}`, 44, 391);
+      ctx.font = 'bold 11.5px "Cinzel", Georgia, serif';
+      ctx.fillText(`${focusLvl.title.toUpperCase()} — ${focusLvl.location}`, 28, 384);
 
-      const nextLvl = levels[nextIdx];
-      ctx.fillStyle = '#7dd3fc';
-      if (nextLvl) {
-        ctx.fillText(`NEXT: Stage ${nextLvl.roman} — ${nextLvl.title} (${nextLvl.location})`, 44, 408);
-      } else {
-        ctx.fillText('FINAL VICTORY: All 6 Lords Vanquished — Edinburgh Cathedral Consecrated!', 44, 408);
-      }
+      const firstSentence = (focusLvl.story || '').split('. ')[0].trim();
+      const loreLine = firstSentence.endsWith('.') ? firstSentence : `${firstSentence}.`;
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = 'italic 600 13.5px "Crimson Pro", Georgia, serif';
+      ctx.fillText(loreLine, 28, 404, W - 56);
+      ctx.restore();
     }
 
     render() {
@@ -2280,16 +2370,19 @@
           ctx.fillText('NORTH GATE →', gx, GROUND_Y - 112);
           ctx.restore();
         }
-        const prompt = (lvl.trainingPrompts || []).find((pr) => this.player.x >= pr.minX && this.player.x < pr.maxX);
-        if (prompt && this.dyingTimer <= 0) {
+        const step = lvl.trainingSteps && lvl.trainingSteps[this.trainingStepIdx];
+        if (step && this.dyingTimer <= 0) {
+          const isStory = this.trainingShowingStory;
+          const bSpeaker = isStory ? step.storySpeaker : step.speaker;
+          const bText = isStory ? step.storyText : step.text;
           ctx.save();
           ctx.imageSmoothingEnabled = true;
           ctx.font = '600 12.5px "Crimson Pro", Georgia, serif';
           const padX = 12;
-          const bw = 270;
+          const bw = 276;
           const lines = [];
           let cur = '';
-          for (const w of prompt.text.split(' ')) {
+          for (const w of bText.split(' ')) {
             const nxt = cur ? `${cur} ${w}` : w;
             if (ctx.measureText(nxt).width > bw - padX * 2) {
               if (cur) lines.push(cur);
@@ -2304,7 +2397,7 @@
           const bx = Math.max(12, Math.min(W - bw - 12, Math.round(actorScreenX - bw / 2)));
           const by = Math.max(54, Math.round(this.player.y - bh - 18));
 
-          ctx.fillStyle = '#f8fafc';
+          ctx.fillStyle = isStory ? '#f8fafc' : '#fef08a';
           ctx.strokeStyle = '#090c14';
           ctx.lineWidth = 2.5;
           ctx.beginPath();
@@ -2327,9 +2420,9 @@
 
           ctx.textAlign = 'left';
           ctx.textBaseline = 'top';
-          ctx.fillStyle = '#1e3a8a';
+          ctx.fillStyle = isStory ? '#1e3a8a' : '#92400e';
           ctx.font = 'bold 9.5px "Cinzel", Georgia, serif';
-          ctx.fillText(prompt.speaker, bx + padX, by + 6);
+          ctx.fillText(bSpeaker, bx + padX, by + 6);
           ctx.fillStyle = '#0f172a';
           ctx.font = '600 12.5px "Crimson Pro", Georgia, serif';
           lines.forEach((ln, li) => ctx.fillText(ln, bx + padX, by + 19 + li * 14));
@@ -2353,26 +2446,26 @@
         ctx.textAlign = 'left';
       }
 
-      // Stage Banner / Victory / Game Over Overlays
+      // Stage Banner (frameless title & prompt)
       if (this.waitingForStart || this.bannerTimer > 0) {
         ctx.imageSmoothingEnabled = true;
-        ctx.fillStyle = 'rgba(0,0,0,0.78)';
-        ctx.fillRect(110, 140, 580, 110);
-        ctx.strokeStyle = lvl.palette.accentColor;
-        ctx.lineWidth = 2;
-        ctx.strokeRect(110, 140, 580, 110);
+        ctx.save();
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.94)';
+        ctx.shadowBlur = 12;
+        ctx.shadowOffsetY = 2;
         ctx.fillStyle = '#fde047';
-        ctx.font = 'bold 20px "Cinzel", Georgia, serif';
+        ctx.font = 'bold 24px "Cinzel", Georgia, serif';
         ctx.textAlign = 'center';
         ctx.fillText(this.bannerTitle, W / 2, 168);
-        ctx.fillStyle = '#e2e8f0';
-        ctx.font = '600 16px "Crimson Pro", Georgia, serif';
+        ctx.fillStyle = '#f1f5f9';
+        ctx.font = '600 17px "Crimson Pro", Georgia, serif';
         ctx.fillText(this.bannerSub, W / 2, 198);
         if (this.waitingForStart && Math.floor(this.elapsed * 2.4) % 2 === 0) {
           ctx.fillStyle = '#93c5fd';
-          ctx.font = 'bold 12px "Cinzel", Georgia, serif';
-          ctx.fillText(this.bossActive ? 'PRESS SPACE TO FIGHT!' : 'PRESS SPACE TO BEGIN', W / 2, 228);
+          ctx.font = 'bold 13px "Cinzel", Georgia, serif';
+          ctx.fillText(this.bossActive ? 'PRESS SPACE TO FIGHT!' : 'PRESS SPACE TO BEGIN', W / 2, 230);
         }
+        ctx.restore();
         ctx.textAlign = 'left';
       }
 
@@ -2490,16 +2583,45 @@
     });
 
     const cabinetStage = document.querySelector('.cabinet-stage');
+    let userExitedFullscreen = false;
+    let wasFullscreen = Boolean(document.fullscreenElement);
+
+    const requestStageFullscreen = () => {
+      if (!cabinetStage || document.fullscreenElement) return;
+      const req = cabinetStage.requestFullscreen || cabinetStage.webkitRequestFullscreen;
+      if (req) {
+        try {
+          const p = req.call(cabinetStage);
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        } catch (_) {}
+      }
+    };
+
     const toggleFullscreen = () => {
       if (!cabinetStage) return;
       if (!document.fullscreenElement) {
-        const req = cabinetStage.requestFullscreen || cabinetStage.webkitRequestFullscreen;
-        if (req) req.call(cabinetStage).catch(() => {});
+        userExitedFullscreen = false;
+        requestStageFullscreen();
       } else {
+        userExitedFullscreen = true;
         const exit = document.exitFullscreen || document.webkitExitFullscreen;
         if (exit) exit.call(document).catch(() => {});
       }
     };
+
+    if (cabinetStage) {
+      // Attempt fullscreen immediately on arrival (succeeds if browser allows, otherwise enters on first gesture)
+      requestStageFullscreen();
+      const autoEnterFullscreen = (e) => {
+        if (userExitedFullscreen || document.fullscreenElement) return;
+        if (e && e.target && e.target.closest && e.target.closest('#btn-fullscreen')) return;
+        requestStageFullscreen();
+      };
+      ['pointerdown', 'keydown', 'click'].forEach((evt) => {
+        window.addEventListener(evt, autoEnterFullscreen, { capture: true, passive: true });
+      });
+    }
+
     if (btnFullscreen && cabinetStage) {
       btnFullscreen.addEventListener('click', () => {
         btnFullscreen.blur();
@@ -2507,6 +2629,10 @@
       });
       document.addEventListener('fullscreenchange', () => {
         const isFs = Boolean(document.fullscreenElement);
+        if (wasFullscreen && !isFs) {
+          userExitedFullscreen = true;
+        }
+        wasFullscreen = isFs;
         btnFullscreen.textContent = isFs ? '✕ EXIT FULLSCREEN' : '⛶ FULLSCREEN';
       });
     }
