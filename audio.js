@@ -1,0 +1,637 @@
+// ============================================================================
+// ARMY OF ZOMBIES: CHRONICLES OF FATHER JOHNATHAN BLACKWOOD
+// Procedural Gothic Pipe Organ Music Sequencer & Multi-Layered SFX Engine
+// ============================================================================
+
+window.GameAudio = (() => {
+  let ctx = null;
+  let masterGain = null;
+  let musicGain = null;
+  let sfxGain = null;
+  let noiseBuf = null;
+
+  let musicMuted = false;
+  let sfxMuted = false;
+  let currentTrack = null;
+  let seqTimer = null;
+  let stepIndex = 0;
+  let loopCount = 0;
+
+  function ensureContext() {
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      ctx = new AC();
+      masterGain = ctx.createGain();
+      masterGain.gain.value = 0.72;
+      masterGain.connect(ctx.destination);
+
+      musicGain = ctx.createGain();
+      musicGain.gain.value = musicMuted ? 0 : 0.34;
+      musicGain.connect(masterGain);
+
+      sfxGain = ctx.createGain();
+      sfxGain.gain.value = sfxMuted ? 0 : 0.65;
+      sfxGain.connect(masterGain);
+
+      // Pre-build 1.2s white/pink noise buffer for percussive & shatter effects
+      const sr = ctx.sampleRate;
+      noiseBuf = ctx.createBuffer(1, Math.floor(sr * 1.2), sr);
+      const data = noiseBuf.getChannelData(0);
+      for (let i = 0; i < data.length; i++) {
+        data[i] = Math.random() * 2 - 1;
+      }
+    }
+    if (ctx && ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+    return ctx;
+  }
+
+  function midiToFreq(m) {
+    return 440 * Math.pow(2, (m - 69) / 12);
+  }
+
+  function playTone(dest, freq, dur, type = 'square', gainVal = 0.14, slideTo = null, filterHz = null, delay = 0) {
+    const c = ensureContext();
+    if (!c || !dest) return;
+    const now = c.currentTime + delay;
+    const osc = c.createOscillator();
+    const g = c.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(Math.max(25, freq), now);
+    if (slideTo) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(25, slideTo), now + dur);
+    }
+
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(gainVal, now + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+    if (filterHz) {
+      const filt = c.createBiquadFilter();
+      filt.type = 'lowpass';
+      filt.frequency.setValueAtTime(filterHz, now);
+      osc.connect(filt);
+      filt.connect(g);
+    } else {
+      osc.connect(g);
+    }
+    g.connect(dest);
+    osc.start(now);
+    osc.stop(now + dur + 0.02);
+  }
+
+  function playNoise(dest, dur, filterType = 'bandpass', filterHz = 1800, gainVal = 0.18, delay = 0) {
+    const c = ensureContext();
+    if (!c || !dest || !noiseBuf) return;
+    const now = c.currentTime + delay;
+    const src = c.createBufferSource();
+    src.buffer = noiseBuf;
+
+    const filt = c.createBiquadFilter();
+    filt.type = filterType;
+    filt.frequency.setValueAtTime(filterHz, now);
+
+    const g = c.createGain();
+    g.gain.setValueAtTime(gainVal, now);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+    src.connect(filt);
+    filt.connect(g);
+    g.connect(dest);
+    src.start(now);
+    src.stop(now + dur + 0.02);
+  }
+
+  // ==========================================================================
+  // 18+ MULTI-LAYERED SOUND EFFECTS
+  // ==========================================================================
+  const sfx = {
+    bellToll(pitch = 146.83) {
+      if (sfxMuted) return;
+      ensureContext();
+      // Inharmonic metallic kirk bell partials
+      playTone(sfxGain, pitch, 1.45, 'triangle', 0.22);
+      playTone(sfxGain, pitch * 2.0, 1.15, 'sine', 0.14);
+      playTone(sfxGain, pitch * 2.42, 0.85, 'sine', 0.11);
+      playTone(sfxGain, pitch * 3.05, 0.65, 'triangle', 0.07);
+    },
+
+    footstep() {
+      if (sfxMuted) return;
+      ensureContext();
+      playNoise(sfxGain, 0.045, 'lowpass', 520, 0.09);
+      playTone(sfxGain, 95, 0.04, 'triangle', 0.05, 60);
+    },
+
+    jump() {
+      if (sfxMuted) return;
+      ensureContext();
+      playTone(sfxGain, 240, 0.14, 'square', 0.11, 560, 2200);
+      playTone(sfxGain, 360, 0.11, 'triangle', 0.08, 740);
+    },
+
+    doubleJump() {
+      if (sfxMuted) return;
+      ensureContext();
+      // Angelic "Leap of Faith" harp shimmer
+      [587.33, 783.99, 1046.5].forEach((f, idx) => {
+        playTone(sfxGain, f, 0.18, 'triangle', 0.11, f * 1.12, null, idx * 0.032);
+      });
+    },
+
+    dodge() {
+      if (sfxMuted) return;
+      ensureContext();
+      playNoise(sfxGain, 0.16, 'bandpass', 1400, 0.16);
+      playTone(sfxGain, 480, 0.14, 'sine', 0.09, 210);
+    },
+
+    throwCrucifix() {
+      if (sfxMuted) return;
+      ensureContext();
+      playTone(sfxGain, 760, 0.09, 'square', 0.09, 340, 2800);
+      playTone(sfxGain, 1140, 0.07, 'triangle', 0.07, 520);
+    },
+
+    throwHolyWater() {
+      if (sfxMuted) return;
+      ensureContext();
+      playTone(sfxGain, 420, 0.12, 'sine', 0.1, 680);
+      playNoise(sfxGain, 0.07, 'highpass', 2400, 0.07);
+    },
+
+    holyWaterShatter() {
+      if (sfxMuted) return;
+      ensureContext();
+      // Glass burst + blue sacred flame ignition
+      playNoise(sfxGain, 0.18, 'highpass', 3200, 0.24);
+      [1480, 1980, 2640].forEach((f, idx) => {
+        playTone(sfxGain, f, 0.07, 'triangle', 0.08, f * 0.8, null, idx * 0.02);
+      });
+      playNoise(sfxGain, 0.42, 'bandpass', 850, 0.14, 0.05);
+    },
+
+    throwSword() {
+      if (sfxMuted) return;
+      ensureContext();
+      // Crisp steel sword slash + consecrated chime
+      playNoise(sfxGain, 0.12, 'highpass', 2400, 0.12);
+      playTone(sfxGain, 540, 0.14, 'sawtooth', 0.11, 920);
+      playTone(sfxGain, 1080, 0.11, 'sine', 0.06, 660, null, 0.03);
+    },
+
+    throwDaggers() {
+      if (sfxMuted) return;
+      ensureContext();
+      playNoise(sfxGain, 0.06, 'highpass', 3600, 0.15);
+      playTone(sfxGain, 1280, 0.06, 'sawtooth', 0.07, 640, 3200);
+      playTone(sfxGain, 1420, 0.06, 'sawtooth', 0.06, 720, 3200, 0.035);
+    },
+
+    smite() {
+      if (sfxMuted) return;
+      ensureContext();
+      // Cathedral organ chord + thunderous holy blast
+      [293.66, 440.0, 587.33, 880.0].forEach((f) => {
+        playTone(sfxGain, f, 0.55, 'sawtooth', 0.09, null, 2400);
+      });
+      playNoise(sfxGain, 0.45, 'lowpass', 1200, 0.24);
+      sfx.bellToll(220);
+    },
+
+    zombieGroan() {
+      if (sfxMuted) return;
+      ensureContext();
+      playTone(sfxGain, 118, 0.36, 'sawtooth', 0.14, 78, 420);
+      playTone(sfxGain, 125, 0.34, 'triangle', 0.1, 82, 380);
+    },
+
+    skeletonRattle() {
+      if (sfxMuted) return;
+      ensureContext();
+      [0, 0.045, 0.095].forEach((d, idx) => {
+        playNoise(sfxGain, 0.04, 'bandpass', 2600 + idx * 450, 0.18, d);
+        playTone(sfxGain, 940 + idx * 140, 0.035, 'square', 0.07, 620, null, d);
+      });
+    },
+
+    crowCaw() {
+      if (sfxMuted) return;
+      ensureContext();
+      playTone(sfxGain, 740, 0.14, 'sawtooth', 0.11, 520, 1900);
+      playTone(sfxGain, 710, 0.16, 'sawtooth', 0.1, 460, 1800, 0.15);
+    },
+
+    hit() {
+      if (sfxMuted) return;
+      ensureContext();
+      playNoise(sfxGain, 0.06, 'bandpass', 1400, 0.16);
+      playTone(sfxGain, 190, 0.08, 'sawtooth', 0.13, 85, 1100);
+    },
+
+    kill() {
+      if (sfxMuted) return;
+      ensureContext();
+      playNoise(sfxGain, 0.14, 'lowpass', 950, 0.2);
+      playTone(sfxGain, 260, 0.16, 'square', 0.11, 70, 1500);
+    },
+
+    bossSlam() {
+      if (sfxMuted) return;
+      ensureContext();
+      playTone(sfxGain, 105, 0.34, 'sine', 0.28, 38);
+      playNoise(sfxGain, 0.28, 'lowpass', 650, 0.28);
+      sfx.bellToll(130.81);
+    },
+
+    armorBreak() {
+      if (sfxMuted) return;
+      ensureContext();
+      playNoise(sfxGain, 0.28, 'bandpass', 2200, 0.24);
+      [520, 390, 260, 140].forEach((f, idx) => {
+        playTone(sfxGain, f, 0.1, 'sawtooth', 0.12, f * 0.7, 2200, idx * 0.06);
+      });
+    },
+
+    chest() {
+      if (sfxMuted) return;
+      ensureContext();
+      [587.33, 739.99, 880.0, 1174.66].forEach((f, idx) => {
+        playTone(sfxGain, f, 0.16, 'triangle', 0.13, null, null, idx * 0.085);
+      });
+    },
+
+    bossDefeat() {
+      if (sfxMuted) return;
+      ensureContext();
+      [587.33, 659.25, 783.99, 880.0, 1174.66].forEach((f, idx) => {
+        playTone(sfxGain, f, 0.28, 'square', 0.11, null, 2800, idx * 0.11);
+      });
+      sfx.bellToll(293.66);
+    }
+  };
+
+  // ==========================================================================
+  // 6-STAGE STORY-MATCHED PROCEDURAL SOUNDTRACK + BOSS THEME
+  // ==========================================================================
+  const STAGE1_TRACK = {
+    stepMs: 114, // Stage I: St. Cuthbert's Kirk — D minor midnight pipe organ
+    leadWave: 'sawtooth',
+    arpWave: 'square',
+    bellPitch: 146.83,
+    lead: [
+      62, 0, 69, 0, 70, 0, 69, 65, 64, 0, 62, 0, 61, 0, 64, 0,
+      62, 0, 69, 0, 74, 0, 72, 70, 69, 0, 67, 65, 64, 0, 61, 0,
+      65, 0, 72, 0, 74, 0, 72, 70, 69, 0, 65, 0, 64, 0, 67, 0,
+      69, 0, 70, 69, 67, 0, 65, 64, 62, 0, 61, 0, 62, 0, 0, 0
+    ],
+    bass: [
+      38, 0, 50, 0, 38, 0, 50, 0, 37, 0, 49, 0, 37, 0, 49, 0,
+      38, 0, 50, 0, 38, 0, 50, 0, 33, 0, 45, 0, 37, 0, 49, 0,
+      41, 0, 53, 0, 41, 0, 53, 0, 38, 0, 50, 0, 40, 0, 52, 0,
+      45, 0, 57, 0, 43, 0, 55, 0, 38, 0, 45, 0, 38, 0, 0, 0
+    ],
+    arp: [
+      57, 62, 65, 62, 57, 62, 65, 62, 55, 61, 64, 61, 55, 61, 64, 61,
+      57, 62, 65, 62, 58, 62, 67, 62, 57, 61, 64, 61, 57, 61, 64, 61,
+      60, 65, 69, 65, 58, 62, 67, 62, 57, 62, 65, 62, 55, 60, 64, 60,
+      57, 61, 64, 61, 55, 58, 62, 58, 57, 62, 65, 62, 57, 62, 65, 62
+    ],
+    leadB: [
+      69, 0, 74, 0, 76, 0, 74, 72, 70, 0, 69, 0, 67, 0, 69, 0,
+      70, 0, 72, 74, 76, 0, 77, 76, 74, 0, 72, 70, 69, 0, 64, 0,
+      65, 67, 69, 0, 70, 0, 69, 67, 65, 0, 64, 0, 62, 0, 64, 0,
+      65, 0, 69, 0, 73, 0, 74, 76, 74, 0, 69, 0, 62, 0, 0, 0
+    ],
+    bassB: [
+      38, 0, 50, 0, 41, 0, 53, 0, 43, 0, 55, 0, 38, 0, 50, 0,
+      46, 0, 58, 0, 45, 0, 57, 0, 43, 0, 55, 0, 45, 0, 57, 0,
+      41, 0, 53, 0, 43, 0, 55, 0, 38, 0, 50, 0, 40, 0, 52, 0,
+      41, 0, 53, 0, 45, 0, 57, 0, 38, 0, 45, 0, 38, 0, 0, 0
+    ],
+    arpB: [
+      62, 65, 69, 65, 60, 65, 69, 65, 58, 62, 67, 62, 57, 62, 65, 62,
+      58, 62, 65, 62, 57, 60, 64, 60, 58, 62, 67, 62, 57, 61, 64, 61,
+      60, 65, 69, 65, 58, 62, 67, 62, 57, 62, 65, 62, 55, 60, 64, 60,
+      57, 60, 65, 60, 57, 61, 64, 61, 57, 62, 65, 62, 57, 62, 69, 62
+    ]
+  };
+
+  const TRACKS = {
+    kirk: STAGE1_TRACK,
+    stage1: STAGE1_TRACK,
+    stage2: {
+      // Stage II: Plagued Crossmoor — Urgent E minor burning village march
+      stepMs: 106,
+      leadWave: 'square',
+      arpWave: 'sawtooth',
+      bellPitch: 164.81,
+      lead: [
+        64, 64, 67, 0, 71, 0, 72, 71, 69, 0, 67, 66, 64, 0, 63, 0,
+        64, 67, 71, 0, 76, 0, 74, 72, 71, 69, 67, 66, 64, 0, 0, 0
+      ],
+      bass: [
+        40, 52, 40, 52, 40, 52, 40, 52, 38, 50, 38, 50, 39, 51, 39, 51,
+        40, 52, 40, 52, 36, 48, 36, 48, 35, 47, 39, 51, 40, 47, 40, 0
+      ],
+      arp: [
+        52, 55, 59, 55, 52, 55, 59, 55, 50, 54, 57, 54, 51, 54, 59, 54,
+        52, 55, 59, 55, 48, 52, 55, 52, 47, 51, 54, 51, 52, 55, 59, 55
+      ],
+      leadB: [
+        71, 71, 74, 0, 76, 0, 74, 72, 71, 0, 69, 67, 66, 0, 64, 0,
+        67, 69, 71, 0, 74, 76, 79, 0, 78, 76, 74, 71, 72, 71, 64, 0
+      ],
+      bassB: [
+        43, 55, 43, 55, 40, 52, 40, 52, 38, 50, 38, 50, 39, 51, 39, 51,
+        43, 55, 43, 55, 45, 57, 45, 57, 47, 59, 39, 51, 40, 47, 40, 0
+      ],
+      arpB: [
+        55, 59, 62, 59, 52, 55, 59, 55, 50, 54, 57, 54, 51, 54, 59, 54,
+        55, 59, 62, 59, 57, 60, 64, 60, 54, 59, 63, 59, 52, 55, 59, 55
+      ]
+    },
+    stage3: {
+      // Stage III: Caledonian Blackwood — Haunting B minor Celtic moorland lament
+      stepMs: 144,
+      leadWave: 'triangle',
+      arpWave: 'sine',
+      bellPitch: 123.47,
+      lead: [
+        59, 0, 62, 64, 66, 0, 64, 62, 61, 0, 59, 0, 57, 0, 59, 0,
+        66, 0, 69, 0, 71, 0, 69, 66, 64, 0, 62, 61, 59, 0, 0, 0
+      ],
+      bass: [
+        35, 0, 42, 0, 35, 0, 42, 0, 33, 0, 40, 0, 35, 0, 42, 0,
+        35, 0, 42, 0, 38, 0, 45, 0, 37, 0, 44, 0, 35, 0, 42, 0
+      ],
+      arp: [
+        54, 59, 62, 59, 54, 59, 62, 59, 52, 57, 61, 57, 54, 59, 62, 59,
+        54, 59, 66, 59, 57, 62, 66, 62, 56, 61, 64, 61, 54, 59, 62, 59
+      ],
+      leadB: [
+        66, 0, 71, 73, 74, 0, 73, 71, 69, 0, 66, 0, 64, 0, 66, 0,
+        67, 0, 69, 71, 74, 0, 73, 71, 69, 67, 66, 64, 59, 0, 0, 0
+      ],
+      bassB: [
+        38, 0, 45, 0, 38, 0, 45, 0, 36, 0, 43, 0, 35, 0, 42, 0,
+        31, 0, 38, 0, 33, 0, 40, 0, 37, 0, 42, 0, 35, 0, 42, 0
+      ],
+      arpB: [
+        57, 62, 66, 62, 57, 62, 66, 62, 55, 60, 64, 60, 54, 59, 62, 59,
+        55, 59, 62, 59, 57, 61, 64, 61, 54, 58, 61, 58, 54, 59, 62, 59
+      ]
+    },
+    stage4: {
+      // Stage IV: Storm-Lashed Firth Viaduct — Driving C minor coastal siege
+      stepMs: 102,
+      leadWave: 'sawtooth',
+      arpWave: 'square',
+      bellPitch: 130.81,
+      lead: [
+        60, 0, 67, 67, 68, 0, 67, 63, 62, 0, 60, 62, 63, 0, 59, 0,
+        60, 63, 67, 0, 72, 0, 70, 68, 67, 65, 63, 62, 60, 0, 0, 0
+      ],
+      bass: [
+        36, 48, 36, 48, 36, 48, 36, 48, 34, 46, 34, 46, 35, 47, 35, 47,
+        36, 48, 36, 48, 32, 44, 32, 44, 34, 46, 35, 47, 36, 43, 36, 0
+      ],
+      arp: [
+        48, 55, 60, 55, 48, 55, 60, 55, 46, 53, 58, 53, 47, 55, 59, 55,
+        48, 55, 60, 55, 44, 51, 56, 51, 46, 53, 58, 53, 48, 55, 60, 55
+      ],
+      leadB: [
+        67, 0, 72, 72, 74, 0, 72, 70, 68, 0, 67, 65, 67, 0, 62, 0,
+        68, 70, 72, 0, 75, 0, 74, 72, 70, 68, 67, 65, 60, 0, 0, 0
+      ],
+      bassB: [
+        39, 51, 39, 51, 39, 51, 39, 51, 32, 44, 32, 44, 31, 43, 31, 43,
+        32, 44, 32, 44, 34, 46, 34, 46, 31, 43, 35, 47, 36, 43, 36, 0
+      ],
+      arpB: [
+        51, 55, 58, 55, 51, 55, 58, 55, 48, 53, 56, 53, 47, 50, 55, 50,
+        48, 51, 56, 51, 46, 50, 53, 50, 47, 50, 55, 50, 48, 55, 60, 55
+      ]
+    },
+    stage5: {
+      // Stage V: Old Town Edinburgh — Frenetic F# minor blood-moon toccata
+      stepMs: 96,
+      leadWave: 'sawtooth',
+      arpWave: 'triangle',
+      bellPitch: 185.0,
+      lead: [
+        66, 69, 73, 69, 74, 73, 71, 69, 68, 71, 74, 71, 73, 71, 69, 68,
+        66, 69, 73, 78, 76, 74, 73, 71, 69, 68, 66, 65, 66, 0, 0, 0
+      ],
+      bass: [
+        42, 54, 42, 54, 42, 54, 42, 54, 40, 52, 40, 52, 41, 53, 41, 53,
+        42, 54, 42, 54, 38, 50, 38, 50, 37, 49, 41, 53, 42, 49, 42, 0
+      ],
+      arp: [
+        54, 57, 61, 66, 61, 57, 54, 57, 52, 56, 59, 64, 59, 56, 53, 56,
+        54, 57, 61, 66, 50, 54, 57, 62, 49, 53, 56, 61, 54, 57, 61, 57
+      ],
+      leadB: [
+        73, 76, 78, 76, 74, 73, 71, 69, 71, 74, 76, 74, 73, 71, 69, 68,
+        69, 73, 76, 81, 78, 76, 74, 73, 71, 69, 68, 65, 66, 0, 0, 0
+      ],
+      bassB: [
+        45, 57, 45, 57, 40, 52, 40, 52, 38, 50, 38, 50, 37, 49, 37, 49,
+        45, 57, 45, 57, 38, 50, 38, 50, 37, 49, 41, 53, 42, 49, 42, 0
+      ],
+      arpB: [
+        57, 61, 64, 69, 64, 61, 52, 56, 50, 54, 57, 62, 57, 54, 49, 53,
+        57, 61, 64, 69, 50, 54, 57, 62, 49, 53, 56, 61, 54, 57, 61, 57
+      ]
+    },
+    stage6: {
+      // Stage VI: Abyssal Catacombs — Deep C# minor ossuary requiem
+      stepMs: 134,
+      leadWave: 'sawtooth',
+      arpWave: 'triangle',
+      bellPitch: 138.59,
+      lead: [
+        61, 0, 64, 0, 68, 0, 69, 68, 66, 0, 64, 0, 63, 0, 61, 0,
+        68, 0, 73, 0, 72, 0, 69, 68, 66, 64, 63, 60, 61, 0, 0, 0
+      ],
+      bass: [
+        37, 0, 49, 0, 37, 0, 49, 0, 35, 0, 47, 0, 36, 0, 48, 0,
+        37, 0, 49, 0, 33, 0, 45, 0, 32, 0, 44, 0, 37, 0, 49, 0
+      ],
+      arp: [
+        49, 56, 61, 56, 49, 56, 61, 56, 47, 54, 59, 54, 48, 54, 60, 54,
+        49, 56, 61, 56, 45, 52, 57, 52, 44, 51, 56, 51, 49, 56, 61, 56
+      ],
+      leadB: [
+        68, 0, 73, 0, 75, 0, 76, 75, 73, 0, 71, 0, 69, 0, 68, 0,
+        69, 0, 73, 0, 76, 0, 75, 73, 71, 69, 68, 66, 61, 0, 0, 0
+      ],
+      bassB: [
+        40, 0, 52, 0, 40, 0, 52, 0, 35, 0, 47, 0, 37, 0, 49, 0,
+        33, 0, 45, 0, 32, 0, 44, 0, 36, 0, 48, 0, 37, 0, 49, 0
+      ],
+      arpB: [
+        52, 59, 64, 59, 52, 59, 64, 59, 47, 54, 59, 54, 49, 56, 61, 56,
+        45, 52, 57, 52, 44, 51, 56, 51, 48, 54, 60, 54, 49, 56, 61, 56
+      ]
+    },
+    boss: {
+      stepMs: 96, // ~156 BPM intense boss battle
+      leadWave: 'sawtooth',
+      arpWave: 'square',
+      bellPitch: 146.83,
+      lead: [
+        62, 62, 74, 0, 73, 74, 70, 0, 69, 69, 72, 0, 70, 69, 67, 0,
+        65, 65, 70, 0, 69, 67, 65, 0, 64, 67, 65, 64, 61, 64, 69, 0
+      ],
+      bass: [
+        38, 50, 38, 50, 38, 50, 38, 50, 36, 48, 36, 48, 36, 48, 36, 48,
+        34, 46, 34, 46, 34, 46, 34, 46, 33, 45, 33, 45, 37, 49, 37, 49
+      ],
+      arp: [
+        50, 57, 62, 57, 50, 57, 62, 57, 48, 55, 60, 55, 48, 55, 60, 55,
+        46, 53, 58, 53, 46, 53, 58, 53, 45, 52, 57, 52, 49, 55, 61, 55
+      ],
+      leadB: [
+        69, 69, 77, 0, 76, 77, 74, 0, 72, 72, 76, 0, 74, 72, 70, 0,
+        70, 70, 74, 0, 72, 70, 69, 0, 67, 70, 69, 67, 64, 69, 74, 0
+      ],
+      bassB: [
+        41, 53, 41, 53, 41, 53, 41, 53, 39, 51, 39, 51, 39, 51, 39, 51,
+        34, 46, 34, 46, 36, 48, 36, 48, 33, 45, 37, 49, 38, 50, 38, 50
+      ],
+      arpB: [
+        53, 60, 65, 60, 53, 60, 65, 60, 51, 58, 63, 58, 51, 58, 63, 58,
+        46, 53, 58, 53, 48, 55, 60, 55, 45, 52, 57, 52, 49, 55, 61, 55
+      ]
+    }
+  };
+
+  function tickSequencer() {
+    if (!currentTrack || musicMuted) return;
+    const tr = TRACKS[currentTrack] || TRACKS.stage1;
+    if (!tr) return;
+    const len = tr.lead.length;
+    const idx = stepIndex % len;
+    const section = loopCount % 4; // 0: A, 1: B, 2: A' (harmonized), 3: C (bridge/octave)
+
+    const useB = (section === 1 || section === 3) && tr.leadB;
+    const leadArr = useB ? tr.leadB : tr.lead;
+    const bassArr = useB && tr.bassB ? tr.bassB : tr.bass;
+    const arpArr = useB && tr.arpB ? tr.arpB : tr.arp;
+
+    const leadNote = leadArr[idx];
+    const bassNote = bassArr[idx];
+    const arpNote = arpArr[idx];
+    const stepSec = tr.stepMs / 1000;
+
+    if (leadNote > 0) {
+      // Section 3 drops lead an octave on first half for moody bridge contrast
+      const noteVal = section === 3 && idx < len / 2 ? leadNote - 12 : leadNote;
+      const f = midiToFreq(noteVal);
+      const cutoff = section === 1 ? 2600 : section === 3 ? 1500 : 2100;
+      playTone(musicGain, f, stepSec * 1.6, tr.leadWave || 'sawtooth', section === 3 ? 0.11 : 0.14, null, cutoff);
+      playTone(musicGain, f * 2, stepSec * 1.3, 'triangle', section === 2 ? 0.075 : 0.055, null, cutoff + 500);
+      // Section 2 adds a gothic fifth/octave choir harmony
+      if (section === 2 && idx % 2 === 0) {
+        playTone(musicGain, midiToFreq(noteVal + 7), stepSec * 1.4, 'triangle', 0.055, null, 1800);
+      }
+    }
+    if (bassNote > 0) {
+      playTone(musicGain, midiToFreq(bassNote), stepSec * 1.1, 'triangle', section === 3 ? 0.18 : 0.22, null, 600);
+    }
+    if (arpNote > 0) {
+      // Section 3 plays a lighter, half-time shimmer arp on even steps
+      if (section !== 3 || idx % 2 === 0) {
+        playTone(musicGain, midiToFreq(arpNote), stepSec * 0.85, tr.arpWave || 'square', section === 1 ? 0.065 : 0.05, null, 1750);
+      }
+    }
+
+    // Percussion with bar-end fills on sections 1 & 2
+    const isFill = (section === 1 || section === 2) && idx >= len - 4;
+    if (isFill) {
+      playTone(musicGain, 150 - (idx % 4) * 22, 0.07, 'sine', 0.14, 52);
+      playNoise(musicGain, 0.045, 'highpass', 2200, 0.06);
+    } else if (idx % 4 === 0) {
+      playTone(musicGain, 110, 0.08, 'sine', section === 3 ? 0.11 : 0.16, 42);
+    } else if (idx % 4 === 2 && section !== 3) {
+      playNoise(musicGain, 0.055, 'highpass', 2400, 0.07);
+    } else if (section === 1 && idx % 2 === 1) {
+      playNoise(musicGain, 0.025, 'highpass', 4200, 0.032);
+    }
+
+    // Deep Bell Accent at loop start (and fifth chime on bridge)
+    if (idx === 0) {
+      const bp = (tr.bellPitch || 146.83) * (section === 1 ? 1.5 : 1);
+      playTone(musicGain, bp, 1.1, 'sine', 0.11);
+      playTone(musicGain, bp * 2, 0.8, 'triangle', 0.06);
+    }
+
+    stepIndex = (stepIndex + 1) % len;
+    if (stepIndex === 0) loopCount += 1;
+  }
+
+  function startMusic(trackName = 'kirk') {
+    ensureContext();
+    if (currentTrack === trackName && seqTimer) return;
+    stopMusic();
+    currentTrack = trackName;
+    stepIndex = 0;
+    loopCount = 0;
+    const tr = TRACKS[trackName] || TRACKS.kirk;
+    if (!musicMuted) tickSequencer();
+    seqTimer = setInterval(tickSequencer, tr.stepMs);
+  }
+
+  function stopMusic() {
+    if (seqTimer) {
+      clearInterval(seqTimer);
+      seqTimer = null;
+    }
+    currentTrack = null;
+  }
+
+  function toggleMusic() {
+    musicMuted = !musicMuted;
+    if (musicGain && ctx) {
+      musicGain.gain.setValueAtTime(musicMuted ? 0 : 0.34, ctx.currentTime);
+    }
+    if (!musicMuted && !seqTimer) {
+      startMusic(currentTrack || 'kirk');
+    }
+    return !musicMuted;
+  }
+
+  function toggleSfx() {
+    sfxMuted = !sfxMuted;
+    if (sfxGain && ctx) {
+      sfxGain.gain.setValueAtTime(sfxMuted ? 0 : 0.65, ctx.currentTime);
+    }
+    return !sfxMuted;
+  }
+
+  function isMusicOn() {
+    return !musicMuted;
+  }
+
+  function isSfxOn() {
+    return !sfxMuted;
+  }
+
+  function getCurrentTrack() {
+    return currentTrack || 'kirk';
+  }
+
+  return {
+    sfx,
+    startMusic,
+    stopMusic,
+    toggleMusic,
+    toggleSfx,
+    isMusicOn,
+    isSfxOn,
+    getCurrentTrack
+  };
+})();

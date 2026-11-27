@@ -1,0 +1,1713 @@
+// ============================================================================
+// ARMY OF ZOMBIES: CHRONICLES OF FATHER JOHNATHAN BLACKWOOD
+// High-Definition 16-Bit Pixel Art Sprite Compiler & Stage I Sprite Sheet
+// ============================================================================
+
+window.PixelSprites = (() => {
+  const OUTLINE = '#060911';
+
+  function makeCanvas(w, h) {
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    const ctx = c.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    return { c, ctx };
+  }
+
+  function px(ctx, x, y, color) {
+    ctx.fillStyle = color;
+    ctx.fillRect(Math.round(x), Math.round(y), 1, 1);
+  }
+
+  function rect(ctx, x, y, w, h, color) {
+    ctx.fillStyle = color;
+    ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+  }
+
+  function ellipsePx(ctx, cx, cy, rx, ry, color) {
+    ctx.fillStyle = color;
+    for (let dy = -Math.ceil(ry); dy <= Math.ceil(ry); dy++) {
+      for (let dx = -Math.ceil(rx); dx <= Math.ceil(rx); dx++) {
+        if ((dx * dx) / (rx * rx) + (dy * dy) / (ry * ry) <= 1.0) {
+          ctx.fillRect(Math.round(cx + dx), Math.round(cy + dy), 1, 1);
+        }
+      }
+    }
+  }
+
+  function linePx(ctx, x0, y0, x1, y1, color, thick = 1) {
+    x0 = Math.round(x0);
+    y0 = Math.round(y0);
+    x1 = Math.round(x1);
+    y1 = Math.round(y1);
+    ctx.fillStyle = color;
+    const dx = Math.abs(x1 - x0);
+    const dy = Math.abs(y1 - y0);
+    const sx = x0 < x1 ? 1 : -1;
+    const sy = y0 < y1 ? 1 : -1;
+    let err = dx - dy;
+    while (true) {
+      ctx.fillRect(x0, y0, thick, thick);
+      if (x0 === x1 && y0 === y1) break;
+      const e2 = 2 * err;
+      if (e2 > -dy) {
+        err -= dy;
+        x0 += sx;
+      }
+      if (e2 < dx) {
+        err += dx;
+        y0 += sy;
+      }
+    }
+  }
+
+  function addOutline(canvas, outlineColor = OUTLINE) {
+    const w = canvas.width;
+    const h = canvas.height;
+    const ctx = canvas.getContext('2d');
+    const img = ctx.getImageData(0, 0, w, h);
+    const src = new Uint8ClampedArray(img.data);
+    const hex = outlineColor.replace('#', '');
+    const r = parseInt(hex.slice(0, 2), 16);
+    const g = parseInt(hex.slice(2, 4), 16);
+    const b = parseInt(hex.slice(4, 6), 16);
+
+    const hasAlpha = (x, y) => {
+      if (x < 0 || y < 0 || x >= w || y >= h) return false;
+      return src[(y * w + x) * 4 + 3] > 20;
+    };
+
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const idx = (y * w + x) * 4;
+        if (src[idx + 3] <= 20) {
+          if (hasAlpha(x - 1, y) || hasAlpha(x + 1, y) || hasAlpha(x, y - 1) || hasAlpha(x, y + 1)) {
+            img.data[idx] = r;
+            img.data[idx + 1] = g;
+            img.data[idx + 2] = b;
+            img.data[idx + 3] = 255;
+          }
+        }
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    return canvas;
+  }
+
+  // ==========================================================================
+  // 1. HD MUD-RISEN CORPSE (48x68 native px, 6 frames)
+  // ==========================================================================
+  const ZOMBIE_PAL = {
+    skinDark: '#1c362c',
+    skinMid: '#3c6b50',
+    skinLight: '#73ab7c',
+    skinRim: '#a7dbb0',
+    eye: '#ef4444',
+    coatShadow: '#131b2b',
+    coatMid: '#24344d',
+    coatLight: '#3a5073',
+    coatRim: '#5a77a3',
+    bone: '#e2e8f0',
+    bloodDark: '#7f1d1d',
+    blood: '#dc2626',
+    mudDark: '#451a03',
+    mudLight: '#78350f'
+  };
+
+  function buildZombieFrame(frameIdx, palOverride = null) {
+    const P = { ...ZOMBIE_PAL, ...(palOverride || {}) };
+    const { c, ctx } = makeCanvas(48, 68);
+
+    const pose = [
+      { dy: 20, lean: 0, lLeg: 0, rLeg: 0, armY: 30, reach: 9, rise: true },
+      { dy: 0, lean: 2, lLeg: -5, rLeg: 5, armY: 23, reach: 12 },
+      { dy: 2, lean: 2, lLeg: 0, rLeg: 0, armY: 24, reach: 11 },
+      { dy: 0, lean: 3, lLeg: 5, rLeg: -5, armY: 23, reach: 12 },
+      { dy: 2, lean: 4, lLeg: -3, rLeg: 6, armY: 20, reach: 15, lunge: true },
+      { dy: -1, lean: -3, lLeg: 3, rLeg: -2, armY: 18, reach: 4, hit: true }
+    ][frameIdx];
+
+    const ox = 22 + pose.lean;
+    const oy = 9 + pose.dy;
+
+    // Legs & Mud Boots
+    if (!pose.rise) {
+      // Back leg
+      linePx(ctx, ox - 4, oy + 37, ox - 6 + pose.rLeg, oy + 46, P.coatShadow, 4);
+      linePx(ctx, ox - 6 + pose.rLeg, oy + 46, ox - 5 + pose.rLeg, oy + 53, P.coatMid, 4);
+      rect(ctx, ox - 6 + pose.rLeg, oy + 53, 8, 4, P.mudDark);
+      // Front leg + torn trouser exposing shin bone
+      linePx(ctx, ox + 1, oy + 37, ox + 2 + pose.lLeg, oy + 46, P.coatMid, 5);
+      linePx(ctx, ox + 2 + pose.lLeg, oy + 46, ox + 1 + pose.lLeg, oy + 53, P.coatLight, 4);
+      rect(ctx, ox + 2 + pose.lLeg, oy + 45, 2, 5, P.bone);
+      rect(ctx, ox + 1 + pose.lLeg, oy + 53, 9, 4, P.mudLight);
+      rect(ctx, ox + 1 + pose.lLeg, oy + 55, 9, 2, P.mudDark);
+    }
+
+    // Back Outstretched Arm
+    linePx(ctx, ox + 4, oy + 20, ox + 10 + pose.reach, oy + pose.armY - 4, P.skinDark, 3);
+    linePx(ctx, ox + 4, oy + 21, ox + 10 + pose.reach, oy + pose.armY - 3, P.skinMid, 2);
+    px(ctx, ox + 12 + pose.reach, oy + pose.armY - 4, P.bone);
+
+    // Tattered Coat Torso with Cloth Folds
+    rect(ctx, ox - 9, oy + 17, 17, 22, P.coatMid);
+    rect(ctx, ox - 9, oy + 17, 5, 22, P.coatShadow);
+    rect(ctx, ox + 4, oy + 17, 4, 18, P.coatLight);
+    rect(ctx, ox + 7, oy + 17, 1, 14, P.coatRim);
+    // Coat lapels & brass button
+    linePx(ctx, ox - 2, oy + 17, ox + 2, oy + 24, P.coatRim, 1);
+    px(ctx, ox + 2, oy + 28, '#ca8a04');
+    // Jagged torn hem
+    for (let hx = -9; hx < 8; hx += 3) {
+      rect(ctx, ox + hx, oy + 39, 2, 2 + ((hx + 9) % 2), hx < -2 ? P.coatShadow : P.coatMid);
+    }
+
+    // Exposed Ribcage & Visceral Chest Cavity
+    rect(ctx, ox - 1, oy + 21, 8, 11, P.bloodDark);
+    rect(ctx, ox, oy + 22, 6, 9, P.blood);
+    for (let r = 0; r < 4; r++) {
+      rect(ctx, ox - 1, oy + 22 + r * 2, 6, 1, P.bone);
+      px(ctx, ox + 4, oy + 22 + r * 2, '#ffffff');
+    }
+
+    // Mud Clumps on Shoulder
+    ellipsePx(ctx, ox - 5, oy + 17, 4, 2, P.mudLight);
+    rect(ctx, ox - 7, oy + 18, 4, 2, P.mudDark);
+
+    // Sculpted Decaying Skull/Head
+    const hx = ox + (pose.hit ? -3 : pose.lunge ? 3 : 1);
+    const hy = oy + 1;
+    ellipsePx(ctx, hx, hy + 7, 7, 7, P.skinMid);
+    rect(ctx, hx - 7, hy + 3, 4, 8, P.skinDark);
+    rect(ctx, hx - 4, hy, 8, 3, P.skinLight);
+    px(ctx, hx - 2, hy, P.skinRim);
+    // Exposed temporal skull patch
+    rect(ctx, hx + 2, hy + 2, 4, 5, P.bone);
+    // Deep dark eye socket + glowing crimson eye
+    rect(ctx, hx + 1, hy + 6, 5, 3, '#060911');
+    rect(ctx, hx + 2, hy + 7, 2, 2, P.eye);
+    px(ctx, hx + 2, hy + 7, '#fca5a5');
+    // Gaping decaying mandible & teeth
+    rect(ctx, hx + 1, hy + 10, 6, 5, '#190507');
+    px(ctx, hx + 1, hy + 10, P.bone);
+    px(ctx, hx + 3, hy + 10, P.bone);
+    px(ctx, hx + 5, hy + 10, P.bone);
+    rect(ctx, hx + 1, hy + 14, 5, 2, P.skinMid);
+    px(ctx, hx + 2, hy + 13, P.bone);
+    px(ctx, hx + 4, hy + 13, P.bone);
+
+    // Front Sinewy Arm & Clawed Hand
+    linePx(ctx, ox - 3, oy + 20, ox + 4, oy + pose.armY + 1, P.skinMid, 3);
+    linePx(ctx, ox + 4, oy + pose.armY + 1, ox + 10 + pose.reach, oy + pose.armY, P.skinLight, 3);
+    linePx(ctx, ox + 4, oy + pose.armY, ox + 10 + pose.reach, oy + pose.armY - 1, P.skinRim, 1);
+    // Mud & bone-tipped claws
+    px(ctx, ox + 12 + pose.reach, oy + pose.armY - 1, P.bone);
+    px(ctx, ox + 12 + pose.reach, oy + pose.armY + 1, P.bone);
+    px(ctx, ox + 11 + pose.reach, oy + pose.armY + 2, P.mudLight);
+    if (pose.lunge) {
+      linePx(ctx, ox + 14 + pose.reach, oy + pose.armY - 5, ox + 18 + pose.reach, oy + pose.armY + 3, P.eye, 1);
+    }
+
+    if (pose.rise) {
+      ellipsePx(ctx, 23, 59, 15, 5, P.mudDark);
+      ellipsePx(ctx, 23, 57, 13, 3, P.mudLight);
+      px(ctx, 13, 54, '#2dd4bf');
+      px(ctx, 32, 55, '#10b981');
+    }
+
+    if (pose.hit) {
+      px(ctx, ox - 11, oy + 8, P.blood);
+      px(ctx, ox - 13, oy + 14, P.mudLight);
+      px(ctx, ox + 12, oy + 5, P.bone);
+    }
+
+    return addOutline(c);
+  }
+
+  // ==========================================================================
+  // 2. HD CRYPT BONE-THROWER SKELETON (48x68 native px, 6 frames)
+  // ==========================================================================
+  const SKEL_PAL = {
+    boneShadow: '#78716c',
+    boneMid: '#d6d3d1',
+    boneLight: '#f5f5f4',
+    boneHi: '#ffffff',
+    cavity: '#0b1120',
+    eye: '#22d3ee',
+    ironDark: '#334155',
+    ironMid: '#64748b',
+    ironLight: '#cbd5e1',
+    shroudDark: '#4c0519',
+    shroudMid: '#881337',
+    shroudLight: '#e11d48'
+  };
+
+  function buildSkeletonFrame(frameIdx, palOverride = null) {
+    const P = { ...SKEL_PAL, ...(palOverride || {}) };
+    const { c, ctx } = makeCanvas(48, 68);
+
+    const pose = [
+      { dy: 1, lean: 0, lLeg: -3, rLeg: 3, arm: 'guard' },
+      { dy: 0, lean: 1, lLeg: -6, rLeg: 5, arm: 'march' },
+      { dy: 2, lean: 1, lLeg: 5, rLeg: -6, arm: 'march2' },
+      { dy: 0, lean: -2, lLeg: -3, rLeg: 3, arm: 'windup' },
+      { dy: 2, lean: 4, lLeg: -4, rLeg: 6, arm: 'hurl' },
+      { dy: -2, lean: -4, lLeg: 2, rLeg: -2, arm: 'hit' }
+    ][frameIdx];
+
+    const ox = 22 + pose.lean;
+    const oy = 9 + pose.dy;
+
+    // Flowing Tattered Crimson Burial Shroud
+    for (let sy = 0; sy < 24; sy++) {
+      const flare = Math.round(sy * 0.25);
+      rect(ctx, ox - 11 - flare, oy + 16 + sy, 6, 1, P.shroudDark);
+      rect(ctx, ox - 9 - flare, oy + 17 + sy, 3, 1, sy < 12 ? P.shroudLight : P.shroudMid);
+    }
+
+    // Articulated Femur / Patella / Tibia Legs
+    // Back leg
+    linePx(ctx, ox - 3, oy + 36, ox - 5 + pose.rLeg, oy + 44, P.boneShadow, 2);
+    rect(ctx, ox - 6 + pose.rLeg, oy + 44, 3, 3, P.boneMid);
+    linePx(ctx, ox - 5 + pose.rLeg, oy + 47, ox - 3 + pose.rLeg, oy + 55, P.boneShadow, 2);
+    rect(ctx, ox - 4 + pose.rLeg, oy + 55, 6, 2, P.boneMid);
+    // Front leg
+    linePx(ctx, ox + 2, oy + 36, ox + 3 + pose.lLeg, oy + 44, P.boneMid, 2);
+    rect(ctx, ox + 2 + pose.lLeg, oy + 44, 3, 3, P.boneHi);
+    linePx(ctx, ox + 3 + pose.lLeg, oy + 47, ox + 2 + pose.lLeg, oy + 55, P.boneMid, 2);
+    rect(ctx, ox + 1 + pose.lLeg, oy + 55, 7, 2, P.boneHi);
+
+    // Iliac Pelvis
+    ellipsePx(ctx, ox, oy + 34, 6, 3, P.boneShadow);
+    rect(ctx, ox - 4, oy + 32, 8, 3, P.boneMid);
+    px(ctx, ox, oy + 34, P.cavity);
+
+    // Thoracic Cavity + Spine + 5 Curved Rib Pairs
+    rect(ctx, ox - 6, oy + 17, 12, 14, P.cavity);
+    rect(ctx, ox - 2, oy + 16, 3, 16, P.boneShadow);
+    for (let r = 0; r < 5; r++) {
+      const ry = oy + 18 + r * 3;
+      const wRib = r === 4 ? 4 : 5;
+      rect(ctx, ox - wRib - 1, ry, wRib, 2, P.boneMid);
+      rect(ctx, ox + 1, ry, wRib, 2, r < 3 ? P.boneLight : P.boneMid);
+      px(ctx, ox + wRib, ry, P.boneHi);
+    }
+
+    // Riveted Rusted Iron Shoulder Pauldron
+    ellipsePx(ctx, ox - 4, oy + 16, 6, 4, P.ironDark);
+    rect(ctx, ox - 8, oy + 13, 8, 4, P.ironMid);
+    rect(ctx, ox - 6, oy + 13, 5, 2, P.ironLight);
+    px(ctx, ox - 7, oy + 16, P.ironLight); // rivet
+
+    // Sculpted Cranium with Zygomatic Arch & Teeth
+    const hx = ox + (pose.arm === 'hit' ? -3 : 1);
+    const hy = oy;
+    ellipsePx(ctx, hx, hy + 6, 6, 6, P.boneMid);
+    rect(ctx, hx - 5, hy + 1, 8, 3, P.boneLight);
+    px(ctx, hx - 2, hy, P.boneHi);
+    rect(ctx, hx - 5, hy + 5, 3, 5, P.boneShadow);
+    // Deep Orbital Eye Socket + Cyan Soul-Fire
+    rect(ctx, hx + 1, hy + 4, 4, 4, P.cavity);
+    rect(ctx, hx + 2, hy + 5, 2, 2, P.eye);
+    px(ctx, hx + 2, hy + 5, '#ffffff');
+    // Jaw & Individual Teeth
+    rect(ctx, hx, hy + 10, 6, 4, P.boneMid);
+    rect(ctx, hx + 1, hy + 11, 5, 2, P.cavity);
+    px(ctx, hx + 1, hy + 11, P.boneHi);
+    px(ctx, hx + 3, hy + 11, P.boneHi);
+    px(ctx, hx + 5, hy + 11, P.boneHi);
+
+    // Skeletal Throwing Arm + Femur Projectile
+    if (pose.arm === 'guard') {
+      linePx(ctx, ox + 2, oy + 18, ox + 9, oy + 25, P.boneLight, 2);
+      rect(ctx, ox + 9, oy + 14, 2, 13, P.boneHi);
+      rect(ctx, ox + 8, oy + 13, 4, 2, P.boneMid);
+      rect(ctx, ox + 8, oy + 26, 4, 2, P.boneMid);
+    } else if (pose.arm === 'march' || pose.arm === 'march2') {
+      const sw = pose.arm === 'march' ? 3 : -3;
+      linePx(ctx, ox + 2, oy + 18, ox + 7 + sw, oy + 28, P.boneLight, 2);
+      rect(ctx, ox + 6 + sw, oy + 26, 9, 2, P.boneHi);
+    } else if (pose.arm === 'windup') {
+      linePx(ctx, ox - 1, oy + 17, ox - 10, oy + 8, P.boneLight, 2);
+      rect(ctx, ox - 15, oy + 3, 9, 2, P.boneHi);
+      rect(ctx, ox - 16, oy + 2, 2, 4, P.boneMid);
+    } else if (pose.arm === 'hurl') {
+      linePx(ctx, ox + 2, oy + 18, ox + 13, oy + 14, P.boneHi, 2);
+      rect(ctx, ox + 16, oy + 8, 2, 9, P.boneHi);
+      rect(ctx, ox + 15, oy + 7, 4, 2, P.boneMid);
+      rect(ctx, ox + 15, oy + 16, 4, 2, P.boneMid);
+    } else {
+      linePx(ctx, ox - 2, oy + 18, ox - 10, oy + 13, P.boneMid, 2);
+      px(ctx, ox + 12, oy + 6, P.boneHi);
+      px(ctx, ox - 10, oy + 4, P.eye);
+    }
+
+    return addOutline(c);
+  }
+
+  // ==========================================================================
+  // 3. HD CARRION NIGHT-CROW (52x44 native px, 6 frames)
+  // ==========================================================================
+  const CROW_PAL = {
+    featherDark: '#0b1222',
+    featherMid: '#18243d',
+    featherLight: '#2b3e63',
+    moonRim: '#38bdf8',
+    beakDark: '#b45309',
+    beakMid: '#eab308',
+    beakLight: '#fef08a',
+    eye: '#ef4444',
+    rotPurple: '#581c87',
+    bone: '#e2e8f0'
+  };
+
+  function buildCrowFrame(frameIdx, palOverride = null) {
+    const P = { ...CROW_PAL, ...(palOverride || {}) };
+    const { c, ctx } = makeCanvas(52, 44);
+
+    if (frameIdx === 0) {
+      // 01 PERCH
+      ellipsePx(ctx, 25, 24, 7, 8, P.featherMid);
+      rect(ctx, 20, 18, 5, 11, P.featherDark);
+      // Necrotic purple ribbed breast
+      ellipsePx(ctx, 29, 24, 3, 4, P.rotPurple);
+      rect(ctx, 28, 22, 3, 1, P.bone);
+      rect(ctx, 28, 25, 3, 1, P.bone);
+      // Folded wing + moonlight rim
+      linePx(ctx, 18, 20, 30, 31, P.featherLight, 3);
+      linePx(ctx, 18, 19, 27, 27, P.moonRim, 1);
+      // Tail feathers
+      linePx(ctx, 20, 29, 10, 37, P.featherDark, 2);
+      linePx(ctx, 21, 30, 13, 38, P.featherMid, 2);
+      // Head & hooked beak
+      ellipsePx(ctx, 28, 14, 5, 5, P.featherMid);
+      rect(ctx, 26, 9, 5, 2, P.moonRim);
+      px(ctx, 30, 13, P.eye);
+      rect(ctx, 33, 12, 7, 3, P.beakMid);
+      rect(ctx, 33, 12, 6, 1, P.beakLight);
+      rect(ctx, 38, 14, 2, 2, P.beakDark);
+      // Talons
+      linePx(ctx, 23, 32, 23, 38, P.beakDark, 1);
+      linePx(ctx, 27, 32, 28, 38, P.beakDark, 1);
+    } else {
+      const mode = ['perch', 'up', 'glide', 'down', 'swoop', 'hit'][frameIdx];
+      const bx = 25;
+      const by = mode === 'up' ? 24 : mode === 'down' ? 16 : 21;
+
+      // Aerodynamic Body & Fan Tail
+      ellipsePx(ctx, bx, by + 2, 9, 5, P.featherMid);
+      ellipsePx(ctx, bx + 2, by + 4, 4, 3, P.rotPurple);
+      rect(ctx, bx, by + 3, 4, 1, P.bone);
+      rect(ctx, bx + 1, by + 5, 3, 1, P.bone);
+      linePx(ctx, bx - 8, by + 2, bx - 18, by + 4, P.featherDark, 2);
+      linePx(ctx, bx - 8, by + 4, bx - 16, by + 8, P.featherLight, 2);
+
+      // Head & Hooked Carrion Beak
+      ellipsePx(ctx, bx + 9, by - 3, 5, 4, P.featherMid);
+      rect(ctx, bx + 7, by - 7, 5, 1, P.moonRim);
+      rect(ctx, bx + 10, by - 4, 2, 2, P.eye);
+      rect(ctx, bx + 14, by - 4, 7, 3, P.beakMid);
+      rect(ctx, bx + 14, by - 4, 5, 1, P.beakLight);
+      rect(ctx, bx + 19, by - 2, 2, 2, P.beakDark);
+
+      // Layered Wing Coverts & Primary Wingtips
+      if (mode === 'up') {
+        for (let i = 0; i < 5; i++) {
+          linePx(ctx, bx - 3 + i * 2, by, bx - 14 + i * 3, by - 16 + i, P.featherLight, 2);
+          px(ctx, bx - 14 + i * 3, by - 16 + i, P.moonRim);
+        }
+        linePx(ctx, bx - 4, by - 1, bx - 15, by - 16, P.moonRim, 1);
+      } else if (mode === 'glide') {
+        rect(ctx, 5, by - 4, 20, 4, P.featherLight);
+        rect(ctx, 4, by - 5, 18, 1, P.moonRim);
+        rect(ctx, 8, by, 14, 2, P.featherDark);
+        rect(ctx, bx + 3, by - 6, 12, 3, P.featherMid);
+      } else if (mode === 'down') {
+        for (let i = 0; i < 6; i++) {
+          linePx(ctx, bx - 4 + i * 2, by + 4, bx - 14 + i * 3, by + 18 - (i % 2), P.featherMid, 2);
+        }
+        linePx(ctx, bx - 4, by + 4, bx - 15, by + 18, P.moonRim, 1);
+      } else if (mode === 'swoop') {
+        for (let i = 0; i < 5; i++) {
+          linePx(ctx, bx - 2 + i * 2, by - 1, bx - 16 + i * 3, by - 13 + i * 2, P.featherLight, 2);
+        }
+        linePx(ctx, bx - 3, by - 2, bx - 16, by - 13, P.moonRim, 1);
+        linePx(ctx, bx + 3, by + 6, bx + 13, by + 13, P.beakLight, 2);
+        linePx(ctx, bx + 6, by + 6, bx + 15, by + 10, P.beakDark, 1);
+      } else if (mode === 'hit') {
+        linePx(ctx, bx - 3, by, bx - 14, by - 10, P.featherLight, 2);
+        px(ctx, 9, 8, P.moonRim);
+        px(ctx, 11, 10, P.featherLight);
+        px(ctx, 40, 32, P.featherMid);
+        px(ctx, 42, 34, P.moonRim);
+      }
+
+      if (mode !== 'swoop') {
+        linePx(ctx, bx - 1, by + 7, bx - 4, by + 12, P.beakDark, 1);
+        linePx(ctx, bx + 3, by + 7, bx + 2, by + 12, P.beakDark, 1);
+      }
+    }
+
+    return addOutline(c);
+  }
+
+  // ==========================================================================
+  // 4. HD LEVEL 1 BOSS: ANGUS THE RISEN SEXTON (96x116 native px, 4 frames)
+  // ==========================================================================
+  function buildAngusBossFrame(frameIdx) {
+    const { c, ctx } = makeCanvas(96, 116);
+    const ox = 48;
+    const oy = frameIdx === 1 ? 13 : 16;
+
+    // Iron Grave-Shovel strapped diagonally across back
+    linePx(ctx, ox + 17, oy + 4, ox - 20, oy + 76, '#64748b', 2);
+    rect(ctx, ox + 14, oy, 9, 10, '#94a3b8');
+    rect(ctx, ox + 16, oy + 1, 5, 7, '#cbd5e1');
+    rect(ctx, ox + 17, oy + 2, 2, 4, '#ffffff');
+
+    // Striding Legs & Heavy Mud Boots
+    const stride = frameIdx === 1 ? 6 : frameIdx === 3 ? 7 : 0;
+    rect(ctx, ox - 18 - stride, oy + 68, 13, 21, '#182336');
+    rect(ctx, ox - 19 - stride, oy + 87, 15, 7, '#451a03');
+    rect(ctx, ox + 5 + stride, oy + 68, 13, 21, '#293a57');
+    rect(ctx, ox + 4 + stride, oy + 87, 16, 7, '#78350f');
+    rect(ctx, ox + 5 + stride, oy + 87, 14, 2, '#92400e');
+
+    // Multi-Fold Sexton Greatcoat
+    rect(ctx, ox - 21, oy + 28, 42, 43, '#1a263b');
+    rect(ctx, ox - 21, oy + 28, 11, 43, '#0e1624');
+    rect(ctx, ox + 9, oy + 28, 11, 43, '#2b3e5e');
+    // Coat lapels & leather cross-harness
+    linePx(ctx, ox - 18, oy + 31, ox + 18, oy + 67, '#78350f', 3);
+    linePx(ctx, ox - 18, oy + 30, ox + 18, oy + 66, '#b45309', 1);
+    for (let b = 0; b < 5; b++) {
+      rect(ctx, ox - 2, oy + 33 + b * 8, 3, 3, '#fbbf24');
+      px(ctx, ox - 2, oy + 33 + b * 8, '#fef08a');
+    }
+
+    // WROUGHT-IRON CEMETERY GATE PAULDRON (Spiked Shoulder Armor)
+    rect(ctx, ox + 10, oy + 18, 21, 30, '#1e293b');
+    rect(ctx, ox + 11, oy + 19, 19, 28, '#475569');
+    for (let bar = 0; bar < 4; bar++) {
+      const bx = ox + 12 + bar * 5;
+      rect(ctx, bx, oy + 16, 3, 30, '#94a3b8');
+      rect(ctx, bx, oy + 16, 1, 30, '#e2e8f0');
+      // Finial spike
+      rect(ctx, bx, oy + 12, 2, 4, '#cbd5e1');
+      px(ctx, bx + 1, oy + 10, '#ffffff');
+    }
+    rect(ctx, ox + 10, oy + 25, 21, 3, '#64748b');
+    rect(ctx, ox + 10, oy + 38, 21, 3, '#64748b');
+
+    // Sculpted Gaunt Skull Face & Kirk Slouch Hat
+    const headY = oy + (frameIdx === 2 ? -3 : 0);
+    ellipsePx(ctx, ox, headY + 15, 10, 10, '#cbd5e1');
+    rect(ctx, ox - 10, headY + 8, 6, 13, '#64748b');
+    rect(ctx, ox - 6, headY + 6, 12, 4, '#f1f5f9');
+    // Sunken sockets + glowing cyan crypt eyes
+    rect(ctx, ox - 7, headY + 11, 5, 4, '#060911');
+    rect(ctx, ox - 6, headY + 12, 3, 2, '#22d3ee');
+    px(ctx, ox - 5, headY + 12, '#ffffff');
+    rect(ctx, ox + 2, headY + 11, 5, 4, '#060911');
+    rect(ctx, ox + 3, headY + 12, 3, 2, '#22d3ee');
+    px(ctx, ox + 4, headY + 12, '#ffffff');
+    // Nasal cleft & clenched teeth
+    rect(ctx, ox - 1, headY + 15, 2, 3, '#334155');
+    rect(ctx, ox - 6, headY + 19, 12, 4, '#0f172a');
+    for (let tX = -5; tX <= 4; tX += 3) {
+      rect(ctx, ox + tX, headY + 20, 2, 2, '#f8fafc');
+    }
+
+    // Wide-brimmed Kirk Slouch Hat with Buckle
+    rect(ctx, ox - 18, headY + 4, 36, 4, '#0f172a');
+    rect(ctx, ox - 16, headY + 4, 32, 1, '#334155');
+    rect(ctx, ox - 12, headY - 6, 24, 10, '#1e293b');
+    rect(ctx, ox - 12, headY - 6, 16, 3, '#475569');
+    rect(ctx, ox - 12, headY + 2, 24, 2, '#78350f');
+    rect(ctx, ox - 3, headY + 1, 5, 3, '#fbbf24');
+
+    // Swinging Arm + Heavy Chain + Cracked Bronze Church Bell
+    let bellX = ox - 34;
+    let bellY = oy + 54;
+    let handX = ox - 23;
+    let handY = oy + 38;
+    if (frameIdx === 1) {
+      bellX = ox - 36;
+      bellY = oy + 48;
+    } else if (frameIdx === 2) {
+      handX = ox - 22;
+      handY = oy + 10;
+      bellX = ox - 32;
+      bellY = oy - 6;
+    } else if (frameIdx === 3) {
+      handX = ox - 30;
+      handY = oy + 42;
+      bellX = ox - 42;
+      bellY = oy + 70;
+    }
+
+    linePx(ctx, ox - 16, oy + 31, handX, handY, '#2b3e5e', 4);
+    linePx(ctx, ox - 16, oy + 31, handX, handY, '#3f5780', 2);
+    ellipsePx(ctx, handX, handY, 4, 4, '#73ab7c');
+
+    // Iron Chain Links
+    linePx(ctx, handX, handY, bellX + 10, bellY, '#94a3b8', 2);
+    // Cracked Bronze Kirk Bell with Verdigris Patina
+    rect(ctx, bellX + 5, bellY, 10, 4, '#92400e');
+    rect(ctx, bellX + 2, bellY + 4, 16, 10, '#d97706');
+    rect(ctx, bellX + 3, bellY + 4, 5, 10, '#b45309');
+    rect(ctx, bellX, bellY + 14, 20, 4, '#fbbf24');
+    rect(ctx, bellX + 1, bellY + 14, 16, 1, '#fef08a');
+    // Verdigris patina & crack
+    rect(ctx, bellX + 3, bellY + 7, 3, 4, '#14b8a6');
+    px(ctx, bellX + 5, bellY + 11, '#5eead4');
+    linePx(ctx, bellX + 12, bellY + 4, bellX + 15, bellY + 16, '#0f172a', 1);
+    ellipsePx(ctx, bellX + 10, bellY + 19, 3, 2, '#cbd5e1');
+
+    if (frameIdx === 3) {
+      rect(ctx, bellX - 6, bellY + 21, 32, 3, '#22d3ee');
+      rect(ctx, bellX - 2, bellY + 19, 24, 2, '#a5f3fc');
+    }
+
+    return addOutline(c);
+  }
+
+  // ==========================================================================
+  // 5. HD FATHER JOHNATHAN BLACKWOOD (48x68 native px, 3 Vestment Tiers)
+  // ==========================================================================
+  function buildJohnathanFrame(armor, poseName) {
+    const { c, ctx } = makeCanvas(48, 68);
+    const ox = 22;
+    const isRun = poseName.startsWith('run');
+    const runIdx = isRun ? (parseInt(poseName.slice(3), 10) || 0) % 3 : 0;
+    // Match the green zombie's smooth [strideA, passing, strideB] vertical bob & lean
+    const runBob = [0, 2, 0][runIdx];
+    const lean = isRun ? 2 : 0;
+    const tx = ox + lean;
+    const oy = isRun ? 9 + runBob : poseName === 'jump' ? 6 : poseName === 'crouch' ? 21 : 9;
+
+    // Golden Archangel Halo
+    if (armor === 'golden') {
+      for (let a = 0; a < 20; a++) {
+        const ang = (a * Math.PI * 2) / 20;
+        px(ctx, tx + Math.cos(ang) * 10, oy + 2 + Math.sin(ang) * 10, '#fde047');
+      }
+    }
+
+    // Shortened Clerical Shoulder-Cape / Mantle
+    if (armor !== 'drawers') {
+      const capeDark = armor === 'golden' ? '#92400e' : '#060911';
+      const capeMid = armor === 'golden' ? '#b45309' : '#0f172a';
+      const capeLight = armor === 'golden' ? '#d97706' : '#1e293b';
+      const flare = isRun ? [4, 3, 4][runIdx] : poseName === 'jump' ? 4 : poseName === 'idle2' ? 2 : 1;
+      const wavePhase = isRun ? runIdx * 1.6 : poseName === 'idle2' ? 1.8 : 0.2;
+      for (let cy = 0; cy < 19; cy++) {
+        const wave = Math.round(Math.sin(cy * 0.34 + wavePhase) * (1.2 + flare * 0.14));
+        const w = 4 + Math.round((cy / 19) * (3 + flare)) + wave;
+        const col = cy % 5 === 0 ? capeLight : cy % 2 === 0 ? capeMid : capeDark;
+        rect(ctx, tx - 5 - Math.max(3, w), oy + 16 + cy, Math.max(3, w), 1, col);
+      }
+    }
+
+    // Green Zombie Walk-Cycle Style: continuous angled linePx hip -> knee -> ankle
+    const lLegT = [-5, 0, 5];
+    const rLegT = [5, 0, -5];
+    const lLeg = isRun ? lLegT[runIdx] : poseName === 'jump' ? 4 : 0;
+    const rLeg = isRun ? rLegT[runIdx] : poseName === 'jump' ? -4 : 0;
+
+    if (poseName === 'crouch') {
+      // Kneeling stance (one knee forward, back knee/boot resting on ground)
+      if (armor === 'drawers') {
+        rect(ctx, ox - 6, oy + 26, 13, 8, '#f8fafc');
+        rect(ctx, ox - 1, oy + 28, 5, 2, '#ef4444');
+        rect(ctx, ox + 1, oy + 26, 2, 6, '#ef4444');
+        rect(ctx, ox + 2, oy + 31, 6, 9, '#fed7aa'); // front shin
+        rect(ctx, ox - 10, oy + 36, 10, 4, '#fed7aa'); // back leg kneeling
+        rect(ctx, ox + 2, oy + 40, 8, 5, '#78350f');
+        rect(ctx, ox - 12, oy + 40, 7, 5, '#451a03');
+      } else {
+        const robe = armor === 'golden' ? '#b45309' : '#0b0f19';
+        rect(ctx, ox + 1, oy + 30, 7, 10, robe); // front knee
+        rect(ctx, ox - 10, oy + 35, 11, 5, robe); // back kneeling shin
+        rect(ctx, ox + 1, oy + 40, 9, 5, '#1e293b');
+        rect(ctx, ox - 12, oy + 40, 8, 5, '#090d16');
+        px(ctx, ox + 5, oy + 41, '#94a3b8');
+      }
+    } else if (armor === 'drawers') {
+      // Classic White Linen Drawers with Red Cross Embroidery
+      rect(ctx, tx - 6, oy + 33, 12, 10, '#f8fafc');
+      rect(ctx, tx - 6, oy + 33, 3, 10, '#cbd5e1');
+      rect(ctx, tx - 1, oy + 36, 5, 2, '#ef4444');
+      rect(ctx, tx + 1, oy + 34, 2, 6, '#ef4444');
+      // Continuous angled legs (zombie style)
+      linePx(ctx, tx - 4, oy + 41, tx - 5 + rLeg, oy + 47, '#fdba74', 4);
+      linePx(ctx, tx - 5 + rLeg, oy + 47, tx - 4 + rLeg, oy + 53, '#fed7aa', 4);
+      rect(ctx, tx - 5 + rLeg, oy + 53, 7, 4, '#451a03');
+
+      linePx(ctx, tx + 2, oy + 41, tx + 2 + lLeg, oy + 47, '#fed7aa', 4);
+      linePx(ctx, tx + 2 + lLeg, oy + 47, tx + 1 + lLeg, oy + 53, '#fed7aa', 4);
+      rect(ctx, tx + 1 + lLeg, oy + 53, 8, 4, '#78350f');
+    } else {
+      const robe = armor === 'golden' ? '#b45309' : '#0b0f19';
+      const robeShade = armor === 'golden' ? '#92400e' : '#060911';
+      // Back leg (hip -> knee -> ankle -> boot, zombie linePx style)
+      linePx(ctx, tx - 3, oy + 37, tx - 5 + rLeg, oy + 46, robeShade, 4);
+      linePx(ctx, tx - 5 + rLeg, oy + 46, tx - 4 + rLeg, oy + 52, robe, 4);
+      rect(ctx, tx - 6 + rLeg, oy + 52, 7, 5, '#090d16');
+      // Front leg (hip -> knee -> ankle -> boot, zombie linePx style)
+      linePx(ctx, tx + 2, oy + 37, tx + 2 + lLeg, oy + 46, robe, 5);
+      linePx(ctx, tx + 2 + lLeg, oy + 46, tx + 1 + lLeg, oy + 52, robe, 4);
+      rect(ctx, tx + 1 + lLeg, oy + 52, 8, 5, '#1e293b');
+      px(ctx, tx + 4 + lLeg, oy + 53, '#94a3b8'); // boot buckle
+    }
+
+    // Sculpted Torso, Priest Cassock, Liturgical Stole & Vestment Plate (leaning forward on run)
+    if (armor === 'golden') {
+      // Ivory-and-Gold Archangel Priest Cassock + Gilded Breastplate
+      rect(ctx, tx - 7, oy + 16, 15, 24, '#f59e0b');
+      rect(ctx, tx - 5, oy + 17, 11, 22, '#fef08a');
+      rect(ctx, tx - 7, oy + 16, 4, 24, '#b45309');
+      // Gold-embroidered liturgical stole & pectoral cross
+      rect(ctx, tx - 2, oy + 17, 5, 22, '#d97706');
+      rect(ctx, tx - 1, oy + 18, 3, 20, '#fbbf24');
+      rect(ctx, tx, oy + 20, 2, 9, '#ffffff');
+      rect(ctx, tx - 3, oy + 23, 8, 2, '#ffffff');
+      rect(ctx, tx - 9, oy + 14, 19, 5, '#fbbf24'); // filigree pauldrons
+      rect(ctx, tx - 8, oy + 14, 17, 2, '#fef9c3');
+      rect(ctx, tx - 7, oy + 33, 15, 3, '#78350f');
+      rect(ctx, tx, oy + 33, 3, 3, '#fef08a');
+    } else if (armor === 'iron') {
+      // Clean Black Clerical Cassock with Crisp White Chest Cross
+      rect(ctx, tx - 7, oy + 16, 15, 23, '#090d16');
+      rect(ctx, tx - 5, oy + 17, 12, 21, '#111827');
+      rect(ctx, tx - 9, oy + 15, 18, 4, '#111827'); // clean shoulders
+      rect(ctx, tx - 8, oy + 15, 16, 2, '#1f2937');
+      // Black sash/belt with clean silver buckle
+      rect(ctx, tx - 7, oy + 33, 15, 3, '#060911');
+      rect(ctx, tx, oy + 33, 3, 3, '#94a3b8');
+      // Crisp Unobstructed White Cross on Chest
+      rect(ctx, tx + 2, oy + 19, 2, 11, '#ffffff');
+      rect(ctx, tx - 1, oy + 22, 8, 2, '#ffffff');
+    } else {
+      // Bare chest + silver rosary beads
+      rect(ctx, tx - 6, oy + 17, 13, 16, '#fed7aa');
+      rect(ctx, tx - 6, oy + 17, 3, 16, '#fdba74');
+      rect(ctx, tx - 1, oy + 20, 6, 4, '#ffedd5');
+      linePx(ctx, tx - 2, oy + 17, tx + 2, oy + 25, '#94a3b8', 1);
+      rect(ctx, tx + 2, oy + 25, 2, 4, '#fbbf24');
+    }
+
+    // Crisp White Clerical Collar
+    rect(ctx, tx - 4, oy + 14, 10, 3, '#ffffff');
+    rect(ctx, tx - 4, oy + 16, 10, 1, '#cbd5e1');
+
+    // Young Blond Priest Head (Steady Golden Hair, Blinking Eye)
+    rect(ctx, tx - 4, oy + 3, 10, 11, '#fed7aa');
+    rect(ctx, tx - 4, oy + 10, 4, 4, '#fdba74'); // jaw shadow
+    px(ctx, tx + 6, oy + 9, '#fed7aa'); // nose contour
+    // Golden-blond hair crown, swept bangs & layered back locks (static)
+    rect(ctx, tx - 5, oy + 0, 12, 4, '#eab308');
+    rect(ctx, tx - 4, oy + 0, 9, 2, '#fde047'); // sunlit top highlight
+    rect(ctx, tx + 3, oy + 2, 4, 3, '#facc15'); // swept bangs
+    rect(ctx, tx - 6, oy + 2, 4, 9, '#ca8a04'); // back hair shadow
+    rect(ctx, tx - 5, oy + 3, 2, 7, '#eab308');
+    px(ctx, tx - 2, oy + 5, '#eab308'); // temple lock
+    px(ctx, tx + 5, oy + 1, '#fef08a');
+    // Brow & Eye (with Blink support)
+    rect(ctx, tx + 1, oy + 5, 4, 1, '#a16207');
+    if (poseName === 'idle_blink') {
+      rect(ctx, tx + 2, oy + 8, 3, 1, '#a16207');
+    } else {
+      rect(ctx, tx + 2, oy + 7, 3, 2, '#ffffff');
+      px(ctx, tx + 4, oy + 7, '#1d4ed8');
+    }
+
+    // Articulated Throwing / Guard Arm & Sleeve
+    const armClr = armor === 'golden' ? '#fbbf24' : armor === 'iron' ? '#111827' : '#fed7aa';
+    const armShade = armor === 'golden' ? '#d97706' : armor === 'iron' ? '#090d16' : '#fdba74';
+    if (poseName === 'throw') {
+      rect(ctx, tx + 3, oy + 18, 13, 4, armClr);
+      rect(ctx, tx + 3, oy + 21, 13, 1, armShade);
+      rect(ctx, tx + 14, oy + 18, 4, 4, '#fed7aa');
+    } else {
+      const armSw = isRun ? [-3, 1, 3, -1][runIdx] : 0;
+      rect(ctx, tx - 5 + armSw, oy + 20, 6, 8, armClr);
+      rect(ctx, tx - 5 + armSw, oy + 26, 6, 2, armShade);
+      rect(ctx, tx - 4 + armSw, oy + 28, 4, 3, '#fed7aa');
+    }
+
+    return addOutline(c);
+  }
+
+  // ==========================================================================
+  // 6. HD RELIC WEAPON & PROJECTILE ICONS (24x24 native px)
+  // ==========================================================================
+  function buildWeaponIcon(type) {
+    const { c, ctx } = makeCanvas(24, 24);
+    if (type === 'crucifix') {
+      rect(ctx, 10, 3, 4, 18, '#0ea5e9');
+      rect(ctx, 11, 4, 2, 16, '#67e8f9');
+      rect(ctx, 5, 7, 14, 4, '#0284c7');
+      rect(ctx, 6, 8, 12, 2, '#a5f3fc');
+      rect(ctx, 11, 8, 2, 2, '#ffffff');
+    } else if (type === 'holywater') {
+      rect(ctx, 9, 3, 6, 3, '#d97706');
+      rect(ctx, 9, 6, 6, 3, '#bae6fd');
+      ellipsePx(ctx, 12, 15, 6, 6, '#0284c7');
+      ellipsePx(ctx, 12, 15, 4, 4, '#38bdf8');
+      rect(ctx, 9, 12, 2, 3, '#ffffff');
+    } else if (type === 'sword') {
+      // Consecrated Broadsword (silver blade, gold crossguard, crimson grip)
+      linePx(ctx, 5, 19, 19, 5, '#e2e8f0', 3);
+      linePx(ctx, 6, 18, 19, 5, '#ffffff', 1);
+      linePx(ctx, 5, 13, 11, 19, '#fbbf24', 2); // gold crossguard
+      linePx(ctx, 3, 21, 7, 17, '#991b1b', 2); // hilt
+      px(ctx, 3, 21, '#fde047'); // pommel
+    } else if (type === 'daggers') {
+      linePx(ctx, 5, 18, 19, 4, '#cbd5e1', 2);
+      linePx(ctx, 6, 18, 19, 5, '#ffffff', 1);
+      rect(ctx, 4, 15, 5, 5, '#f472b6');
+    } else if (type === 'enemy_bone') {
+      rect(ctx, 6, 11, 12, 3, '#d6d3d1');
+      rect(ctx, 7, 11, 10, 1, '#ffffff');
+      ellipsePx(ctx, 5, 10, 2, 2, '#f5f5f4');
+      ellipsePx(ctx, 5, 14, 2, 2, '#d6d3d1');
+      ellipsePx(ctx, 19, 10, 2, 2, '#f5f5f4');
+      ellipsePx(ctx, 19, 14, 2, 2, '#d6d3d1');
+    }
+    return addOutline(c);
+  }
+
+  // --------------------------------------------------------------------------
+  // ADDITIONAL STAGE II-VI PIXEL ART ENEMY & BOSS BUILDERS
+  // --------------------------------------------------------------------------
+  function buildHoundFrame(frameIdx) {
+    const { c, ctx: g } = makeCanvas(48, 36);
+    const stride = frameIdx % 2 === 0 ? 3 : -3;
+    // Hunched rabid hound torso
+    rect(g, 12, 14, 22, 10, '#451a03');
+    rect(g, 14, 15, 18, 7, '#7c2d12');
+    rect(g, 16, 16, 12, 3, '#c2410c');
+    // Exposed ribs
+    rect(g, 18, 18, 2, 4, '#fed7aa');
+    rect(g, 22, 18, 2, 4, '#fed7aa');
+    rect(g, 26, 18, 2, 4, '#fed7aa');
+    // Snarling head
+    rect(g, 30, 10, 12, 10, '#7c2d12');
+    rect(g, 33, 8, 4, 4, '#451a03'); // ear
+    rect(g, 38, 14, 6, 4, '#9a3412'); // snout
+    rect(g, 39, 17, 4, 2, '#f8fafc'); // fangs
+    rect(g, 36, 12, 3, 2, '#fde047'); // glowing eye
+    // Legs
+    rect(g, 14 + stride, 24, 4, 9, '#451a03');
+    rect(g, 29 - stride, 24, 4, 9, '#451a03');
+    rect(g, 8, 13 - (frameIdx % 2), 6, 3, '#7c2d12'); // tail
+    return addOutline(c);
+  }
+
+  function buildWispFrame(frameIdx, pal = {}) {
+    const { c, ctx: g } = makeCanvas(40, 44);
+    const bob = Math.round(Math.sin(frameIdx * 1.4) * 3);
+    const core = pal.core || '#69f0ae';
+    const mid = pal.mid || '#10b981';
+    const dark = pal.dark || '#064e3b';
+    // Spectral cloak / flame
+    rect(g, 13, 14 + bob, 14, 18, dark);
+    rect(g, 15, 10 + bob, 10, 18, mid);
+    rect(g, 17, 13 + bob, 6, 10, core);
+    // Glowing skull visage
+    rect(g, 15, 12 + bob, 10, 9, '#ecfdf5');
+    rect(g, 17, 15 + bob, 2, 3, '#022c22');
+    rect(g, 21, 15 + bob, 2, 3, '#022c22');
+    // Trailing wisps
+    rect(g, 14 + (frameIdx % 2), 32 + bob, 4, 6, mid);
+    rect(g, 22 - (frameIdx % 2), 31 + bob, 4, 7, core);
+    return addOutline(c);
+  }
+
+  function buildGolemFrame(frameIdx) {
+    const { c, ctx: g } = makeCanvas(52, 62);
+    const stomp = frameIdx % 2 === 0 ? 2 : -2;
+    // Massive ossuary bone-golem
+    rect(g, 12, 14, 28, 26, '#334155');
+    rect(g, 14, 16, 24, 22, '#cbd5e1');
+    rect(g, 16, 18, 20, 6, '#f8fafc');
+    // Emerald core
+    rect(g, 22, 24, 8, 8, '#00e676');
+    rect(g, 24, 26, 4, 4, '#ecfdf5');
+    // Horned skull head
+    rect(g, 19, 4, 14, 12, '#e2e8f0');
+    rect(g, 15, 2, 4, 6, '#94a3b8');
+    rect(g, 33, 2, 4, 6, '#94a3b8');
+    rect(g, 21, 8, 3, 3, '#00e676');
+    rect(g, 28, 8, 3, 3, '#00e676');
+    // Heavy arms & legs
+    rect(g, 6, 18 + stomp, 7, 22, '#94a3b8');
+    rect(g, 39, 18 - stomp, 7, 22, '#94a3b8');
+    rect(g, 15, 40, 8, 18, '#64748b');
+    rect(g, 29, 40, 8, 18, '#64748b');
+    return addOutline(c);
+  }
+
+  function buildStageBossFrame(levelId, frameIdx, phase = 1) {
+    const { c, ctx: g } = makeCanvas(96, 114);
+    const bob = frameIdx % 2 === 0 ? 0 : -2;
+    const stride = frameIdx === 1 ? -3 : frameIdx === 3 ? 3 : 0;
+
+    if (levelId === 2) {
+      // Master Haldane: Hulking Blood-Aproned Butcher with Twin Serrated Cleavers
+      // Broad shoulders & tattered crimson jerkin
+      rect(g, 24, 28 + bob, 48, 54, '#450a0a');
+      rect(g, 27, 30 + bob, 42, 48, '#7f1d1d');
+      rect(g, 30, 32 + bob, 36, 44, '#991b1b');
+      // Butcher apron with folds, straps & iron buckles
+      rect(g, 33, 35 + bob, 30, 40, '#cbd5e1');
+      rect(g, 35, 36 + bob, 26, 36, '#f1f5f9');
+      rect(g, 34, 28 + bob, 5, 10, '#78350f');
+      rect(g, 57, 28 + bob, 5, 10, '#78350f');
+      rect(g, 34, 34 + bob, 5, 3, '#fbbf24');
+      rect(g, 57, 34 + bob, 5, 3, '#fbbf24');
+      // Blood splatters & apron shading
+      rect(g, 37, 42 + bob, 14, 18, '#b91c1c');
+      rect(g, 41, 46 + bob, 8, 12, '#dc2626');
+      rect(g, 52, 54 + bob, 6, 10, '#991b1b');
+      rect(g, 36, 68 + bob, 24, 5, '#94a3b8');
+      // Heavy leather belt & meat hooks
+      rect(g, 28, 66 + bob, 40, 6, '#451a03');
+      rect(g, 44, 65 + bob, 8, 8, '#94a3b8');
+      rect(g, 46, 67 + bob, 4, 4, '#1e293b');
+      // Stitched Pig-Mask / Scarred Head
+      rect(g, 34, 9 + bob, 28, 22, '#f87171');
+      rect(g, 36, 11 + bob, 24, 18, '#fca5a5');
+      rect(g, 37, 10 + bob, 22, 4, '#fecaca'); // brow highlight
+      rect(g, 47, 11 + bob, 2, 16, '#7f1d1d'); // central stitch seam
+      for (let sy = 13; sy <= 23; sy += 4) rect(g, 45, sy + bob, 6, 1, '#450a0a');
+      rect(g, 39, 15 + bob, 6, 5, '#1e293b'); // eye sockets
+      rect(g, 51, 15 + bob, 6, 5, '#1e293b');
+      rect(g, 40, 16 + bob, 4, 3, '#fde047'); // glowing eyes
+      rect(g, 52, 16 + bob, 4, 3, '#fde047');
+      rect(g, 42, 22 + bob, 12, 6, '#f43f5e'); // snout
+      rect(g, 44, 24 + bob, 2, 2, '#450a0a');
+      rect(g, 50, 24 + bob, 2, 2, '#450a0a');
+      // Muscular arms & Twin Cleavers
+      const swing = frameIdx === 1 ? -10 : frameIdx === 3 ? 8 : 0;
+      rect(g, 18, 32 + bob + swing * 0.4, 8, 18, '#b91c1c');
+      rect(g, 70, 32 + bob - swing * 0.4, 8, 18, '#b91c1c');
+      // Left cleaver
+      rect(g, 8, 30 + bob + swing, 16, 30, '#94a3b8');
+      rect(g, 10, 32 + bob + swing, 12, 26, '#e2e8f0');
+      rect(g, 8, 34 + bob + swing, 3, 24, '#f8fafc'); // edge glint
+      rect(g, 12, 46 + bob + swing, 8, 10, '#dc2626'); // blood
+      rect(g, 15, 24 + bob + swing, 4, 8, '#451a03'); // handle
+      // Right cleaver
+      rect(g, 72, 34 + bob - swing, 16, 28, '#94a3b8');
+      rect(g, 74, 36 + bob - swing, 12, 24, '#e2e8f0');
+      rect(g, 85, 36 + bob - swing, 3, 24, '#f8fafc');
+      rect(g, 76, 48 + bob - swing, 7, 9, '#dc2626');
+      rect(g, 77, 28 + bob - swing, 4, 8, '#451a03');
+      // Studded Butcher Boots
+      rect(g, 29 + stride, 80, 15, 28, '#1e293b');
+      rect(g, 31 + stride, 82, 11, 6, '#475569');
+      rect(g, 27 + stride, 102, 17, 6, '#0f172a');
+      rect(g, 52 - stride, 80, 15, 28, '#1e293b');
+      rect(g, 54 - stride, 82, 11, 6, '#475569');
+      rect(g, 52 - stride, 102, 17, 6, '#0f172a');
+    } else if (levelId === 3) {
+      // Morholt the Wicker-Stag: Towering Antlered Briar-Colossus
+      // Mossy bark shoulders & vine-wrapped torso
+      rect(g, 26, 26 + bob, 44, 56, '#14532d');
+      rect(g, 30, 28 + bob, 36, 52, '#3f2e18');
+      rect(g, 34, 30 + bob, 28, 48, '#573f20');
+      // Woven wicker ribcage slats
+      for (let ry = 32; ry < 72; ry += 7) {
+        rect(g, 31, ry + bob, 34, 3, '#78582c');
+        rect(g, 33, ry + 3 + bob, 30, 2, '#291d0e');
+      }
+      // Glowing emerald rune-heart inside ribcage
+      const pulse = frameIdx % 2 === 0 ? 1 : 0;
+      rect(g, 40 - pulse, 41 + bob, 16 + pulse * 2, 18, '#059669');
+      rect(g, 43, 44 + bob, 10, 12, '#69f0ae');
+      rect(g, 46, 47 + bob, 4, 6, '#ecfdf5');
+      // Briar arms with thorn claws
+      const armSw = frameIdx === 1 ? -5 : frameIdx === 3 ? 5 : 0;
+      rect(g, 16, 30 + bob + armSw, 12, 34, '#3f2e18');
+      rect(g, 18, 32 + bob + armSw, 8, 28, '#166534');
+      rect(g, 14, 62 + bob + armSw, 4, 10, '#a8a29e');
+      rect(g, 21, 63 + bob + armSw, 4, 11, '#a8a29e');
+      rect(g, 68, 30 + bob - armSw, 12, 34, '#3f2e18');
+      rect(g, 70, 32 + bob - armSw, 8, 28, '#166534');
+      rect(g, 71, 63 + bob - armSw, 4, 11, '#a8a29e');
+      rect(g, 78, 62 + bob - armSw, 4, 10, '#a8a29e');
+      // Detailed Stag Skull & Jaw
+      rect(g, 35, 11 + bob, 26, 18, '#cbd5e1');
+      rect(g, 37, 13 + bob, 22, 14, '#f1f5f9');
+      rect(g, 41, 24 + bob, 14, 6, '#cbd5e1'); // snout
+      rect(g, 45, 26 + bob, 6, 3, '#334155'); // nasal cavity
+      rect(g, 39, 16 + bob, 6, 5, '#064e3b');
+      rect(g, 51, 16 + bob, 6, 5, '#064e3b');
+      rect(g, 40, 17 + bob, 4, 3, '#00e676');
+      rect(g, 52, 17 + bob, 4, 3, '#00e676');
+      // Branching multi-tine Antlers with hanging moss
+      rect(g, 14, 2 + bob, 22, 4, '#d6d3d1');
+      rect(g, 18, 0 + bob, 4, 12, '#e7e5e4');
+      rect(g, 26, 4 + bob, 4, 10, '#a8a29e');
+      rect(g, 14, 6 + bob, 3, 8, '#22c55e'); // hanging moss
+      rect(g, 60, 2 + bob, 22, 4, '#d6d3d1');
+      rect(g, 74, 0 + bob, 4, 12, '#e7e5e4');
+      rect(g, 66, 4 + bob, 4, 10, '#a8a29e');
+      rect(g, 79, 6 + bob, 3, 8, '#22c55e');
+      // Hooved Briar Legs
+      rect(g, 31 + stride, 82, 12, 22, '#3f2e18');
+      rect(g, 30 + stride, 102, 14, 6, '#1c1917');
+      rect(g, 53 - stride, 82, 12, 22, '#3f2e18');
+      rect(g, 52 - stride, 102, 14, 6, '#1c1917');
+    } else if (levelId === 4) {
+      // Lord Hepburn: Drowned Dragoon on Skeletal Warhorse
+      // Skeletal Warhorse Body & Tattered Caparison
+      rect(g, 18, 50 + bob, 58, 28, '#94a3b8');
+      rect(g, 21, 52 + bob, 52, 24, '#cbd5e1');
+      rect(g, 24, 56 + bob, 46, 16, '#1e293b');
+      for (let r = 27; r < 66; r += 7) {
+        rect(g, r, 57 + bob, 4, 14, '#f8fafc');
+        rect(g, r + 1, 59 + bob, 2, 10, '#cbd5e1');
+      }
+      // Tattered sea-green saddlecloth
+      rect(g, 32, 49 + bob, 28, 16, '#0f766e');
+      rect(g, 35, 51 + bob, 22, 10, '#115e59');
+      rect(g, 34, 63 + bob, 24, 3, '#fbbf24');
+      // Horse Skull, Neck Vertebrae & Glowing Cyan Eye
+      rect(g, 16, 44 + bob, 10, 12, '#cbd5e1');
+      rect(g, 8, 36 + bob, 19, 15, '#e2e8f0');
+      rect(g, 6, 42 + bob, 10, 7, '#cbd5e1'); // muzzle
+      rect(g, 12, 39 + bob, 5, 4, '#0284c7');
+      rect(g, 13, 40 + bob, 3, 2, '#7dd3fc');
+      // Animated 4 Skeletal Horse Legs
+      const trot = frameIdx % 2 === 0 ? 5 : -5;
+      rect(g, 21 + trot, 78, 6, 26, '#cbd5e1');
+      rect(g, 20 + trot, 102, 8, 6, '#334155');
+      rect(g, 31 - trot, 78, 5, 24, '#94a3b8');
+      rect(g, 60 - trot, 78, 6, 26, '#cbd5e1');
+      rect(g, 59 - trot, 102, 8, 6, '#334155');
+      rect(g, 68 + trot, 78, 5, 24, '#94a3b8');
+      // Dragoon Rider (Crimson Coat, Gold Epaulettes, Plumed Helm)
+      rect(g, 36, 22 + bob, 24, 32, '#7f1d1d');
+      rect(g, 39, 24 + bob, 18, 26, '#991b1b');
+      rect(g, 34, 22 + bob, 7, 5, '#fbbf24'); // epaulettes
+      rect(g, 55, 22 + bob, 7, 5, '#fbbf24');
+      rect(g, 45, 26 + bob, 6, 22, '#cbd5e1'); // cross-belt
+      // Helm & Sea-Plume
+      rect(g, 39, 7 + bob, 18, 15, '#0f172a');
+      rect(g, 41, 9 + bob, 14, 11, '#1e293b');
+      rect(g, 43, 14 + bob, 10, 6, '#0284c7');
+      rect(g, 45, 15 + bob, 6, 4, '#7dd3fc'); // visor glow
+      rect(g, 44, 2 + bob, 10, 6, '#38bdf8'); // plume
+      // Spectral Lance with crossguard
+      rect(g, 4, 29 + bob, 70, 4, '#38bdf8');
+      rect(g, 8, 30 + bob, 62, 2, '#e0f2fe');
+      rect(g, 20, 24 + bob, 4, 14, '#fbbf24');
+      rect(g, 0, 27 + bob, 8, 8, '#bae6fd');
+    } else if (levelId === 5) {
+      // Vaelgor: Winged Cathedral Gargoyle Terror
+      const flap = frameIdx % 2 === 0 ? -8 : 8;
+      // Ribbed Bat-Wings with Clawed Tips
+      rect(g, 4, 16 + flap, 30, 38, '#1e293b');
+      rect(g, 8, 20 + flap, 24, 30, '#334155');
+      rect(g, 12, 24 + flap, 18, 20, '#475569');
+      rect(g, 6, 14 + flap, 6, 6, '#cbd5e1'); // left wingtip claw
+      rect(g, 62, 16 + flap, 30, 38, '#1e293b');
+      rect(g, 64, 20 + flap, 24, 30, '#334155');
+      rect(g, 66, 24 + flap, 18, 20, '#475569');
+      rect(g, 84, 14 + flap, 6, 6, '#cbd5e1'); // right wingtip claw
+      // Carved Stone Torso & Ribbed Chestplate
+      rect(g, 30, 24 + bob, 36, 50, '#334155');
+      rect(g, 34, 26 + bob, 28, 46, '#475569');
+      rect(g, 38, 30 + bob, 20, 24, '#64748b');
+      rect(g, 40, 32 + bob, 7, 10, '#94a3b8'); // pectoral plates
+      rect(g, 49, 32 + bob, 7, 10, '#94a3b8');
+      rect(g, 44, 44 + bob, 8, 10, '#f43f5e'); // blood-ruby core
+      // Horned Gargoyle Head, Fangs & Glowing Ruby Eyes
+      rect(g, 35, 8 + bob, 26, 18, '#64748b');
+      rect(g, 38, 10 + bob, 20, 14, '#94a3b8');
+      rect(g, 30, 1 + bob, 6, 11, '#cbd5e1'); // curved horns
+      rect(g, 60, 1 + bob, 6, 11, '#cbd5e1');
+      rect(g, 39, 13 + bob, 6, 5, '#4c0519');
+      rect(g, 51, 13 + bob, 6, 5, '#4c0519');
+      rect(g, 40, 14 + bob, 4, 3, '#fb7185');
+      rect(g, 52, 14 + bob, 4, 3, '#fb7185');
+      rect(g, 41, 21 + bob, 14, 4, '#1e293b'); // jaw
+      rect(g, 42, 21 + bob, 3, 3, '#f8fafc'); // fangs
+      rect(g, 51, 21 + bob, 3, 3, '#f8fafc');
+      // Clawed Arms & Taloned Legs
+      rect(g, 24, 36 + bob, 8, 22, '#475569');
+      rect(g, 22, 56 + bob, 10, 6, '#cbd5e1');
+      rect(g, 64, 36 + bob, 8, 22, '#475569');
+      rect(g, 64, 56 + bob, 10, 6, '#cbd5e1');
+      rect(g, 33 + stride, 74, 11, 28, '#334155');
+      rect(g, 31 + stride, 100, 14, 6, '#cbd5e1');
+      rect(g, 52 - stride, 74, 11, 28, '#334155');
+      rect(g, 51 - stride, 100, 14, 6, '#cbd5e1');
+    } else {
+      // Level 6: Archbishop Malachi Sinclair (Phase 2: 6-Winged Ossuary Seraph)
+      if (phase >= 2) {
+        const wOff = frameIdx % 2 === 0 ? -6 : 6;
+        for (let wy = 0; wy < 3; wy++) {
+          const yw = 14 + wy * 22 + wOff;
+          rect(g, 2, yw, 28, 18, '#064e3b');
+          rect(g, 5, yw + 2, 22, 14, '#047857');
+          rect(g, 8, yw + 5, 16, 8, '#34d399');
+          rect(g, 11, yw + 7, 10, 4, '#ecfdf5');
+          rect(g, 66, yw, 28, 18, '#064e3b');
+          rect(g, 69, yw + 2, 22, 14, '#047857');
+          rect(g, 72, yw + 5, 16, 8, '#34d399');
+          rect(g, 75, yw + 7, 10, 4, '#ecfdf5');
+        }
+      }
+      // Velvet Robes, Gold Liturgical Stole & Bone Pauldrons
+      rect(g, 27, 26 + bob, 42, 72, '#4c0519');
+      rect(g, 31, 28 + bob, 34, 66, '#881337');
+      rect(g, 35, 32 + bob, 26, 58, '#9f1239');
+      rect(g, 43, 28 + bob, 10, 62, '#d97706'); // gold stole
+      rect(g, 45, 30 + bob, 6, 58, '#fbbf24');
+      rect(g, 25, 25 + bob, 12, 10, '#e2e8f0'); // bone pauldrons
+      rect(g, 59, 25 + bob, 12, 10, '#e2e8f0');
+      // Ornate Mitre Crown with Emerald Gems
+      rect(g, 37, 2 + bob, 22, 14, '#fbbf24');
+      rect(g, 40, 4 + bob, 16, 10, '#9f1239');
+      rect(g, 46, 0 + bob, 4, 14, '#fde047');
+      rect(g, 46, 6 + bob, 4, 4, '#00e676');
+      // Skeletal Visage & Glowing Necromantic Eyes
+      rect(g, 38, 15 + bob, 20, 13, '#cbd5e1');
+      rect(g, 40, 16 + bob, 16, 10, '#f1f5f9');
+      rect(g, 41, 19 + bob, 5, 4, '#064e3b');
+      rect(g, 50, 19 + bob, 5, 4, '#064e3b');
+      rect(g, 42, 20 + bob, 3, 2, '#00e676');
+      rect(g, 51, 20 + bob, 3, 2, '#00e676');
+      // Ossuary Crozier Staff with Glowing Orb
+      rect(g, 71, 14 + bob, 4, 84, '#d97706');
+      rect(g, 72, 14 + bob, 2, 84, '#fbbf24');
+      rect(g, 65, 4 + bob, 16, 14, '#059669');
+      rect(g, 68, 7 + bob, 10, 8, '#69f0ae');
+      rect(g, 71, 9 + bob, 4, 4, '#ecfdf5');
+    }
+    return addOutline(c);
+  }
+
+  // 5. NEW RELEASE ENEMY SPRITES: 17TH-CENTURY FALLEN PRIEST, RISEN KNIGHT, CRYPT BAT, VILLAGE WOMAN
+  function buildFallenPriestFrame(frameIdx) {
+    const { c, ctx: g } = makeCanvas(44, 54);
+    const bob = frameIdx % 2 === 0 ? 0 : 1;
+    const stride = [0, -2, -3, 0, 2, 3][frameIdx];
+    // 17th-Century Flared Clerical Cassock & Sash
+    rect(g, 13, 18 + bob, 18, 26, '#0f172a');
+    rect(g, 15, 20 + bob, 14, 22, '#1e293b');
+    rect(g, 12, 36 + bob, 20, 8, '#0f172a');
+    rect(g, 14, 29 + bob, 16, 3, '#334155'); // waist sash
+    // Twin White 17th-Century Geneva Preaching Bands
+    rect(g, 18, 17 + bob, 8, 2, '#e2e8f0');
+    rect(g, 19, 19 + bob, 2, 5, '#f8fafc');
+    rect(g, 23, 19 + bob, 2, 5, '#f8fafc');
+    // Broad-Brimmed 17th-Century Puritan / Cleric Hat & Gaunt Skull Face
+    rect(g, 16, 7 + bob, 12, 10, '#4d7c0f');
+    rect(g, 17, 8 + bob, 10, 8, '#84cc16');
+    rect(g, 10, 6 + bob, 24, 3, '#0f172a'); // wide hat brim
+    rect(g, 15, 1 + bob, 14, 5, '#1e293b'); // hat crown
+    rect(g, 15, 4 + bob, 14, 2, '#92400e'); // hatband
+    rect(g, 21, 4 + bob, 3, 2, '#fbbf24'); // brass buckle
+    rect(g, 19, 11 + bob, 3, 2, '#fde047'); // glowing eyes
+    rect(g, 24, 11 + bob, 3, 2, '#fde047');
+    // Belled 17th-Century Cuff & Swinging Brass Censer
+    const swing = frameIdx >= 3 ? -3 : 2;
+    rect(g, 7, 20 + bob + swing, 8, 4, '#1e293b');
+    rect(g, 6, 19 + bob + swing, 3, 6, '#cbd5e1'); // linen cuff
+    rect(g, 4, 22 + bob + swing, 4, 5, '#84cc16');
+    rect(g, 3, 28 + bob + swing, 6, 7, '#d97706');
+    rect(g, 4, 30 + bob + swing, 4, 3, '#69f0ae');
+    // Buckled 17th-Century Shoes
+    rect(g, 14 + stride, 44, 6, 8, '#020617');
+    rect(g, 24 - stride, 44, 6, 8, '#020617');
+    px(g, 15 + stride, 49, '#fbbf24');
+    px(g, 25 - stride, 49, '#fbbf24');
+    return addOutline(c);
+  }
+
+  function buildRisenKnightFrame(frameIdx) {
+    const { c, ctx: g } = makeCanvas(48, 56);
+    const bob = frameIdx % 2 === 0 ? 0 : 1;
+    const stride = [0, -3, -4, 0, 3, 4][frameIdx];
+    // Iron plate torso & crimson tabard
+    rect(g, 14, 18 + bob, 20, 22, '#334155');
+    rect(g, 16, 20 + bob, 16, 18, '#64748b');
+    rect(g, 19, 22 + bob, 10, 18, '#7f1d1d');
+    rect(g, 21, 24 + bob, 6, 14, '#b91c1c');
+    // Pauldrons
+    rect(g, 10, 17 + bob, 7, 7, '#94a3b8');
+    rect(g, 31, 17 + bob, 7, 7, '#94a3b8');
+    // Greathelm with visor slit & glowing red eyes
+    rect(g, 17, 5 + bob, 14, 13, '#475569');
+    rect(g, 19, 6 + bob, 10, 11, '#94a3b8');
+    rect(g, 18, 10 + bob, 12, 3, '#0f172a');
+    rect(g, 20, 11 + bob, 3, 2, '#ef4444');
+    rect(g, 25, 11 + bob, 3, 2, '#ef4444');
+    // Heavy Broadsword held forward
+    const slash = frameIdx === 2 || frameIdx === 3 ? -3 : 0;
+    rect(g, 2, 22 + bob + slash, 14, 3, '#e2e8f0');
+    rect(g, 2, 23 + bob + slash, 12, 1, '#f8fafc');
+    rect(g, 14, 19 + bob + slash, 3, 9, '#fbbf24');
+    // Armored Greaves
+    rect(g, 16 + stride, 40, 6, 13, '#475569');
+    rect(g, 26 - stride, 40, 6, 13, '#475569');
+    return addOutline(c);
+  }
+
+  function buildCryptBatFrame(frameIdx) {
+    const { c, ctx: g } = makeCanvas(40, 32);
+    const flap = [ -6, -3, 1, 5, 2, -3 ][frameIdx];
+    // Scalloped leathery wings
+    rect(g, 3, 12 + flap, 12, 8, '#312e81');
+    rect(g, 5, 14 + flap, 9, 5, '#4c1d95');
+    rect(g, 25, 12 + flap, 12, 8, '#312e81');
+    rect(g, 26, 14 + flap, 9, 5, '#4c1d95');
+    // Furry body, tufted ears & glowing red eyes
+    rect(g, 15, 10, 10, 12, '#1e1b4b');
+    rect(g, 16, 12, 8, 8, '#312e81');
+    rect(g, 15, 6, 3, 5, '#4c1d95');
+    rect(g, 22, 6, 3, 5, '#4c1d95');
+    rect(g, 17, 13, 2, 2, '#f43f5e');
+    rect(g, 21, 13, 2, 2, '#f43f5e');
+    rect(g, 18, 17, 1, 2, '#f8fafc'); // fangs
+    rect(g, 21, 17, 1, 2, '#f8fafc');
+    return addOutline(c);
+  }
+
+  function buildVillageWomanFrame(frameIdx) {
+    const { c, ctx: g } = makeCanvas(42, 52);
+    const bob = frameIdx % 2 === 0 ? 0 : 1;
+    const stride = [0, -2, -3, 0, 2, 3][frameIdx];
+    // 17th-Century Laced Stays/Bodice, Wide Gathered Petticoat & Tattered Apron
+    rect(g, 14, 18 + bob, 14, 11, '#581c87');
+    rect(g, 16, 19 + bob, 10, 9, '#7f1d1d'); // laced bodice
+    rect(g, 19, 20 + bob, 4, 7, '#cbd5e1'); // chemise lacing
+    rect(g, 10, 29 + bob, 22, 16, '#3f2e21'); // wide 17th-c petticoat
+    rect(g, 12, 30 + bob, 18, 14, '#5c4033');
+    rect(g, 14, 30 + bob, 11, 13, '#cbd5e1'); // tattered linen apron
+    rect(g, 15, 34 + bob, 8, 7, '#94a3b8');
+    // 17th-Century White Linen Mutch/Coif Cap & Gaunt Greenish Face
+    rect(g, 15, 7 + bob, 12, 11, '#65a30d');
+    rect(g, 14, 4 + bob, 14, 5, '#e2e8f0'); // linen coif crown
+    rect(g, 24, 6 + bob, 4, 8, '#cbd5e1'); // coif lappet
+    rect(g, 18, 11 + bob, 2, 2, '#fde047');
+    rect(g, 22, 11 + bob, 2, 2, '#fde047');
+    rect(g, 13, 10 + bob, 3, 9, '#3f2312'); // straggling hair
+    // Puffed 17th-Century Chemise Sleeve & Clawed Hand
+    const reach = frameIdx % 2 === 0 ? 0 : -1;
+    rect(g, 9, 18 + bob + reach, 6, 5, '#e2e8f0');
+    rect(g, 6, 20 + bob + reach, 4, 3, '#65a30d');
+    rect(g, 4, 20 + bob + reach, 2, 4, '#bef264');
+    // Buckled Shoes
+    rect(g, 14 + stride, 45, 5, 5, '#1e293b');
+    rect(g, 23 - stride, 45, 5, 5, '#1e293b');
+    return addOutline(c);
+  }
+
+  // ==========================================================================
+  // PRE-BAKE HD FRAME BANKS
+  // ==========================================================================
+  const BANKS = {
+    grave_zombie: [0, 1, 2, 3, 4, 5].map((i) => buildZombieFrame(i)),
+    crypt_skeleton: [0, 1, 2, 3, 4, 5].map((i) => buildSkeletonFrame(i)),
+    night_crow: [0, 1, 2, 3, 4, 5].map((i) => buildCrowFrame(i)),
+    fallen_priest: [0, 1, 2, 3, 4, 5].map((i) => buildFallenPriestFrame(i)),
+    risen_knight: [0, 1, 2, 3, 4, 5].map((i) => buildRisenKnightFrame(i)),
+    crypt_bat: [0, 1, 2, 3, 4, 5].map((i) => buildCryptBatFrame(i)),
+    village_woman: [0, 1, 2, 3, 4, 5].map((i) => buildVillageWomanFrame(i)),
+    angus_boss: [0, 1, 2, 3].map((i) => buildAngusBossFrame(i)),
+
+    // Palette-shifted HD pixel art for matching Stages II–VI archetypes
+    frenzied_villager: [0, 1, 2, 3, 4, 5].map((i) =>
+      buildZombieFrame(i, {
+        skinDark: '#451a03',
+        skinMid: '#9a3412',
+        skinLight: '#fb923c',
+        coatShadow: '#451a03',
+        coatMid: '#92400e',
+        coatLight: '#d97706'
+      })
+    ),
+    drowned_pikeman: [0, 1, 2, 3, 4, 5].map((i) =>
+      buildZombieFrame(i, {
+        skinDark: '#0e7490',
+        skinMid: '#06b6d4',
+        skinLight: '#a5f3fc',
+        coatShadow: '#0f172a',
+        coatMid: '#1e3a8a',
+        coatLight: '#3b82f6'
+      })
+    ),
+    skeletal_prelate: [0, 1, 2, 3, 4, 5].map((i) =>
+      buildSkeletonFrame(i, {
+        eye: '#00e676',
+        shroudDark: '#3b0764',
+        shroudMid: '#581c87',
+        shroudLight: '#a855f7',
+        ironDark: '#854d0e',
+        ironMid: '#ca8a04',
+        ironLight: '#fde047'
+      })
+    ),
+    sea_harpy: [0, 1, 2, 3, 4, 5].map((i) =>
+      buildCrowFrame(i, {
+        featherDark: '#0c4a6e',
+        featherMid: '#0284c7',
+        featherLight: '#38bdf8',
+        moonRim: '#bae6fd',
+        rotPurple: '#1e3a8a'
+      })
+    ),
+    roof_gargoyle: [0, 1, 2, 3, 4, 5].map((i) =>
+      buildCrowFrame(i, {
+        featherDark: '#3b0764',
+        featherMid: '#581c87',
+        featherLight: '#9333ea',
+        moonRim: '#ff4081',
+        eye: '#fde047'
+      })
+    ),
+    plague_hound: [0, 1, 2, 3, 4, 5].map((i) => buildHoundFrame(i)),
+    apothecary_bomber: [0, 1, 2, 3, 4, 5].map((i) =>
+      buildZombieFrame(i, {
+        skinDark: '#365314',
+        skinMid: '#65a30d',
+        skinLight: '#bef264',
+        coatShadow: '#1e1b4b',
+        coatMid: '#312e81',
+        coatLight: '#6366f1'
+      })
+    ),
+    moss_clansman: [0, 1, 2, 3, 4, 5].map((i) =>
+      buildZombieFrame(i, {
+        skinDark: '#14532d',
+        skinMid: '#15803d',
+        skinLight: '#86efac',
+        coatShadow: '#3f2e18',
+        coatMid: '#78350f',
+        coatLight: '#b45309'
+      })
+    ),
+    briar_stalker: [0, 1, 2, 3, 4, 5].map((i) =>
+      buildSkeletonFrame(i, {
+        eye: '#69f0ae',
+        shroudDark: '#064e3b',
+        shroudMid: '#047857',
+        shroudLight: '#34d399',
+        ironDark: '#3f2e18',
+        ironMid: '#78350f',
+        ironLight: '#a16207'
+      })
+    ),
+    bog_wisp: [0, 1, 2, 3, 4, 5].map((i) => buildWispFrame(i, { core: '#69f0ae', mid: '#10b981', dark: '#064e3b' })),
+    dragoon_musketeer: [0, 1, 2, 3, 4, 5].map((i) =>
+      buildSkeletonFrame(i, {
+        eye: '#38bdf8',
+        shroudDark: '#7f1d1d',
+        shroudMid: '#b91c1c',
+        shroudLight: '#f87171',
+        ironDark: '#1e293b',
+        ironMid: '#475569',
+        ironLight: '#94a3b8'
+      })
+    ),
+    royal_halberdier: [0, 1, 2, 3, 4, 5].map((i) =>
+      buildZombieFrame(i, {
+        skinDark: '#4c0519',
+        skinMid: '#881337',
+        skinLight: '#fda4af',
+        coatShadow: '#1e293b',
+        coatMid: '#334155',
+        coatLight: '#64748b'
+      })
+    ),
+    plague_cultist: [0, 1, 2, 3, 4, 5].map((i) =>
+      buildSkeletonFrame(i, {
+        eye: '#f43f5e',
+        shroudDark: '#4c0519',
+        shroudMid: '#881337',
+        shroudLight: '#e11d48',
+        ironDark: '#1f2937',
+        ironMid: '#4b5563',
+        ironLight: '#9ca3af'
+      })
+    ),
+    bone_golem: [0, 1, 2, 3, 4, 5].map((i) => buildGolemFrame(i)),
+    wraith_deacon: [0, 1, 2, 3, 4, 5].map((i) => buildWispFrame(i, { core: '#00e676', mid: '#8b5cf6', dark: '#2e1065' })),
+
+    boss_2: [0, 1, 2, 3].map((i) => buildStageBossFrame(2, i, 1)),
+    boss_3: [0, 1, 2, 3].map((i) => buildStageBossFrame(3, i, 1)),
+    boss_4: [0, 1, 2, 3].map((i) => buildStageBossFrame(4, i, 1)),
+    boss_5: [0, 1, 2, 3].map((i) => buildStageBossFrame(5, i, 1)),
+    boss_6_p1: [0, 1, 2, 3].map((i) => buildStageBossFrame(6, i, 1)),
+    boss_6_p2: [0, 1, 2, 3].map((i) => buildStageBossFrame(6, i, 2)),
+
+    johnathan: {
+      iron: {
+        idle: buildJohnathanFrame('iron', 'idle'),
+        idle2: buildJohnathanFrame('iron', 'idle2'),
+        idle_blink: buildJohnathanFrame('iron', 'idle_blink'),
+        run0: buildJohnathanFrame('iron', 'run0'),
+        run1: buildJohnathanFrame('iron', 'run1'),
+        run2: buildJohnathanFrame('iron', 'run2'),
+        run3: buildJohnathanFrame('iron', 'run3'),
+        jump: buildJohnathanFrame('iron', 'jump'),
+        throw: buildJohnathanFrame('iron', 'throw'),
+        crouch: buildJohnathanFrame('iron', 'crouch')
+      },
+      golden: {
+        idle: buildJohnathanFrame('golden', 'idle'),
+        idle2: buildJohnathanFrame('golden', 'idle2'),
+        idle_blink: buildJohnathanFrame('golden', 'idle_blink'),
+        run0: buildJohnathanFrame('golden', 'run0'),
+        run1: buildJohnathanFrame('golden', 'run1'),
+        run2: buildJohnathanFrame('golden', 'run2'),
+        run3: buildJohnathanFrame('golden', 'run3'),
+        jump: buildJohnathanFrame('golden', 'jump'),
+        throw: buildJohnathanFrame('golden', 'throw'),
+        crouch: buildJohnathanFrame('golden', 'crouch')
+      },
+      drawers: {
+        idle: buildJohnathanFrame('drawers', 'idle'),
+        idle2: buildJohnathanFrame('drawers', 'idle2'),
+        idle_blink: buildJohnathanFrame('drawers', 'idle_blink'),
+        run0: buildJohnathanFrame('drawers', 'run0'),
+        run1: buildJohnathanFrame('drawers', 'run1'),
+        run2: buildJohnathanFrame('drawers', 'run2'),
+        run3: buildJohnathanFrame('drawers', 'run3'),
+        jump: buildJohnathanFrame('drawers', 'jump'),
+        throw: buildJohnathanFrame('drawers', 'throw'),
+        crouch: buildJohnathanFrame('drawers', 'crouch')
+      }
+    },
+
+    weapons: {
+      crucifix: buildWeaponIcon('crucifix'),
+      holywater: buildWeaponIcon('holywater'),
+      sword: buildWeaponIcon('sword'),
+      daggers: buildWeaponIcon('daggers'),
+      enemy_bone: buildWeaponIcon('enemy_bone')
+    }
+  };
+
+  function drawPixelSprite(ctx, img, x, y, scale, flipX = false, anchorBottom = false) {
+    if (!img) return;
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    const dw = Math.round(img.width * scale);
+    const dh = Math.round(img.height * scale);
+    const dx = Math.round(x);
+    const dy = Math.round(anchorBottom ? y - dh : y);
+    ctx.translate(dx, dy);
+    if (flipX) ctx.scale(-1, 1);
+    ctx.drawImage(img, -Math.round(dw / 2), 0, dw, dh);
+    ctx.restore();
+  }
+
+  function hasEnemyBank(type) {
+    return Boolean(BANKS[type]);
+  }
+
+  function drawAnimatedEnemy(ctx, e, t = 0) {
+    const bank = BANKS[e.type];
+    if (!bank) return false;
+    const tt = Number.isFinite(t) ? t : 0;
+    let idx = 0;
+    if (e.type === 'night_crow' || e.type === 'sea_harpy' || e.type === 'roof_gargoyle') {
+      const seq = [1, 2, 3, 2];
+      idx = seq[Math.abs(Math.floor(tt * 9 + (e.frame || 0) * 6)) % seq.length];
+    } else if (e.type === 'crypt_skeleton' || e.type === 'skeletal_prelate') {
+      const seq = [0, 1, 2, 3, 4];
+      idx = seq[Math.abs(Math.floor(tt * 4.5 + (e.frame || 0) * 6)) % seq.length];
+    } else {
+      const seq = [1, 2, 3, 2];
+      idx = seq[Math.abs(Math.floor(tt * 5 + (e.frame || 0) * 6)) % seq.length];
+    }
+    // Render HD pixel art at 1.0x crisp native scale!
+    drawPixelSprite(ctx, bank[idx] || bank[0], e.x, e.y + (e.height || 46) + 4, 1.0, (playerDir => playerDir < 0)(e.dir || -1), true);
+    return true;
+  }
+
+  function drawAnimatedBoss(ctx, boss, levelId, t = 0) {
+    let bank = BANKS.angus_boss;
+    if (levelId === 2) bank = BANKS.boss_2;
+    else if (levelId === 3) bank = BANKS.boss_3;
+    else if (levelId === 4) bank = BANKS.boss_4;
+    else if (levelId === 5) bank = BANKS.boss_5;
+    else if (levelId === 6) bank = (boss.phase >= 2 ? BANKS.boss_6_p2 : BANKS.boss_6_p1);
+    if (!bank) return false;
+    const tt = Number.isFinite(t) ? t : 0;
+    const idx = Math.abs(Math.floor(tt * 2.2)) % bank.length;
+    drawPixelSprite(ctx, bank[idx] || bank[0], boss.x, boss.y + (boss.height || 108) + 4, 1.05, (boss.dir || -1) > 0, true);
+    return true;
+  }
+
+  function drawAnimatedJohnathan(ctx, player, t = 0) {
+    const armor = player.armor || 'iron';
+    const set = BANKS.johnathan[armor] || BANKS.johnathan.iron;
+    const tt = Number.isFinite(t) ? t : 0;
+    let pose = (tt % 3.4) > 3.24 ? 'idle_blink' : (Math.floor(tt * 3.5) % 2 === 0 ? 'idle' : 'idle2');
+    if (!player.onGround && player.state !== 'idle' && (player.state === 'jump' || player.state === 'doublejump' || player.vy < 0 || player.vy > 40)) {
+      pose = 'jump';
+    } else if (player.crouching && player.onGround) {
+      pose = 'crouch';
+    } else if (player.state === 'attack' || player.fireCooldown > 0.08) {
+      pose = 'throw';
+    } else if (player.moving) {
+      const seq = ['run0', 'run1', 'run2', 'run1'];
+      pose = seq[Math.floor(tt * 7.5) % seq.length];
+    }
+    drawPixelSprite(ctx, set[pose] || set.idle, player.x, player.y + 52, 1.0, (player.dir || 1) < 0, true);
+    return true;
+  }
+
+  // ==========================================================================
+  // HD LEVEL 1 PIXEL ART SPRITE SHEET BOARD (1200x980)
+  // ==========================================================================
+  function drawSwatches(ctx, x, y, colors) {
+    colors.forEach((col, i) => {
+      ctx.fillStyle = col;
+      ctx.fillRect(x + i * 16, y, 13, 13);
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x + i * 16 + 0.5, y + 0.5, 12, 12);
+    });
+  }
+
+  function drawPixelGridBox(ctx, x, y, w, h, gridStep, showGrid) {
+    ctx.fillStyle = '#070b14';
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = '#24324d';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+    if (showGrid) {
+      ctx.strokeStyle = 'rgba(77, 208, 225, 0.08)';
+      ctx.beginPath();
+      for (let gx = x + gridStep; gx < x + w; gx += gridStep) {
+        ctx.moveTo(gx, y);
+        ctx.lineTo(gx, y + h);
+      }
+      for (let gy = y + gridStep; gy < y + h; gy += gridStep) {
+        ctx.moveTo(x, gy);
+        ctx.lineTo(x + w, gy);
+      }
+      ctx.stroke();
+    }
+  }
+
+  function renderLevel1SpriteSheet(canvas, t, opts = {}) {
+    const showGrid = opts.showGrid !== false;
+    const showHitboxes = Boolean(opts.showHitboxes);
+    const speed = opts.speed || 1;
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width;
+    const H = canvas.height;
+    ctx.imageSmoothingEnabled = false;
+
+    ctx.fillStyle = '#050811';
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.fillStyle = '#0c1324';
+    ctx.fillRect(0, 0, W, 74);
+    ctx.fillStyle = '#4dd0e1';
+    ctx.fillRect(0, 72, W, 2);
+
+    ctx.fillStyle = '#fde047';
+    ctx.font = 'bold 21px monospace';
+    ctx.textBaseline = 'top';
+    ctx.fillText("STAGE I: ST. CUTHBERT'S KIRK — HIGH-DEFINITION 16-BIT PIXEL ART SPRITE SHEET", 24, 14);
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '13px monospace';
+    ctx.fillText(
+      'HD 48×68 / 52×44 / 96×116 NATIVE PIXEL BITMAPS • 1PX OUTLINES • MULTI-SHADE CLOTH & ANATOMY',
+      24,
+      44
+    );
+
+    const rows = [
+      {
+        y: 90,
+        h: 184,
+        title: '01. MUD-RISEN CORPSE (grave_zombie)',
+        dims: '48×68 px HD native • Displayed at 1.8×',
+        frames: BANKS.grave_zombie,
+        labels: ['01 RISE', '02 LURCH A', '03 LURCH B', '04 LURCH C', '05 LUNGE', '06 HIT'],
+        palette: ['#1c362c', '#3c6b50', '#73ab7c', '#ef4444', '#24344d', '#e2e8f0', '#dc2626', '#78350f'],
+        scale: 1.75,
+        animSeq: [0, 1, 2, 3, 2, 4]
+      },
+      {
+        y: 286,
+        h: 184,
+        title: '02. CRYPT BONE-THROWER (crypt_skeleton)',
+        dims: '48×68 px HD native • Displayed at 1.8× + Bone',
+        frames: BANKS.crypt_skeleton,
+        labels: ['01 GUARD', '02 MARCH A', '03 MARCH B', '04 WIND-UP', '05 HURL', '06 SHATTER'],
+        palette: ['#78716c', '#d6d3d1', '#ffffff', '#22d3ee', '#334155', '#cbd5e1', '#4c0519', '#e11d48'],
+        scale: 1.75,
+        animSeq: [0, 1, 2, 3, 4],
+        extraBone: true
+      },
+      {
+        y: 482,
+        h: 158,
+        title: '03. CARRION NIGHT-CROW (night_crow)',
+        dims: '52×44 px HD native • Displayed at 2×',
+        frames: BANKS.night_crow,
+        labels: ['01 PERCH', '02 UPSTROKE', '03 GLIDE', '04 DOWNSTROKE', '05 SWOOP', '06 HIT'],
+        palette: ['#0b1222', '#18243d', '#2b3e63', '#38bdf8', '#b45309', '#fef08a', '#ef4444', '#581c87'],
+        scale: 2.0,
+        animSeq: [1, 2, 3, 2, 4]
+      }
+    ];
+
+    rows.forEach((row) => {
+      ctx.fillStyle = '#0c1322';
+      ctx.fillRect(20, row.y, W - 40, row.h);
+      ctx.strokeStyle = '#1e2b45';
+      ctx.strokeRect(20.5, row.y + 0.5, W - 41, row.h - 1);
+
+      ctx.fillStyle = '#4dd0e1';
+      ctx.font = 'bold 14px monospace';
+      ctx.fillText(row.title, 34, row.y + 10);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '12px monospace';
+      ctx.fillText(row.dims, 405, row.y + 11);
+      drawSwatches(ctx, 825, row.y + 9, row.palette);
+
+      const cellW = 136;
+      const cellH = row.h - 46;
+      row.frames.forEach((frameCanvas, idx) => {
+        const cx = 34 + idx * (cellW + 10);
+        const cy = row.y + 34;
+        drawPixelGridBox(ctx, cx, cy, cellW, cellH, 12, showGrid);
+        drawPixelSprite(ctx, frameCanvas, cx + cellW / 2, cy + cellH - 18, row.scale, false, true);
+
+        if (showHitboxes) {
+          ctx.strokeStyle = 'rgba(239, 68, 68, 0.85)';
+          ctx.strokeRect(cx + 32, cy + 10, cellW - 64, cellH - 26);
+        }
+
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = 'bold 11px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(row.labels[idx], cx + cellW / 2, cy + cellH - 15);
+        ctx.textAlign = 'left';
+      });
+
+      const pxX = W - 262;
+      const pxY = row.y + 34;
+      const pxW = 228;
+      const pxH = cellH;
+      drawPixelGridBox(ctx, pxX, pxY, pxW, pxH, 12, showGrid);
+      ctx.strokeStyle = '#fbbf24';
+      ctx.strokeRect(pxX + 0.5, pxY + 0.5, pxW - 1, pxH - 1);
+
+      const animIdx = row.animSeq[Math.floor((t * 4.5 * speed) % row.animSeq.length)];
+      drawPixelSprite(ctx, row.frames[animIdx], pxX + pxW / 2 - (row.extraBone ? 24 : 0), pxY + pxH - 6, row.scale, false, true);
+      if (row.extraBone) {
+        const boneX = pxX + pxW / 2 + 24 + ((t * 60 * speed) % 44);
+        drawPixelSprite(ctx, BANKS.weapons.enemy_bone, boneX, pxY + pxH / 2 - 6, 1.5, false, false);
+      }
+
+      ctx.fillStyle = 'rgba(7, 11, 20, 0.88)';
+      ctx.fillRect(pxX + 4, pxY + 4, 88, 15);
+      ctx.fillStyle = '#fde047';
+      ctx.font = 'bold 11px monospace';
+      ctx.fillText('LIVE 2× ANIM', pxX + 8, pxY + 6);
+    });
+
+    const r4Y = 652;
+    const r4H = 312;
+    ctx.fillStyle = '#0c1322';
+    ctx.fillRect(20, r4Y, W - 40, r4H);
+    ctx.strokeStyle = '#4dd0e1';
+    ctx.strokeRect(20.5, r4Y + 0.5, W - 41, r4H - 1);
+
+    ctx.fillStyle = '#fca5a5';
+    ctx.font = 'bold 15px monospace';
+    ctx.fillText('04. LEVEL 1 BOSS: ANGUS THE RISEN SEXTON (96×116 px HD native • Iron Gate & Bronze Bell)', 34, r4Y + 12);
+    drawSwatches(ctx, 975, r4Y + 11, ['#0f172a', '#2b3e5e', '#94a3b8', '#22d3ee', '#b45309', '#d97706', '#fbbf24', '#14b8a6']);
+
+    const bossLabels = ['01 IDLE MENACE', '02 TITAN STRIDE', '03 BELL WIND-UP', '04 BELL CRUSH SLAM'];
+    BANKS.angus_boss.forEach((bFrame, idx) => {
+      const bx = 34 + idx * 172;
+      const by = r4Y + 38;
+      const bw = 160;
+      const bh = 186;
+      drawPixelGridBox(ctx, bx, by, bw, bh, 12, showGrid);
+      drawPixelSprite(ctx, bFrame, bx + bw / 2, by + bh - 16, 1.4, false, true);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(bossLabels[idx], bx + bw / 2, by + bh - 16);
+      ctx.textAlign = 'left';
+    });
+
+    const bLiveX = 724;
+    const bLiveY = r4Y + 38;
+    const bLiveW = 190;
+    const bLiveH = 186;
+    drawPixelGridBox(ctx, bLiveX, bLiveY, bLiveW, bLiveH, 12, showGrid);
+    ctx.strokeStyle = '#ef4444';
+    ctx.strokeRect(bLiveX + 0.5, bLiveY + 0.5, bLiveW - 1, bLiveH - 1);
+    const bIdx = Math.floor((t * 2.2 * speed) % 4);
+    drawPixelSprite(ctx, BANKS.angus_boss[bIdx], bLiveX + bLiveW / 2, bLiveY + bLiveH - 16, 1.4, false, true);
+    ctx.fillStyle = '#fca5a5';
+    ctx.font = 'bold 11px monospace';
+    ctx.fillText('LIVE BOSS CYCLE', bLiveX + 8, bLiveY + 6);
+
+    const hBoxX = 926;
+    const hBoxY = r4Y + 38;
+    const hBoxW = 240;
+    const hBoxH = 186;
+    drawPixelGridBox(ctx, hBoxX, hBoxY, hBoxW, hBoxH, 12, showGrid);
+    ctx.fillStyle = '#fde047';
+    ctx.font = 'bold 11px monospace';
+    ctx.fillText('HERO: FR. JOHNATHAN + RELICS', hBoxX + 10, hBoxY + 8);
+    drawPixelSprite(ctx, BANKS.johnathan.iron.idle, hBoxX + 46, hBoxY + 132, 1.45, false, true);
+    drawPixelSprite(ctx, BANKS.johnathan.golden.jump, hBoxX + 120, hBoxY + 132, 1.45, false, true);
+    drawPixelSprite(ctx, BANKS.johnathan.drawers.throw, hBoxX + 194, hBoxY + 132, 1.45, false, true);
+    ctx.fillStyle = '#93c5fd';
+    ctx.font = '10px monospace';
+    ctx.fillText('IRON', hBoxX + 34, hBoxY + 136);
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillText('GOLD', hBoxX + 108, hBoxY + 136);
+    ctx.fillStyle = '#fb7185';
+    ctx.fillText('DRAWERS', hBoxX + 174, hBoxY + 136);
+
+    ['crucifix', 'holywater', 'sword', 'daggers'].forEach((wId, idx) => {
+      drawPixelSprite(ctx, BANKS.weapons[wId], hBoxX + 36 + idx * 54, hBoxY + 150, 1.35, false, false);
+    });
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '12px monospace';
+    ctx.fillText(
+      'NOTE: HD Stage I pixel sprites (48×68 / 52×44 / 96×116 native px) contrast sharply against the smoother nocturnal background.',
+      34,
+      r4Y + 244
+    );
+    ctx.fillStyle = '#4dd0e1';
+    ctx.fillText(
+      '• Mud-Risen Corpse (6 frames)  • Crypt Bone-Thrower (6 frames + Bone)  • Carrion Night-Crow (6 frames)  • Angus Boss (4 frames)  • Fr. Johnathan (3 Vestments)',
+      34,
+      r4Y + 268
+    );
+  }
+
+  return {
+    BANKS,
+    hasEnemyBank,
+    drawAnimatedEnemy,
+    drawAnimatedBoss,
+    drawAnimatedJohnathan,
+    drawPixelSprite,
+    renderLevel1SpriteSheet
+  };
+})();

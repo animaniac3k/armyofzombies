@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Army of Zombies: Chronicles of Father Johnathan Blackwood</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Crimson+Pro:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="release-main">
+    <!-- PLAYABLE 6-LEVEL ARCADE CABINET -->
+    <section id="section-play" class="play-layout">
+      <div class="arcade-cabinet">
+        <div class="cabinet-stage">
+          <canvas id="game-canvas" width="800" height="450"></canvas>
+          <div class="version-tag">ver 0.1</div>
+
+          <!-- INTRO / TITLE SCREEN OVERLAY -->
+          <div id="screen-title" class="cabinet-overlay">
+            <div class="title-card">
+              <div class="title-eyebrow">CHRONICLES OF FATHER JOHNATHAN BLACKWOOD</div>
+              <h2 class="game-main-title">ARMY OF ZOMBIES</h2>
+              <p class="title-tagline">Stand against the risen horde from Northumbria to Edinburgh Cathedral.</p>
+              <div class="title-menu">
+                <button id="btn-title-start" class="menu-btn primary selected">▶ START GAME</button>
+                <button id="btn-title-options" class="menu-btn">⚙ OPTIONS</button>
+                <button id="btn-title-credits" class="menu-btn">📜 CREDITS</button>
+                <button id="btn-fullscreen" class="menu-btn">⛶ FULLSCREEN</button>
+              </div>
+              <div class="title-hint">Use <kbd>↑</kbd> / <kbd>↓</kbd> &amp; <kbd>Enter</kbd> or Click to Select</div>
+            </div>
+          </div>
+
+          <!-- OPTIONS SCREEN OVERLAY -->
+          <div id="screen-options" class="cabinet-overlay hidden">
+            <div class="panel-card">
+              <h2 class="panel-heading">⚙ GAME OPTIONS</h2>
+              <div class="options-grid">
+                <div class="option-row">
+                  <span>Organ &amp; Boss Music</span>
+                  <button id="opt-music" class="stage-pill active">ON</button>
+                </div>
+                <div class="option-row">
+                  <span>Sound Effects (SFX)</span>
+                  <button id="opt-sfx" class="stage-pill active">ON</button>
+                </div>
+                <div class="option-row">
+                  <span>Starting Vestment (Difficulty)</span>
+                  <button id="opt-armor" class="stage-pill active">Iron Templar (2-Hit)</button>
+                </div>
+                <div class="option-row">
+                  <span>Starting Relic Weapon</span>
+                  <button id="opt-weapon" class="stage-pill active">Crucifix</button>
+                </div>
+                <div class="option-row">
+                  <span>Story Cutscenes</span>
+                  <button id="opt-cutscenes" class="stage-pill active">ON (Full Story)</button>
+                </div>
+              </div>
+              <div class="options-controls">
+                <div class="options-controls-title">KEY BINDINGS</div>
+                <div class="options-controls-grid">
+                  <span><kbd>A</kbd>/<kbd>D</kbd> or <kbd>←</kbd>/<kbd>→</kbd> Move</span>
+                  <span><kbd>W</kbd>/<kbd>↑</kbd> Aim Up</span>
+                  <span><kbd>S</kbd>/<kbd>↓</kbd> Kneel / Drop</span>
+                  <span><kbd>Space</kbd> Jump / 2× Jump</span>
+                  <span><kbd>J</kbd> or <kbd>Z</kbd> Attack</span>
+                  <span><kbd>K</kbd>/<kbd>X</kbd>/<kbd>Shift</kbd> Dodge</span>
+                  <span><kbd>Q</kbd> Switch Relic</span>
+                  <span><kbd>E</kbd> Rosary Smite</span>
+                </div>
+              </div>
+              <div class="panel-actions">
+                <button id="btn-options-back" class="menu-btn">← BACK TO TITLE</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- CREDITS SCREEN OVERLAY -->
+          <div id="screen-credits" class="cabinet-overlay hidden">
+            <div class="panel-card credits-card">
+              <h2 class="panel-heading">📜 CREDITS</h2>
+              <div class="credits-list">
+                <div class="credit-item">
+                  <span class="credit-role">TITLE</span>
+                  <span class="credit-name">Army of Zombies: Chronicles of Father Johnathan Blackwood</span>
+                </div>
+                <div class="credit-item">
+                  <span class="credit-role">DIRECTION &amp; ENGINE</span>
+                  <span class="credit-name">Gothic 6-Stage Parallax Action-Platformer Engine</span>
+                </div>
+                <div class="credit-item">
+                  <span class="credit-role">PIXEL ART &amp; ARCHITECTURE</span>
+                  <span class="credit-name">Procedural 16-Bit Sprite &amp; Multi-Layer Parallax Studio</span>
+                </div>
+                <div class="credit-item">
+                  <span class="credit-role">MUSIC &amp; AUDIO SYNTHESIS</span>
+                  <span class="credit-name">WebAudio Pipe Organ, Bell Toll &amp; Combat SFX</span>
+                </div>
+                <div class="credit-item">
+                  <span class="credit-role">STARRING</span>
+                  <span class="credit-name">Father Johnathan Blackwood vs. The Six Lords of the Risen Horde</span>
+                </div>
+              </div>
+              <div class="panel-actions">
+                <button id="btn-credits-back" class="menu-btn">← BACK TO TITLE</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="levels.js"></script>
+  <script src="audio.js"></script>
+  <script src="pixel_sprites.js"></script>
+  <script src="pixel_backgrounds.js"></script>
+  <script src="sprites.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

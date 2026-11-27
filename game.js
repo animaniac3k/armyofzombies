@@ -1,0 +1,2571 @@
+// ============================================================================
+// ARMY OF ZOMBIES: CHRONICLES OF FATHER JOHNATHAN BLACKWOOD
+// Live 6-Level Mockup Showcase + Playable 6-Level Parallax Action-Platformer
+// ============================================================================
+
+(() => {
+  const W = 800;
+  const H = 450;
+  const GROUND_Y = window.SpriteRenderer.GROUND_Y;
+
+  // --------------------------------------------------------------------------
+  // Audio Engine Facade (Powered by window.GameAudio)
+  // --------------------------------------------------------------------------
+  const SFX = window.GameAudio
+    ? window.GameAudio.sfx
+    : {
+        jump: () => {},
+        doubleJump: () => {},
+        dodge: () => {},
+        hit: () => {},
+        kill: () => {},
+        armorBreak: () => {},
+        chest: () => {},
+        smite: () => {},
+        bossSlam: () => {},
+        bossDefeat: () => {},
+        bellToll: () => {},
+        footstep: () => {},
+        throwCrucifix: () => {},
+        throwHolyWater: () => {},
+        holyWaterShatter: () => {},
+        throwSword: () => {},
+        throwDaggers: () => {},
+        zombieGroan: () => {},
+        skeletonRattle: () => {},
+        crowCaw: () => {}
+      };
+
+  // --------------------------------------------------------------------------
+  // Render a Curated Live Mockup Scene for Any of the 6 Levels
+  // --------------------------------------------------------------------------
+  function renderMockupScene(ctx, level, t, camScrollOffset = 0) {
+    const mc = level.mockupConfig;
+    const camX = mc.cameraX + camScrollOffset;
+
+    // Static dramatic platforms specifically placed for each mockup view
+    const mockupPlats = [
+      { x: camX + 95, y: 334, w: 96, h: 14 },
+      { x: camX + 415, y: 280, w: 155, h: 16 }
+    ];
+
+    window.SpriteRenderer.drawParallaxBackground(ctx, W, H, camX, level, t, mockupPlats, []);
+
+    // Chest
+    if (mc.chest) {
+      window.SpriteRenderer.drawChest(ctx, mc.chest.x, mc.chest.y, mc.chest.opened, t);
+    }
+
+    // Level-specific enemies
+    mc.enemies.forEach((en, idx) => {
+      const hover = en.type.includes('crow') || en.type.includes('harpy') || en.type.includes('gargoyle') || en.type.includes('wisp') || en.type.includes('wraith')
+        ? Math.sin(t * 4 + idx) * 10
+        : 0;
+      window.SpriteRenderer.drawEnemy(
+        ctx,
+        {
+          ...en,
+          x: en.x + Math.sin(t * 1.4 + idx) * 8,
+          y: en.y + hover
+        },
+        level.id,
+        t
+      );
+    });
+
+    // Final Boss on the right side
+    window.SpriteRenderer.drawBoss(
+      ctx,
+      {
+        x: mc.bossX,
+        y: mc.bossY + Math.sin(t * 2.2) * 5,
+        dir: -1,
+        phase: mc.bossPhase
+      },
+      level.id,
+      t
+    );
+
+    // Projectiles in flight
+    mc.projectiles.forEach((p, idx) => {
+      const pulse = Math.sin(t * 3 + idx) * 8;
+      window.SpriteRenderer.drawProjectile(
+        ctx,
+        {
+          ...p,
+          x: p.x + (p.vx || 0) * pulse,
+          y: p.y + (p.vy || 0) * pulse
+        },
+        t
+      );
+    });
+
+    // Hero Father Johnathan Blackwood
+    window.SpriteRenderer.drawJohnathan(
+      ctx,
+      {
+        x: mc.playerX,
+        y: mc.playerY + (mc.playerState === 'jump' || mc.playerState === 'doublejump' ? Math.sin(t * 3) * 6 : 0),
+        dir: 1,
+        armor: mc.playerArmor,
+        state: mc.playerState,
+        aim: mc.playerAim,
+        moving: true,
+        doubleJumped: mc.playerState === 'doublejump',
+        isDodging: mc.playerState === 'dodge',
+        smiteTimer: mc.playerState === 'smite' ? 0.5 : 0
+      },
+      t
+    );
+
+    window.SpriteRenderer.drawForegroundWeather(ctx, W, H, camX, level, t);
+
+    // Arcade HUD & Boss Health Bar
+    window.SpriteRenderer.drawArcadeHUD(
+      ctx,
+      W,
+      H,
+      {
+        armor: mc.playerArmor,
+        score: level.id * 12450,
+        weapon: mc.playerWeapon,
+        timeLeft: 180 - level.id * 14,
+        smiteCharge: mc.playerState === 'smite' ? 1 : 0.72,
+        progress: 0.92,
+        bossHpRatio: 0.68
+      },
+      level
+    );
+  }
+
+  window.renderMockupFrameToDataUrl = (levelId, t = 1.6) => {
+    const level = window.GAME_LEVELS.find((l) => l.id === levelId);
+    if (!level) return null;
+    const c = document.createElement('canvas');
+    c.width = W;
+    c.height = H;
+    const ctx = c.getContext('2d');
+    renderMockupScene(ctx, level, t, 0);
+    return c.toDataURL('image/png');
+  };
+
+  window.renderSpriteSheetToDataUrl = (t = 1.8, opts = { showGrid: true, showHitboxes: false, speed: 1 }) => {
+    if (!window.PixelSprites) return null;
+    const c = document.createElement('canvas');
+    c.width = 1200;
+    c.height = 980;
+    window.PixelSprites.renderLevel1SpriteSheet(c, t, opts);
+    return c.toDataURL('image/png');
+  };
+
+  window.renderBgSheetToDataUrl = (t = 1.8, opts = { showSprites: true, scrollPreview: false }) => {
+    if (!window.PixelBackgrounds) return null;
+    const c = document.createElement('canvas');
+    c.width = 1200;
+    c.height = 920;
+    window.PixelBackgrounds.renderStage1BackgroundSheet(c, t, opts);
+    return c.toDataURL('image/png');
+  };
+
+  window.renderCleanStage1BgToDataUrl = (t = 1.8) => {
+    if (!window.PixelBackgrounds) return null;
+    const lvl = window.GAME_LEVELS[0];
+    const camX = lvl.mockupConfig.cameraX;
+    const c = document.createElement('canvas');
+    c.width = W;
+    c.height = H;
+    const ctx = c.getContext('2d');
+    const mockupPlats = [
+      { x: camX + 95, y: 334, w: 96, h: 14 },
+      { x: camX + 415, y: 280, w: 155, h: 16 }
+    ];
+    window.PixelBackgrounds.drawStage1Background(ctx, W, H, camX, lvl, t, mockupPlats, []);
+    window.PixelBackgrounds.drawStage1Foreground(ctx, W, H, camX, lvl, t);
+    return c.toDataURL('image/png');
+  };
+
+  // --------------------------------------------------------------------------
+  // Playable 6-Level Arcade Engine
+  // --------------------------------------------------------------------------
+  class ArcadeGame {
+    constructor(canvas, uiCallbacks) {
+      this.canvas = canvas;
+      this.renderScale = Math.max(3, Math.ceil(window.devicePixelRatio || 2));
+      this.canvas.width = W * this.renderScale;
+      this.canvas.height = H * this.renderScale;
+      this.ctx = canvas.getContext('2d', { alpha: false, desynchronized: true });
+      this.ui = uiCallbacks;
+
+      this.running = false;
+      this.paused = false;
+      this.screenMode = 'title'; // 'title' | 'options' | 'credits' | 'cutscene' | 'map' | 'playing'
+      this.options = {
+        armor: 'iron',
+        weapon: 'crucifix',
+        cutscenes: true
+      };
+      this.cutscene = null;
+      this.worldMap = null;
+      this.completedLevels = new Set();
+      this.titleMenuIndex = 0;
+      this.postCutsceneTimer = 0;
+      this.keys = {};
+      this.levelIndex = 0;
+      this.inTraining = false;
+      this.score = 0;
+      this.lives = 3;
+      this.unlockedWeapons = ['crucifix'];
+      this.particles = [];
+      this.floatingTexts = [];
+      this.projectiles = [];
+      this.enemies = [];
+      this.chests = [];
+      this.pickups = [];
+      this.boss = null;
+      this.bossActive = false;
+      this.stageCleared = false;
+      this.gameOver = false;
+      this.dyingTimer = 0;
+      this.dyingFinal = false;
+      this.bannerTimer = 0;
+      this.bannerTitle = '';
+      this.bannerSub = '';
+      this.timeLeft = 300;
+      this.elapsed = 0;
+      this.lastTs = 0;
+
+      this.prevPadButtons = {};
+      this.player = this.makeFreshPlayer('iron');
+      this.bindInputs();
+    }
+
+    makeFreshPlayer(armor = 'iron') {
+      return {
+        x: 90,
+        y: GROUND_Y - 48,
+        vx: 0,
+        vy: 0,
+        w: 24,
+        h: 48,
+        dir: 1,
+        armor, // 'golden' | 'iron' | 'drawers'
+        weapon: 'crucifix',
+        onGround: true,
+        jumpsLeft: 2,
+        doubleJumped: false,
+        crouching: false,
+        aim: 'right',
+        aimAngle: 0,
+        fireCooldown: 0,
+        dodgeTimer: 0,
+        dodgeCooldown: 0,
+        invulnTimer: 0,
+        smiteCharge: 1.0,
+        smiteTimer: 0,
+        moving: false,
+        jumpHeld: false,
+        dropTimer: 0
+      };
+    }
+
+    bindInputs() {
+      window.addEventListener('keydown', (e) => {
+        if (!this.running) return;
+        const code = e.code;
+        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(code)) {
+          e.preventDefault();
+        }
+        if (!this.keys[code]) {
+          this.keys[code] = true;
+          this.onKeyDown(code);
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        this.keys[e.code] = false;
+        if (e.code === 'Space') {
+          this.player.jumpHeld = false;
+          if (this.player.vy < -180) {
+            this.player.vy *= 0.55; // Variable jump height cut
+          }
+        }
+      });
+
+      this.canvas.addEventListener('click', () => {
+        if (this.screenMode === 'cutscene') {
+          this.advanceCutscene();
+        } else if (this.screenMode === 'map') {
+          this.advanceWorldMap();
+        }
+      });
+    }
+
+    onKeyDown(code) {
+      if (this.screenMode === 'title') {
+        if (code === 'ArrowUp' || code === 'KeyW') {
+          this.titleMenuIndex = (this.titleMenuIndex + 3) % 4;
+          if (this.ui && this.ui.syncTitleMenu) this.ui.syncTitleMenu(this.titleMenuIndex);
+          SFX.hit();
+        } else if (code === 'ArrowDown' || code === 'KeyS') {
+          this.titleMenuIndex = (this.titleMenuIndex + 1) % 4;
+          if (this.ui && this.ui.syncTitleMenu) this.ui.syncTitleMenu(this.titleMenuIndex);
+          SFX.hit();
+        } else if (code === 'Enter' || code === 'Space') {
+          if (this.ui && this.ui.activateTitleMenu) this.ui.activateTitleMenu(this.titleMenuIndex);
+        }
+        return;
+      }
+
+      if (this.screenMode === 'options' || this.screenMode === 'credits') {
+        if (code === 'Escape') {
+          this.showScreen('title');
+        }
+        return;
+      }
+
+      if (this.screenMode === 'map') {
+        if (code === 'Enter' || code === 'Space' || code === 'Escape') {
+          this.advanceWorldMap();
+        }
+        return;
+      }
+
+      if (this.screenMode === 'cutscene') {
+        if (code === 'Escape') {
+          this.skipCutscene();
+        } else if (code === 'Enter' || code === 'Space') {
+          this.advanceCutscene();
+        }
+        return;
+      }
+
+      if (this.screenMode !== 'playing') return;
+
+      if (code === 'Escape' && !this.gameOver && !this.stageCleared) {
+        this.paused = !this.paused;
+        return;
+      }
+
+      if (this.paused) {
+        if (code === 'Enter' || code === 'Space') {
+          this.paused = false;
+        } else if (code === 'KeyT') {
+          this.paused = false;
+          if (window.GameAudio) window.GameAudio.stopMusic();
+          this.showScreen('title');
+        } else if (code === 'KeyF') {
+          const fsBtn = document.getElementById('btn-fullscreen');
+          if (fsBtn) fsBtn.click();
+        }
+        return;
+      }
+
+      if (this.gameOver || this.stageCleared) {
+        if (code === 'Enter' || code === 'Space') {
+          if (this.stageCleared) {
+            if (this.levelIndex < window.GAME_LEVELS.length - 1) {
+              this.start(this.levelIndex + 1, false);
+            } else {
+              this.score = 0;
+              this.lives = 3;
+              this.showScreen('title');
+            }
+          } else {
+            this.score = 0;
+            this.lives = 3;
+            this.beginStage(this.levelIndex, false, this.options.armor);
+          }
+        }
+        return;
+      }
+
+      if (this.waitingForStart) {
+        if (code === 'Space' || code === 'Enter') {
+          this.waitingForStart = false;
+          this.bannerTimer = 0;
+        }
+        return;
+      }
+
+      if (code === 'Space') {
+        const holdingDown = this.keys['ArrowDown'] || this.keys['KeyS'] || this.padDown;
+        if (holdingDown && this.player.onGround && this.player.y + this.player.h < GROUND_Y - 2) {
+          // Drop down through one-way platform
+          this.player.dropTimer = 0.24;
+          this.player.onGround = false;
+          this.player.y += 4;
+          this.player.vy = 110;
+          return;
+        }
+        if (this.player.onGround) {
+          this.player.vy = -515;
+          this.player.onGround = false;
+          this.player.jumpsLeft = 1;
+          this.player.doubleJumped = false;
+          this.player.jumpHeld = true;
+          SFX.jump();
+        } else if (this.player.jumpsLeft > 0) {
+          this.player.vy = -465;
+          this.player.jumpsLeft = 0;
+          this.player.doubleJumped = true;
+          this.player.jumpHeld = true;
+          this.spawnBurst(this.player.x, this.player.y + 24, '#fde047', 12);
+          SFX.doubleJump();
+        }
+      }
+
+      if (code === 'ShiftLeft' || code === 'ShiftRight' || code === 'KeyK' || code === 'KeyX') {
+        this.triggerDodge();
+      }
+
+      if (code === 'KeyQ' || code === 'KeyL') {
+        this.cycleWeapon();
+      }
+
+      if (code === 'KeyE') {
+        this.triggerRosarySmite();
+      }
+    }
+
+    triggerDodge() {
+      const p = this.player;
+      if (p.dodgeCooldown <= 0 && p.dodgeTimer <= 0) {
+        p.dodgeTimer = 0.22;
+        p.dodgeCooldown = 1.05;
+        p.invulnTimer = Math.max(p.invulnTimer, 0.28);
+        p.vx = p.dir * 540;
+        SFX.dodge();
+      }
+    }
+
+    cycleWeapon() {
+      const idx = this.unlockedWeapons.indexOf(this.player.weapon);
+      this.player.weapon = this.unlockedWeapons[(idx + 1) % this.unlockedWeapons.length];
+      this.ui.syncWeaponButtons(this.player.weapon);
+    }
+
+    setWeapon(weaponId) {
+      if (window.GAME_WEAPONS[weaponId]) {
+        if (!this.unlockedWeapons.includes(weaponId)) {
+          this.unlockedWeapons.push(weaponId);
+        }
+        this.player.weapon = weaponId;
+        this.ui.syncWeaponButtons(weaponId);
+      }
+    }
+
+    setArmor(armorId) {
+      if (['golden', 'iron', 'drawers'].includes(armorId)) {
+        this.player.armor = armorId;
+      }
+    }
+
+    triggerRosarySmite() {
+      const p = this.player;
+      if (p.smiteCharge < 1) return;
+      p.smiteCharge = 0;
+      p.smiteTimer = 0.45;
+      p.invulnTimer = Math.max(p.invulnTimer, 0.5);
+      SFX.smite();
+      this.spawnBurst(p.x, p.y + 20, '#fde047', 28);
+      // Destroy enemy projectiles & damage all visible enemies
+      this.projectiles = this.projectiles.filter((pr) => pr.friendly);
+      this.enemies.forEach((en) => {
+        if (Math.abs(en.x - p.x) < 440) {
+          en.hp -= 4;
+        }
+      });
+      if (this.boss && this.bossActive) {
+        this.damageBoss(4);
+      }
+    }
+
+    getActiveLevel() {
+      return this.inTraining && window.TRAINING_LEVEL ? window.TRAINING_LEVEL : window.GAME_LEVELS[this.levelIndex];
+    }
+
+    loadLevel(idx, jumpToBoss = false, keepArmor = 'iron') {
+      this.levelIndex = idx;
+      const lvl = this.getActiveLevel();
+      const prevWeapon = this.player ? this.player.weapon : 'crucifix';
+      this.player = this.makeFreshPlayer(keepArmor);
+      this.player.weapon = prevWeapon;
+      this.cameraX = 0;
+      this.timeLeft = 300;
+      this.stageCleared = false;
+      this.gameOver = false;
+      this.dyingTimer = 0;
+      this.dyingFinal = false;
+      this.bossActive = false;
+      this.projectiles = [];
+      this.particles = [];
+      this.floatingTexts = [];
+      this.enemies = [];
+      this.pickups = [];
+      this.chests = lvl.chests.map((c) => ({ ...c, opened: false, trapped: this.inTraining ? false : Math.random() < 0.2 }));
+
+      // Populate stage enemies
+      const archetypes = lvl.enemies;
+      if (this.inTraining) {
+        [720, 1080].forEach((tx, idx) => {
+          const arch = archetypes[idx % archetypes.length];
+          this.enemies.push({
+            ...arch,
+            x: tx,
+            y: GROUND_Y - arch.height,
+            baseY: GROUND_Y - arch.height,
+            dir: -1,
+            vx: 0,
+            vy: 0,
+            onGround: true,
+            canJumpGaps: false,
+            fireTimer: 1.5,
+            frame: 0.2
+          });
+        });
+      } else {
+        for (let x = 350; x < lvl.bossArenaX - 180; x += 135) {
+          const arch = archetypes[Math.floor((x / 135) % archetypes.length)];
+          const isAir = arch.behavior === 'swoop' || arch.behavior === 'homing_wisp';
+          let spawnX = x;
+          if (!isAir) {
+            const hitPit = lvl.pits.find((pit) => spawnX >= pit.x - 14 && spawnX <= pit.x + pit.w + 14);
+            if (hitPit) spawnX = hitPit.x + hitPit.w + 20;
+            if (spawnX >= lvl.bossArenaX - 180) continue;
+          }
+          this.enemies.push({
+            ...arch,
+            x: spawnX,
+            y: isAir ? 155 + ((x % 3) * 35) : GROUND_Y - arch.height,
+            baseY: isAir ? 155 + ((x % 3) * 35) : GROUND_Y - arch.height,
+            dir: -1,
+            vx: 0,
+            vy: 0,
+            onGround: !isAir,
+            canJumpGaps: !isAir && Math.random() < 0.5,
+            fireTimer: 1.0 + (x % 3) * 0.4,
+            frame: (x % 10) / 10
+          });
+        }
+      }
+
+      // Initialize Boss at Boss Arena
+      this.boss = {
+        ...lvl.boss,
+        hp: lvl.boss.maxHp,
+        x: lvl.bossArenaX + 420,
+        y: GROUND_Y - lvl.boss.height,
+        dir: -1,
+        phase: 1,
+        attackTimer: 1.4,
+        patternIdx: 0,
+        vx: 0,
+        vy: 0
+      };
+
+      if (jumpToBoss) {
+        this.player.x = lvl.bossArenaX - 60;
+        this.cameraX = Math.max(0, lvl.bossArenaX - 180);
+        this.bossActive = true;
+        this.bannerTitle = `BOSS ENCOUNTER: ${lvl.boss.name.toUpperCase()}`;
+        this.bannerSub = lvl.boss.title;
+        if (window.GameAudio) {
+          window.GameAudio.startMusic('boss');
+          SFX.bellToll();
+        }
+      } else {
+        this.bannerTitle = `STAGE ${lvl.roman}: ${lvl.title.toUpperCase()}`;
+        this.bannerSub = lvl.subtitle;
+        if (window.GameAudio) {
+          window.GameAudio.startMusic(`stage${lvl.id}`);
+          SFX.bellToll();
+        }
+      }
+      this.bannerTimer = 0;
+      this.waitingForStart = true;
+      this.stepTimer = 0;
+
+      this.ui.onLevelChanged(lvl);
+      this.ui.syncWeaponButtons(this.player.weapon);
+    }
+
+    showScreen(mode) {
+      this.screenMode = mode;
+      if (this.ui && this.ui.onScreenChange) {
+        this.ui.onScreenChange(mode);
+      }
+      if (mode === 'title' || mode === 'options' || mode === 'credits') {
+        this.cutscene = null;
+        this.worldMap = null;
+        if (mode === 'title' && this.ui && this.ui.syncTitleMenu) {
+          this.ui.syncTitleMenu(this.titleMenuIndex);
+        }
+        this.ensureLoop();
+      }
+    }
+
+    showWorldMap(mode, levelIdx, onComplete) {
+      this.levelIndex = levelIdx;
+      const lvl = window.GAME_LEVELS[levelIdx];
+      if (this.ui && this.ui.onLevelChanged) this.ui.onLevelChanged(lvl);
+      this.screenMode = 'map';
+      if (this.ui && this.ui.onScreenChange) this.ui.onScreenChange('map');
+      this.worldMap = {
+        mode, // 'start' | 'end'
+        levelIndex: levelIdx,
+        onComplete
+      };
+      this.ensureLoop();
+    }
+
+    advanceWorldMap() {
+      const wm = this.worldMap;
+      if (!wm) return;
+      const done = wm.onComplete;
+      this.worldMap = null;
+      SFX.hit();
+      done();
+    }
+
+    ensureLoop() {
+      if (!this.running) {
+        this.running = true;
+        this.lastTs = performance.now();
+        this.rafId = requestAnimationFrame((ts) => this.loop(ts));
+      }
+    }
+
+    playCutscene(type, levelIdx, onComplete) {
+      const lvlCut = window.GAME_CUTSCENES && window.GAME_CUTSCENES[levelIdx + 1];
+      const beats = lvlCut ? lvlCut[type] : null;
+      if (!this.options.cutscenes || !beats || !beats.length) {
+        onComplete();
+        return;
+      }
+      this.levelIndex = levelIdx;
+      const lvl = window.GAME_LEVELS[levelIdx];
+      if (this.ui && this.ui.onLevelChanged) this.ui.onLevelChanged(lvl);
+      this.screenMode = 'cutscene';
+      if (this.ui && this.ui.onScreenChange) this.ui.onScreenChange('cutscene');
+      this.cutscene = {
+        type,
+        levelIndex: levelIdx,
+        beats,
+        beatIndex: 0,
+        charIndex: 0,
+        timer: 0,
+        lightning: 0,
+        camX: beats[0].cameraX || 0,
+        onComplete
+      };
+      if (window.GameAudio) {
+        window.GameAudio.startMusic(type === 'boss' ? 'boss' : `stage${lvl.id}`);
+        SFX.bellToll();
+      }
+      this.ensureLoop();
+    }
+
+    advanceCutscene() {
+      const cs = this.cutscene;
+      if (!cs) return;
+      const beat = cs.beats[cs.beatIndex];
+      if (cs.charIndex < beat.text.length) {
+        cs.charIndex = beat.text.length;
+        return;
+      }
+      if (cs.beatIndex < cs.beats.length - 1) {
+        cs.beatIndex += 1;
+        cs.charIndex = 0;
+        cs.timer = 0;
+        if (cs.beats[cs.beatIndex].mood === 'confrontation') {
+          cs.lightning = 0.35;
+          SFX.bellToll();
+        } else {
+          SFX.hit();
+        }
+      } else {
+        const done = cs.onComplete;
+        this.cutscene = null;
+        done();
+      }
+    }
+
+    skipCutscene() {
+      const cs = this.cutscene;
+      if (!cs) return;
+      const done = cs.onComplete;
+      this.cutscene = null;
+      done();
+    }
+
+    beginStage(levelIdx = 0, jumpToBoss = false, keepArmor = null) {
+      if (document.activeElement && document.activeElement.tagName === 'BUTTON') {
+        document.activeElement.blur();
+      }
+      this.screenMode = 'playing';
+      if (this.ui && this.ui.onScreenChange) this.ui.onScreenChange('playing');
+      const armorToUse = keepArmor || (this.player && this.player.armor) || this.options.armor || 'iron';
+      this.loadLevel(levelIdx, jumpToBoss, armorToUse);
+      if (!jumpToBoss && this.options.weapon && (!this.player.weapon || levelIdx === 0)) {
+        this.setWeapon(this.player.weapon || this.options.weapon);
+      }
+      this.ensureLoop();
+    }
+
+    startTraining() {
+      if (document.activeElement && document.activeElement.tagName === 'BUTTON') {
+        document.activeElement.blur();
+      }
+      this.inTraining = true;
+      this.completedLevels.clear();
+      this.unlockedWeapons = [this.options.weapon || 'crucifix'];
+      this.screenMode = 'playing';
+      if (this.ui && this.ui.onScreenChange) this.ui.onScreenChange('playing');
+      this.loadLevel(0, false, this.options.armor || 'iron');
+      this.waitingForStart = false;
+      this.bannerTimer = 0;
+      this.setWeapon(this.options.weapon || 'crucifix');
+      this.ensureLoop();
+    }
+
+    start(levelIdx = 0, jumpToBoss = false, skipPreCutscene = false, skipStartMap = false) {
+      this.inTraining = false;
+      if (document.activeElement && document.activeElement.tagName === 'BUTTON') {
+        document.activeElement.blur();
+      }
+      if (levelIdx === 0 && !jumpToBoss) {
+        this.completedLevels.clear();
+        this.unlockedWeapons = [this.options.weapon || 'crucifix'];
+      }
+      const afterPre = () => {
+        if (!jumpToBoss && !skipStartMap) {
+          this.showWorldMap('start', levelIdx, () => {
+            this.beginStage(levelIdx, false, levelIdx === 0 ? this.options.armor : null);
+          });
+        } else {
+          this.beginStage(levelIdx, jumpToBoss, levelIdx === 0 ? this.options.armor : null);
+        }
+      };
+      if (!jumpToBoss && !skipPreCutscene && this.options.cutscenes) {
+        this.playCutscene('pre', levelIdx, afterPre);
+      } else {
+        afterPre();
+      }
+    }
+
+    stop() {
+      this.running = false;
+      if (this.rafId) {
+        cancelAnimationFrame(this.rafId);
+        this.rafId = null;
+      }
+      if (window.GameAudio) window.GameAudio.stopMusic();
+    }
+
+    loop(ts) {
+      if (!this.running) return;
+      const dt = Math.min(0.035, (ts - this.lastTs) / 1000 || 0.016);
+      this.lastTs = ts;
+      this.elapsed += dt;
+
+      if (!this.paused) {
+        this.update(dt);
+      }
+      this.render();
+      this.rafId = requestAnimationFrame((nextTs) => this.loop(nextTs));
+    }
+
+    spawnBurst(x, y, color, count = 10) {
+      for (let i = 0; i < count; i++) {
+        const ang = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+        const spd = 60 + Math.random() * 140;
+        this.particles.push({
+          x,
+          y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 40,
+          life: 0.4 + Math.random() * 0.3,
+          maxLife: 0.7,
+          color,
+          size: 3 + Math.random() * 3
+        });
+      }
+    }
+
+    firePlayerWeapon() {
+      const p = this.player;
+      const wSpec = window.GAME_WEAPONS[p.weapon];
+      if (p.fireCooldown > 0) return;
+      const activeOwn = this.projectiles.filter((pr) => pr.friendly && pr.weapon === p.weapon).length;
+      if (activeOwn >= wSpec.maxOnScreen) return;
+
+      p.fireCooldown = p.armor === 'golden' ? wSpec.cooldown * 0.8 : wSpec.cooldown;
+      const dmgMult = p.armor === 'golden' ? 1.5 : 1;
+
+      const ang = p.aimAngle !== undefined ? p.aimAngle : (p.dir === 1 ? 0 : Math.PI);
+      let vx = Math.cos(ang) * wSpec.speed;
+      let vy = Math.sin(ang) * wSpec.speed;
+
+      if (p.weapon === 'holywater') {
+        vx = Math.cos(ang) * 320;
+        vy = Math.sin(ang) * 320 - 190;
+      }
+
+      const isSword = p.weapon === 'sword';
+      const muzzleX = p.x + Math.cos(ang) * (isSword ? 14 : 16);
+      const muzzleY = p.y + (p.crouching ? 27 : 20) + Math.sin(ang) * (isSword ? 14 : 12);
+
+      this.projectiles.push({
+        friendly: true,
+        weapon: p.weapon,
+        melee: isSword,
+        x: muzzleX,
+        y: muzzleY,
+        vx: isSword ? 0 : vx,
+        vy: isSword ? 0 : vy,
+        damage: wSpec.damage * dmgMult,
+        life: isSword ? 0.18 : 1.6,
+        pierce: isSword,
+        hitIds: isSword ? new Set() : null,
+        rot: ang
+      });
+
+      if (p.weapon === 'daggers') {
+        const fanAng = ang - 0.14 * p.dir;
+        this.projectiles.push({
+          friendly: true,
+          weapon: 'daggers',
+          x: muzzleX,
+          y: muzzleY + 4,
+          vx: Math.cos(fanAng) * wSpec.speed * 0.96,
+          vy: Math.sin(fanAng) * wSpec.speed * 0.96,
+          damage: wSpec.damage * dmgMult,
+          life: 1.2,
+          rot: fanAng
+        });
+      }
+
+      if (p.weapon === 'crucifix') SFX.throwCrucifix();
+      else if (p.weapon === 'holywater') SFX.throwHolyWater();
+      else if (p.weapon === 'sword') SFX.throwSword();
+      else if (p.weapon === 'daggers') SFX.throwDaggers();
+    }
+
+    hurtPlayer() {
+      const p = this.player;
+      if (p.invulnTimer > 0 || this.stageCleared || this.gameOver || this.dyingTimer > 0) return;
+
+      if (p.armor === 'golden') {
+        p.armor = 'iron';
+        p.invulnTimer = 1.6;
+        SFX.armorBreak();
+        this.spawnBurst(p.x, p.y + 20, '#fbbf24', 18);
+      } else if (p.armor === 'iron') {
+        // Classic Ghosts 'n Goblins shatter to drawers!
+        p.armor = 'drawers';
+        p.invulnTimer = 1.6;
+        SFX.armorBreak();
+        this.spawnBurst(p.x, p.y + 20, '#94a3b8', 22);
+      } else {
+        this.lives -= 1;
+        SFX.armorBreak();
+        SFX.bellToll();
+        p.y = Math.min(p.y, GROUND_Y - 40);
+        p.vx = 0;
+        p.vy = 0;
+        p.invulnTimer = 0;
+        this.dyingTimer = 1.9;
+        this.dyingFinal = this.lives <= 0;
+        this.spawnBurst(p.x, p.y + 16, '#fef08a', 26);
+      }
+    }
+
+    damageBoss(amount) {
+      if (!this.boss || !this.bossActive || this.stageCleared) return;
+      this.boss.hp -= amount;
+      this.spawnBurst(this.boss.x, this.boss.y + 35, window.GAME_LEVELS[this.levelIndex].palette.accentColor, 6);
+      if (this.levelIndex === 5 && this.boss.phase === 1 && this.boss.hp <= this.boss.maxHp * 0.5) {
+        this.boss.phase = 2;
+        this.bannerTitle = 'PHASE II: THE OSSUARY SERAPH AWAKENS!';
+        this.bannerSub = 'Archbishop Malachi Sinclair unleashes six eldritch wings!';
+        this.bannerTimer = 2.6;
+        this.spawnBurst(this.boss.x, this.boss.y + 40, '#00e676', 30);
+      }
+      if (this.boss.hp <= 0) {
+        this.boss.hp = 0;
+        this.score += 5000;
+        this.completedLevels.add(this.levelIndex);
+        SFX.bossDefeat();
+        this.spawnBurst(this.boss.x, this.boss.y + 40, '#fde047', 45);
+        this.postCutsceneTimer = 1.05;
+      }
+    }
+
+    pollGamepad() {
+      const res = { left: false, right: false, up: false, down: false, fire: false, aimAngle: null };
+      if (!navigator.getGamepads) return res;
+      const pads = navigator.getGamepads();
+      const gp = pads && (pads[0] || Array.from(pads).find(Boolean));
+      if (!gp) return res;
+
+      const lx = gp.axes[0] || 0;
+      const ly = gp.axes[1] || 0;
+      const rx = gp.axes[2] || 0;
+      const ry = gp.axes[3] || 0;
+      const btn = (idx) => Boolean(gp.buttons[idx] && gp.buttons[idx].pressed);
+
+      res.left = lx < -0.35 || btn(14);
+      res.right = lx > 0.35 || btn(15);
+      res.up = ly < -0.35 || btn(12);
+      res.down = ly > 0.45 || btn(13);
+      res.fire = btn(2) || btn(1) || btn(7);
+
+      // Right stick gives full 360° analog rotation; otherwise Left stick if pushed past deadzone
+      if (Math.hypot(rx, ry) > 0.25) {
+        res.aimAngle = Math.atan2(ry, rx);
+      } else if (Math.hypot(lx, ly) > 0.35) {
+        res.aimAngle = Math.atan2(ly, lx);
+      }
+
+      // Edge-triggered actions (Jump, Dodge, Smite, Cycle Weapon)
+      const edge = (idx) => {
+        const cur = btn(idx);
+        const prev = Boolean(this.prevPadButtons[idx]);
+        this.prevPadButtons[idx] = cur;
+        return cur && !prev;
+      };
+      if (edge(0)) this.onKeyDown('Space');
+      if (edge(4) || edge(6)) this.triggerDodge();
+      if (edge(3)) this.triggerRosarySmite();
+      if (edge(5) || edge(8)) this.cycleWeapon();
+
+      return res;
+    }
+
+    update(dt) {
+      if (this.screenMode === 'title' || this.screenMode === 'options' || this.screenMode === 'credits' || this.screenMode === 'map') {
+        return;
+      }
+
+      if (this.screenMode === 'cutscene' && this.cutscene) {
+        const cs = this.cutscene;
+        const beat = cs.beats[cs.beatIndex];
+        cs.timer += dt;
+        cs.lightning = Math.max(0, cs.lightning - dt);
+        if (cs.charIndex < beat.text.length) {
+          cs.charIndex = Math.min(beat.text.length, cs.charIndex + dt * 52);
+        }
+        cs.camX = beat.cameraX || 0;
+        return;
+      }
+
+      if (this.postCutsceneTimer > 0) {
+        this.postCutsceneTimer -= dt;
+        this.updateParticles(dt);
+        if (this.postCutsceneTimer <= 0) {
+          const clearedIdx = this.levelIndex;
+          const afterMap = () => {
+            if (clearedIdx < window.GAME_LEVELS.length - 1) {
+              this.start(clearedIdx + 1, false, false, true);
+            } else {
+              this.stageCleared = true;
+              this.screenMode = 'playing';
+              if (this.ui && this.ui.onScreenChange) this.ui.onScreenChange('playing');
+            }
+          };
+          if (this.options.cutscenes) {
+            this.playCutscene('post', clearedIdx, () => {
+              this.showWorldMap('end', clearedIdx, afterMap);
+            });
+          } else {
+            this.showWorldMap('end', clearedIdx, afterMap);
+          }
+        }
+        return;
+      }
+
+      const lvl = this.getActiveLevel();
+      const p = this.player;
+
+      if (this.bannerTimer > 0) this.bannerTimer -= dt;
+
+      if (this.dyingTimer > 0) {
+        this.dyingTimer -= dt;
+        p.y -= 185 * dt;
+        p.x += Math.sin(this.elapsed * 5) * 16 * dt;
+        if (Math.random() < 0.35) {
+          this.particles.push({
+            x: p.x + (Math.random() - 0.5) * 24,
+            y: p.y + 26,
+            vx: (Math.random() - 0.5) * 28,
+            vy: 25 + Math.random() * 35,
+            size: 3,
+            color: Math.random() < 0.5 ? '#ffffff' : '#fde047',
+            life: 0.55,
+            maxLife: 0.55
+          });
+        }
+        this.updateParticles(dt);
+        if (this.dyingTimer <= 0) {
+          if (this.dyingFinal) {
+            this.score = 0;
+            this.lives = 3;
+            this.beginStage(this.levelIndex, false, this.options.armor);
+          } else {
+            const respawnX = p.x >= lvl.checkpointX ? lvl.checkpointX : 90;
+            this.player = this.makeFreshPlayer('iron');
+            this.player.x = respawnX;
+            this.player.invulnTimer = 2.0;
+            this.cameraX = Math.max(0, respawnX - 200);
+          }
+        }
+        return;
+      }
+
+      if (this.gameOver || this.stageCleared || this.waitingForStart) {
+        this.updateParticles(dt);
+        return;
+      }
+
+      this.timeLeft = Math.max(0, this.timeLeft - dt);
+      if (this.timeLeft <= 0) {
+        this.hurtPlayer();
+        this.timeLeft = 60;
+      }
+
+      p.fireCooldown = Math.max(0, p.fireCooldown - dt);
+      p.dodgeCooldown = Math.max(0, p.dodgeCooldown - dt);
+      p.invulnTimer = Math.max(0, p.invulnTimer - dt);
+      p.smiteTimer = Math.max(0, p.smiteTimer - dt);
+      p.dropTimer = Math.max(0, (p.dropTimer || 0) - dt);
+      p.smiteCharge = Math.min(1, p.smiteCharge + dt * 0.085);
+
+      // Movement & Aim (Keyboard + Gamepad/Joypad Stick)
+      const pad = this.pollGamepad();
+      this.padDown = pad.down;
+      const left = this.keys['ArrowLeft'] || this.keys['KeyA'] || pad.left;
+      const right = this.keys['ArrowRight'] || this.keys['KeyD'] || pad.right;
+      const up = this.keys['ArrowUp'] || this.keys['KeyW'] || pad.up;
+      const down = this.keys['ArrowDown'] || this.keys['KeyS'] || pad.down;
+      const fire = this.keys['KeyJ'] || this.keys['KeyZ'] || pad.fire;
+
+      p.crouching = Boolean(down && p.onGround);
+
+      if (p.dodgeTimer > 0) {
+        p.dodgeTimer -= dt;
+      } else {
+        let move = 0;
+        if (left) {
+          move -= 1;
+          p.dir = -1;
+        }
+        if (right) {
+          move += 1;
+          p.dir = 1;
+        }
+        p.moving = !p.crouching && move !== 0;
+        const speed = p.crouching ? 0 : 235;
+        p.vx = move * speed;
+      }
+
+      // 360° Joypad Stick or 8-Way Keyboard Aiming
+      if (pad.aimAngle !== null) {
+        p.aimAngle = pad.aimAngle;
+        if (Math.abs(Math.cos(p.aimAngle)) > 0.2) {
+          p.dir = Math.cos(p.aimAngle) >= 0 ? 1 : -1;
+        }
+      } else {
+        const ax = (right ? 1 : 0) - (left ? 1 : 0);
+        const ay = (down ? 1 : 0) - (up ? 1 : 0);
+        if (ax !== 0 || ay !== 0) {
+          p.aimAngle = Math.atan2(ay, ax);
+        } else {
+          p.aimAngle = p.dir === 1 ? 0 : Math.PI;
+        }
+      }
+      const sinA = Math.sin(p.aimAngle);
+      p.aim = sinA < -0.5 ? 'up' : sinA > 0.5 ? 'down' : 'right';
+
+      if (fire) {
+        this.firePlayerWeapon();
+      }
+
+      // Gravity & Vertical motion
+      const prevY = p.y;
+      p.vy += 1280 * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+
+      // Clamp to stage bounds (or boss arena lock)
+      const minX = this.bossActive ? lvl.bossArenaX - 180 : 20;
+      const maxX = this.bossActive ? lvl.bossArenaX + 580 : lvl.stageLength;
+      p.x = Math.max(minX, Math.min(maxX, p.x));
+
+      // Check pits
+      const overPit = lvl.pits.some((pit) => p.x > pit.x + 8 && p.x < pit.x + pit.w - 8);
+      p.onGround = false;
+
+      // One-way platform landing
+      if (p.vy >= 0 && p.dropTimer <= 0) {
+        for (const plat of lvl.platforms) {
+          if (
+            p.x >= plat.x - 10 &&
+            p.x <= plat.x + plat.w + 10 &&
+            prevY + p.h <= plat.y + 8 &&
+            p.y + p.h >= plat.y
+          ) {
+            p.y = plat.y - p.h;
+            p.vy = 0;
+            p.onGround = true;
+            p.jumpsLeft = 2;
+            p.doubleJumped = false;
+            break;
+          }
+        }
+      }
+
+      // Ground landing
+      if (!overPit && p.y + p.h >= GROUND_Y) {
+        p.y = GROUND_Y - p.h;
+        p.vy = 0;
+        p.onGround = true;
+        p.jumpsLeft = 2;
+        p.doubleJumped = false;
+      }
+
+      if (p.y > H + 40) {
+        p.armor = 'drawers';
+        this.hurtPlayer();
+      }
+
+      // Chests
+      for (const ch of this.chests) {
+        if (!ch.opened && Math.abs(p.x - ch.x) < 28 && Math.abs(p.y + p.h - ch.y) < 34) {
+          ch.opened = true;
+          if (ch.trapped) {
+            SFX.zombieGroan();
+            this.spawnBurst(ch.x, ch.y - 14, '#ef4444', 18);
+            this.floatingTexts.push({ x: ch.x, y: ch.y - 28, text: 'CURSED TRAP!', color: '#ef4444', life: 1.25 });
+            this.hurtPlayer();
+          } else {
+            SFX.chest();
+            this.score += 500;
+            this.spawnBurst(ch.x, ch.y - 14, '#fbbf24', 16);
+            if (Math.random() < 0.05) {
+              this.setWeapon('daggers');
+              this.floatingTexts.push({ x: ch.x, y: ch.y - 28, text: '+DAGGERS!', color: '#f472b6', life: 1.25 });
+            } else if (ch.reward === 'armor') {
+              p.armor = p.armor === 'drawers' ? 'iron' : 'golden';
+              this.floatingTexts.push({ x: ch.x, y: ch.y - 28, text: '+VESTMENT!', color: '#fbbf24', life: 1.25 });
+            } else {
+              const reward = ch.reward === 'daggers' ? (Math.random() < 0.5 ? 'holywater' : 'sword') : ch.reward;
+              this.setWeapon(reward);
+              this.floatingTexts.push({ x: ch.x, y: ch.y - 28, text: `+${window.GAME_WEAPONS[reward].shortName}!`, color: '#93c5fd', life: 1.25 });
+            }
+          }
+        }
+      }
+
+      // Pickups (Health Relics & Weapon Power-Ups)
+      this.pickups = this.pickups.filter((pk) => {
+        pk.life -= dt;
+        if (pk.life <= 0) return false;
+        if (Math.abs(p.x - pk.x) < 24 && Math.abs(p.y + p.h * 0.5 - pk.y) < 28) {
+          SFX.chest();
+          if (pk.kind === 'health') {
+            if (p.armor === 'drawers') p.armor = 'iron';
+            else if (p.armor === 'iron') p.armor = 'golden';
+            else this.score += 250;
+            this.spawnBurst(pk.x, pk.y, '#34d399', 14);
+            this.floatingTexts.push({ x: pk.x, y: pk.y - 18, text: '+VESTMENT!', color: '#34d399', life: 1.1 });
+          } else {
+            this.setWeapon(pk.kind);
+            this.score += pk.kind === 'daggers' ? 300 : 200;
+            this.spawnBurst(pk.x, pk.y, pk.kind === 'daggers' ? '#f472b6' : '#fbbf24', 16);
+            this.floatingTexts.push({ x: pk.x, y: pk.y - 18, text: `+${window.GAME_WEAPONS[pk.kind].shortName}!`, color: '#fde047', life: 1.1 });
+          }
+          return false;
+        }
+        return true;
+      });
+
+      // Trigger Boss Fight (or complete Training Cloister)
+      if (this.inTraining && p.x >= lvl.bossArenaX) {
+        this.inTraining = false;
+        SFX.chest();
+        this.start(0, false);
+        return;
+      }
+      if (!this.inTraining && !this.bossActive && p.x >= lvl.bossArenaX) {
+        this.bossActive = true;
+        const startBossBattle = () => {
+          this.screenMode = 'playing';
+          this.waitingForStart = false;
+          this.bannerTimer = 0;
+          if (this.ui && this.ui.onScreenChange) this.ui.onScreenChange('playing');
+          if (window.GameAudio) {
+            window.GameAudio.startMusic('boss');
+            SFX.bellToll();
+          }
+        };
+        if (this.options.cutscenes) {
+          this.playCutscene('boss', this.levelIndex, startBossBattle);
+        } else {
+          startBossBattle();
+        }
+      }
+
+      // Ground footsteps audio while running
+      if (p.onGround && p.moving && !p.crouching) {
+        this.stepTimer = (this.stepTimer || 0) - dt;
+        if (this.stepTimer <= 0) {
+          this.stepTimer = 0.24;
+          SFX.footstep();
+        }
+      }
+
+      // Smooth Camera Follow
+      const targetCam = this.bossActive
+        ? Math.max(0, lvl.bossArenaX - 180)
+        : Math.max(0, Math.min(lvl.stageLength - W, p.x - W * 0.34));
+      this.cameraX += (targetCam - this.cameraX) * Math.min(1, dt * 7);
+
+      // Update Projectiles
+      this.updateProjectiles(dt);
+
+      // Update Enemies
+      this.updateEnemies(dt);
+
+      // Update Boss
+      if (this.bossActive && this.boss) {
+        this.updateBoss(dt, lvl);
+      }
+
+      // Update Particles
+      this.updateParticles(dt);
+    }
+
+    updateProjectiles(dt) {
+      const next = [];
+      for (const pr of this.projectiles) {
+        pr.life -= dt;
+        if (pr.life <= 0) continue;
+
+        if (pr.weapon === 'holywater') {
+          pr.vy += 900 * dt;
+          pr.x += pr.vx * dt;
+          pr.y += pr.vy * dt;
+          if (pr.y >= GROUND_Y - 6) {
+            SFX.holyWaterShatter();
+            next.push({
+              friendly: true,
+              weapon: 'holyfire',
+              x: pr.x,
+              y: GROUND_Y - 12,
+              vx: 0,
+              vy: 0,
+              damage: 1.5,
+              life: 1.4,
+              pierce: true
+            });
+            continue;
+          }
+        } else if (pr.weapon === 'sword' && pr.melee) {
+          // Melee broadsword stays anchored to Father Johnathan's hand & slices enemy projectiles
+          const p = this.player;
+          const ang = pr.rot || 0;
+          pr.x = p.x + Math.cos(ang) * 14;
+          pr.y = p.y + (p.crouching ? 27 : 20) + Math.sin(ang) * 14;
+          this.projectiles.forEach((other) => {
+            if (!other.friendly && Math.hypot(other.x - (pr.x + Math.cos(ang) * 18), other.y - (pr.y + Math.sin(ang) * 18)) < 38) {
+              other.life = 0;
+            }
+          });
+        } else {
+          if (pr.weapon === 'enemy_bone' || pr.weapon === 'enemy_cleaver') {
+            pr.vy += 580 * dt;
+          }
+          pr.x += pr.vx * dt;
+          pr.y += pr.vy * dt;
+        }
+
+        // Collision checks
+        if (pr.friendly) {
+          let hitSomething = false;
+          const hitPad = pr.melee ? 16 : 0;
+          for (const en of this.enemies) {
+            if (
+              en.hp > 0 &&
+              (!pr.hitIds || !pr.hitIds.has(en)) &&
+              Math.abs(pr.x - en.x) < en.width * 0.7 + hitPad &&
+              Math.abs(pr.y - (en.y + en.height * 0.5)) < en.height * 0.65 + hitPad
+            ) {
+              if (pr.hitIds) pr.hitIds.add(en);
+              en.hp -= pr.damage;
+              SFX.hit();
+              this.spawnBurst(pr.x, pr.y, '#90e0ef', 5);
+              if (!pr.pierce) {
+                hitSomething = true;
+                break;
+              }
+            }
+          }
+          if (!hitSomething && this.bossActive && this.boss && this.boss.hp > 0) {
+            if (
+              (!pr.hitIds || !pr.hitIds.has('boss')) &&
+              Math.abs(pr.x - this.boss.x) < this.boss.width * 0.55 + hitPad &&
+              Math.abs(pr.y - (this.boss.y + this.boss.height * 0.5)) < this.boss.height * 0.58 + hitPad
+            ) {
+              if (pr.hitIds) pr.hitIds.add('boss');
+              this.damageBoss(pr.damage);
+              SFX.hit();
+              if (!pr.pierce) hitSomething = true;
+            }
+          }
+          if (hitSomething) continue;
+        } else {
+          const p = this.player;
+          if (Math.abs(pr.x - p.x) < 18 && Math.abs(pr.y - (p.y + 22)) < 24) {
+            this.hurtPlayer();
+            continue;
+          }
+        }
+
+        next.push(pr);
+      }
+      this.projectiles = next;
+    }
+
+    updateEnemies(dt) {
+      const p = this.player;
+      const lvl = this.getActiveLevel();
+      const moveGround = (en, dx) => {
+        if (!en.onGround) {
+          en.x += dx * 1.35;
+          return;
+        }
+        const nx = en.x + dx;
+        const hitsPit = lvl.pits.some((pit) => nx >= pit.x - 6 && nx <= pit.x + pit.w + 6);
+        if (!hitsPit) {
+          en.x = nx;
+        } else if (en.canJumpGaps && Math.abs(p.x - en.x) < 420) {
+          en.vy = -445;
+          en.onGround = false;
+          en.x += en.dir * 8;
+        }
+      };
+      for (const en of this.enemies) {
+        if (en.hp <= 0) continue;
+        const dist = p.x - en.x;
+        if (Math.abs(dist) > 540) continue;
+
+        if (Math.abs(dist) > 20 && en.onGround !== false) {
+          en.dir = dist > 0 ? 1 : -1;
+        }
+        en.fireTimer -= dt;
+
+        if (en.behavior === 'swoop' || en.behavior === 'homing_wisp') {
+          en.x += en.dir * en.speed * 0.65 * dt;
+          en.y = en.baseY + Math.sin(this.elapsed * 3.5 + en.frame * 8) * 32;
+        } else {
+          // Vertical gravity for gap-jumping ground enemies
+          if (!en.onGround) {
+            en.vy += 1280 * dt;
+            en.y += en.vy * dt;
+            const groundTop = GROUND_Y - en.height;
+            if (en.y >= groundTop) {
+              en.y = groundTop;
+              en.vy = 0;
+              en.onGround = true;
+            }
+          }
+          if (en.behavior === 'throw_arc' || en.behavior === 'lob_fire' || en.behavior === 'musket_shot' || en.behavior === 'cult_bolt') {
+            moveGround(en, en.dir * en.speed * 0.35 * dt);
+            if (en.fireTimer <= 0 && Math.abs(dist) < 400) {
+              en.fireTimer = 1.55;
+              const projType =
+                en.behavior === 'throw_arc'
+                  ? 'enemy_bone'
+                  : en.behavior === 'lob_fire'
+                    ? 'enemy_cleaver'
+                    : en.behavior === 'musket_shot'
+                      ? 'enemy_musket'
+                      : 'enemy_wisp';
+              if (en.behavior === 'throw_arc') SFX.skeletonRattle();
+              else if (en.behavior === 'swoop') SFX.crowCaw();
+              this.projectiles.push({
+                friendly: false,
+                weapon: projType,
+                x: en.x,
+                y: en.y + 14,
+                vx: en.dir * (en.behavior === 'musket_shot' ? 320 : 210),
+                vy: en.behavior === 'throw_arc' || en.behavior === 'lob_fire' ? -240 : 0,
+                life: 2.2
+              });
+            }
+          } else {
+            moveGround(en, en.dir * en.speed * dt);
+          }
+        }
+
+        // Player collision
+        if (Math.abs(en.x - p.x) < 22 && Math.abs(en.y + en.height * 0.5 - (p.y + 24)) < 28) {
+          this.hurtPlayer();
+        }
+      }
+
+      // Score dead enemies & 30% bird health drops
+      this.enemies = this.enemies.filter((en) => {
+        if (en.hp <= 0) {
+          this.score += en.score;
+          this.player.smiteCharge = Math.min(1, this.player.smiteCharge + 0.14);
+          SFX.kill();
+          this.spawnBurst(en.x, en.y + 20, '#ef4444', 12);
+          const isBirdOrBat =
+            en.type === 'night_crow' ||
+            en.type === 'crypt_bat' ||
+            en.type === 'sea_harpy' ||
+            en.type === 'roof_gargoyle';
+          if (isBirdOrBat && Math.random() < 0.3) {
+            this.pickups.push({
+              x: en.x,
+              y: Math.min(GROUND_Y - 22, en.y + 8),
+              kind: 'health',
+              life: 12
+            });
+          } else if (!isBirdOrBat) {
+            const roll = Math.random();
+            if (roll < 0.05) {
+              this.pickups.push({ x: en.x, y: GROUND_Y - 22, kind: 'daggers', life: 12 });
+            } else if (roll < 0.11) {
+              this.pickups.push({ x: en.x, y: GROUND_Y - 22, kind: 'holywater', life: 12 });
+            } else if (roll < 0.17) {
+              this.pickups.push({ x: en.x, y: GROUND_Y - 22, kind: 'sword', life: 12 });
+            }
+          }
+          return false;
+        }
+        return true;
+      });
+    }
+
+    updateBoss(dt, lvl) {
+      const b = this.boss;
+      const p = this.player;
+      if (!b || b.hp <= 0) return;
+
+      if (Math.abs(p.x - b.x) > 18) {
+        b.dir = p.x < b.x ? -1 : 1;
+      }
+      b.attackTimer -= dt;
+
+      // Arena movement & floating for Vaelgor (5) & Malachi (6)
+      if (lvl.id >= 5) {
+        b.y = GROUND_Y - b.height - 45 + Math.sin(this.elapsed * 2.4) * 32;
+      }
+      b.x += b.vx * dt;
+      b.vx *= Math.pow(0.15, dt);
+      b.x = Math.max(lvl.bossArenaX - 130, Math.min(lvl.bossArenaX + 530, b.x));
+
+      if (b.attackTimer <= 0) {
+        b.attackTimer = b.phase === 2 ? 0.9 : 1.32;
+        b.patternIdx = (b.patternIdx + 1) % 3;
+
+        if (b.patternIdx === 0) {
+          // Charge / swoop toward Johnathan
+          b.vx = b.dir * (lvl.id >= 4 ? 320 : 240);
+          SFX.bossSlam();
+        } else if (b.patternIdx === 1) {
+          // Signature ranged fan
+          const count = b.phase === 2 ? 4 : 2;
+          const projWeapon =
+            lvl.id === 1 ? 'enemy_bone' : lvl.id === 2 ? 'enemy_cleaver' : lvl.id === 5 ? 'enemy_sonic' : 'enemy_hellfire';
+          SFX.bossSlam();
+          for (let i = 0; i < count; i++) {
+            this.projectiles.push({
+              friendly: false,
+              weapon: projWeapon,
+              x: b.x + b.dir * 24,
+              y: b.y + 32 + i * 16,
+              vx: b.dir * (220 + i * 35),
+              vy: lvl.id <= 2 ? -220 - i * 40 : (i - 1) * 55,
+              life: 2.5
+            });
+          }
+        } else {
+          // Summon stage enemy reinforcement or lightning/hellfire
+          const projWeapon = lvl.id === 4 ? 'enemy_musket' : lvl.id === 6 ? 'enemy_hellfire' : 'enemy_wisp';
+          this.projectiles.push({
+            friendly: false,
+            weapon: projWeapon,
+            x: p.x + (Math.random() > 0.5 ? 60 : -60),
+            y: 70,
+            vx: 0,
+            vy: 280,
+            life: 2.0
+          });
+        }
+      }
+
+      // Boss body collision with Johnathan
+      if (Math.abs(b.x - p.x) < b.width * 0.45 && Math.abs(b.y + b.height * 0.5 - (p.y + 24)) < b.height * 0.48) {
+        this.hurtPlayer();
+      }
+    }
+
+    updateParticles(dt) {
+      this.particles = this.particles.filter((pt) => {
+        pt.life -= dt;
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.vy += 400 * dt;
+        return pt.life > 0;
+      });
+      this.floatingTexts = this.floatingTexts.filter((ft) => {
+        ft.life -= dt;
+        ft.y -= 28 * dt;
+        return ft.life > 0;
+      });
+    }
+
+    renderTitleBackdrop(ctx) {
+      const lvl = window.GAME_LEVELS[0];
+      const camX = (this.elapsed * 22) % 900;
+      window.SpriteRenderer.drawParallaxBackground(ctx, W, H, camX, lvl, this.elapsed);
+      ctx.save();
+      ctx.translate(-camX, 0);
+      window.SpriteRenderer.drawJohnathan(
+        ctx,
+        {
+          x: camX + 185,
+          y: GROUND_Y - 48,
+          dir: 1,
+          armor: this.options.armor || 'iron',
+          state: 'idle',
+          aim: 'right',
+          moving: false
+        },
+        this.elapsed
+      );
+      window.SpriteRenderer.drawEnemy(
+        ctx,
+        { ...lvl.enemies[0], x: camX + 610, y: GROUND_Y - lvl.enemies[0].height, dir: -1 },
+        1,
+        this.elapsed
+      );
+      ctx.restore();
+      window.SpriteRenderer.drawForegroundWeather(ctx, W, H, camX, lvl, this.elapsed);
+    }
+
+    renderCutscene(ctx) {
+      const cs = this.cutscene;
+      const lvl = window.GAME_LEVELS[cs.levelIndex];
+      const beats = cs.beats;
+
+      // Dark inked comic-book page gutter
+      ctx.fillStyle = '#070a12';
+      ctx.fillRect(0, 0, W, H);
+
+      // Top Comic Issue Header
+      ctx.fillStyle = '#111827';
+      ctx.fillRect(0, 0, W, 34);
+      ctx.fillStyle = lvl.palette.accentColor;
+      ctx.font = 'bold 12px "Cinzel", Georgia, serif';
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'left';
+      const tag = cs.type === 'pre' ? `STAGE ${lvl.roman} PROLOGUE` : `STAGE ${lvl.roman} EPILOGUE`;
+      ctx.fillText(`${tag} — ${lvl.title.toUpperCase()}`, 18, 17);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '600 11px "Crimson Pro", Georgia, serif';
+      ctx.fillText(`PANEL ${cs.beatIndex + 1}/${beats.length}  •  [SPACE / CLICK] NEXT  •  [ESC] SKIP`, W - 18, 17);
+
+      // Comic Panel Geometry (2-panel, 3-panel, or 4-panel 2x2 strip)
+      const panels =
+        beats.length === 2
+          ? [
+              { x: 16, y: 42, w: 378, h: 392 },
+              { x: 406, y: 42, w: 378, h: 392 }
+            ]
+          : beats.length >= 4
+            ? [
+                { x: 16, y: 42, w: 378, h: 188 },
+                { x: 406, y: 42, w: 378, h: 188 },
+                { x: 16, y: 240, w: 378, h: 194 },
+                { x: 406, y: 240, w: 378, h: 194 }
+              ]
+            : [
+                { x: 16, y: 42, w: 378, h: 184 },
+                { x: 406, y: 42, w: 378, h: 184 },
+                { x: 16, y: 236, w: 768, h: 198 }
+              ];
+
+      panels.forEach((pan, idx) => {
+        const b = beats[idx];
+        const revealed = idx <= cs.beatIndex;
+        const isActive = idx === cs.beatIndex;
+
+        if (!revealed) {
+          ctx.fillStyle = '#0d1322';
+          ctx.fillRect(pan.x, pan.y, pan.w, pan.h);
+          ctx.strokeStyle = '#1e293b';
+          ctx.lineWidth = 3;
+          ctx.strokeRect(pan.x, pan.y, pan.w, pan.h);
+          ctx.fillStyle = '#334155';
+          ctx.font = 'bold 14px "Cinzel", Georgia, serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(`PANEL ${idx + 1}`, pan.x + pan.w / 2, pan.y + pan.h / 2);
+          return;
+        }
+
+        // Clip & render live pixel-art scene inside comic panel
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(pan.x, pan.y, pan.w, pan.h);
+        ctx.clip();
+
+        const staticT = 0;
+        const pCam = b.cameraX || 0;
+        const scale = Math.max(pan.w / W, pan.h / H);
+        const drawW = W * scale;
+        const drawH = H * scale;
+        const offX = pan.x + (pan.w - drawW) / 2;
+        const offY = pan.y + pan.h - drawH + 22;
+
+        ctx.save();
+        ctx.translate(offX, offY);
+        ctx.scale(scale, scale);
+        window.SpriteRenderer.drawParallaxBackground(ctx, W, H, pCam, lvl, staticT);
+
+        ctx.save();
+        ctx.translate(-pCam, 0);
+        window.SpriteRenderer.drawJohnathan(
+          ctx,
+          {
+            x: pCam + (b.showBoss ? 210 : 340),
+            y: GROUND_Y - 48,
+            dir: 1,
+            armor: (this.player && this.player.armor) || this.options.armor || 'iron',
+            state: b.mood === 'victory' ? 'smite' : 'idle',
+            aim: 'right',
+            moving: false,
+            smiteTimer: b.mood === 'victory' ? 0.4 : 0
+          },
+          staticT
+        );
+        if (b.showBoss) {
+          if (b.bossDefeated) {
+            ctx.save();
+            const bx = pCam + 590;
+            const by = GROUND_Y - 14;
+            ctx.translate(bx, by);
+            ctx.rotate(Math.PI / 2);
+            ctx.globalAlpha = 0.72;
+            window.SpriteRenderer.drawBoss(
+              ctx,
+              {
+                ...lvl.boss,
+                x: 0,
+                y: -lvl.boss.height * 0.5,
+                dir: -1,
+                phase: lvl.id === 6 ? 2 : 1
+              },
+              lvl.id,
+              staticT
+            );
+            ctx.restore();
+          } else {
+            window.SpriteRenderer.drawBoss(
+              ctx,
+              {
+                ...lvl.boss,
+                x: pCam + 590,
+                y: GROUND_Y - lvl.boss.height,
+                dir: -1,
+                phase: lvl.id === 6 ? 2 : 1
+              },
+              lvl.id,
+              staticT
+            );
+          }
+        }
+        ctx.restore();
+        window.SpriteRenderer.drawForegroundWeather(ctx, W, H, pCam, lvl, staticT);
+        ctx.restore();
+
+        // Action speedlines & comic SFX on confrontation / victory
+        if (b.mood === 'confrontation') {
+          ctx.strokeStyle = 'rgba(239, 68, 68, 0.32)';
+          ctx.lineWidth = 2;
+          for (let s = 0; s < 10; s++) {
+            const sy = pan.y + 18 + s * (pan.h / 10);
+            ctx.beginPath();
+            ctx.moveTo(pan.x, sy);
+            ctx.lineTo(pan.x + 55 + (s % 3) * 20, sy + 4);
+            ctx.stroke();
+          }
+          ctx.fillStyle = '#fde047';
+          ctx.strokeStyle = '#090c14';
+          ctx.lineWidth = 3;
+          ctx.font = 'bold 16px "Cinzel", Georgia, serif';
+          ctx.textAlign = 'right';
+          ctx.textBaseline = 'top';
+          ctx.strokeText('KRAAAK!!', pan.x + pan.w - 14, pan.y + 12);
+          ctx.fillText('KRAAAK!!', pan.x + pan.w - 14, pan.y + 12);
+        }
+
+        // Lightning flash on active panel
+        if (isActive && cs.lightning > 0) {
+          ctx.fillStyle = `rgba(226, 232, 240, ${Math.min(0.45, cs.lightning)})`;
+          ctx.fillRect(pan.x, pan.y, pan.w, pan.h);
+        }
+
+        // Comic Speech Bubble or Narrator Caption Box (fixed size from full text + rounded corners)
+        ctx.imageSmoothingEnabled = true;
+        const fullText = isActive ? b.text.slice(0, Math.floor(cs.charIndex)) : b.text;
+        const isNarrator = b.speaker === 'NARRATOR';
+        const isBoss = !isNarrator && b.speaker !== 'FATHER JOHNATHAN';
+
+        ctx.font = '600 13px "Crimson Pro", Georgia, serif';
+        const padX = 12;
+        const boxW = Math.min(pan.w - 20, isNarrator ? pan.w - 20 : Math.max(220, pan.w * 0.58));
+
+        const wrapText = (txt) => {
+          const out = [];
+          let c = '';
+          for (const w of txt.split(' ')) {
+            const t = c ? `${c} ${w}` : w;
+            if (ctx.measureText(t).width > boxW - padX * 2) {
+              if (c) out.push(c);
+              c = w;
+            } else {
+              c = t;
+            }
+          }
+          if (c) out.push(c);
+          return out;
+        };
+
+        // Measure full text so bubble never resizes during typing or actor motion
+        const fullLines = wrapText(b.text);
+        const visibleLines = wrapText(fullText);
+
+        const lineH = 14;
+        const boxH = 24 + Math.max(1, fullLines.length) * lineH;
+        const actorX = offX + (isBoss ? 590 : b.showBoss ? 210 : 340) * scale;
+        const actorHeadY = offY + (GROUND_Y - (isBoss ? lvl.boss.height : 48)) * scale;
+        const boxX = isNarrator
+          ? pan.x + 10
+          : Math.max(pan.x + 8, Math.min(pan.x + pan.w - boxW - 8, Math.round(actorX - boxW / 2)));
+        const boxY = isNarrator
+          ? pan.y + 8
+          : Math.max(pan.y + 6, Math.min(pan.y + pan.h - boxH - 18, Math.round(actorHeadY - boxH - 18)));
+
+        // Rounded Bubble/Caption Background + Ink Border
+        const rad = isNarrator ? 6 : 12;
+        ctx.fillStyle = isNarrator ? '#fef08a' : isBoss ? '#fee2e2' : '#f8fafc';
+        ctx.strokeStyle = '#090c14';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.roundRect(boxX, boxY, boxW, boxH, rad);
+        ctx.fill();
+        ctx.stroke();
+
+        // Speech bubble pointer tail seamlessly merged into the bubble
+        if (!isNarrator) {
+          const tailX = Math.max(boxX + 18, Math.min(boxX + boxW - 18, Math.round(actorX)));
+          ctx.beginPath();
+          ctx.moveTo(tailX - 7, boxY + boxH - 1);
+          ctx.lineTo(tailX, boxY + boxH + 14);
+          ctx.lineTo(tailX + 7, boxY + boxH - 1);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(tailX - 7, boxY + boxH - 3);
+          ctx.lineTo(tailX, boxY + boxH + 12);
+          ctx.lineTo(tailX + 7, boxY + boxH - 3);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Speaker Header
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+        ctx.fillStyle = isNarrator ? '#78350f' : isBoss ? '#991b1b' : '#1e3a8a';
+        ctx.font = 'bold 10px "Cinzel", Georgia, serif';
+        ctx.fillText(b.speaker, boxX + padX, boxY + 6);
+
+        // Comic Text
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '600 13px "Crimson Pro", Georgia, serif';
+        visibleLines.forEach((ln, li) => {
+          ctx.fillText(ln, boxX + padX, boxY + 20 + li * lineH);
+        });
+
+        ctx.restore();
+
+        // Heavy Comic Panel Border
+        ctx.strokeStyle = isActive ? (b.mood === 'confrontation' ? '#ef4444' : '#fde047') : '#e2e8f0';
+        ctx.lineWidth = isActive ? 3.5 : 2;
+        ctx.strokeRect(pan.x, pan.y, pan.w, pan.h);
+      });
+    }
+
+    renderWorldMap(ctx) {
+      const wm = this.worldMap;
+      if (!wm) return;
+      const levels = window.GAME_LEVELS;
+      const nodes = [
+        { x: 112, y: 312, label: "I. ST. CUTHBERT'S KIRK" },
+        { x: 242, y: 266, label: 'II. CROSSMOOR' },
+        { x: 368, y: 212, label: 'III. BLACKWOOD' },
+        { x: 486, y: 258, label: 'IV. FIRTH VIADUCT' },
+        { x: 598, y: 174, label: 'V. OLD TOWN' },
+        { x: 706, y: 114, label: 'VI. CATHEDRAL' }
+      ];
+
+      // Deep Sea & Parchment-Night Cartography Backdrop
+      const seaGrad = ctx.createLinearGradient(0, 0, W, H);
+      seaGrad.addColorStop(0, '#07111e');
+      seaGrad.addColorStop(0.55, '#0b1829');
+      seaGrad.addColorStop(1, '#060c16');
+      ctx.fillStyle = seaGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle Sea Wave Lines
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.08)';
+      ctx.lineWidth = 1.2;
+      for (let wy = 70; wy < H - 30; wy += 28) {
+        ctx.beginPath();
+        for (let wx = 30; wx < W - 30; wx += 24) {
+          ctx.moveTo(wx, wy);
+          ctx.quadraticCurveTo(wx + 6, wy - 4, wx + 12, wy);
+          ctx.quadraticCurveTo(wx + 18, wy + 4, wx + 24, wy);
+        }
+        ctx.stroke();
+      }
+
+      // Organic Landmass Silhouette (Northumbria -> Lowlands -> Firth -> Edinburgh)
+      ctx.save();
+      const landGrad = ctx.createLinearGradient(60, 350, 740, 80);
+      landGrad.addColorStop(0, '#1e1b18');
+      landGrad.addColorStop(0.5, '#26211c');
+      landGrad.addColorStop(1, '#1a202c');
+      ctx.fillStyle = landGrad;
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.32)';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(35, 360);
+      ctx.bezierCurveTo(60, 270, 140, 230, 225, 220);
+      ctx.bezierCurveTo(295, 210, 330, 150, 415, 165);
+      ctx.bezierCurveTo(455, 175, 455, 230, 505, 225); // Firth inlet dip
+      ctx.bezierCurveTo(545, 220, 560, 130, 635, 115);
+      ctx.bezierCurveTo(695, 102, 745, 72, 770, 95);
+      ctx.bezierCurveTo(780, 170, 740, 265, 650, 295);
+      ctx.bezierCurveTo(560, 325, 430, 355, 280, 368);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // Cheviot Hills & Woodland Contour Lines
+      ctx.strokeStyle = 'rgba(217, 119, 6, 0.16)';
+      ctx.lineWidth = 1.5;
+      [[155, 292], [185, 286], [315, 235], [345, 228]].forEach(([hx, hy]) => {
+        ctx.beginPath();
+        ctx.moveTo(hx - 22, hy);
+        ctx.quadraticCurveTo(hx, hy - 18, hx + 22, hy);
+        ctx.stroke();
+      });
+
+      // Rounded Map Border
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.4)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(14, 14, W - 28, H - 28, 14);
+      ctx.stroke();
+
+      // Scroll-Style Header Ribbon
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+      ctx.beginPath();
+      ctx.roundRect(24, 20, W - 48, 34, 10);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.35)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.fillStyle = '#fde047';
+      ctx.font = 'bold 14px "Cinzel", Georgia, serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      const curLvl = levels[wm.levelIndex];
+      const nextIdx = wm.levelIndex + 1;
+      const headerTxt = wm.mode === 'end'
+        ? `STAGE ${curLvl.roman} CONQUERED — PILGRIMAGE MAP`
+        : `PILGRIMAGE MAP — APPROACHING STAGE ${curLvl.roman}`;
+      ctx.fillText(headerTxt, 38, 37);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '600 11px "Crimson Pro", Georgia, serif';
+      ctx.fillText('[SPACE / ENTER / CLICK] CONTINUE', W - 38, 37);
+
+      // Compass Rose (Top-Left)
+      ctx.save();
+      ctx.translate(64, 102);
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.38)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(0, 0, 20, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, -25); ctx.lineTo(0, 25); ctx.moveTo(-25, 0); ctx.lineTo(25, 0); ctx.stroke();
+      ctx.fillStyle = '#fde047';
+      ctx.font = 'bold 9px "Cinzel", Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('N', 0, -31);
+      ctx.restore();
+
+      // Curved Winding Pilgrimage Trail
+      for (let i = 0; i < nodes.length - 1; i++) {
+        const a = nodes[i];
+        const b = nodes[i + 1];
+        const legDone = this.completedLevels.has(i) && (this.completedLevels.has(i + 1) || i + 1 <= nextIdx);
+        const cx = (a.x + b.x) / 2 + (i % 2 === 0 ? -12 : 14);
+        const cy = (a.y + b.y) / 2 + (i % 2 === 0 ? -18 : 16);
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.quadraticCurveTo(cx, cy, b.x, b.y);
+        if (legDone) {
+          ctx.strokeStyle = '#fbbf24';
+          ctx.lineWidth = 3.5;
+        } else if (i === wm.levelIndex && wm.mode === 'end') {
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 3;
+          ctx.setLineDash([7, 5]);
+        } else {
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+          ctx.lineWidth = 2.5;
+          ctx.setLineDash([5, 6]);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Draw Miniature Story Landmark + Node for Each Stage
+      const drawLandmark = (idx, x, y) => {
+        ctx.save();
+        ctx.translate(x, y);
+        if (idx === 0) {
+          // I: St. Cuthbert's Kirk spire + rose window + tilted cross
+          ctx.fillStyle = '#334155';
+          ctx.fillRect(-10, -24, 20, 16);
+          ctx.beginPath(); ctx.moveTo(-12, -24); ctx.lineTo(0, -40); ctx.lineTo(12, -24); ctx.fill();
+          ctx.fillStyle = '#4dd0e1';
+          ctx.beginPath(); ctx.arc(0, -17, 4, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#94a3b8';
+          ctx.fillRect(14, -22, 2, 12);
+          ctx.fillRect(11, -19, 8, 2);
+        } else if (idx === 1) {
+          // II: Blazing Crossmoor Tudor cottage & rising smoke
+          ctx.fillStyle = '#451a03';
+          ctx.fillRect(-12, -22, 24, 14);
+          ctx.fillStyle = '#7f1d1d';
+          ctx.beginPath(); ctx.moveTo(-15, -22); ctx.lineTo(0, -34); ctx.lineTo(15, -22); ctx.fill();
+          ctx.fillStyle = '#fb923c';
+          ctx.fillRect(-6, -18, 5, 6);
+          ctx.fillRect(2, -18, 5, 6);
+          ctx.fillStyle = 'rgba(249, 115, 22, 0.65)';
+          ctx.beginPath(); ctx.arc(6, -37, 4, 0, Math.PI * 2); ctx.fill();
+        } else if (idx === 2) {
+          // III: Caledonian Blackwood pines + glowing emerald standing stone
+          ctx.fillStyle = '#064e3b';
+          ctx.beginPath(); ctx.moveTo(-16, -12); ctx.lineTo(-9, -34); ctx.lineTo(-2, -12); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(-6, -12); ctx.lineTo(2, -38); ctx.lineTo(10, -12); ctx.fill();
+          ctx.fillStyle = '#334155';
+          ctx.fillRect(8, -26, 7, 14);
+          ctx.fillStyle = '#69f0ae';
+          ctx.fillRect(10, -22, 3, 6);
+        } else if (idx === 3) {
+          // IV: Storm-lashed Firth Viaduct arches + lightning
+          ctx.fillStyle = '#1e3a5f';
+          ctx.fillRect(-18, -24, 36, 5);
+          ctx.fillRect(-16, -19, 6, 10);
+          ctx.fillRect(-3, -19, 6, 10);
+          ctx.fillRect(10, -19, 6, 10);
+          ctx.strokeStyle = '#7dd3fc';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.moveTo(6, -38); ctx.lineTo(1, -29); ctx.lineTo(6, -29); ctx.lineTo(2, -21); ctx.stroke();
+        } else if (idx === 4) {
+          // V: Old Town Edinburgh battlements + swollen blood moon
+          ctx.fillStyle = '#b91c1c';
+          ctx.beginPath(); ctx.arc(10, -33, 8, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#4c0519';
+          ctx.fillRect(-16, -24, 24, 14);
+          ctx.fillRect(-16, -28, 5, 4);
+          ctx.fillRect(-7, -28, 5, 4);
+          ctx.fillRect(2, -28, 5, 4);
+          ctx.fillStyle = '#f43f5e';
+          ctx.fillRect(-11, -19, 4, 5);
+          ctx.fillRect(-2, -19, 4, 5);
+        } else {
+          // VI: Edinburgh Cathedral twin spires + emerald ossuary glow
+          ctx.fillStyle = 'rgba(0, 230, 118, 0.28)';
+          ctx.beginPath(); ctx.arc(0, -24, 18, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#334155';
+          ctx.fillRect(-14, -24, 28, 16);
+          ctx.beginPath(); ctx.moveTo(-15, -24); ctx.lineTo(-9, -42); ctx.lineTo(-3, -24); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(3, -24); ctx.lineTo(9, -42); ctx.lineTo(15, -24); ctx.fill();
+          ctx.fillStyle = '#00e676';
+          ctx.fillRect(-3, -20, 6, 8);
+        }
+        ctx.restore();
+      };
+
+      nodes.forEach((nd, i) => {
+        const isCompleted = this.completedLevels.has(i);
+        const isCurrent = i === wm.levelIndex;
+        const isNext = i === nextIdx && wm.mode === 'end';
+
+        drawLandmark(i, nd.x, nd.y - 12);
+
+        if (isCurrent || isNext) {
+          ctx.fillStyle = isNext ? 'rgba(56, 189, 248, 0.24)' : 'rgba(253, 224, 71, 0.26)';
+          ctx.beginPath();
+          ctx.arc(nd.x, nd.y, 20 + Math.sin(this.elapsed * 4) * 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.fillStyle = isCompleted ? '#065f46' : isCurrent ? '#991b1b' : isNext ? '#0369a1' : '#1e293b';
+        ctx.strokeStyle = isCompleted ? '#34d399' : isCurrent ? '#fde047' : isNext ? '#7dd3fc' : '#64748b';
+        ctx.lineWidth = isCurrent || isNext ? 3 : 2;
+        ctx.beginPath();
+        ctx.arc(nd.x, nd.y, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 10px "Cinzel", Georgia, serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(isCompleted ? '✓' : levels[i].roman, nd.x, nd.y + 1);
+
+        // Node Label
+        ctx.fillStyle = isCurrent || isNext ? '#fde047' : isCompleted ? '#6ee7b7' : '#cbd5e1';
+        ctx.font = 'bold 9.5px "Cinzel", Georgia, serif';
+        ctx.fillText(nd.label, nd.x, nd.y + 22);
+
+        if (isCurrent) {
+          window.SpriteRenderer.drawJohnathan(
+            ctx,
+            {
+              x: nd.x - 24,
+              y: nd.y - 36,
+              dir: 1,
+              armor: (this.player && this.player.armor) || this.options.armor || 'iron',
+              state: 'idle',
+              aim: 'right',
+              moving: false
+            },
+            0
+          );
+        }
+        if (isNext) {
+          ctx.fillStyle = '#38bdf8';
+          ctx.font = 'bold 9px "Cinzel", Georgia, serif';
+          ctx.fillText('NEXT →', nd.x, nd.y - 54);
+        }
+      });
+
+      // Rounded Scroll Legend Bar
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.35)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(26, 364, W - 52, 60, 12);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      const doneNames = Array.from(this.completedLevels).sort().map((idx) => levels[idx].roman).join(', ') || 'None yet';
+      ctx.fillStyle = '#34d399';
+      ctx.font = 'bold 10.5px "Cinzel", Georgia, serif';
+      ctx.fillText(`CONSECRATED: ${doneNames}`, 44, 374);
+
+      ctx.fillStyle = '#fde047';
+      ctx.fillText(`HERE: Stage ${curLvl.roman} — ${curLvl.title}`, 44, 391);
+
+      const nextLvl = levels[nextIdx];
+      ctx.fillStyle = '#7dd3fc';
+      if (nextLvl) {
+        ctx.fillText(`NEXT: Stage ${nextLvl.roman} — ${nextLvl.title} (${nextLvl.location})`, 44, 408);
+      } else {
+        ctx.fillText('FINAL VICTORY: All 6 Lords Vanquished — Edinburgh Cathedral Consecrated!', 44, 408);
+      }
+    }
+
+    render() {
+      const ctx = this.ctx;
+      const sc = this.renderScale || 2;
+      ctx.setTransform(sc, 0, 0, sc, 0, 0);
+      if (this.screenMode === 'title' || this.screenMode === 'options' || this.screenMode === 'credits') {
+        this.renderTitleBackdrop(ctx);
+        return;
+      }
+      if (this.screenMode === 'map' && this.worldMap) {
+        this.renderWorldMap(ctx);
+        return;
+      }
+      if (this.screenMode === 'cutscene' && this.cutscene) {
+        this.renderCutscene(ctx);
+        return;
+      }
+      const lvl = this.getActiveLevel();
+      const camX = this.cameraX || 0;
+
+      window.SpriteRenderer.drawParallaxBackground(ctx, W, H, camX, lvl, this.elapsed);
+
+      ctx.save();
+      ctx.translate(-camX, 0);
+
+      for (const ch of this.chests) {
+        window.SpriteRenderer.drawChest(ctx, ch.x, ch.y, ch.opened, this.elapsed);
+      }
+
+      for (const pk of this.pickups) {
+        const bob = Math.sin(this.elapsed * 6) * 3;
+        ctx.save();
+        ctx.translate(pk.x, pk.y + bob);
+        if (pk.kind === 'health') {
+          ctx.fillStyle = 'rgba(52, 211, 153, 0.28)';
+          ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fbbf24';
+          ctx.fillRect(-5, -6, 10, 6);
+          ctx.fillRect(-2, 0, 4, 5);
+          ctx.fillRect(-5, 5, 10, 3);
+          ctx.fillStyle = '#34d399';
+          ctx.fillRect(-3, -4, 6, 3);
+        } else {
+          ctx.fillStyle = pk.kind === 'daggers' ? 'rgba(244, 114, 182, 0.32)' : 'rgba(251, 191, 36, 0.28)';
+          ctx.beginPath(); ctx.arc(0, 0, 13, 0, Math.PI * 2); ctx.fill();
+          if (window.PixelSprites && window.PixelSprites.BANKS.weapons[pk.kind]) {
+            ctx.drawImage(window.PixelSprites.BANKS.weapons[pk.kind], -10, -10, 20, 20);
+          }
+        }
+        ctx.restore();
+      }
+
+      for (const ft of this.floatingTexts) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, ft.life));
+        ctx.font = 'bold 12px "Cinzel", Georgia, serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#020617';
+        ctx.fillText(ft.text, ft.x + 1, ft.y + 1);
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, ft.x, ft.y);
+        ctx.restore();
+      }
+
+      for (const en of this.enemies) {
+        window.SpriteRenderer.drawEnemy(ctx, en, lvl.id, this.elapsed);
+      }
+
+      if (this.boss && this.boss.hp > 0) {
+        window.SpriteRenderer.drawBoss(ctx, this.boss, lvl.id, this.elapsed);
+      }
+
+      for (const pr of this.projectiles) {
+        window.SpriteRenderer.drawProjectile(ctx, pr, this.elapsed);
+      }
+
+      if (this.dyingTimer > 0) {
+        // Heavenly Light Beam & Flapping Angel Wings as Father Johnathan ascends
+        ctx.save();
+        const beamGrad = ctx.createLinearGradient(this.player.x, 0, this.player.x, H);
+        beamGrad.addColorStop(0, 'rgba(254, 249, 195, 0.34)');
+        beamGrad.addColorStop(1, 'rgba(253, 224, 71, 0.04)');
+        ctx.fillStyle = beamGrad;
+        ctx.fillRect(this.player.x - 36, 0, 72, H);
+
+        const flap = Math.sin(this.elapsed * 16) * 0.42;
+        for (const side of [-1, 1]) {
+          ctx.save();
+          ctx.translate(this.player.x + side * 6, this.player.y + 20);
+          ctx.scale(side, 1);
+          ctx.rotate(-0.35 + flap);
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.quadraticCurveTo(22, -20, 38, -6);
+          ctx.quadraticCurveTo(26, 6, 18, 12);
+          ctx.quadraticCurveTo(10, 14, 0, 8);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = '#fde047';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+          ctx.restore();
+        }
+        // Golden Halo
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(this.player.x, this.player.y - 6, 11, 3.5, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+        window.SpriteRenderer.drawJohnathan(ctx, { ...this.player, state: 'jump', onGround: false }, this.elapsed);
+      } else {
+        window.SpriteRenderer.drawJohnathan(ctx, this.player, this.elapsed);
+      }
+
+      // Directional Aim Reticle (shows 360° / 8-way projectile rotation)
+      if (!this.gameOver && !this.stageCleared && this.dyingTimer <= 0) {
+        const ang = this.player.aimAngle !== undefined ? this.player.aimAngle : (this.player.dir === 1 ? 0 : Math.PI);
+        const rx = this.player.x + Math.cos(ang) * 32;
+        const ry = this.player.y + (this.player.crouching ? 28 : 18) + Math.sin(ang) * 32;
+        ctx.save();
+        ctx.translate(rx, ry);
+        ctx.rotate(ang);
+        ctx.strokeStyle = 'rgba(253, 224, 71, 0.8)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(-4, -3);
+        ctx.lineTo(4, 0);
+        ctx.lineTo(-4, 3);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      for (const pt of this.particles) {
+        ctx.fillStyle = pt.color;
+        ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+        ctx.fillRect(pt.x, pt.y, pt.size, pt.size);
+      }
+      ctx.globalAlpha = 1;
+
+      ctx.restore();
+
+      window.SpriteRenderer.drawForegroundWeather(ctx, W, H, camX, lvl, this.elapsed);
+
+      const progress = Math.min(1, this.player.x / lvl.bossArenaX);
+      window.SpriteRenderer.drawArcadeHUD(
+        ctx,
+        W,
+        H,
+        {
+          armor: this.player.armor,
+          score: this.score,
+          weapon: this.player.weapon,
+          timeLeft: Math.ceil(this.timeLeft),
+          smiteCharge: this.player.smiteCharge,
+          progress,
+          bossHpRatio: this.bossActive && this.boss ? this.boss.hp / this.boss.maxHp : null
+        },
+        lvl
+      );
+
+      // Training Cloister Gate & Seamless Story/Control Speech Bubble
+      if (this.inTraining) {
+        const gx = lvl.bossArenaX - camX;
+        if (gx > -40 && gx < W + 40) {
+          ctx.save();
+          ctx.fillStyle = '#334155';
+          ctx.fillRect(gx - 18, GROUND_Y - 104, 36, 104);
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(gx - 12, GROUND_Y - 88, 24, 88);
+          ctx.fillStyle = '#4dd0e1';
+          ctx.fillRect(gx - 4, GROUND_Y - 76, 8, 12);
+          ctx.font = 'bold 9px "Cinzel", Georgia, serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#fde047';
+          ctx.fillText('NORTH GATE →', gx, GROUND_Y - 112);
+          ctx.restore();
+        }
+        const prompt = (lvl.trainingPrompts || []).find((pr) => this.player.x >= pr.minX && this.player.x < pr.maxX);
+        if (prompt && this.dyingTimer <= 0) {
+          ctx.save();
+          ctx.imageSmoothingEnabled = true;
+          ctx.font = '600 12.5px "Crimson Pro", Georgia, serif';
+          const padX = 12;
+          const bw = 270;
+          const lines = [];
+          let cur = '';
+          for (const w of prompt.text.split(' ')) {
+            const nxt = cur ? `${cur} ${w}` : w;
+            if (ctx.measureText(nxt).width > bw - padX * 2) {
+              if (cur) lines.push(cur);
+              cur = w;
+            } else {
+              cur = nxt;
+            }
+          }
+          if (cur) lines.push(cur);
+          const bh = 24 + lines.length * 14;
+          const actorScreenX = this.player.x - camX;
+          const bx = Math.max(12, Math.min(W - bw - 12, Math.round(actorScreenX - bw / 2)));
+          const by = Math.max(54, Math.round(this.player.y - bh - 18));
+
+          ctx.fillStyle = '#f8fafc';
+          ctx.strokeStyle = '#090c14';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.roundRect(bx, by, bw, bh, 11);
+          ctx.fill();
+          ctx.stroke();
+
+          const tailX = Math.max(bx + 18, Math.min(bx + bw - 18, Math.round(actorScreenX)));
+          ctx.beginPath();
+          ctx.moveTo(tailX - 7, by + bh - 1);
+          ctx.lineTo(tailX, by + bh + 13);
+          ctx.lineTo(tailX + 7, by + bh - 1);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(tailX - 7, by + bh - 3);
+          ctx.lineTo(tailX, by + bh + 11);
+          ctx.lineTo(tailX + 7, by + bh - 3);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'top';
+          ctx.fillStyle = '#1e3a8a';
+          ctx.font = 'bold 9.5px "Cinzel", Georgia, serif';
+          ctx.fillText(prompt.speaker, bx + padX, by + 6);
+          ctx.fillStyle = '#0f172a';
+          ctx.font = '600 12.5px "Crimson Pro", Georgia, serif';
+          lines.forEach((ln, li) => ctx.fillText(ln, bx + padX, by + 19 + li * 14));
+          ctx.restore();
+        }
+      }
+
+      if (this.paused) {
+        ctx.fillStyle = 'rgba(4, 6, 14, 0.8)';
+        ctx.fillRect(190, 145, 420, 130);
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(190, 145, 420, 130);
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#fde047';
+        ctx.font = 'bold 20px "Cinzel", Georgia, serif';
+        ctx.fillText('GAME PAUSED', W / 2, 178);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '600 14px "Crimson Pro", Georgia, serif';
+        ctx.fillText('[ENTER] RESUME   •   [F] FULLSCREEN   •   [T] TITLE SCREEN', W / 2, 222);
+        ctx.textAlign = 'left';
+      }
+
+      // Stage Banner / Victory / Game Over Overlays
+      if (this.waitingForStart || this.bannerTimer > 0) {
+        ctx.imageSmoothingEnabled = true;
+        ctx.fillStyle = 'rgba(0,0,0,0.78)';
+        ctx.fillRect(110, 140, 580, 110);
+        ctx.strokeStyle = lvl.palette.accentColor;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(110, 140, 580, 110);
+        ctx.fillStyle = '#fde047';
+        ctx.font = 'bold 20px "Cinzel", Georgia, serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(this.bannerTitle, W / 2, 168);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '600 16px "Crimson Pro", Georgia, serif';
+        ctx.fillText(this.bannerSub, W / 2, 198);
+        if (this.waitingForStart && Math.floor(this.elapsed * 2.4) % 2 === 0) {
+          ctx.fillStyle = '#93c5fd';
+          ctx.font = 'bold 12px "Cinzel", Georgia, serif';
+          ctx.fillText(this.bossActive ? 'PRESS SPACE TO FIGHT!' : 'PRESS SPACE TO BEGIN', W / 2, 228);
+        }
+        ctx.textAlign = 'left';
+      }
+
+      if (this.stageCleared || this.gameOver) {
+        ctx.fillStyle = 'rgba(4, 6, 14, 0.84)';
+        ctx.fillRect(130, 130, 540, 170);
+        ctx.strokeStyle = this.stageCleared ? '#fde047' : '#ef4444';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(130, 130, 540, 170);
+        ctx.textAlign = 'center';
+        ctx.fillStyle = this.stageCleared ? '#fde047' : '#fb7185';
+        ctx.font = 'bold 22px "Cinzel", Georgia, serif';
+        ctx.fillText(
+          this.stageCleared
+            ? this.levelIndex === 5
+              ? 'MALACHI BANISHED — SCOTLAND SAVED!'
+              : `STAGE ${lvl.roman} PURGED!`
+            : 'FATHER JOHNATHAN HAS FALLEN',
+          W / 2,
+          168
+        );
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '600 16px "Crimson Pro", Georgia, serif';
+        ctx.fillText(
+          this.stageCleared
+            ? this.levelIndex === 5
+              ? `Final Score: ${this.score} — Press ENTER to Replay`
+              : 'Press ENTER or SPACE to Advance to Next Stage'
+            : 'Press ENTER or SPACE to Retry Stage',
+          W / 2,
+          215
+        );
+        ctx.textAlign = 'left';
+      }
+    }
+  }
+
+  // --------------------------------------------------------------------------
+  // UI Wiring: Release Arcade Cabinet, Title Menu, Options & Credits
+  // --------------------------------------------------------------------------
+  document.addEventListener('DOMContentLoaded', () => {
+    const playCanvas = document.getElementById('game-canvas');
+    const activeStoryBox = document.getElementById('active-stage-story');
+    const screenTitle = document.getElementById('screen-title');
+    const screenOptions = document.getElementById('screen-options');
+    const screenCredits = document.getElementById('screen-credits');
+
+    const btnTitleStart = document.getElementById('btn-title-start');
+    const btnTitleOptions = document.getElementById('btn-title-options');
+    const btnTitleCredits = document.getElementById('btn-title-credits');
+    const btnFullscreen = document.getElementById('btn-fullscreen');
+    const titleButtons = [btnTitleStart, btnTitleOptions, btnTitleCredits, btnFullscreen].filter(Boolean);
+
+    const game = new ArcadeGame(playCanvas, {
+      onLevelChanged: (lvl) => {
+        if (activeStoryBox) {
+          activeStoryBox.innerHTML = `<strong>Stage ${lvl.roman} — ${lvl.title}</strong> (${lvl.location}): ${lvl.story} <br/><em>Final Boss: ${lvl.boss.name} (${lvl.boss.title})</em>`;
+        }
+      },
+      syncWeaponButtons: () => {},
+      onScreenChange: (mode) => {
+        if (screenTitle) screenTitle.classList.toggle('hidden', mode !== 'title');
+        if (screenOptions) screenOptions.classList.toggle('hidden', mode !== 'options');
+        if (screenCredits) screenCredits.classList.toggle('hidden', mode !== 'credits');
+        if (activeStoryBox) {
+          activeStoryBox.classList.toggle('hidden', mode === 'title' || mode === 'options' || mode === 'credits');
+        }
+      },
+      syncTitleMenu: (selIdx) => {
+        titleButtons.forEach((btn, i) => {
+          btn.classList.toggle('selected', i === selIdx);
+        });
+      },
+      activateTitleMenu: (selIdx) => {
+        const btn = titleButtons[selIdx];
+        if (btn) btn.click();
+      }
+    });
+
+    const btnOptionsBack = document.getElementById('btn-options-back');
+    const btnCreditsBack = document.getElementById('btn-credits-back');
+    const btnTitleScreen = document.getElementById('btn-title-screen');
+
+    if (btnTitleStart) {
+      btnTitleStart.addEventListener('click', () => {
+        game.score = 0;
+        game.lives = 3;
+        game.startTraining();
+      });
+    }
+    if (btnTitleOptions) {
+      btnTitleOptions.addEventListener('click', () => game.showScreen('options'));
+    }
+    if (btnTitleCredits) {
+      btnTitleCredits.addEventListener('click', () => game.showScreen('credits'));
+    }
+    if (btnOptionsBack) {
+      btnOptionsBack.addEventListener('click', () => game.showScreen('title'));
+    }
+    if (btnCreditsBack) {
+      btnCreditsBack.addEventListener('click', () => game.showScreen('title'));
+    }
+    if (btnTitleScreen) {
+      btnTitleScreen.addEventListener('click', () => {
+        if (window.GameAudio) window.GameAudio.stopMusic();
+        game.showScreen('title');
+      });
+    }
+
+    titleButtons.forEach((btn, i) => {
+      btn.addEventListener('mouseenter', () => {
+        game.titleMenuIndex = i;
+        titleButtons.forEach((b, j) => b.classList.toggle('selected', j === i));
+      });
+    });
+
+    const cabinetStage = document.querySelector('.cabinet-stage');
+    const toggleFullscreen = () => {
+      if (!cabinetStage) return;
+      if (!document.fullscreenElement) {
+        const req = cabinetStage.requestFullscreen || cabinetStage.webkitRequestFullscreen;
+        if (req) req.call(cabinetStage).catch(() => {});
+      } else {
+        const exit = document.exitFullscreen || document.webkitExitFullscreen;
+        if (exit) exit.call(document).catch(() => {});
+      }
+    };
+    if (btnFullscreen && cabinetStage) {
+      btnFullscreen.addEventListener('click', () => {
+        btnFullscreen.blur();
+        toggleFullscreen();
+      });
+      document.addEventListener('fullscreenchange', () => {
+        const isFs = Boolean(document.fullscreenElement);
+        btnFullscreen.textContent = isFs ? '✕ EXIT FULLSCREEN' : '⛶ FULLSCREEN';
+      });
+    }
+
+    // Options Screen Controls
+    const optMusic = document.getElementById('opt-music');
+    const optSfx = document.getElementById('opt-sfx');
+    const optArmor = document.getElementById('opt-armor');
+    const optWeapon = document.getElementById('opt-weapon');
+    const optCutscenes = document.getElementById('opt-cutscenes');
+
+    if (optMusic) {
+      optMusic.addEventListener('click', () => {
+        if (!window.GameAudio) return;
+        const on = window.GameAudio.toggleMusic();
+        optMusic.textContent = on ? 'ON' : 'OFF';
+        optMusic.classList.toggle('active', on);
+      });
+    }
+    if (optSfx) {
+      optSfx.addEventListener('click', () => {
+        if (!window.GameAudio) return;
+        const on = window.GameAudio.toggleSfx();
+        optSfx.textContent = on ? 'ON' : 'OFF';
+        optSfx.classList.toggle('active', on);
+      });
+    }
+    if (optArmor) {
+      const armorCycle = [
+        { id: 'iron', label: 'Iron Templar (2-Hit)' },
+        { id: 'golden', label: 'Golden Archangel (3-Hit)' },
+        { id: 'drawers', label: 'Drawers (1-Hit)' }
+      ];
+      let aIdx = 0;
+      optArmor.addEventListener('click', () => {
+        aIdx = (aIdx + 1) % armorCycle.length;
+        game.options.armor = armorCycle[aIdx].id;
+        optArmor.textContent = armorCycle[aIdx].label;
+      });
+    }
+    if (optWeapon) {
+      const weaponCycle = Object.values(window.GAME_WEAPONS);
+      let wIdx = 0;
+      optWeapon.addEventListener('click', () => {
+        wIdx = (wIdx + 1) % weaponCycle.length;
+        game.options.weapon = weaponCycle[wIdx].id;
+        optWeapon.textContent = weaponCycle[wIdx].shortName;
+        game.setWeapon(weaponCycle[wIdx].id);
+      });
+    }
+    if (optCutscenes) {
+      optCutscenes.addEventListener('click', () => {
+        game.options.cutscenes = !game.options.cutscenes;
+        optCutscenes.textContent = game.options.cutscenes ? 'ON (Full Story)' : 'OFF (Arcade Rush)';
+        optCutscenes.classList.toggle('active', game.options.cutscenes);
+      });
+    }
+
+    // Boot directly onto the Title Screen
+    game.showScreen('title');
+  });
+})();

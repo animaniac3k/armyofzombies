@@ -1,0 +1,1534 @@
+// ============================================================================
+// ARMY OF ZOMBIES: CHRONICLES OF FATHER JOHNATHAN BLACKWOOD
+// Stage I High-Definition Smooth 5-Layer Pixel Art Parallax Background
+// (Low-noise stone planes + atmospheric mist veils for high sprite contrast)
+// ============================================================================
+
+window.PixelBackgrounds = (() => {
+  const LAYER_W = 800;
+  const LAYER_H = 450;
+  const GROUND_Y = 366;
+
+  function mod(n, m) {
+    return ((n % m) + m) % m;
+  }
+
+  function makeCanvas(w, h) {
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    const ctx = c.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    return { c, ctx };
+  }
+
+  function hash2(x, y) {
+    const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+    return n - Math.floor(n);
+  }
+
+  // Smooth stone plane with sparse subtle cluster accents (never busy grids)
+  function drawSmoothStonePlane(ctx, x, y, w, h, baseCol, shadeCol, rimCol, seed = 1) {
+    ctx.fillStyle = baseCol;
+    ctx.fillRect(x, y, w, h);
+    // Soft vertical shadow along left edge, crisp moonlight rim on top/right
+    ctx.fillStyle = shadeCol;
+    ctx.fillRect(x, y, Math.min(6, w), h);
+    ctx.fillStyle = rimCol;
+    ctx.fillRect(x, y, w, 2);
+
+    // Sparse subtle cluster stone lines (2-3px wide, low contrast)
+    const count = Math.floor((w * h) / 480);
+    for (let i = 0; i < count; i++) {
+      const rx = x + 6 + Math.floor(hash2(i + seed, 11) * Math.max(1, w - 16));
+      const ry = y + 6 + Math.floor(hash2(i + seed, 23) * Math.max(1, h - 14));
+      ctx.fillStyle = shadeCol;
+      ctx.fillRect(rx, ry, 6 + (i % 6), 2);
+      ctx.fillStyle = rimCol;
+      ctx.globalAlpha = 0.25;
+      ctx.fillRect(rx, ry + 2, 5 + (i % 5), 1);
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  function drawMossTufts(ctx, x, y, w, seed = 1) {
+    for (let mx = x; mx < x + w; mx += 6) {
+      const h = hash2(mx, seed);
+      if (h > 0.42) {
+        const len = 4 + Math.floor(h * 6);
+        ctx.fillStyle = '#065f46';
+        ctx.fillRect(mx, y, len, 3);
+        ctx.fillStyle = '#10b981';
+        ctx.fillRect(mx + 1, y - 1, Math.max(2, len - 2), 2);
+      }
+    }
+  }
+
+  // ==========================================================================
+  // LAYER 1 (0.05x): Smooth Nocturnal Sky, HD Cratered Moon & Soft Clouds
+  // ==========================================================================
+  function buildLayer1Sky() {
+    const { c, ctx } = makeCanvas(LAYER_W, LAYER_H);
+
+    // Smooth 24-step midnight sky gradient
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
+    skyGrad.addColorStop(0, '#040812');
+    skyGrad.addColorStop(0.5, '#0b1629');
+    skyGrad.addColorStop(1, '#162b4a');
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, LAYER_W, LAYER_H);
+
+    // Subtle crisp distant pixel stars
+    for (let i = 0; i < 55; i++) {
+      const sx = Math.floor(hash2(i, 1) * LAYER_W);
+      const sy = Math.floor(hash2(i, 2) * 230);
+      const b = hash2(i, 3);
+      ctx.fillStyle = b > 0.85 ? '#bae6fd' : b > 0.5 ? '#94a3b8' : '#475569';
+      ctx.fillRect(sx, sy, b > 0.88 ? 2 : 1, b > 0.88 ? 2 : 1);
+      if (b > 0.92) {
+        ctx.fillStyle = 'rgba(186, 230, 253, 0.5)';
+        ctx.fillRect(sx - 2, sy, 6, 1);
+        ctx.fillRect(sx, sy - 2, 1, 6);
+      }
+    }
+
+    // HD 76px Full Moon with Soft Atmospheric Glow & Lunar Maria
+    const mx = 590;
+    const my = 96;
+    const halo = ctx.createRadialGradient(mx, my, 32, mx, my, 125);
+    halo.addColorStop(0, 'rgba(125, 211, 252, 0.35)');
+    halo.addColorStop(0.45, 'rgba(56, 189, 248, 0.12)');
+    halo.addColorStop(1, 'rgba(11, 22, 41, 0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(mx, my, 125, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Moon disc clipped cleanly as pixel-crisp circle
+    ctx.fillStyle = '#e2e8f0';
+    ctx.beginPath();
+    ctx.arc(mx, my, 38, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Moon shading & soft lunar craters
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath();
+    ctx.arc(mx - 6, my - 6, 28, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#cbd5e1';
+    [
+      [-12, -8, 10],
+      [14, 10, 8],
+      [-4, 16, 6],
+      [10, -14, 5]
+    ].forEach(([dx, dy, r]) => {
+      ctx.beginPath();
+      ctx.arc(mx + dx, my + dy, r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Smooth Cloud Banks with Soft Curved Moonlight Top Rim
+    [
+      { x: 110, y: 78, w: 170, h: 26 },
+      { x: 410, y: 120, w: 200, h: 30 },
+      { x: 690, y: 66, w: 140, h: 24 }
+    ].forEach((cl) => {
+      ctx.fillStyle = 'rgba(125, 211, 252, 0.22)';
+      ctx.beginPath();
+      ctx.ellipse(cl.x, cl.y - 2, cl.w / 2, cl.h / 2, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(10, 19, 36, 0.92)';
+      ctx.beginPath();
+      ctx.ellipse(cl.x, cl.y, cl.w / 2, cl.h / 2, 0, 0, Math.PI * 2);
+      ctx.ellipse(cl.x - 36, cl.y + 4, cl.w / 3, cl.h / 2.2, 0, 0, Math.PI * 2);
+      ctx.ellipse(cl.x + 40, cl.y + 5, cl.w / 3.2, cl.h / 2.3, 0, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    return c;
+  }
+
+  // ==========================================================================
+  // LAYER 2 (0.15x): Misty Cheviot Hills & Smooth St. Cuthbert's Kirk
+  // ==========================================================================
+  function buildLayer2Kirk() {
+    const { c, ctx } = makeCanvas(LAYER_W, LAYER_H);
+
+    // Smooth Cheviot Hills Silhouette
+    ctx.fillStyle = '#0c172b';
+    ctx.beginPath();
+    ctx.moveTo(0, GROUND_Y);
+    for (let x = 0; x <= LAYER_W; x += 12) {
+      const y = 264 - Math.sin(x * 0.01) * 28 - Math.cos(x * 0.025) * 12;
+      ctx.lineTo(x, y);
+    }
+    ctx.lineTo(LAYER_W, GROUND_Y);
+    ctx.closePath();
+    ctx.fill();
+
+    // Subtle ridge highlight
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.2)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let x = 0; x <= LAYER_W; x += 12) {
+      const y = 264 - Math.sin(x * 0.01) * 28 - Math.cos(x * 0.025) * 12;
+      if (x === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    // GRAND ST. CUTHBERT'S KIRK (Clean Smooth Stone Silhouette)
+    const kx = 350;
+    const base = GROUND_Y;
+    drawSmoothStonePlane(ctx, kx - 110, base - 116, 220, 116, '#0f1c33', '#091224', '#1d345c', 2);
+
+    // Pitched Nave Roof
+    ctx.fillStyle = '#152745';
+    ctx.beginPath();
+    ctx.moveTo(kx - 118, base - 116);
+    ctx.lineTo(kx - 60, base - 150);
+    ctx.lineTo(kx + 60, base - 150);
+    ctx.lineTo(kx + 118, base - 116);
+    ctx.closePath();
+    ctx.fill();
+
+    // Flying Buttresses
+    drawSmoothStonePlane(ctx, kx - 124, base - 92, 18, 92, '#11213b', '#0a1426', '#243e6b', 3);
+    drawSmoothStonePlane(ctx, kx + 106, base - 92, 18, 92, '#11213b', '#0a1426', '#243e6b', 4);
+
+    // Belfry Tower & Crenellations
+    drawSmoothStonePlane(ctx, kx - 42, base - 216, 84, 102, '#11203b', '#0a1426', '#264270', 5);
+    for (let bx = kx - 42; bx < kx + 42; bx += 16) {
+      ctx.fillStyle = '#192f54';
+      ctx.fillRect(bx, base - 226, 10, 10);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(bx, base - 226, 10, 2);
+    }
+    // Belfry Louvers
+    ctx.fillStyle = '#060c18';
+    ctx.fillRect(kx - 26, base - 196, 16, 28);
+    ctx.fillRect(kx + 10, base - 196, 16, 28);
+
+    // Slate Spire & Iron Cross
+    ctx.fillStyle = '#162948';
+    ctx.beginPath();
+    ctx.moveTo(kx - 34, base - 226);
+    ctx.lineTo(kx, base - 298);
+    ctx.lineTo(kx + 34, base - 226);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(125, 211, 252, 0.35)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(kx - 34, base - 226);
+    ctx.lineTo(kx, base - 298);
+    ctx.stroke();
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(kx - 1, base - 320, 2, 24);
+    ctx.fillRect(kx - 7, base - 314, 14, 2);
+
+    // HD 44px STAINED-GLASS ROSE WINDOW (Soft Radial Bloom)
+    const rx = kx;
+    const ry = base - 82;
+    const roseBloom = ctx.createRadialGradient(rx, ry, 6, rx, ry, 42);
+    roseBloom.addColorStop(0, 'rgba(34, 211, 238, 0.55)');
+    roseBloom.addColorStop(1, 'rgba(34, 211, 238, 0)');
+    ctx.fillStyle = roseBloom;
+    ctx.beginPath();
+    ctx.arc(rx, ry, 42, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#243e6b';
+    ctx.beginPath();
+    ctx.arc(rx, ry, 23, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Stained-glass segments
+    const colors = ['#0ea5e9', '#22d3ee', '#fbbf24', '#e11d48'];
+    for (let seg = 0; seg < 8; seg++) {
+      ctx.fillStyle = colors[seg % colors.length];
+      ctx.beginPath();
+      ctx.moveTo(rx, ry);
+      ctx.arc(rx, ry, 20, (seg * Math.PI) / 4 + 0.08, ((seg + 1) * Math.PI) / 4 - 0.08);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.strokeStyle = '#091121';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(rx, ry, 10, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath();
+    ctx.arc(rx, ry, 7, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Lancet Windows
+    [-76, 60].forEach((off) => {
+      ctx.fillStyle = '#070e1c';
+      ctx.fillRect(kx + off, base - 90, 16, 44);
+      ctx.fillStyle = '#0284c7';
+      ctx.fillRect(kx + off + 2, base - 88, 12, 40);
+      ctx.fillStyle = '#67e8f9';
+      ctx.fillRect(kx + off + 4, base - 84, 8, 34);
+      ctx.fillStyle = '#070e1c';
+      ctx.fillRect(kx + off + 7, base - 88, 2, 40);
+    });
+
+    // Soft Horizon Atmospheric Mist Veil
+    const mist = ctx.createLinearGradient(0, base - 75, 0, base);
+    mist.addColorStop(0, 'rgba(19, 36, 63, 0)');
+    mist.addColorStop(1, 'rgba(19, 36, 63, 0.55)');
+    ctx.fillStyle = mist;
+    ctx.fillRect(0, base - 75, LAYER_W, 75);
+
+    return c;
+  }
+
+  // ==========================================================================
+  // LAYER 3 (0.35x): Smooth Ruined Abbey, Mausoleum & Clustered Yew Trees
+  // ==========================================================================
+  function drawSmoothYew(ctx, tx, base) {
+    ctx.fillStyle = '#0a1222';
+    ctx.fillRect(tx - 9, base - 108, 18, 108);
+    ctx.fillStyle = '#1b2e4d';
+    ctx.fillRect(tx + 2, base - 108, 5, 108);
+
+    const clusters = [
+      [0, -126, 38],
+      [-30, -104, 28],
+      [30, -102, 28],
+      [-18, -142, 24],
+      [20, -138, 24]
+    ];
+    clusters.forEach(([dx, dy, r]) => {
+      ctx.fillStyle = '#0b182e';
+      ctx.beginPath();
+      ctx.arc(tx + dx, base + dy, r, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#15324e';
+      ctx.beginPath();
+      ctx.arc(tx + dx - 2, base + dy - 5, r * 0.78, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Subtle moonlit foliage rim on top arc
+      ctx.fillStyle = 'rgba(45, 212, 191, 0.32)';
+      ctx.beginPath();
+      ctx.arc(tx + dx, base + dy - 4, r * 0.88, Math.PI * 1.15, Math.PI * 1.85);
+      ctx.fill();
+    });
+  }
+
+  function buildLayer3AbbeyAndYews() {
+    const { c, ctx } = makeCanvas(LAYER_W, LAYER_H);
+    const base = GROUND_Y;
+
+    // Left: Ruined Gothic Abbey Wall (smooth slate masonry)
+    drawSmoothStonePlane(ctx, 28, base - 170, 176, 170, '#101d34', '#091122', '#223b63', 9);
+    // Crumbled battlements
+    ctx.fillStyle = '#101d34';
+    ctx.fillRect(28, base - 184, 40, 14);
+    ctx.fillRect(118, base - 180, 34, 10);
+    ctx.fillRect(172, base - 188, 32, 18);
+
+    // Cutout pointed gothic arch openings
+    ctx.save();
+    ctx.globalCompositeOperation = 'destination-out';
+    [62, 134].forEach((ax) => {
+      ctx.fillRect(ax, base - 120, 36, 84);
+      ctx.beginPath();
+      ctx.moveTo(ax, base - 120);
+      ctx.lineTo(ax + 18, base - 146);
+      ctx.lineTo(ax + 36, base - 120);
+      ctx.closePath();
+      ctx.fill();
+    });
+    ctx.restore();
+
+    drawMossTufts(ctx, 28, base - 170, 176, 12);
+    // Delicate hanging ivy tendrils
+    [52, 80, 130, 178].forEach((vx, idx) => {
+      ctx.fillStyle = '#047857';
+      ctx.fillRect(vx, base - 168, 3, 28 + (idx % 2) * 18);
+      ctx.fillStyle = '#10b981';
+      ctx.fillRect(vx + 1, base - 164, 2, 14);
+    });
+
+    // Center-Left Yew Tree
+    drawSmoothYew(ctx, 330, base);
+
+    // Center-Right Stone Family Mausoleum
+    const mx = 468;
+    drawSmoothStonePlane(ctx, mx, base - 114, 132, 114, '#111f38', '#0a1224', '#264270', 14);
+    ctx.fillStyle = '#172b4d';
+    ctx.beginPath();
+    ctx.moveTo(mx - 8, base - 114);
+    ctx.lineTo(mx + 66, base - 150);
+    ctx.lineTo(mx + 140, base - 114);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#264270';
+    ctx.fillRect(mx - 8, base - 116, 148, 3);
+    // Iron mausoleum gate
+    ctx.fillStyle = '#050912';
+    ctx.fillRect(mx + 46, base - 78, 40, 78);
+    // Warm amber wall lantern
+    [mx + 22, mx + 104].forEach((lx) => {
+      const glow = ctx.createRadialGradient(lx, base - 70, 2, lx, base - 70, 26);
+      glow.addColorStop(0, 'rgba(251, 191, 36, 0.55)');
+      glow.addColorStop(1, 'rgba(251, 191, 36, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(lx, base - 70, 26, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fde047';
+      ctx.fillRect(lx - 2, base - 74, 4, 8);
+    });
+
+    // Right Yew Tree
+    drawSmoothYew(ctx, 710, base);
+
+    // Subtle Atmospheric Depth Fog Veil separating Layer 3 from Foreground
+    const veil = ctx.createLinearGradient(0, base - 140, 0, base);
+    veil.addColorStop(0, 'rgba(14, 28, 50, 0)');
+    veil.addColorStop(1, 'rgba(14, 28, 50, 0.42)');
+    ctx.fillStyle = veil;
+    ctx.fillRect(0, base - 140, LAYER_W, 140);
+
+    return c;
+  }
+
+  // ==========================================================================
+  // LAYER 4 (0.65x): Spaced Low-Noise Near Landmarks (High Sprite Contrast!)
+  // ==========================================================================
+  function buildLayer4Cemetery() {
+    const { c, ctx } = makeCanvas(LAYER_W, LAYER_H);
+    const base = GROUND_Y;
+
+    // Widely spaced, smooth dark-slate graveyard silhouettes (NO busy continuous fence!)
+    const drawCelticCross = (cx, h) => {
+      ctx.fillStyle = '#152238';
+      ctx.fillRect(cx - 18, base - 14, 36, 14);
+      ctx.fillRect(cx - 7, base - h, 14, h - 14);
+      ctx.fillRect(cx - 26, base - h + 18, 52, 12);
+      ctx.strokeStyle = '#263d61';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(cx, base - h + 24, 17, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = '#2c4873';
+      ctx.fillRect(cx - 26, base - h + 18, 52, 2);
+      drawMossTufts(ctx, cx - 24, base - h + 18, 48, cx);
+    };
+
+    drawCelticCross(180, 104);
+    drawCelticCross(500, 92);
+
+    // Stone Pillar on left & right
+    [76, 720].forEach((px) => {
+      drawSmoothStonePlane(ctx, px, base - 82, 28, 82, '#132036', '#0b1322', '#263f66', px);
+      ctx.fillStyle = '#263f66';
+      ctx.fillRect(px - 4, base - 86, 36, 4);
+      drawMossTufts(ctx, px, base - 86, 28, px + 3);
+    });
+
+    // Sunken Catacomb Entrance with Gentle Cyan Glow
+    const sx = 588;
+    drawSmoothStonePlane(ctx, sx, base - 72, 90, 72, '#111d33', '#0a1120', '#243c61', 21);
+    ctx.fillStyle = '#040811';
+    ctx.fillRect(sx + 20, base - 52, 50, 52);
+    const cryptGlow = ctx.createLinearGradient(0, base - 44, 0, base);
+    cryptGlow.addColorStop(0, 'rgba(34, 211, 238, 0)');
+    cryptGlow.addColorStop(1, 'rgba(34, 211, 238, 0.25)');
+    ctx.fillStyle = cryptGlow;
+    ctx.fillRect(sx + 22, base - 44, 46, 44);
+    for (let st = 0; st < 4; st++) {
+      ctx.fillStyle = 'rgba(34, 211, 238, 0.48)';
+      ctx.fillRect(sx + 24 + st * 4, base - 8 - st * 8, 42 - st * 8, 2);
+    }
+
+    return c;
+  }
+
+  // ==========================================================================
+  // LAYER 5 (1.00x): Clean Mossy Flagstone Floor & Muted Under-Crypt Foundation
+  // ==========================================================================
+  function buildLayer5GroundTile() {
+    const { c, ctx } = makeCanvas(LAYER_W, LAYER_H - GROUND_Y);
+    const h = c.height; // 84 px
+
+    // Dark muted subterranean earth (low contrast so HUD & characters read clearly)
+    ctx.fillStyle = '#060a14';
+    ctx.fillRect(0, 0, LAYER_W, h);
+
+    // Clean bevelled top stone flagstones (y = 0..16)
+    ctx.fillStyle = '#1e2f4a';
+    ctx.fillRect(0, 0, LAYER_W, 16);
+    ctx.fillStyle = '#47658f';
+    ctx.fillRect(0, 0, LAYER_W, 3);
+    ctx.fillStyle = '#2d4466';
+    ctx.fillRect(0, 3, LAYER_W, 6);
+    // Subtle flagstone joints
+    ctx.fillStyle = '#0b1220';
+    for (let sx = 0; sx < LAYER_W; sx += 44) {
+      ctx.fillRect(sx, 0, 2, 16);
+    }
+    drawMossTufts(ctx, 0, 0, LAYER_W, 77);
+
+    // Muted Sub-Surface Crypt Arches (dark slate, subtle low-key skull silhouettes)
+    ctx.fillStyle = '#0a101d';
+    ctx.fillRect(0, 18, LAYER_W, h - 18);
+    for (let nx = 52; nx < LAYER_W; nx += 140) {
+      ctx.fillStyle = '#05080f';
+      ctx.fillRect(nx, 28, 46, 38);
+      ctx.fillStyle = '#142036';
+      ctx.fillRect(nx - 2, 26, 50, 3);
+      // Very subtle muted skulls inside crypt niche
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(nx + 10, 46, 10, 10);
+      ctx.fillRect(nx + 26, 46, 10, 10);
+      ctx.fillStyle = '#05080f';
+      ctx.fillRect(nx + 12, 50, 2, 2);
+      ctx.fillRect(nx + 16, 50, 2, 2);
+      ctx.fillRect(nx + 28, 50, 2, 2);
+      ctx.fillRect(nx + 32, 50, 2, 2);
+    }
+
+    return c;
+  }
+
+  function buildPlatformTile(widthPx, levelId = 1) {
+    const nw = Math.max(48, Math.round(widthPx));
+    const nh = 20;
+    const { c, ctx } = makeCanvas(nw, nh);
+    const themes = {
+      1: { body: '#18263d', top: '#4b6b94', seam: '#09101c', corbel: '#101b2e', moss: true },
+      2: { body: '#3b1d17', top: '#92400e', seam: '#1c0a06', corbel: '#27120e', plank: true },
+      3: { body: '#241c11', top: '#3f6212', seam: '#120e08', corbel: '#16281c', vine: true },
+      4: { body: '#1e293b', top: '#64748b', seam: '#0f172a', corbel: '#0f172a', rivet: true },
+      5: { body: '#2a111c', top: '#881337', seam: '#12060c', corbel: '#1a0a12', iron: true },
+      6: { body: '#0b2219', top: '#059669', seam: '#040d09', corbel: '#06150f', bone: true }
+    };
+    const th = themes[levelId] || themes[1];
+    ctx.fillStyle = th.body;
+    ctx.fillRect(0, 0, nw, 12);
+    ctx.fillStyle = th.top;
+    ctx.fillRect(0, 0, nw, 3);
+    ctx.fillStyle = th.seam;
+    for (let sx = 28; sx < nw; sx += 32) {
+      ctx.fillRect(sx, 0, 2, 12);
+    }
+    if (th.moss) {
+      drawMossTufts(ctx, 0, 0, nw, 33);
+    } else if (th.plank) {
+      ctx.fillStyle = '#fb923c';
+      for (let nx = 8; nx < nw - 4; nx += 24) ctx.fillRect(nx, 5, 2, 2);
+    } else if (th.vine) {
+      ctx.fillStyle = '#22c55e';
+      for (let vx = 12; vx < nw - 8; vx += 26) {
+        ctx.fillRect(vx, 10, 3, 7 + (vx % 4));
+      }
+    } else if (th.rivet) {
+      ctx.fillStyle = '#94a3b8';
+      for (let rx = 10; rx < nw - 6; rx += 18) ctx.fillRect(rx, 5, 2, 2);
+    } else if (th.iron) {
+      ctx.fillStyle = '#f43f5e';
+      ctx.fillRect(0, 3, nw, 1);
+    } else if (th.bone) {
+      ctx.fillStyle = '#cbd5e1';
+      for (let bx = 12; bx < nw - 10; bx += 22) ctx.fillRect(bx, 5, 6, 3);
+    }
+    // Corbel / bracket supports underneath
+    for (let bx = 10; bx < nw - 14; bx += 32) {
+      ctx.fillStyle = th.corbel;
+      ctx.fillRect(bx, 12, 12, 5);
+      ctx.fillRect(bx + 2, 17, 8, 3);
+    }
+    return c;
+  }
+
+  function buildCloudLayer(shadowCol, baseCol, hiCol, variant = 0) {
+    const { c, ctx: g } = makeCanvas(LAYER_W, LAYER_H);
+    const drawOrganicCloud = (cx, cy, rx, ry, seed) => {
+      // Billowing pixel-quantized ellipses for organic cloud silhouette (no boxy rects)
+      const lobes = [
+        [0, 0, rx, ry],
+        [-rx * 0.55, ry * 0.22, rx * 0.62, ry * 0.72],
+        [rx * 0.52, ry * 0.25, rx * 0.58, ry * 0.68],
+        [-rx * 0.22, -ry * 0.35, rx * 0.54, ry * 0.76],
+        [rx * 0.24, -ry * 0.28, rx * 0.48, ry * 0.68]
+      ];
+      // Underside shadow pass
+      g.fillStyle = shadowCol;
+      lobes.forEach(([ox, oy, lr, hr]) => {
+        g.beginPath();
+        g.ellipse(Math.round(cx + ox), Math.round(cy + oy + 4), Math.round(lr), Math.round(hr), 0, 0, Math.PI * 2);
+        g.fill();
+      });
+      // Main cloud body
+      g.fillStyle = baseCol;
+      lobes.forEach(([ox, oy, lr, hr]) => {
+        g.beginPath();
+        g.ellipse(Math.round(cx + ox), Math.round(cy + oy), Math.round(lr * 0.94), Math.round(hr * 0.88), 0, 0, Math.PI * 2);
+        g.fill();
+      });
+      // Moonlit silver/tinted top rim highlight
+      g.fillStyle = hiCol;
+      lobes.slice(0, 4).forEach(([ox, oy, lr, hr], idx) => {
+        if ((seed + idx) % 2 === 0 || idx === 0) {
+          g.beginPath();
+          g.ellipse(Math.round(cx + ox - 2), Math.round(cy + oy - hr * 0.38), Math.round(lr * 0.66), Math.round(hr * 0.32), 0, 0, Math.PI * 2);
+          g.fill();
+        }
+      });
+    };
+
+    const clusters = variant === 0
+      ? [
+          [75, 58, 42, 13, 1], [230, 82, 54, 15, 2], [410, 46, 46, 12, 3],
+          [575, 78, 58, 16, 4], [745, 52, 44, 13, 5], [890, 74, 38, 11, 6]
+        ]
+      : [
+          [140, 92, 62, 16, 2], [320, 64, 48, 14, 5], [510, 102, 66, 17, 1],
+          [690, 70, 52, 14, 4], [860, 96, 56, 15, 3]
+        ];
+    clusters.forEach(([cx, cy, rx, ry, seed]) => {
+      drawOrganicCloud(cx, cy, rx, ry, seed);
+      // Wrap across LAYER_W seam cleanly
+      if (cx - rx < 40) drawOrganicCloud(cx + LAYER_W, cy, rx, ry, seed);
+      if (cx + rx > LAYER_W - 40) drawOrganicCloud(cx - LAYER_W, cy, rx, ry, seed);
+    });
+    return c;
+  }
+
+  const LAYERS = {
+    sky: buildLayer1Sky(),
+    cloudsFar: buildCloudLayer('rgba(15, 23, 42, 0.42)', 'rgba(30, 41, 59, 0.36)', 'rgba(186, 230, 253, 0.24)', 0),
+    cloudsNear: buildCloudLayer('rgba(15, 23, 42, 0.35)', 'rgba(51, 65, 85, 0.30)', 'rgba(224, 242, 254, 0.28)', 1),
+    kirk: buildLayer2Kirk(),
+    abbey: buildLayer3AbbeyAndYews(),
+    cemetery: buildLayer4Cemetery(),
+    ground: buildLayer5GroundTile(),
+    platCache: new Map()
+  };
+
+  function blitTiledLayer(ctx, layerCanvas, scrollX, yDest = 0) {
+    ctx.imageSmoothingEnabled = false;
+    const tileW = layerCanvas.width;
+    const startX = -mod(Math.round(scrollX), tileW);
+    for (let x = startX; x < 1280; x += tileW) {
+      ctx.drawImage(layerCanvas, x, yDest);
+    }
+  }
+
+  // ==========================================================================
+  // PUBLIC IN-GAME RENDERERS FOR STAGE I
+  // ==========================================================================
+  function drawStage1Background(ctx, w, h, camX, level, t, platformsOverride, pitsOverride) {
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+
+    blitTiledLayer(ctx, LAYERS.sky, camX * 0.02);
+    blitTiledLayer(ctx, LAYERS.cloudsFar, camX * 0.022 + t * 2.4);
+    blitTiledLayer(ctx, LAYERS.cloudsNear, camX * 0.044 + t * 6.2);
+    blitTiledLayer(ctx, LAYERS.kirk, camX * 0.05);
+    blitTiledLayer(ctx, LAYERS.abbey, camX * 0.11);
+    blitTiledLayer(ctx, LAYERS.cemetery, camX * 0.21);
+
+    // Subtle soft rose-window glow pulse
+    const shimmer = 0.16 + 0.12 * Math.sin(t * 2.5);
+    ctx.fillStyle = `rgba(34, 211, 238, ${shimmer})`;
+    const kirkOffset = -mod(Math.round(camX * 0.05), LAYER_W);
+    for (let kx = kirkOffset + 350; kx < w + 80; kx += LAYER_W) {
+      ctx.beginPath();
+      ctx.arc(kx, 284, 34, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Ground Floor (locked 1.0x to match pits, platforms, and player footing)
+    blitTiledLayer(ctx, LAYERS.ground, camX, GROUND_Y);
+
+    // Pits
+    const pits = pitsOverride || level.pits || [];
+    for (const pit of pits) {
+      const pxX = Math.round(pit.x - camX);
+      if (pxX + pit.w < -20 || pxX > w + 20) continue;
+      ctx.fillStyle = '#02040a';
+      ctx.fillRect(pxX, GROUND_Y, pit.w, h - GROUND_Y);
+      ctx.fillStyle = 'rgba(34, 211, 238, 0.16)';
+      ctx.fillRect(pxX, h - 18, pit.w, 18);
+    }
+
+    // Elevated Platforms
+    const platforms = platformsOverride || level.platforms || [];
+    for (const plat of platforms) {
+      const sx = Math.round(plat.x - camX);
+      if (sx + plat.w < -20 || sx > w + 20) continue;
+      if (!LAYERS.platCache.has(plat.w)) {
+        LAYERS.platCache.set(plat.w, buildPlatformTile(plat.w, 1));
+      }
+      ctx.drawImage(LAYERS.platCache.get(plat.w), sx, Math.round(plat.y));
+    }
+
+    ctx.restore();
+  }
+
+  const MIST_GRAD_CACHE = new WeakMap();
+
+  function drawStage1Foreground(ctx, w, h, camX, level, t) {
+    ctx.save();
+    // Smooth translucent layered mist ribbons drifting across the floor
+    const drift = camX * 0.59 - t * 22;
+    let mistGrad = MIST_GRAD_CACHE.get(ctx);
+    if (!mistGrad) {
+      mistGrad = ctx.createLinearGradient(0, GROUND_Y - 34, 0, GROUND_Y + 6);
+      mistGrad.addColorStop(0, 'rgba(56, 189, 248, 0)');
+      mistGrad.addColorStop(0.65, 'rgba(56, 189, 248, 0.11)');
+      mistGrad.addColorStop(1, 'rgba(34, 211, 238, 0.18)');
+      MIST_GRAD_CACHE.set(ctx, mistGrad);
+    }
+    ctx.fillStyle = mistGrad;
+    ctx.fillRect(0, GROUND_Y - 34, w, 40);
+
+    for (let i = 0; i < 5; i++) {
+      const mx = mod(i * 220 - drift, w + 240) - 120;
+      ctx.fillStyle = 'rgba(103, 232, 249, 0.08)';
+      ctx.beginPath();
+      ctx.ellipse(mx, GROUND_Y - 6, 125, 14, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Sparse delicate firefly/spore motes
+    for (let i = 0; i < 12; i++) {
+      const pxX = mod(Math.round(i * 89 - camX * 0.56 + Math.sin(t * 1.4 + i) * 18), w);
+      const pyY = mod(Math.round(GROUND_Y - 12 - (t * (14 + (i % 3) * 6) + i * 33)), GROUND_Y - 90) + 90;
+      ctx.fillStyle = 'rgba(125, 211, 252, 0.48)';
+      ctx.fillRect(pxX, pyY, 2, 2);
+    }
+    ctx.restore();
+  }
+
+  // ==========================================================================
+  // STAGE I PIXEL ART BACKGROUND BREAKDOWN & MOCKUP SHEET (1200x920)
+  // ==========================================================================
+  function renderStage1BackgroundSheet(canvas, t, opts = {}) {
+    const showSprites = opts.showSprites !== false;
+    const scrollPreview = opts.scrollPreview !== false;
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width;
+    const H = canvas.height;
+    ctx.imageSmoothingEnabled = false;
+
+    const lvl = window.GAME_LEVELS[0];
+    const camX = (scrollPreview ? t * 38 : 0) + lvl.mockupConfig.cameraX;
+
+    ctx.fillStyle = '#050811';
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.fillStyle = '#0b1322';
+    ctx.fillRect(0, 0, W, 68);
+    ctx.fillStyle = '#22d3ee';
+    ctx.fillRect(0, 66, W, 2);
+    ctx.fillStyle = '#fde047';
+    ctx.font = 'bold 20px monospace';
+    ctx.textBaseline = 'top';
+    ctx.fillText("STAGE I: ST. CUTHBERT'S KIRK — SMOOTH HD PIXEL ART PARALLAX BACKGROUND", 22, 12);
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '12px monospace';
+    ctx.fillText(
+      '800×450 HD PIXEL PLANES • LOW-NOISE STONE & MIST VEILS FOR HIGH SPRITE CONTRAST • MINIMAL ICONIC HUD',
+      22,
+      40
+    );
+
+    const vpX = 22;
+    const vpY = 82;
+    const vpW = 760;
+    const vpH = 428;
+
+    const { c: stageBuf, ctx: stageCtx } = makeCanvas(800, 450);
+    const mc = lvl.mockupConfig;
+    const mockupPlats = [
+      { x: camX + 95, y: 334, w: 96, h: 14 },
+      { x: camX + 415, y: 280, w: 155, h: 16 }
+    ];
+    drawStage1Background(stageCtx, 800, 450, camX, lvl, t, mockupPlats, []);
+    if (showSprites) {
+      if (mc.chest) window.SpriteRenderer.drawChest(stageCtx, mc.chest.x, mc.chest.y, mc.chest.opened, t);
+      mc.enemies.forEach((en, idx) => window.SpriteRenderer.drawEnemy(stageCtx, { ...en, x: en.x + Math.sin(t * 1.4 + idx) * 8 }, 1, t));
+      window.SpriteRenderer.drawBoss(stageCtx, { x: mc.bossX, y: mc.bossY, dir: -1, phase: 1 }, 1, t);
+      mc.projectiles.forEach((p) => window.SpriteRenderer.drawProjectile(stageCtx, p, t));
+      window.SpriteRenderer.drawJohnathan(
+        stageCtx,
+        { x: mc.playerX, y: mc.playerY, dir: 1, armor: mc.playerArmor, state: mc.playerState, aim: mc.playerAim, moving: true },
+        t
+      );
+      drawStage1Foreground(stageCtx, 800, 450, camX, lvl, t);
+      window.SpriteRenderer.drawArcadeHUD(
+        stageCtx,
+        800,
+        450,
+        { armor: mc.playerArmor, score: 12450, weapon: mc.playerWeapon, timeLeft: 166, smiteCharge: 0.72, progress: 0.92, bossHpRatio: 0.68 },
+        lvl
+      );
+    } else {
+      drawStage1Foreground(stageCtx, 800, 450, camX, lvl, t);
+    }
+
+    ctx.drawImage(stageBuf, 0, 0, 800, 450, vpX, vpY, vpW, vpH);
+    ctx.strokeStyle = '#22d3ee';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(vpX, vpY, vpW, vpH);
+
+    ctx.fillStyle = 'rgba(5, 8, 17, 0.85)';
+    ctx.fillRect(vpX + 8, vpY + vpH - 24, 340, 18);
+    ctx.fillStyle = '#fde047';
+    ctx.font = 'bold 11px monospace';
+    ctx.fillText(showSprites ? 'FULL STAGE I SCENE (SMOOTH BG + HD SPRITES)' : 'CLEAN STAGE I SMOOTH PIXEL ENVIRONMENT ONLY', vpX + 14, vpY + vpH - 20);
+
+    // TOP RIGHT SIDEBAR: Zoom Callouts + Palette
+    const sbX = 798;
+    const sbY = 82;
+    const sbW = 380;
+    const sbH = 428;
+    ctx.fillStyle = '#0c1322';
+    ctx.fillRect(sbX, sbY, sbW, sbH);
+    ctx.strokeStyle = '#24324d';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(sbX + 0.5, sbY + 0.5, sbW - 1, sbH - 1);
+
+    ctx.fillStyle = '#22d3ee';
+    ctx.font = 'bold 13px monospace';
+    ctx.fillText('HD ARCHITECTURAL ZOOM CALLOUTS', sbX + 14, sbY + 12);
+
+    const callouts = [
+      { label: 'KIRK ROSE WINDOW (2×)', src: LAYERS.kirk, sx: 318, sy: 252, sw: 64, sh: 64, dx: sbX + 14, dy: sbY + 38, dw: 112, dh: 112 },
+      { label: 'ABBEY ARCH & IVY (2×)', src: LAYERS.abbey, sx: 48, sy: 196, sw: 78, sh: 78, dx: sbX + 134, dy: sbY + 38, dw: 112, dh: 112 },
+      { label: 'CELTIC CROSS (2×)', src: LAYERS.cemetery, sx: 142, sy: 248, sw: 76, sh: 76, dx: sbX + 254, dy: sbY + 38, dw: 112, dh: 112 },
+      { label: 'FLAGSTONE & CRYPT (2×)', src: LAYERS.ground, sx: 32, sy: 0, sw: 90, sh: 80, dx: sbX + 14, dy: sbY + 190, dw: 170, dh: 152 },
+      { label: 'HD MOON & CLOUDS (1.5×)', src: LAYERS.sky, sx: 525, sy: 34, sw: 130, sh: 116, dx: sbX + 196, dy: sbY + 190, dw: 170, dh: 152 }
+    ];
+
+    callouts.forEach((co) => {
+      ctx.drawImage(co.src, co.sx, co.sy, co.sw, co.sh, co.dx, co.dy, co.dw, co.dh);
+      ctx.strokeStyle = '#334e73';
+      ctx.strokeRect(co.dx + 0.5, co.dy + 0.5, co.dw - 1, co.dh - 1);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = 'bold 10px monospace';
+      ctx.fillText(co.label, co.dx, co.dy + co.dh + 5);
+    });
+
+    ctx.fillStyle = '#fde047';
+    ctx.font = 'bold 11px monospace';
+    ctx.fillText('NOCTURNAL HARMONIZED PALETTE', sbX + 14, sbY + 370);
+    const pal = ['#040812', '#0b1629', '#11203b', '#1b2e4d', '#2d4466', '#47658f', '#e2e8f0', '#22d3ee', '#0284c7', '#065f46', '#10b981', '#fbbf24'];
+    pal.forEach((col, i) => {
+      ctx.fillStyle = col;
+      ctx.fillRect(sbX + 14 + i * 29, sbY + 390, 24, 20);
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+      ctx.strokeRect(sbX + 14.5 + i * 29, sbY + 390.5, 23, 19);
+    });
+
+    // BOTTOM: 5-LAYER PARALLAX DECONSTRUCTION STRIPS (1:1 Aspect)
+    const stripsY = 522;
+    ctx.fillStyle = '#fde047';
+    ctx.font = 'bold 14px monospace';
+    ctx.fillText('5-LAYER PARALLAX DEPTH BREAKDOWN (SMOOTH HD PLANES)', 22, stripsY);
+
+    const strips = [
+      { label: 'LAYER 1 (0.05×) — Smooth Sky, HD Cratered Moon & Soft Clouds', src: LAYERS.sky, sy: 24, sh: 165 },
+      { label: "LAYER 2 (0.15×) — Misty Cheviot Hills & St. Cuthbert's Kirk", src: LAYERS.kirk, sy: 60, sh: 306 },
+      { label: 'LAYER 3 (0.35×) — Abbey Ruins, Mausoleum & Yew Silhouettes', src: LAYERS.abbey, sy: 160, sh: 206 },
+      { label: 'LAYER 4 (0.65×) — Spaced Celtic Crosses & Sunken Crypt Stairs', src: LAYERS.cemetery, sy: 235, sh: 131 },
+      { label: 'LAYER 5 (1.00×) — Clean Mossy Flagstones & Muted Crypt Base', src: LAYERS.ground, sy: 0, sh: 84 }
+    ];
+
+    strips.forEach((st, idx) => {
+      const sy = stripsY + 22 + idx * 72;
+      const sw = 1156;
+      const sh = 58;
+      ctx.fillStyle = '#070b14';
+      ctx.fillRect(22, sy, sw, sh);
+
+      const tileW = Math.max(120, Math.round(LAYER_W * (sh / st.sh)));
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(22, sy, sw, sh);
+      ctx.clip();
+      for (let tx = 22; tx < 22 + sw; tx += tileW) {
+        ctx.drawImage(st.src, 0, st.sy, LAYER_W, st.sh, tx, sy, tileW, sh);
+      }
+      ctx.restore();
+
+      ctx.strokeStyle = '#24324d';
+      ctx.strokeRect(22.5, sy + 0.5, sw - 1, sh - 1);
+
+      ctx.fillStyle = 'rgba(5, 8, 17, 0.88)';
+      ctx.fillRect(28, sy + 4, 490, 16);
+      ctx.fillStyle = '#4dd0e1';
+      ctx.font = 'bold 11px monospace';
+      ctx.fillText(st.label, 34, sy + 6);
+    });
+  }
+
+  // ==========================================================================
+  // STAGES II–VI HIGH-QUALITY PIXEL ART PARALLAX LAYERS
+  // ==========================================================================
+  const H = LAYER_H;
+  const makeLayerCanvas = (w, h) => makeCanvas(w, h).c;
+  const STAGE_LAYER_CACHE = new Map();
+
+  function fillDitherSky(c, stops, celFn) {
+    const g = c.getContext('2d');
+    for (let y = 0; y < GROUND_Y; y++) {
+      const f = y / GROUND_Y;
+      let col = stops[stops.length - 1][1];
+      for (let s = 0; s < stops.length - 1; s++) {
+        if (f >= stops[s][0] && f < stops[s + 1][0]) {
+          const local = (f - stops[s][0]) / (stops[s + 1][0] - stops[s][0]);
+          const bayer = ((y % 2) * 2);
+          col = local > 0.55 + (bayer ? 0.15 : -0.15) ? stops[s + 1][1] : stops[s][1];
+          break;
+        }
+      }
+      g.fillStyle = col;
+      g.fillRect(0, y, LAYER_W, 1);
+    }
+    if (celFn) celFn(g);
+  }
+
+  function buildStage2Layers() {
+    // Stage II: Plagued Village of Crossmoor (Smoldering Ember Sky, Burning Tudor Cottages, Cobbles)
+    const sky = makeLayerCanvas(LAYER_W, H);
+    fillDitherSky(sky, [
+      [0, '#120608'],
+      [0.35, '#260b0d'],
+      [0.68, '#451512'],
+      [1.0, '#6c2214']
+    ], (g) => {
+      // Smoke-veiled amber sun/moon
+      for (let dy = -34; dy <= 34; dy++) {
+        for (let dx = -34; dx <= 34; dx++) {
+          const d = Math.hypot(dx, dy);
+          if (d < 34) {
+            if (d < 18) g.fillStyle = '#fb923c';
+            else if ((dx + dy) % 2 === 0) g.fillStyle = '#ea580c';
+            else continue;
+            g.fillRect(580 + dx, 94 + dy, 1, 1);
+          }
+        }
+      }
+      // Ash clouds
+      g.fillStyle = '#1c0a0a';
+      for (let i = 0; i < 6; i++) {
+        g.fillRect(i * 140 + 18, 52 + (i % 2) * 24, 96, 12);
+        g.fillRect(i * 140 + 36, 44 + (i % 2) * 24, 62, 10);
+      }
+    });
+
+    const far = makeLayerCanvas(LAYER_W, H);
+    const fg = far.getContext('2d');
+    fg.fillStyle = '#1a0a0c';
+    for (let x = 0; x < LAYER_W; x += 2) {
+      const th = (x / LAYER_W) * Math.PI * 2;
+      const h = 110 + Math.round(Math.sin(th * 2) * 22 + Math.cos(th * 5) * 10);
+      fg.fillRect(x, GROUND_Y - h, 2, h);
+    }
+    // Distant burning church spire with gothic lancet glow
+    fg.fillStyle = '#2c0f10';
+    fg.fillRect(340, 175, 42, 191);
+    fg.fillStyle = '#3d1517';
+    fg.fillRect(344, 175, 6, 191);
+    fg.beginPath();
+    fg.moveTo(336, 175);
+    fg.lineTo(361, 106);
+    fg.lineTo(386, 175);
+    fg.fill();
+    fg.fillStyle = '#f97316';
+    fg.fillRect(356, 198, 10, 18);
+    fg.fillStyle = '#fde047';
+    fg.fillRect(359, 202, 4, 10);
+
+    const mid = makeLayerCanvas(LAYER_W, H);
+    const mg = mid.getContext('2d');
+    for (let x = 20; x < LAYER_W; x += 156) {
+      const h = 128 + ((x * 7) % 44);
+      const y = GROUND_Y - h;
+      // Stone chimney stack
+      mg.fillStyle = '#1c0f0d';
+      mg.fillRect(x + 92, y - 42, 18, 42);
+      mg.fillStyle = '#291715';
+      mg.fillRect(x + 90, y - 46, 22, 6);
+      // Timber-framed Tudor cottage
+      mg.fillStyle = '#241412';
+      mg.fillRect(x, y, 124, h);
+      mg.fillStyle = '#3b1d17';
+      mg.fillRect(x + 4, y + 6, 116, h - 10);
+      // Steep pitched roof with shingle ridge
+      mg.fillStyle = '#160b0a';
+      mg.beginPath();
+      mg.moveTo(x - 10, y);
+      mg.lineTo(x + 62, y - 46);
+      mg.lineTo(x + 134, y);
+      mg.fill();
+      mg.fillStyle = '#2d1614';
+      mg.fillRect(x - 6, y - 2, 136, 4);
+      // Timber beams & diagonal bracing
+      mg.fillStyle = '#1c0f0d';
+      mg.fillRect(x, y + 48, 124, 6);
+      mg.fillRect(x, y + 92, 124, 5);
+      mg.fillRect(x + 58, y, 6, h);
+      // Glowing firelit windows with mullions & oak door
+      mg.fillStyle = '#f97316';
+      mg.fillRect(x + 18, y + 18, 22, 20);
+      mg.fillRect(x + 82, y + 18, 22, 20);
+      mg.fillStyle = '#fde047';
+      mg.fillRect(x + 22, y + 22, 14, 12);
+      mg.fillRect(x + 86, y + 22, 14, 12);
+      mg.fillStyle = '#1c0f0d';
+      mg.fillRect(x + 28, y + 18, 2, 20);
+      mg.fillRect(x + 92, y + 18, 2, 20);
+      mg.fillRect(x + 48, GROUND_Y - 40, 26, 40);
+      mg.fillStyle = '#3f2218';
+      mg.fillRect(x + 51, GROUND_Y - 37, 20, 37);
+    }
+
+    const near = makeLayerCanvas(LAYER_W, H);
+    const ng = near.getContext('2d');
+    for (let x = 35; x < LAYER_W; x += 200) {
+      // Street brazier & stone wall
+      ng.fillStyle = '#140c0c';
+      ng.fillRect(x, GROUND_Y - 34, 150, 34);
+      ng.fillStyle = '#291715';
+      for (let bx = x + 4; bx < x + 144; bx += 22) {
+        ng.fillRect(bx, GROUND_Y - 30, 18, 10);
+      }
+      // Iron street brazier
+      ng.fillStyle = '#0f172a';
+      ng.fillRect(x + 162, GROUND_Y - 64, 6, 64);
+      ng.fillRect(x + 154, GROUND_Y - 72, 22, 10);
+      ng.fillStyle = '#fb923c';
+      ng.fillRect(x + 157, GROUND_Y - 82, 16, 10);
+      ng.fillStyle = '#fde047';
+      ng.fillRect(x + 161, GROUND_Y - 88, 8, 8);
+    }
+
+    const ground = makeLayerCanvas(LAYER_W, H - GROUND_Y);
+    const gg = ground.getContext('2d');
+    gg.fillStyle = '#180e0d';
+    gg.fillRect(0, 0, LAYER_W, H - GROUND_Y);
+    for (let x = 0; x < LAYER_W; x += 24) {
+      gg.fillStyle = '#381e1a';
+      gg.fillRect(x + 1, 2, 21, 9);
+      gg.fillStyle = '#572820';
+      gg.fillRect(x + 2, 2, 19, 3);
+      gg.fillStyle = '#291513';
+      gg.fillRect((x + 12) % LAYER_W, 14, 21, 10);
+    }
+
+    const cloudsFar = buildCloudLayer('rgba(38, 14, 12, 0.45)', 'rgba(87, 30, 22, 0.36)', 'rgba(251, 146, 60, 0.22)', 0);
+    const cloudsNear = buildCloudLayer('rgba(28, 10, 10, 0.35)', 'rgba(110, 36, 26, 0.28)', 'rgba(253, 186, 116, 0.24)', 1);
+    return { sky, cloudsFar, cloudsNear, far, mid, near, ground, accent: '#fb923c', platCache: new Map() };
+  }
+
+  function buildStage3Layers() {
+    // Stage III: Caledonian Blackwood & Moors (Aurora Sky, Highland Crags, Gnarled Pines, Peat)
+    const sky = makeLayerCanvas(LAYER_W, H);
+    fillDitherSky(sky, [
+      [0, '#041210'],
+      [0.35, '#071f1b'],
+      [0.7, '#0d3029'],
+      [1.0, '#144439']
+    ], (g) => {
+      // Seamless periodic Aurora pixel ribbons
+      for (let x = 0; x < LAYER_W; x += 4) {
+        const th = (x / LAYER_W) * Math.PI * 2;
+        const y1 = 56 + Math.round(Math.sin(th * 2) * 16 + Math.cos(th * 3) * 6);
+        g.fillStyle = 'rgba(105, 240, 174, 0.24)';
+        g.fillRect(x, y1, 4, 26);
+        g.fillStyle = 'rgba(52, 211, 153, 0.32)';
+        g.fillRect(x, y1 + 12, 4, 10);
+      }
+      // Pale crescent moon
+      g.fillStyle = '#d1fae5';
+      g.beginPath();
+      g.arc(620, 74, 20, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = '#071f1b';
+      g.beginPath();
+      g.arc(628, 69, 17, 0, Math.PI * 2);
+      g.fill();
+    });
+
+    const far = makeLayerCanvas(LAYER_W, H);
+    const fg = far.getContext('2d');
+    fg.fillStyle = '#09241e';
+    for (let x = 0; x < LAYER_W; x += 2) {
+      const th = (x / LAYER_W) * Math.PI * 2;
+      const h = 120 + Math.round(Math.sin(th * 2) * 34 + Math.cos(th * 4) * 16);
+      fg.fillRect(x, GROUND_Y - h, 2, h);
+    }
+    // Distant standing stones with glowing Celtic runes
+    [160, 205, 250, 560, 610].forEach((sx, idx) => {
+      const sh = 95 + (idx % 2) * 18;
+      fg.fillStyle = '#11382f';
+      fg.fillRect(sx, GROUND_Y - sh, 18, sh);
+      fg.fillStyle = '#1a4d41';
+      fg.fillRect(sx + 2, GROUND_Y - sh + 2, 4, sh - 4);
+      fg.fillStyle = '#34d399';
+      fg.fillRect(sx + 7, GROUND_Y - 72, 4, 14);
+      fg.fillRect(sx + 5, GROUND_Y - 68, 8, 3);
+    });
+
+    const mid = makeLayerCanvas(LAYER_W, H);
+    const mg = mid.getContext('2d');
+    for (let x = 10; x < LAYER_W; x += 88) {
+      const th = 140 + ((x * 5) % 60);
+      mg.fillStyle = '#0b1d17';
+      mg.fillRect(x + 24, GROUND_Y - th, 16, th);
+      mg.fillStyle = '#16352a';
+      mg.fillRect(x + 26, GROUND_Y - th, 4, th);
+      for (let tier = 0; tier < 4; tier++) {
+        const ty = GROUND_Y - th + tier * 24;
+        const tw = 26 + tier * 12;
+        mg.fillStyle = '#0f2b22';
+        mg.beginPath();
+        mg.moveTo(x + 32, ty - 22);
+        mg.lineTo(x + 32 - tw, ty + 18);
+        mg.lineTo(x + 32 + tw, ty + 18);
+        mg.fill();
+        mg.fillStyle = '#174235';
+        mg.fillRect(x + 30 - Math.floor(tw * 0.5), ty + 14, tw, 4);
+      }
+    }
+
+    const near = makeLayerCanvas(LAYER_W, H);
+    const ng = near.getContext('2d');
+    for (let x = 40; x < LAYER_W; x += 190) {
+      // Mossy boulder & glowing wisp totem
+      ng.fillStyle = '#132a22';
+      ng.fillRect(x, GROUND_Y - 28, 54, 28);
+      ng.fillStyle = '#1e4638';
+      ng.fillRect(x + 4, GROUND_Y - 32, 44, 8);
+      // Wicker totem post
+      ng.fillStyle = '#281d14';
+      ng.fillRect(x + 110, GROUND_Y - 82, 8, 82);
+      ng.fillRect(x + 94, GROUND_Y - 68, 40, 6);
+      ng.fillStyle = '#69f0ae';
+      ng.fillRect(x + 111, GROUND_Y - 88, 6, 8);
+    }
+
+    const ground = makeLayerCanvas(LAYER_W, H - GROUND_Y);
+    const gg = ground.getContext('2d');
+    gg.fillStyle = '#0b1914';
+    gg.fillRect(0, 0, LAYER_W, H - GROUND_Y);
+    for (let x = 0; x < LAYER_W; x += 16) {
+      gg.fillStyle = '#1b3d30';
+      gg.fillRect(x, 0, 14, 7);
+      gg.fillStyle = '#2d6a52';
+      gg.fillRect(x + 2, 0, 10, 3);
+    }
+
+    const cloudsFar = buildCloudLayer('rgba(7, 24, 20, 0.44)', 'rgba(16, 52, 42, 0.34)', 'rgba(105, 240, 174, 0.18)', 0);
+    const cloudsNear = buildCloudLayer('rgba(6, 20, 16, 0.34)', 'rgba(22, 68, 54, 0.26)', 'rgba(167, 243, 208, 0.20)', 1);
+    return { sky, cloudsFar, cloudsNear, far, mid, near, ground, accent: '#69f0ae', platCache: new Map() };
+  }
+
+  function buildStage4Layers() {
+    // Stage IV: Storm-Lashed Firth Viaduct (Tempest Sky, Stone Viaduct Arches, Slate Bridge)
+    const sky = makeLayerCanvas(LAYER_W, H);
+    fillDitherSky(sky, [
+      [0, '#040a18'],
+      [0.38, '#0b1830'],
+      [0.72, '#13294b'],
+      [1.0, '#1e3a5f']
+    ], (g) => {
+      // Storm cloud banks
+      g.fillStyle = '#071122';
+      for (let x = 0; x < LAYER_W; x += 120) {
+        g.fillRect(x + 10, 30 + (x % 24), 92, 20);
+        g.fillRect(x + 26, 18 + (x % 24), 60, 16);
+      }
+    });
+
+    const far = makeLayerCanvas(LAYER_W, H);
+    const fg = far.getContext('2d');
+    // Churning Firth waves
+    fg.fillStyle = '#0d2240';
+    fg.fillRect(0, GROUND_Y - 56, LAYER_W, 56);
+    fg.fillStyle = '#1e4b7a';
+    for (let x = 0; x < LAYER_W; x += 24) {
+      const wy = GROUND_Y - 58 + ((x * 3) % 8);
+      fg.fillRect(x, wy, 18, 4);
+    }
+    // Distant lighthouse
+    fg.fillStyle = '#152947';
+    fg.fillRect(620, 180, 26, 130);
+    fg.fillStyle = '#80d8ff';
+    fg.fillRect(625, 186, 16, 12);
+
+    const mid = makeLayerCanvas(LAYER_W, H);
+    const mg = mid.getContext('2d');
+    // Monumental stone viaduct arches with masonry & keystones
+    mg.fillStyle = '#16243b';
+    mg.fillRect(0, 185, LAYER_W, 24);
+    mg.fillStyle = '#243b5e';
+    mg.fillRect(0, 185, LAYER_W, 5);
+    for (let x = 0; x < LAYER_W; x += 160) {
+      mg.fillStyle = '#16243b';
+      mg.fillRect(x, 209, 36, GROUND_Y - 209);
+      mg.fillStyle = '#243b5e';
+      mg.fillRect(x + 4, 212, 28, GROUND_Y - 216);
+      for (let by = 224; by < GROUND_Y - 12; by += 18) {
+        mg.fillStyle = '#16243b';
+        mg.fillRect(x + 4, by, 28, 2);
+      }
+      // Curved stone arch & keystone
+      mg.fillStyle = '#16243b';
+      mg.fillRect(x + 36, 209, 124, 14);
+      mg.fillRect(x + 36, 223, 18, 12);
+      mg.fillRect(x + 142, 223, 18, 12);
+      mg.fillStyle = '#334e7b';
+      mg.fillRect(x + 92, 206, 12, 16);
+    }
+
+    const near = makeLayerCanvas(LAYER_W, H);
+    const ng = near.getContext('2d');
+    for (let x = 0; x < LAYER_W; x += 100) {
+      // Stone parapet & iron storm lantern
+      ng.fillStyle = '#1e293b';
+      ng.fillRect(x, GROUND_Y - 26, 92, 8);
+      ng.fillRect(x + 10, GROUND_Y - 18, 12, 18);
+      ng.fillRect(x + 68, GROUND_Y - 18, 12, 18);
+      if (x % 200 === 0) {
+        ng.fillStyle = '#0f172a';
+        ng.fillRect(x + 42, GROUND_Y - 84, 6, 84);
+        ng.fillStyle = '#38bdf8';
+        ng.fillRect(x + 38, GROUND_Y - 94, 14, 14);
+        ng.fillStyle = '#e0f2fe';
+        ng.fillRect(x + 41, GROUND_Y - 91, 8, 8);
+      }
+    }
+
+    const ground = makeLayerCanvas(LAYER_W, H - GROUND_Y);
+    const gg = ground.getContext('2d');
+    gg.fillStyle = '#0f172a';
+    gg.fillRect(0, 0, LAYER_W, H - GROUND_Y);
+    for (let x = 0; x < LAYER_W; x += 26) {
+      gg.fillStyle = '#263954';
+      gg.fillRect(x + 1, 2, 23, 9);
+      gg.fillStyle = '#475569';
+      gg.fillRect(x + 2, 2, 21, 3);
+      gg.fillStyle = '#1e293b';
+      gg.fillRect((x + 13) % LAYER_W, 14, 23, 10);
+    }
+
+    const cloudsFar = buildCloudLayer('rgba(11, 22, 44, 0.55)', 'rgba(24, 48, 82, 0.44)', 'rgba(125, 211, 252, 0.24)', 0);
+    const cloudsNear = buildCloudLayer('rgba(8, 16, 34, 0.42)', 'rgba(32, 62, 102, 0.36)', 'rgba(186, 230, 253, 0.26)', 1);
+    return { sky, cloudsFar, cloudsNear, far, mid, near, ground, accent: '#38bdf8', platCache: new Map() };
+  }
+
+  function buildStage5Layers() {
+    // Stage V: Old Town Edinburgh (Blood Moon, Castle Crag, Tall Tenements, Tolbooth Spire)
+    const sky = makeLayerCanvas(LAYER_W, H);
+    fillDitherSky(sky, [
+      [0, '#14040a'],
+      [0.35, '#2b0812'],
+      [0.7, '#4a0d1c'],
+      [1.0, '#6e1427']
+    ], (g) => {
+      // Swollen Blood Moon
+      for (let dy = -38; dy <= 38; dy++) {
+        for (let dx = -38; dx <= 38; dx++) {
+          const d = Math.hypot(dx, dy);
+          if (d < 38) {
+            g.fillStyle = d < 28 ? '#ef4444' : '#b91c1c';
+            g.fillRect(590 + dx, 84 + dy, 1, 1);
+          }
+        }
+      }
+    });
+
+    const far = makeLayerCanvas(LAYER_W, H);
+    const fg = far.getContext('2d');
+    // Castle Rock silhouette with battlements
+    fg.fillStyle = '#240912';
+    fg.fillRect(60, 185, 210, 181);
+    fg.fillRect(95, 145, 55, 40);
+    fg.fillRect(175, 155, 45, 30);
+    for (let bx = 95; bx < 150; bx += 12) fg.fillRect(bx, 137, 7, 8);
+    for (let bx = 175; bx < 220; bx += 12) fg.fillRect(bx, 147, 7, 8);
+    fg.fillStyle = '#f43f5e';
+    fg.fillRect(116, 158, 6, 12);
+    fg.fillRect(194, 166, 6, 10);
+    // Emerald St. Giles beam
+    fg.fillStyle = 'rgba(0, 230, 118, 0.25)';
+    fg.fillRect(530, 0, 16, 220);
+
+    const mid = makeLayerCanvas(LAYER_W, H);
+    const mg = mid.getContext('2d');
+    for (let x = 0; x < LAYER_W; x += 130) {
+      const h = 180 + ((x * 9) % 70);
+      const y = GROUND_Y - h;
+      mg.fillStyle = '#1a0a12';
+      mg.fillRect(x + 4, y, 118, h);
+      mg.fillStyle = '#2a111c';
+      mg.fillRect(x + 8, y + 6, 110, h - 10);
+      // Gabled roof & dormer
+      mg.fillStyle = '#12060c';
+      mg.beginPath();
+      mg.moveTo(x, y);
+      mg.lineTo(x + 62, y - 34);
+      mg.lineTo(x + 126, y);
+      mg.fill();
+      mg.fillStyle = '#3b1727';
+      mg.fillRect(x + 4, y - 2, 118, 4);
+      // Multi-story tenement windows with stone lintels & mullions
+      for (let wy = y + 18; wy < GROUND_Y - 36; wy += 32) {
+        mg.fillStyle = '#12060c';
+        mg.fillRect(x + 20, wy - 3, 22, 3);
+        mg.fillRect(x + 76, wy - 3, 22, 3);
+        mg.fillStyle = (x + wy) % 3 === 0 ? '#f43f5e' : '#0f050a';
+        mg.fillRect(x + 22, wy, 18, 18);
+        mg.fillRect(x + 78, wy, 18, 18);
+        mg.fillStyle = '#1a0a12';
+        mg.fillRect(x + 30, wy, 2, 18);
+        mg.fillRect(x + 86, wy, 2, 18);
+      }
+    }
+
+    const near = makeLayerCanvas(LAYER_W, H);
+    const ng = near.getContext('2d');
+    for (let x = 20; x < LAYER_W; x += 160) {
+      // Wrought-iron gate & plague-cross door
+      ng.fillStyle = '#0c0509';
+      ng.fillRect(x, GROUND_Y - 68, 8, 68);
+      ng.fillRect(x + 90, GROUND_Y - 68, 8, 68);
+      ng.fillRect(x, GROUND_Y - 52, 98, 4);
+      for (let rx = x + 16; rx < x + 86; rx += 14) {
+        ng.fillRect(rx, GROUND_Y - 62, 3, 62);
+      }
+    }
+
+    const ground = makeLayerCanvas(LAYER_W, H - GROUND_Y);
+    const gg = ground.getContext('2d');
+    gg.fillStyle = '#14080e';
+    gg.fillRect(0, 0, LAYER_W, H - GROUND_Y);
+    for (let x = 0; x < LAYER_W; x += 22) {
+      gg.fillStyle = '#331522';
+      gg.fillRect(x + 1, 2, 19, 9);
+      gg.fillStyle = '#4c1d32';
+      gg.fillRect(x + 2, 2, 17, 3);
+      gg.fillStyle = '#240f19';
+      gg.fillRect((x + 11) % LAYER_W, 14, 19, 10);
+    }
+
+    const cloudsFar = buildCloudLayer('rgba(32, 8, 18, 0.52)', 'rgba(64, 16, 32, 0.40)', 'rgba(244, 63, 94, 0.24)', 0);
+    const cloudsNear = buildCloudLayer('rgba(24, 6, 14, 0.38)', 'rgba(84, 22, 42, 0.32)', 'rgba(251, 113, 133, 0.24)', 1);
+    return { sky, cloudsFar, cloudsNear, far, mid, near, ground, accent: '#f43f5e', platCache: new Map() };
+  }
+
+  function buildStage6Layers() {
+    // Stage VI: Abyssal Catacombs (Vaulted Ossuary, Skull Pillars, Emerald Hellfire)
+    const sky = makeLayerCanvas(LAYER_W, H);
+    fillDitherSky(sky, [
+      [0, '#030806'],
+      [0.45, '#07140f'],
+      [0.85, '#0b2219'],
+      [1.0, '#102e22']
+    ], (g) => {
+      // Vaulted cavern ribs & hanging chains
+      g.fillStyle = '#040a08';
+      g.fillRect(0, 0, LAYER_W, 38);
+      for (let x = 30; x < LAYER_W; x += 100) {
+        g.fillRect(x, 38, 12, 28 + (x % 30));
+        g.fillStyle = '#16382b';
+        g.fillRect(x + 48, 38, 2, 65);
+        g.fillStyle = '#040a08';
+      }
+    });
+
+    const far = makeLayerCanvas(LAYER_W, H);
+    const fg = far.getContext('2d');
+    for (let x = 0; x < LAYER_W; x += 160) {
+      fg.fillStyle = '#0b1e17';
+      fg.fillRect(x, 70, 32, GROUND_Y - 70);
+      fg.fillRect(x, 70, 160, 22);
+      // Distant emerald rift glow
+      fg.fillStyle = 'rgba(0, 230, 118, 0.16)';
+      fg.fillRect(x + 62, 130, 36, 120);
+    }
+
+    const mid = makeLayerCanvas(LAYER_W, H);
+    const mg = mid.getContext('2d');
+    for (let x = 40; x < LAYER_W; x += 200) {
+      // Ossuary skull-lined pillar with stone capital & plinth
+      mg.fillStyle = '#11261e';
+      mg.fillRect(x, 60, 44, GROUND_Y - 60);
+      mg.fillStyle = '#1b3b2f';
+      mg.fillRect(x - 6, 56, 56, 10);
+      mg.fillRect(x - 6, GROUND_Y - 14, 56, 14);
+      mg.fillStyle = '#cbd5e1';
+      for (let sy = 90; sy < GROUND_Y - 30; sy += 24) {
+        mg.fillRect(x + 8, sy, 10, 10);
+        mg.fillRect(x + 26, sy, 10, 10);
+        mg.fillStyle = '#06120e';
+        mg.fillRect(x + 10, sy + 3, 2, 3);
+        mg.fillRect(x + 28, sy + 3, 2, 3);
+        mg.fillRect(x + 11, sy + 8, 4, 2);
+        mg.fillRect(x + 29, sy + 8, 4, 2);
+        mg.fillStyle = '#cbd5e1';
+      }
+    }
+
+    const near = makeLayerCanvas(LAYER_W, H);
+    const ng = near.getContext('2d');
+    for (let x = 110; x < LAYER_W; x += 200) {
+      // Emerald hellfire brazier
+      ng.fillStyle = '#0f172a';
+      ng.fillRect(x, GROUND_Y - 46, 26, 46);
+      ng.fillStyle = '#10b981';
+      ng.fillRect(x + 4, GROUND_Y - 58, 18, 12);
+      ng.fillStyle = '#6ee7b7';
+      ng.fillRect(x + 8, GROUND_Y - 66, 10, 10);
+    }
+
+    const ground = makeLayerCanvas(LAYER_W, H - GROUND_Y);
+    const gg = ground.getContext('2d');
+    gg.fillStyle = '#06120d';
+    gg.fillRect(0, 0, LAYER_W, H - GROUND_Y);
+    for (let x = 0; x < LAYER_W; x += 28) {
+      gg.fillStyle = '#16382b';
+      gg.fillRect(x + 1, 2, 25, 10);
+      gg.fillStyle = '#255c46';
+      gg.fillRect(x + 2, 2, 23, 3);
+      gg.fillStyle = '#0d241b';
+      gg.fillRect((x + 14) % LAYER_W, 15, 25, 10);
+    }
+
+    return { sky, far, mid, near, ground, accent: '#00e676', platCache: new Map() };
+  }
+
+  function getStageLayers(levelId) {
+    if (!STAGE_LAYER_CACHE.has(levelId)) {
+      if (levelId === 2) STAGE_LAYER_CACHE.set(2, buildStage2Layers());
+      else if (levelId === 3) STAGE_LAYER_CACHE.set(3, buildStage3Layers());
+      else if (levelId === 4) STAGE_LAYER_CACHE.set(4, buildStage4Layers());
+      else if (levelId === 5) STAGE_LAYER_CACHE.set(5, buildStage5Layers());
+      else STAGE_LAYER_CACHE.set(6, buildStage6Layers());
+    }
+    return STAGE_LAYER_CACHE.get(levelId);
+  }
+
+  function drawStageBackground(ctx, w, h, camX, level, t, platformsOverride, pitsOverride) {
+    if (level.id === 1) {
+      drawStage1Background(ctx, w, h, camX, level, t, platformsOverride, pitsOverride);
+      return;
+    }
+    const L = getStageLayers(level.id);
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+
+    blitTiledLayer(ctx, L.sky, camX * 0.02);
+    if (L.cloudsFar) blitTiledLayer(ctx, L.cloudsFar, camX * 0.022 + t * 2.4);
+    if (L.cloudsNear) blitTiledLayer(ctx, L.cloudsNear, camX * 0.044 + t * 6.2);
+    blitTiledLayer(ctx, L.far, camX * 0.05);
+    blitTiledLayer(ctx, L.mid, camX * 0.11);
+    blitTiledLayer(ctx, L.near, camX * 0.21);
+
+    // Stage IV occasional lightning flash
+    if (level.id === 4 && Math.sin(t * 1.7) > 0.96) {
+      ctx.fillStyle = 'rgba(224, 242, 254, 0.22)';
+      ctx.fillRect(0, 0, w, GROUND_Y);
+    }
+
+    blitTiledLayer(ctx, L.ground, camX, GROUND_Y);
+
+    const pits = pitsOverride || level.pits || [];
+    for (const pit of pits) {
+      const pxX = Math.round(pit.x - camX);
+      if (pxX + pit.w < -20 || pxX > w + 20) continue;
+      ctx.fillStyle = '#02040a';
+      ctx.fillRect(pxX, GROUND_Y, pit.w, h - GROUND_Y);
+      ctx.fillStyle = L.accent;
+      ctx.globalAlpha = 0.2;
+      ctx.fillRect(pxX, h - 16, pit.w, 16);
+      ctx.globalAlpha = 1;
+    }
+
+    const platforms = platformsOverride || level.platforms || [];
+    for (const plat of platforms) {
+      const sx = Math.round(plat.x - camX);
+      if (sx + plat.w < -20 || sx > w + 20) continue;
+      if (!L.platCache.has(plat.w)) {
+        L.platCache.set(plat.w, buildPlatformTile(plat.w, level.id));
+      }
+      ctx.drawImage(L.platCache.get(plat.w), sx, Math.round(plat.y));
+    }
+    ctx.restore();
+  }
+
+  function drawStageForeground(ctx, w, h, camX, level, t) {
+    if (level.id === 1) {
+      drawStage1Foreground(ctx, w, h, camX, level, t);
+      return;
+    }
+    ctx.save();
+    if (level.id === 2) {
+      // Rising burning embers
+      for (let i = 0; i < 20; i++) {
+        const ex = mod(Math.round(i * 67 - camX * 0.56 + Math.sin(t * 2 + i) * 16), w);
+        const ey = mod(Math.round(GROUND_Y - (t * (32 + (i % 4) * 10) + i * 29)), h);
+        ctx.fillStyle = i % 2 === 0 ? '#fb923c' : '#fde047';
+        ctx.fillRect(ex, ey, 2, 2);
+      }
+    } else if (level.id === 3) {
+      // Emerald bog fireflies
+      for (let i = 0; i < 16; i++) {
+        const fx = mod(Math.round(i * 81 - camX * 0.54 + Math.sin(t * 1.5 + i) * 20), w);
+        const fy = 120 + ((i * 43 + Math.round(Math.cos(t * 2 + i) * 18)) % 230);
+        ctx.fillStyle = 'rgba(105, 240, 174, 0.72)';
+        ctx.fillRect(fx, fy, 3, 3);
+      }
+    } else if (level.id === 4) {
+      // Driving diagonal pixel rain
+      ctx.fillStyle = 'rgba(186, 230, 253, 0.45)';
+      for (let i = 0; i < 42; i++) {
+        const rx = mod(Math.round(i * 43 - t * 240 - camX * 0.54), w);
+        const ry = mod(Math.round(i * 37 + t * 520), h);
+        ctx.fillRect(rx, ry, 2, 10);
+      }
+    } else if (level.id === 5) {
+      // Ash & crimson mist
+      ctx.fillStyle = 'rgba(244, 63, 94, 0.1)';
+      ctx.fillRect(0, GROUND_Y - 26, w, 26);
+      for (let i = 0; i < 18; i++) {
+        const ax = mod(Math.round(i * 73 - camX * 0.56 - t * 25), w);
+        const ay = mod(Math.round(i * 41 + t * 28), h);
+        ctx.fillStyle = 'rgba(226, 232, 240, 0.45)';
+        ctx.fillRect(ax, ay, 2, 2);
+      }
+    } else if (level.id === 6) {
+      // Rising green soul-wisps
+      for (let i = 0; i < 18; i++) {
+        const wx = mod(Math.round(i * 77 - camX * 0.56 + Math.sin(t * 1.8 + i) * 14), w);
+        const wy = mod(Math.round(GROUND_Y - (t * (26 + (i % 3) * 10) + i * 31)), h);
+        ctx.fillStyle = 'rgba(0, 230, 118, 0.65)';
+        ctx.fillRect(wx, wy, 3, 3);
+      }
+    }
+    ctx.restore();
+  }
+
+  return {
+    drawStage1Background,
+    drawStage1Foreground,
+    drawStageBackground,
+    drawStageForeground,
+    renderStage1BackgroundSheet
+  };
+})();
