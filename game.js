@@ -63,7 +63,13 @@
   class ArcadeGame {
     constructor(canvas, uiCallbacks) {
       this.canvas = canvas;
-      this.renderScale = Math.min(3, Math.max(2, Math.ceil(window.devicePixelRatio || 2)));
+      this.options = {
+        armor: 'iron',
+        weapon: 'fist',
+        cutscenes: true,
+        quality: 'auto'
+      };
+      this.renderScale = this.resolveRenderScale(this.options.quality);
       this.canvas.width = W * this.renderScale;
       this.canvas.height = H * this.renderScale;
       this.ctx = canvas.getContext('2d', { alpha: false, desynchronized: true });
@@ -72,11 +78,6 @@
       this.running = false;
       this.paused = false;
       this.screenMode = 'title'; // 'title' | 'options' | 'credits' | 'cutscene' | 'map' | 'playing'
-      this.options = {
-        armor: 'iron',
-        weapon: 'fist',
-        cutscenes: true
-      };
       this.cutscene = null;
       this.worldMap = null;
       this.completedLevels = new Set();
@@ -118,6 +119,26 @@
       this.touchInput = { left: false, right: false, up: false, down: false, fire: false, aimAngle: null };
       this.player = this.makeFreshPlayer('iron');
       this.bindInputs();
+    }
+
+    resolveRenderScale(quality = 'auto') {
+      const dpr = window.devicePixelRatio || 1;
+      const isMobileLike =
+        /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') ||
+        Math.min(window.innerWidth || 800, window.innerHeight || 600) < 768;
+      if (quality === 'standard') return 2;
+      if (quality === 'high') return Math.max(3, Math.ceil(dpr));
+      return isMobileLike ? 2 : Math.max(3, Math.ceil(dpr));
+    }
+
+    setGraphicsQuality(quality) {
+      this.options.quality = quality;
+      const nextScale = this.resolveRenderScale(quality);
+      if (nextScale !== this.renderScale) {
+        this.renderScale = nextScale;
+        this.canvas.width = W * this.renderScale;
+        this.canvas.height = H * this.renderScale;
+      }
     }
 
     makeFreshPlayer(armor = 'iron') {
@@ -3128,6 +3149,22 @@
         game.options.cutscenes = !game.options.cutscenes;
         optCutscenes.textContent = game.options.cutscenes ? 'ON (Full Story)' : 'OFF (Arcade Rush)';
         optCutscenes.classList.toggle('active', game.options.cutscenes);
+      });
+    }
+    const optQuality = document.getElementById('opt-quality');
+    if (optQuality) {
+      const qualityCycle = [
+        { id: 'auto', label: () => `Auto (${game.resolveRenderScale('auto')}×)` },
+        { id: 'high', label: () => `High (${game.resolveRenderScale('high')}× Crisp)` },
+        { id: 'standard', label: () => 'Standard (2×)' }
+      ];
+      let qIdx = 0;
+      optQuality.textContent = qualityCycle[0].label();
+      optQuality.addEventListener('click', () => {
+        qIdx = (qIdx + 1) % qualityCycle.length;
+        const choice = qualityCycle[qIdx];
+        game.setGraphicsQuality(choice.id);
+        optQuality.textContent = choice.label();
       });
     }
 
