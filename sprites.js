@@ -819,33 +819,6 @@ window.SpriteRenderer = (() => {
     ctx.restore();
   }
 
-  function drawBackWeapon(ctx, player, t) {
-    const bKey = player.backWeapon;
-    if (!bKey || bKey === 'fist') return;
-    const dir = player.dir || 1;
-    const isCrouching = player.crouching || player.state === 'crouch';
-    const bob = player.moving ? Math.sin(t * 14) * 1.2 : 0;
-
-    ctx.save();
-    ctx.translate(player.x - dir * 10, player.y + (isCrouching ? 24 : 15) + bob);
-    if (dir < 0) ctx.scale(-1, 1);
-    ctx.rotate(-0.68);
-    // Leather shoulder strap
-    ctx.strokeStyle = '#78350f';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(-4, -8);
-    ctx.lineTo(6, 8);
-    ctx.stroke();
-    if (window.PixelSprites && window.PixelSprites.BANKS.weapons[bKey]) {
-      ctx.imageSmoothingEnabled = false;
-      const icon = window.PixelSprites.BANKS.weapons[bKey];
-      const sz = bKey === 'shovel' ? 24 : bKey === 'sword' || bKey === 'axe' ? 22 : 17;
-      ctx.drawImage(icon, -sz * 0.55, -sz * 0.55, sz, sz);
-    }
-    ctx.restore();
-  }
-
   function drawHeldWeapon(ctx, player, t) {
     const wKey = player.weapon || 'fist';
     if (wKey === 'fist' || (player.fireCooldown || 0) > 0 || player.isDodging || player.state === 'dodge') {
@@ -934,7 +907,6 @@ window.SpriteRenderer = (() => {
     }
 
     if (window.PixelSprites && window.PixelSprites.drawAnimatedJohnathan(ctx, player, t)) {
-      drawBackWeapon(ctx, player, t);
       drawHeldWeapon(ctx, player, t);
       ctx.globalAlpha = 1;
       return;
@@ -1082,17 +1054,12 @@ window.SpriteRenderer = (() => {
       ctx.stroke();
 
       ctx.rotate(sweep);
-      // Extended arm & hand gripping the hilt/handle
-      ctx.fillStyle = '#64748b';
-      ctx.fillRect(-2, -3, 12, 6);
-      ctx.fillStyle = '#fed7aa';
-      ctx.fillRect(8, -3, 6, 6);
 
       const icon = window.PixelSprites && window.PixelSprites.BANKS.weapons[proj.weapon];
       if (icon) {
         ctx.imageSmoothingEnabled = false;
         ctx.save();
-        ctx.translate(11, 0);
+        ctx.translate(2, 0);
         ctx.rotate(Math.PI / 4);
         const sz = isShovel || isAxe ? 40 : 32;
         ctx.drawImage(icon, -5, -sz + 6, sz, sz);
@@ -1580,33 +1547,58 @@ window.SpriteRenderer = (() => {
     ctx.shadowOffsetX = 0;
     ctx.shadowOffsetY = 1;
 
-    // Top-Left: Floating Relic Icon + Vestment Shield Pips + Compact Smite Gauge (Boxless)
-    const wKey = hud.weapon || 'crucifix';
-    if (window.PixelSprites && window.PixelSprites.BANKS.weapons[wKey]) {
-      ctx.drawImage(window.PixelSprites.BANKS.weapons[wKey], 18, 12, 26, 26);
+    // Top-Left: 2 Carried Weapon Slots + Vestment Shield Pips + Compact Smite Gauge
+    const wKey = hud.weapon || 'fist';
+    const slots = Array.isArray(hud.weapons) && hud.weapons.length > 0 ? hud.weapons.slice(0, 2) : ['fist'];
+    const weaponBanks = window.PixelSprites && window.PixelSprites.BANKS.weapons;
+    for (let s = 0; s < 2; s++) {
+      const sx = 14 + s * 28;
+      const sy = 11;
+      const sw = 24;
+      const slotWep = slots[s] || null;
+      const isActive = slotWep && slotWep === wKey;
+      ctx.fillStyle = isActive ? 'rgba(15, 23, 42, 0.85)' : 'rgba(8, 12, 24, 0.55)';
+      ctx.fillRect(sx, sy, sw, sw);
+      ctx.strokeStyle = isActive ? '#fde047' : 'rgba(148, 163, 184, 0.35)';
+      ctx.lineWidth = isActive ? 1.5 : 1;
+      ctx.strokeRect(sx + 0.5, sy + 0.5, sw - 1, sw - 1);
+      if (slotWep && weaponBanks && weaponBanks[slotWep]) {
+        ctx.globalAlpha = isActive ? 1 : 0.62;
+        ctx.drawImage(weaponBanks[slotWep], sx + 2, sy + 2, 20, 20);
+        ctx.globalAlpha = 1;
+      }
+    }
+    if (slots.length > 1) {
+      ctx.imageSmoothingEnabled = true;
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.72)';
+      ctx.font = 'bold 8px "Cinzel", Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('[Q]', 40, 37);
+      ctx.textAlign = 'left';
+      ctx.imageSmoothingEnabled = false;
     }
 
     // 3 Vestment Crest Pips (Heart/Drawers, Iron Templar, Golden Archangel)
     const armor = hud.armor || 'iron';
-    drawShieldIcon(ctx, 54, 12, '#fb7185', '#fecdd3', true); // Base vitality
-    drawShieldIcon(ctx, 71, 12, '#60a5fa', '#dbeafe', armor === 'iron' || armor === 'golden');
-    drawShieldIcon(ctx, 88, 12, '#fbbf24', '#fef08a', armor === 'golden');
+    drawShieldIcon(ctx, 76, 12, '#fb7185', '#fecdd3', true); // Base vitality
+    drawShieldIcon(ctx, 93, 12, '#60a5fa', '#dbeafe', armor === 'iron' || armor === 'golden');
+    drawShieldIcon(ctx, 110, 12, '#fbbf24', '#fef08a', armor === 'golden');
 
     // Remaining Lives Counter
     ctx.imageSmoothingEnabled = true;
     ctx.fillStyle = '#fde047';
     ctx.font = 'bold 12px "Cinzel", Georgia, serif';
-    ctx.fillText(`×${hud.lives ?? 3}`, 108, 13);
+    ctx.fillText(`×${hud.lives ?? 3}`, 130, 13);
     ctx.imageSmoothingEnabled = false;
 
     // Compact Rosary Smite Bar with Cross Emblem
     ctx.fillStyle = '#fde047';
-    ctx.fillRect(55, 31, 2, 8);
-    ctx.fillRect(53, 33, 6, 2);
+    ctx.fillRect(77, 31, 2, 8);
+    ctx.fillRect(75, 33, 6, 2);
     ctx.fillStyle = 'rgba(15, 23, 42, 0.7)';
-    ctx.fillRect(64, 33, 108, 4);
+    ctx.fillRect(86, 33, 108, 4);
     ctx.fillStyle = '#fde047';
-    ctx.fillRect(64, 33, Math.round(108 * Math.min(1, hud.smiteCharge ?? 1)), 4);
+    ctx.fillRect(86, 33, Math.round(108 * Math.min(1, hud.smiteCharge ?? 1)), 4);
 
     // Top-Center: Boxless Stage Title & Progress Line
     if (hud.showProgress !== false) {

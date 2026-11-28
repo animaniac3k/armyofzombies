@@ -63,7 +63,7 @@
   class ArcadeGame {
     constructor(canvas, uiCallbacks) {
       this.canvas = canvas;
-      this.renderScale = Math.min(2, Math.max(1, Math.ceil(window.devicePixelRatio || 1)));
+      this.renderScale = Math.min(3, Math.max(2, Math.ceil(window.devicePixelRatio || 2)));
       this.canvas.width = W * this.renderScale;
       this.canvas.height = H * this.renderScale;
       this.ctx = canvas.getContext('2d', { alpha: false, desynchronized: true });
@@ -93,7 +93,7 @@
       this.trainingSwitchedWeapon = false;
       this.score = 0;
       this.lives = 3;
-      this.unlockedWeapons = ['fist'];
+      this.unlockedWeapons = [];
       this.particles = [];
       this.floatingTexts = [];
       this.projectiles = [];
@@ -298,7 +298,7 @@
             this.score = 0;
             this.lives = 3;
             const optWep = this.options.weapon || 'fist';
-            this.unlockedWeapons = optWep !== 'fist' ? ['fist', optWep] : ['fist'];
+            this.unlockedWeapons = optWep !== 'fist' ? [optWep] : [];
             this.beginStage(this.levelIndex, false, this.options.armor);
           }
         }
@@ -364,49 +364,55 @@
       }
     }
 
-    syncBackWeapon() {
-      if (!this.player) return;
-      this.player.backWeapon =
-        this.unlockedWeapons.find((w) => w !== 'fist' && w !== this.player.weapon) || null;
-    }
-
     cycleWeapon() {
+      if (this.unlockedWeapons.length === 0) {
+        this.player.weapon = 'fist';
+        return;
+      }
+      if (this.unlockedWeapons.length === 1) {
+        this.player.weapon = this.unlockedWeapons[0];
+        if (this.inTraining) {
+          this.trainingSwitchedWeapon = true;
+        }
+        return;
+      }
       const idx = this.unlockedWeapons.indexOf(this.player.weapon);
       this.player.weapon = this.unlockedWeapons[(idx + 1) % this.unlockedWeapons.length];
-      this.syncBackWeapon();
-      if (this.inTraining && this.unlockedWeapons.length > 1) {
+      if (this.inTraining) {
         this.trainingSwitchedWeapon = true;
       }
     }
 
     setWeapon(weaponId) {
-      if (window.GAME_WEAPONS[weaponId]) {
-        if (!this.unlockedWeapons.includes(weaponId)) {
-          if (this.unlockedWeapons.length < 3) {
-            this.unlockedWeapons.push(weaponId);
-          } else {
-            this.unlockedWeapons[2] = weaponId;
-          }
-        }
-        this.player.weapon = weaponId;
-        this.syncBackWeapon();
+      if (!window.GAME_WEAPONS[weaponId]) return;
+      if (weaponId === 'fist') {
+        this.unlockedWeapons = [];
+        this.player.weapon = 'fist';
+        return;
       }
+      if (!this.unlockedWeapons.includes(weaponId)) {
+        if (this.unlockedWeapons.length < 2) {
+          this.unlockedWeapons.push(weaponId);
+        } else {
+          this.unlockedWeapons[1] = weaponId;
+        }
+      }
+      this.player.weapon = weaponId;
     }
 
     equipPickedWeapon(weaponId) {
-      if (!window.GAME_WEAPONS[weaponId]) return;
+      if (!window.GAME_WEAPONS[weaponId] || weaponId === 'fist') return;
       const p = this.player;
       if (this.unlockedWeapons.includes(weaponId)) {
         p.weapon = weaponId;
-        this.syncBackWeapon();
         return;
       }
-      if (this.unlockedWeapons.length < 3) {
-        // Carry up to 2 relics besides fists (previous relic moves to back)
+      if (this.unlockedWeapons.length < 2) {
         this.unlockedWeapons.push(weaponId);
       } else {
-        // Already carrying 2 relics + fists: drop the currently held relic (or oldest relic if holding fists)
-        const dropKind = p.weapon !== 'fist' ? p.weapon : this.unlockedWeapons[1];
+        const dropKind = p.weapon !== 'fist' && this.unlockedWeapons.includes(p.weapon)
+          ? p.weapon
+          : this.unlockedWeapons[0];
         const dropIdx = this.unlockedWeapons.indexOf(dropKind);
         if (dropKind && dropKind !== 'fist') {
           this.pickups.push({
@@ -420,11 +426,10 @@
         if (dropIdx >= 0) {
           this.unlockedWeapons[dropIdx] = weaponId;
         } else {
-          this.unlockedWeapons[1] = weaponId;
+          this.unlockedWeapons[0] = weaponId;
         }
       }
       p.weapon = weaponId;
-      this.syncBackWeapon();
     }
 
     setArmor(armorId) {
@@ -559,8 +564,6 @@
       this.bannerTimer = 0;
       this.waitingForStart = true;
       this.stepTimer = 0;
-
-      this.syncBackWeapon();
     }
 
     showScreen(mode) {
@@ -700,7 +703,7 @@
       this.trainingSwitchedWeapon = false;
       this.completedLevels.clear();
       const optWep = this.options.weapon || 'fist';
-      this.unlockedWeapons = optWep !== 'fist' ? ['fist', optWep] : ['fist'];
+      this.unlockedWeapons = optWep !== 'fist' ? [optWep] : [];
       this.screenMode = 'playing';
       if (this.ui && this.ui.onScreenChange) this.ui.onScreenChange('playing');
       this.loadLevel(0, false, this.options.armor || 'iron');
@@ -718,7 +721,7 @@
       if (levelIdx === 0 && !jumpToBoss) {
         this.completedLevels.clear();
         const optWep = this.options.weapon || 'fist';
-        this.unlockedWeapons = optWep !== 'fist' ? ['fist', optWep] : ['fist'];
+        this.unlockedWeapons = optWep !== 'fist' ? [optWep] : [];
       }
       const afterPre = () => {
         if (!jumpToBoss && !skipStartMap) {
@@ -801,8 +804,8 @@
 
       const isMelee = wKey === 'sword' || wKey === 'shovel' || wKey === 'axe' || wKey === 'fist';
       const isFist = wKey === 'fist';
-      const muzzleX = p.x + Math.cos(ang) * (isMelee ? 6 : 16);
-      const muzzleY = p.y + (p.crouching ? 27 : 20) + Math.sin(ang) * (isMelee ? 4 : 12);
+      const muzzleX = p.x + Math.cos(ang) * (isMelee ? 13 : 16);
+      const muzzleY = p.y + (p.crouching ? 29 : 20) + Math.sin(ang) * (isMelee ? 10 : 12);
 
       this.projectiles.push({
         friendly: true,
@@ -1086,7 +1089,6 @@
             const keptWeapon = p.weapon;
             this.player = this.makeFreshPlayer(this.options.armor || 'iron');
             this.player.weapon = keptWeapon;
-            this.syncBackWeapon();
             this.player.x = respawnX;
             this.player.invulnTimer = 2.0;
             this.cameraX = Math.max(0, respawnX - 200);
@@ -1289,6 +1291,20 @@
         if (p.crouching) this.trainingDoneSet.add('kneel');
         if (p.dodgeTimer > 0) this.trainingDoneSet.add('dodge');
         if (p.smiteTimer > 0) this.trainingDoneSet.add('smite');
+
+        if (!this.trainingComplete && lvl.trainingSteps.every((s) => this.trainingDoneSet.has(s.id))) {
+          this.trainingComplete = true;
+          this.trainingPhase = 'done';
+          this.trainingGateX = lvl.bossArenaX;
+          SFX.chest();
+          this.floatingTexts.push({
+            x: p.x,
+            y: p.y - 18,
+            text: 'NORTH GATE OPEN →',
+            color: '#fde047',
+            life: 2.0
+          });
+        }
       }
 
       // instruction ('action') -> 'confirmed' (2.2s) -> 'gap' (1.0s) -> 'story' (6.0s) -> 'gap_next' (1.0s) -> next uncompleted instruction -> eventual exit
@@ -2536,6 +2552,7 @@
           lives: this.lives,
           score: this.score,
           weapon: this.player.weapon,
+          weapons: this.unlockedWeapons,
           timeLeft: Math.ceil(this.timeLeft),
           smiteCharge: this.player.smiteCharge,
           progress,
