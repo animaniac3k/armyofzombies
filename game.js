@@ -1545,10 +1545,10 @@
           return;
         }
         const nx = en.x + dx;
-        const hitsPit = lvl.pits.some((pit) => nx >= pit.x - 6 && nx <= pit.x + pit.w + 6);
-        if (!hitsPit) {
+        const hitPit = lvl.pits.find((pit) => nx >= pit.x - 6 && nx <= pit.x + pit.w + 6);
+        if (!hitPit) {
           en.x = nx;
-        } else if (en.canJumpGaps && Math.abs(p.x - en.x) < 420) {
+        } else if (en.canJumpGaps && Math.abs(p.x - en.x) < 420 && hitPit.w <= en.speed * 1.1) {
           en.vy = -445;
           en.onGround = false;
           en.x += en.dir * 8;
@@ -1577,10 +1577,13 @@
             en.vy += 1280 * dt;
             en.y += en.vy * dt;
             const groundTop = GROUND_Y - en.height;
-            if (en.y >= groundTop) {
+            const overPit = lvl.pits.some((pit) => en.x >= pit.x + 4 && en.x <= pit.x + pit.w - 4);
+            if (!overPit && en.y >= groundTop) {
               en.y = groundTop;
               en.vy = 0;
               en.onGround = true;
+            } else if (en.y > 460) {
+              en.fellInPit = true;
             }
           }
           if (en.behavior === 'throw_arc' || en.behavior === 'lob_fire' || en.behavior === 'musket_shot' || en.behavior === 'cult_bolt') {
@@ -1619,6 +1622,7 @@
 
       // Score dead enemies & 30% bird health drops
       this.enemies = this.enemies.filter((en) => {
+        if (en.fellInPit) return false;
         if (en.hp <= 0) {
           this.score += en.score;
           this.player.smiteCharge = Math.min(1, this.player.smiteCharge + (0.14 / 3));
