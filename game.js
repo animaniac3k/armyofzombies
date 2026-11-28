@@ -479,6 +479,7 @@
       this.floatingTexts = [];
       this.enemies = [];
       this.pickups = [];
+      this.platforms = lvl.platforms.map((pl) => ({ ...pl }));
       this.chests = lvl.chests.map((c) => ({ ...c, opened: false, trapped: this.inTraining ? false : Math.random() < 0.2 }));
 
       // Populate stage enemies
@@ -526,19 +527,21 @@
         }
       }
 
-      // Initialize Boss at Boss Arena
-      this.boss = {
-        ...lvl.boss,
-        hp: lvl.boss.maxHp,
-        x: lvl.bossArenaX + 420,
-        y: GROUND_Y - lvl.boss.height,
-        dir: -1,
-        phase: 1,
-        attackTimer: 1.4,
-        patternIdx: 0,
-        vx: 0,
-        vy: 0
-      };
+      // Initialize Boss at Boss Arena (none in Training stage)
+      this.boss = this.inTraining
+        ? null
+        : {
+            ...lvl.boss,
+            hp: lvl.boss.maxHp,
+            x: lvl.bossArenaX + 420,
+            y: GROUND_Y - lvl.boss.height,
+            dir: -1,
+            phase: 1,
+            attackTimer: 1.4,
+            patternIdx: 0,
+            vx: 0,
+            vy: 0
+          };
 
       if (jumpToBoss) {
         this.player.x = lvl.bossArenaX - 60;
@@ -1187,8 +1190,9 @@
       p.onGround = false;
 
       // One-way platform landing
+      const activePlats = this.platforms || lvl.platforms;
       if (p.vy >= 0 && p.dropTimer <= 0) {
-        for (const plat of lvl.platforms) {
+        for (const plat of activePlats) {
           if (
             p.x >= plat.x - 10 &&
             p.x <= plat.x + plat.w + 10 &&
@@ -1328,11 +1332,20 @@
             this.trainingStepIdx += 1;
             this.trainingPhase = 'action';
             const nextStep = lvl.trainingSteps[this.trainingStepIdx];
-            if (nextStep && nextStep.id === 'chest') {
-              const hasChestOnScreen = this.chests.some((c) => !c.opened && c.x >= p.x - 100 && c.x <= p.x + 360);
-              if (!hasChestOnScreen) {
-                this.chests.push({ x: Math.min(lvl.stageLength - 300, p.x + 210), y: GROUND_Y, reward: 'holywater', opened: false, trapped: false });
+            if (nextStep && nextStep.id === 'doublejump') {
+              const hasPlatOnScreen = (this.platforms || []).some((pl) => pl.x >= p.x + 20 && pl.x <= p.x + 340);
+              if (!hasPlatOnScreen) {
+                this.platforms.push({ x: Math.min(lvl.stageLength - 400, p.x + 170), y: 265, w: 150, h: 16 });
               }
+            } else if (nextStep && nextStep.id === 'chest') {
+              const hasChestOnScreen = this.chests.some((c) => !c.opened && c.x >= p.x - 80 && c.x <= p.x + 360);
+              if (!hasChestOnScreen) {
+                const rx = Math.min(lvl.stageLength - 350, p.x + 150);
+                this.platforms.push({ x: rx, y: 280, w: 150, h: 16 });
+                this.chests.push({ x: rx + 75, y: 280, reward: 'holywater', opened: false, trapped: false });
+              }
+            } else if (nextStep && nextStep.id === 'smite') {
+              p.smiteCharge = 1.0;
             }
           }
         }
@@ -1703,7 +1716,7 @@
     renderTitleBackdrop(ctx) {
       const lvl = window.GAME_LEVELS[0];
       const camX = (this.elapsed * 22) % 900;
-      window.SpriteRenderer.drawParallaxBackground(ctx, W, H, camX, lvl, this.elapsed);
+      window.SpriteRenderer.drawParallaxBackground(ctx, W, H, camX, lvl, this.elapsed, this.platforms || lvl.platforms);
       ctx.save();
       ctx.translate(-camX, 0);
       window.SpriteRenderer.drawJohnathan(
@@ -2137,9 +2150,8 @@
       ctx.textBaseline = 'middle';
       const curLvl = levels[wm.levelIndex];
       const nextIdx = wm.levelIndex + 1;
-      const headerTxt = wm.mode === 'end'
-        ? `STAGE ${curLvl.roman} CONQUERED — PILGRIMAGE MAP`
-        : `PILGRIMAGE MAP — APPROACHING STAGE ${curLvl.roman}`;
+      const focusLvl = wm.mode === 'end' && levels[nextIdx] ? levels[nextIdx] : curLvl;
+      const headerTxt = `PILGRIMAGE MAP — ${focusLvl.title.toUpperCase()} (${focusLvl.location})`;
       ctx.fillText(headerTxt, 28, 34);
       ctx.textAlign = 'right';
       ctx.fillStyle = '#94a3b8';
@@ -2325,11 +2337,6 @@
       ctx.shadowOffsetY = 1;
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
-      const focusLvl = wm.mode === 'end' && levels[nextIdx] ? levels[nextIdx] : curLvl;
-      ctx.fillStyle = '#fde047';
-      ctx.font = 'bold 11.5px "Cinzel", Georgia, serif';
-      ctx.fillText(`${focusLvl.title.toUpperCase()} — ${focusLvl.location}`, 28, 384);
-
       const firstSentence = (focusLvl.story || '').split('. ')[0].trim();
       let loreLine = firstSentence.endsWith('.') ? firstSentence : `${firstSentence}.`;
       if (loreLine.length > 92) {
@@ -2338,7 +2345,7 @@
         loreLine = `${lastSpace > 48 ? cut.slice(0, lastSpace) : cut}…`;
       }
       ctx.fillStyle = '#cbd5e1';
-      ctx.font = 'italic 600 13.5px "Crimson Pro", Georgia, serif';
+      ctx.font = 'italic 500 14px "Crimson Pro", Georgia, serif';
       ctx.fillText(loreLine, 28, 404, W - 56);
       ctx.restore();
     }
@@ -2368,7 +2375,7 @@
       const lvl = this.getActiveLevel();
       const camX = this.cameraX || 0;
 
-      window.SpriteRenderer.drawParallaxBackground(ctx, W, H, camX, lvl, this.elapsed);
+      window.SpriteRenderer.drawParallaxBackground(ctx, W, H, camX, lvl, this.elapsed, this.platforms || lvl.platforms);
 
       ctx.save();
       ctx.translate(-camX, 0);

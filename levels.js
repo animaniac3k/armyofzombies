@@ -1360,7 +1360,7 @@ window.TRAINING_LEVEL = {
       id: 'attack',
       kind: 'action',
       speaker: 'TRAINING',
-      text: 'Press [J / Z] (or □) to throw your Crucifix!',
+      text: 'Press [J / Z] (or □) to strike with your Fists!',
       storySpeaker: 'FATHER JOHNATHAN',
       storyText: 'Even the woodland dead stir in this cursed mist.'
     },

@@ -791,27 +791,6 @@ window.SpriteRenderer = (() => {
     ctx.restore();
   }
 
-  function drawFistPunchArm(ctx, player) {
-    if ((player.weapon || 'fist') !== 'fist' || (player.fireCooldown || 0) <= 0.04) return;
-    const dir = player.dir || 1;
-    const armor = player.armor || 'iron';
-    const isCrouching = player.crouching || player.state === 'crouch';
-    const ang = player.aimAngle !== undefined ? player.aimAngle : (dir === 1 ? 0 : Math.PI);
-    const armColor = armor === 'golden' ? '#fbbf24' : armor === 'iron' ? '#64748b' : '#fed7aa';
-
-    ctx.save();
-    ctx.translate(player.x + dir * 3, player.y + (isCrouching ? 27 : 19));
-    ctx.rotate(ang);
-    // Connected shoulder -> forearm -> clenched fist
-    ctx.fillStyle = armColor;
-    ctx.fillRect(-2, -3, 19, 6);
-    ctx.fillStyle = '#fed7aa';
-    ctx.fillRect(15, -4, 8, 8);
-    ctx.fillStyle = '#fde047';
-    ctx.fillRect(21, -3, 3, 6);
-    ctx.restore();
-  }
-
   function drawHeldWeapon(ctx, player, t) {
     const wKey = player.weapon || 'fist';
     if (wKey === 'fist' || (player.fireCooldown || 0) > 0 || player.isDodging || player.state === 'dodge') {
@@ -901,7 +880,6 @@ window.SpriteRenderer = (() => {
 
     if (window.PixelSprites && window.PixelSprites.drawAnimatedJohnathan(ctx, player, t)) {
       drawBackWeapon(ctx, player, t);
-      drawFistPunchArm(ctx, player);
       drawHeldWeapon(ctx, player, t);
       ctx.globalAlpha = 1;
       return;
@@ -1024,16 +1002,7 @@ window.SpriteRenderer = (() => {
 
   function drawProjectile(ctx, proj, t) {
     if (proj.weapon === 'fist' && proj.melee) {
-      ctx.save();
-      ctx.translate(proj.x, proj.y);
-      ctx.rotate(proj.rot || 0);
-      const prog = Math.max(0, Math.min(1, 1 - (proj.life / 0.14)));
-      ctx.strokeStyle = `rgba(253, 224, 71, ${0.85 * (1 - prog * 0.5)})`;
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.arc(14, 0, 7 + prog * 5, -Math.PI * 0.42, Math.PI * 0.42);
-      ctx.stroke();
-      ctx.restore();
+      // Natural fist punch is rendered directly on Johnathan's sprite pose
       return;
     }
 

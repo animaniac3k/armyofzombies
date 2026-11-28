@@ -726,7 +726,12 @@ window.PixelSprites = (() => {
     // Articulated Throwing / Guard Arm & Sleeve
     const armClr = armor === 'golden' ? '#fbbf24' : armor === 'iron' ? '#111827' : '#fed7aa';
     const armShade = armor === 'golden' ? '#d97706' : armor === 'iron' ? '#090d16' : '#fdba74';
-    if (poseName === 'throw') {
+    if (poseName === 'punch') {
+      rect(ctx, tx + 3, oy + 17, 16, 4, armClr);
+      rect(ctx, tx + 3, oy + 20, 16, 1, armShade);
+      rect(ctx, tx + 17, oy + 16, 5, 5, '#fed7aa');
+      rect(ctx, tx + 20, oy + 17, 2, 3, '#fdba74');
+    } else if (poseName === 'throw') {
       rect(ctx, tx + 3, oy + 18, 13, 4, armClr);
       rect(ctx, tx + 3, oy + 21, 13, 1, armShade);
       rect(ctx, tx + 14, oy + 18, 4, 4, '#fed7aa');
@@ -1379,6 +1384,7 @@ window.PixelSprites = (() => {
         run3: buildJohnathanFrame('iron', 'run3'),
         jump: buildJohnathanFrame('iron', 'jump'),
         throw: buildJohnathanFrame('iron', 'throw'),
+        punch: buildJohnathanFrame('iron', 'punch'),
         crouch: buildJohnathanFrame('iron', 'crouch')
       },
       golden: {
@@ -1391,6 +1397,7 @@ window.PixelSprites = (() => {
         run3: buildJohnathanFrame('golden', 'run3'),
         jump: buildJohnathanFrame('golden', 'jump'),
         throw: buildJohnathanFrame('golden', 'throw'),
+        punch: buildJohnathanFrame('golden', 'punch'),
         crouch: buildJohnathanFrame('golden', 'crouch')
       },
       drawers: {
@@ -1403,6 +1410,7 @@ window.PixelSprites = (() => {
         run3: buildJohnathanFrame('drawers', 'run3'),
         jump: buildJohnathanFrame('drawers', 'jump'),
         throw: buildJohnathanFrame('drawers', 'throw'),
+        punch: buildJohnathanFrame('drawers', 'punch'),
         crouch: buildJohnathanFrame('drawers', 'crouch')
       }
     },
@@ -1479,6 +1487,8 @@ window.PixelSprites = (() => {
       pose = 'jump';
     } else if (player.crouching && player.onGround) {
       pose = 'crouch';
+    } else if (player.weapon === 'fist' && (player.fireCooldown || 0) > 0.04) {
+      pose = 'punch';
     } else if (player.state === 'attack' || player.fireCooldown > 0.08) {
       pose = 'throw';
     } else if (player.moving) {
