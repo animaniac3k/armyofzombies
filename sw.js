@@ -1,4 +1,4 @@
-const CACHE_NAME = 'army-of-zombies-v0.35';
+const CACHE_NAME = 'army-of-zombies-v0.36';
 const ASSETS = [
   './',
   './index.html',

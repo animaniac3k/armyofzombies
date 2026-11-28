@@ -2093,12 +2093,12 @@
       if (!wm) return;
       const levels = window.GAME_LEVELS;
       const nodes = [
-        { x: 112, y: 312, label: "ST. CUTHBERT'S KIRK" },
-        { x: 242, y: 266, label: 'CROSSMOOR' },
-        { x: 368, y: 212, label: 'BLACKWOOD' },
-        { x: 486, y: 258, label: 'FIRTH VIADUCT' },
-        { x: 598, y: 174, label: 'OLD TOWN' },
-        { x: 706, y: 114, label: 'CATHEDRAL' }
+        { x: 565, y: 368, label: "ST. CUTHBERT'S KIRK" },
+        { x: 525, y: 298, label: 'CROSSMOOR' },
+        { x: 370, y: 266, label: 'BLACKWOOD' },
+        { x: 405, y: 162, label: 'FIRTH VIADUCT' },
+        { x: 496, y: 224, label: 'OLD TOWN' },
+        { x: 584, y: 218, label: 'CATHEDRAL' }
       ];
 
       if (!this._mapStaticCanvas) {
@@ -2121,8 +2121,8 @@
         for (let a = 0; a < 12; a++) {
           const ang = (a * Math.PI * 2) / 12;
           bctx.beginPath();
-          bctx.moveTo(64, 102);
-          bctx.lineTo(64 + Math.cos(ang) * 900, 102 + Math.sin(ang) * 900);
+          bctx.moveTo(64, 108);
+          bctx.lineTo(64 + Math.cos(ang) * 900, 108 + Math.sin(ang) * 900);
           bctx.stroke();
         }
 
@@ -2138,56 +2138,61 @@
           }
           bctx.stroke();
         }
-        // Rocky Firth Islets
+        // Hebridean / Firth Islets
         bctx.fillStyle = '#182232';
-        [[468, 178, 9, 4], [528, 342, 12, 5], [742, 290, 10, 4]].forEach(([ix, iy, rx, ry]) => {
+        [[112, 165, 11, 5], [104, 202, 8, 4], [526, 174, 8, 3], [708, 178, 9, 4]].forEach(([ix, iy, rx, ry]) => {
           bctx.beginPath(); bctx.ellipse(ix, iy, rx, ry, 0, 0, Math.PI * 2); bctx.fill();
         });
 
-        // Organic Landmass Silhouette (Northumbria -> Lowlands -> Firth -> Edinburgh)
+        // Northern England & Scotland Coastline (Solway Firth, Borders, Firth of Forth, Fife)
         bctx.save();
-        const landGrad = bctx.createLinearGradient(60, 350, 740, 80);
-        landGrad.addColorStop(0, '#1e1b18');
-        landGrad.addColorStop(0.5, '#26211c');
+        const landGrad = bctx.createLinearGradient(160, 415, 660, 80);
+        landGrad.addColorStop(0, '#1c1a17');
+        landGrad.addColorStop(0.55, '#25211c');
         landGrad.addColorStop(1, '#1a202c');
         bctx.fillStyle = landGrad;
         bctx.strokeStyle = 'rgba(251, 191, 36, 0.36)';
         bctx.lineWidth = 2.5;
         bctx.beginPath();
-        bctx.moveTo(35, 360);
-        bctx.bezierCurveTo(60, 270, 140, 230, 225, 220);
-        bctx.bezierCurveTo(295, 210, 330, 150, 415, 165);
-        bctx.bezierCurveTo(455, 175, 455, 230, 505, 225); // Firth inlet dip
-        bctx.bezierCurveTo(545, 220, 560, 130, 635, 115);
-        bctx.bezierCurveTo(695, 102, 745, 72, 770, 95);
-        bctx.bezierCurveTo(780, 170, 740, 265, 650, 295);
-        bctx.bezierCurveTo(560, 325, 430, 355, 280, 368);
+        bctx.moveTo(270, 416);
+        bctx.lineTo(246, 368);
+        bctx.quadraticCurveTo(285, 344, 240, 332); // Solway Firth
+        bctx.lineTo(158, 326); // Galloway
+        bctx.quadraticCurveTo(148, 278, 188, 232); // Firth of Clyde
+        bctx.lineTo(156, 170);
+        bctx.quadraticCurveTo(158, 96, 224, 80); // Highlands
+        bctx.lineTo(445, 76);
+        bctx.quadraticCurveTo(506, 98, 566, 146); // Fife Peninsula
+        bctx.quadraticCurveTo(492, 164, 418, 174); // North shore of Firth of Forth
+        bctx.quadraticCurveTo(486, 196, 594, 202); // South shore (Edinburgh -> East Lothian)
+        bctx.lineTo(618, 254); // Berwick-upon-Tweed
+        bctx.lineTo(656, 330); // Northumberland coast
+        bctx.lineTo(676, 416); // Tynemouth / Northern England
         bctx.closePath();
         bctx.fill();
         bctx.stroke();
         bctx.restore();
 
-        // Winding River Tweed & Borderland Tributary
-        bctx.strokeStyle = 'rgba(56, 189, 248, 0.24)';
+        // River Tweed (Scottish Borders)
+        bctx.strokeStyle = 'rgba(56, 189, 248, 0.28)';
         bctx.lineWidth = 2.2;
         bctx.beginPath();
-        bctx.moveTo(190, 335);
-        bctx.bezierCurveTo(225, 305, 270, 315, 310, 290);
-        bctx.bezierCurveTo(350, 265, 410, 280, 455, 255);
+        bctx.moveTo(352, 286);
+        bctx.bezierCurveTo(420, 294, 515, 272, 616, 254);
         bctx.stroke();
 
-        // Cheviot Hills, Highland Peaks & Blackwood Pine Clusters
-        bctx.strokeStyle = 'rgba(217, 119, 6, 0.2)';
+        // Cheviot Hills along the Anglo-Scottish Border
+        bctx.strokeStyle = 'rgba(217, 119, 6, 0.24)';
         bctx.lineWidth = 1.5;
-        [[155, 292], [185, 286], [280, 232], [315, 235], [345, 228], [550, 210], [575, 202]].forEach(([hx, hy]) => {
+        [[438, 314], [472, 306], [506, 314], [542, 322], [308, 212], [344, 198]].forEach(([hx, hy]) => {
           bctx.beginPath();
-          bctx.moveTo(hx - 20, hy);
-          bctx.quadraticCurveTo(hx, hy - 18, hx + 20, hy);
+          bctx.moveTo(hx - 18, hy);
+          bctx.quadraticCurveTo(hx, hy - 16, hx + 18, hy);
           bctx.stroke();
         });
-        // Miniature forest pine clusters near Blackwood
-        bctx.fillStyle = 'rgba(16, 185, 129, 0.22)';
-        [[312, 194], [326, 186], [338, 198], [398, 226], [412, 218], [424, 230]].forEach(([px, py]) => {
+        // Caledonian Blackwood Pine Clusters
+        bctx.fillStyle = 'rgba(16, 185, 129, 0.24)';
+        [[338, 254], [352, 246], [366, 258], [412, 242], [426, 236], [438, 248]].forEach(([px, py]) => {
           bctx.beginPath();
           bctx.moveTo(px, py - 12);
           bctx.lineTo(px - 6, py);
@@ -2196,9 +2201,18 @@
           bctx.fill();
         });
 
+        // Subtle Geographic Cartography Labels
+        bctx.fillStyle = 'rgba(148, 163, 184, 0.28)';
+        bctx.font = 'italic 10px "Crimson Pro", Georgia, serif';
+        bctx.textAlign = 'center';
+        bctx.fillText('NORTHUMBERLAND', 450, 392);
+        bctx.fillText('SCOTTISH BORDERS', 295, 292);
+        bctx.fillText('FIRTH OF FORTH', 628, 170);
+        bctx.fillText('NORTH SEA', 724, 248);
+
         // Ornate 8-Point Compass Rose (Top-Left)
         bctx.save();
-        bctx.translate(64, 102);
+        bctx.translate(64, 108);
         bctx.strokeStyle = 'rgba(251, 191, 36, 0.42)';
         bctx.lineWidth = 1.5;
         bctx.beginPath(); bctx.arc(0, 0, 20, 0, Math.PI * 2); bctx.stroke();
@@ -2344,10 +2358,11 @@
         const isCompleted = this.completedLevels.has(i);
         const isCurrent = i === wm.levelIndex;
         const isNext = i === nextIdx && wm.mode === 'end';
+        const shouldFlash = wm.mode === 'end' ? isNext : isCurrent;
 
         drawLandmark(i, nd.x, nd.y - 12);
 
-        if (isCurrent || isNext) {
+        if (shouldFlash) {
           ctx.fillStyle = isNext ? 'rgba(56, 189, 248, 0.24)' : 'rgba(253, 224, 71, 0.26)';
           ctx.beginPath();
           ctx.arc(nd.x, nd.y, 20 + Math.sin(this.elapsed * 4) * 3, 0, Math.PI * 2);
@@ -2387,11 +2402,6 @@
             },
             0
           );
-        }
-        if (isNext) {
-          ctx.fillStyle = '#38bdf8';
-          ctx.font = 'bold 9px "Cinzel", Georgia, serif';
-          ctx.fillText('NEXT →', nd.x, nd.y - 54);
         }
       });
 
@@ -2697,21 +2707,23 @@
         ctx.textAlign = 'left';
       }
 
-      // Stage Banner (frameless title & prompt)
+      // Stage Banner (centered prompt at stage start; mid-stage banners keep bannerTitle)
       if (this.waitingForStart || this.bannerTimer > 0) {
         ctx.imageSmoothingEnabled = true;
         ctx.save();
         ctx.shadowColor = 'rgba(0, 0, 0, 0.94)';
         ctx.shadowBlur = 12;
         ctx.shadowOffsetY = 2;
-        ctx.fillStyle = '#fde047';
-        ctx.font = 'bold 24px "Cinzel", Georgia, serif';
         ctx.textAlign = 'center';
-        ctx.fillText(this.bannerTitle, W / 2, 174);
+        if (this.bannerTimer > 0 && !this.waitingForStart && this.bannerTitle) {
+          ctx.fillStyle = '#fde047';
+          ctx.font = 'bold 24px "Cinzel", Georgia, serif';
+          ctx.fillText(this.bannerTitle, W / 2, 174);
+        }
         if (this.waitingForStart && Math.floor(this.elapsed * 2.4) % 2 === 0) {
-          ctx.fillStyle = '#93c5fd';
-          ctx.font = 'bold 13px "Cinzel", Georgia, serif';
-          ctx.fillText(this.bossActive ? 'PRESS SPACE TO FIGHT!' : 'PRESS SPACE TO BEGIN', W / 2, 206);
+          ctx.fillStyle = '#fde047';
+          ctx.font = 'bold 16px "Cinzel", Georgia, serif';
+          ctx.fillText(this.bossActive ? 'PRESS SPACE TO FIGHT!' : 'PRESS SPACE TO BEGIN', W / 2, 198);
         }
         ctx.restore();
         ctx.textAlign = 'left';

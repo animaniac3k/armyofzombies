@@ -1591,14 +1591,14 @@ window.SpriteRenderer = (() => {
     ctx.fillStyle = '#fde047';
     ctx.fillRect(86, 33, Math.round(108 * Math.min(1, hud.smiteCharge ?? 1)), 4);
 
-    // Top-Center: Boxless Stage Title & Progress Line
+    // Top-Center: Compact Stage Title & Progress Line
     if (hud.showProgress !== false) {
       const cx = Math.round(w / 2);
       ctx.imageSmoothingEnabled = true;
       ctx.fillStyle = level.palette.accentColor;
-      ctx.font = 'bold 12px "Cinzel", Georgia, serif';
+      ctx.font = 'bold 10.5px "Cinzel", Georgia, serif';
       ctx.textAlign = 'center';
-      ctx.fillText(`STAGE ${level.roman}`, cx, 11);
+      ctx.fillText(`STAGE ${level.roman}: ${level.title.toUpperCase()}`, cx, 11, 410);
       ctx.textAlign = 'left';
 
       const barX = cx - 76;
