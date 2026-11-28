@@ -86,8 +86,8 @@
       this.levelIndex = 0;
       this.inTraining = false;
       this.trainingStepIdx = 0;
-      this.trainingShowingStory = false;
-      this.trainingStoryTimer = 0;
+      this.trainingPhase = 'action'; // 'action' | 'linger' | 'gap' | 'story' | 'wait_next'
+      this.trainingPhaseTimer = 0;
       this.trainingSwitchedWeapon = false;
       this.score = 0;
       this.lives = 3;
@@ -428,7 +428,7 @@
       // Populate stage enemies
       const archetypes = lvl.enemies;
       if (this.inTraining) {
-        [1380, 2680].forEach((tx, idx) => {
+        [1720, 3450].forEach((tx, idx) => {
           const arch = archetypes[idx % archetypes.length];
           this.enemies.push({
             ...arch,
@@ -642,8 +642,8 @@
       }
       this.inTraining = true;
       this.trainingStepIdx = 0;
-      this.trainingShowingStory = false;
-      this.trainingStoryTimer = 0;
+      this.trainingPhase = 'action'; // 'action' | 'linger' | 'gap' | 'story' | 'wait_next'
+      this.trainingPhaseTimer = 0;
       this.trainingSwitchedWeapon = false;
       this.completedLevels.clear();
       this.unlockedWeapons = [this.options.weapon || 'crucifix'];
@@ -1206,33 +1206,52 @@
         return true;
       });
 
-      // Training Step Progression: Atomic Action Bubble -> Story Bubble -> Next Atomic Action
+      // Training Step Progression:
+      // action -> linger (1.3s) -> gap (1.5s, no bubble) -> story (4.2s) -> wait_next (no bubble until next action point)
       if (this.inTraining && lvl.trainingSteps && this.trainingStepIdx < lvl.trainingSteps.length) {
         const step = lvl.trainingSteps[this.trainingStepIdx];
-        const zoneNextX = [360, 720, 1080, 1440, 1760, 2060, 2360, 2660, 2980, 3360][this.trainingStepIdx] || 3360;
-        if (!this.trainingShowingStory) {
+        const actionPoints = [0, 560, 980, 1480, 1940, 2400, 2820, 3260, 3660, 4040];
+        const nextActionX = actionPoints[this.trainingStepIdx + 1] ?? 4320;
+
+        if (this.trainingPhase === 'action') {
           let done = false;
-          if (step.id === 'move') done = p.x >= 200;
-          else if (step.id === 'jump') done = !p.onGround || p.x >= 680;
-          else if (step.id === 'doublejump') done = p.doubleJumped || p.x >= 1040;
-          else if (step.id === 'attack') done = p.fireCooldown > 0 || p.x >= 1400;
-          else if (step.id === 'aim_up') done = (p.aim === 'up' && p.fireCooldown > 0) || p.x >= 1720;
-          else if (step.id === 'chest') done = this.chests.some((c) => c.opened) || p.x >= 2080;
-          else if (step.id === 'weapon') done = this.trainingSwitchedWeapon || p.x >= 2340;
-          else if (step.id === 'kneel') done = p.crouching || p.x >= 2640;
-          else if (step.id === 'dodge') done = p.dodgeTimer > 0 || p.x >= 2960;
-          else if (step.id === 'smite') done = p.smiteTimer > 0 || p.x >= 3300;
+          if (step.id === 'move') done = p.x >= 220;
+          else if (step.id === 'jump') done = !p.onGround || p.x >= 840;
+          else if (step.id === 'doublejump') done = p.doubleJumped || p.x >= 1340;
+          else if (step.id === 'attack') done = p.fireCooldown > 0 || p.x >= 1800;
+          else if (step.id === 'aim_up') done = (p.aim === 'up' && p.fireCooldown > 0) || p.x >= 2260;
+          else if (step.id === 'chest') done = this.chests.some((c) => c.opened) || p.x >= 2680;
+          else if (step.id === 'weapon') done = this.trainingSwitchedWeapon || p.x >= 3120;
+          else if (step.id === 'kneel') done = p.crouching || p.x >= 3540;
+          else if (step.id === 'dodge') done = p.dodgeTimer > 0 || p.x >= 3920;
+          else if (step.id === 'smite') done = p.smiteTimer > 0 || p.x >= 4280;
           if (done) {
-            this.trainingShowingStory = true;
-            this.trainingStoryTimer = 4.2;
+            this.trainingPhase = 'linger';
+            this.trainingPhaseTimer = 1.3;
           }
-        } else {
-          this.trainingStoryTimer -= dt;
-          if ((this.trainingStoryTimer <= 0 && p.x >= zoneNextX) || p.x >= zoneNextX + 320) {
+        } else if (this.trainingPhase === 'linger') {
+          this.trainingPhaseTimer -= dt;
+          if (this.trainingPhaseTimer <= 0) {
+            this.trainingPhase = 'gap';
+            this.trainingPhaseTimer = 1.5;
+          }
+        } else if (this.trainingPhase === 'gap') {
+          this.trainingPhaseTimer -= dt;
+          if (this.trainingPhaseTimer <= 0) {
+            this.trainingPhase = 'story';
+            this.trainingPhaseTimer = 4.2;
+          }
+        } else if (this.trainingPhase === 'story') {
+          this.trainingPhaseTimer -= dt;
+          if (this.trainingPhaseTimer <= 0) {
             if (this.trainingStepIdx < lvl.trainingSteps.length - 1) {
-              this.trainingStepIdx += 1;
-              this.trainingShowingStory = false;
+              this.trainingPhase = 'wait_next';
             }
+          }
+        } else if (this.trainingPhase === 'wait_next') {
+          if (p.x >= nextActionX && this.trainingStepIdx < lvl.trainingSteps.length - 1) {
+            this.trainingStepIdx += 1;
+            this.trainingPhase = 'action';
           }
         }
       }
@@ -2423,8 +2442,9 @@
           ctx.restore();
         }
         const step = lvl.trainingSteps && lvl.trainingSteps[this.trainingStepIdx];
-        if (step && this.dyingTimer <= 0) {
-          const isStory = this.trainingShowingStory;
+        const showBubble = this.trainingPhase === 'action' || this.trainingPhase === 'linger' || this.trainingPhase === 'story';
+        if (step && showBubble && this.dyingTimer <= 0) {
+          const isStory = this.trainingPhase === 'story';
           const bSpeaker = isStory ? step.storySpeaker : step.speaker;
           const bText = isStory ? step.storyText : step.text;
           ctx.save();

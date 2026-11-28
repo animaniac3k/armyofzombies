@@ -1262,9 +1262,9 @@ window.TRAINING_LEVEL = {
   title: 'Cheviot Blackwood Trail',
   subtitle: 'The Dark Forest Approach',
   location: 'Cheviot Forest, Borderland',
-  stageLength: 3600,
-  checkpointX: 1800,
-  bossArenaX: 3420,
+  stageLength: 4600,
+  checkpointX: 2300,
+  bossArenaX: 4420,
   palette: {
     skyTop: '#041210',
     skyBottom: '#144439',
@@ -1299,13 +1299,13 @@ window.TRAINING_LEVEL = {
     height: 90
   },
   platforms: [
-    { x: 760, y: 295, w: 150, h: 16 },
-    { x: 960, y: 245, w: 150, h: 16 },
-    { x: 1880, y: 270, w: 160, h: 16 }
+    { x: 960, y: 295, w: 150, h: 16 },
+    { x: 1180, y: 245, w: 150, h: 16 },
+    { x: 2420, y: 270, w: 160, h: 16 }
   ],
   pits: [],
   chests: [
-    { x: 1960, y: 270, reward: 'holywater' }
+    { x: 2500, y: 270, reward: 'holywater' }
   ],
   trainingSteps: [
     {

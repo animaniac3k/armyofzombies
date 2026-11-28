@@ -686,6 +686,9 @@ window.SpriteRenderer = (() => {
   }
 
   function drawHeldWeapon(ctx, player, t) {
+    if ((player.fireCooldown || 0) > 0 || player.isDodging || player.state === 'dodge') {
+      return;
+    }
     const wKey = player.weapon || 'crucifix';
     const isCrouching = player.crouching || player.state === 'crouch';
     const dir = player.dir || 1;
@@ -889,22 +892,33 @@ window.SpriteRenderer = (() => {
 
   function drawProjectile(ctx, proj, t) {
     if (proj.weapon === 'sword' && proj.melee) {
-      // Melee broadsword swing anchored at player's swing angle
+      // Melee consecrated broadsword swing using the pixel-art sword icon + luminous slash arc
       ctx.save();
       ctx.translate(proj.x, proj.y);
       ctx.rotate(proj.rot || 0);
       const prog = Math.max(0, Math.min(1, 1 - (proj.life / 0.18)));
-      const sweep = -0.9 + prog * 1.8;
+      const sweep = -1.0 + prog * 2.0;
+
+      // Subtle crescent slash trail
+      ctx.strokeStyle = `rgba(226, 232, 240, ${0.55 * (1 - prog * 0.5)})`;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(0, 0, 26, -1.0, sweep);
+      ctx.stroke();
+
       ctx.rotate(sweep);
-      // Broadsword blade
-      ctx.fillStyle = '#f8fafc';
-      ctx.fillRect(-4, -3, 30, 6);
-      ctx.fillStyle = '#cbd5e1';
-      ctx.fillRect(-4, 0, 28, 3);
-      ctx.fillStyle = '#fbbf24';
-      ctx.fillRect(-6, -8, 4, 16);
-      ctx.fillStyle = '#991b1b';
-      ctx.fillRect(-13, -2, 7, 4);
+      if (window.PixelSprites && window.PixelSprites.BANKS.weapons.sword) {
+        ctx.imageSmoothingEnabled = false;
+        ctx.save();
+        ctx.rotate(Math.PI / 4);
+        ctx.drawImage(window.PixelSprites.BANKS.weapons.sword, -4, -30, 34, 34);
+        ctx.restore();
+      } else {
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(-4, -3, 30, 6);
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillRect(-6, -8, 4, 16);
+      }
       ctx.restore();
       return;
     }
