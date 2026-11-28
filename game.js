@@ -9,6 +9,27 @@
   const GROUND_Y = window.SpriteRenderer.GROUND_Y;
 
   // --------------------------------------------------------------------------
+  // Donation Configuration ("Light a Candle for the Dead")
+  // Replace YOUR_HANDLE with your Ko-fi handle (or per-tier Stripe Payment Links)
+  // --------------------------------------------------------------------------
+  const DONATION_CONFIG = {
+    tiers: [
+      { id: 'small', icon: '🕯️', name: 'SMALL — TALLOW TAPER', price: '$2', desc: 'A humble flame in the dark.', url: 'https://ko-fi.com/YOUR_HANDLE' },
+      { id: 'medium', icon: '🕯️🕯️', name: 'MEDIUM — KIRK VIGIL', price: '$5', desc: 'Wards off the Northumbrian chill.', badge: 'POPULAR', url: 'https://ko-fi.com/YOUR_HANDLE' },
+      { id: 'large', icon: '🕯️🕯️🕯️', name: 'LARGE — CANDELABRA', price: '$10', desc: 'Lights the trail through Blackwood.', url: 'https://ko-fi.com/YOUR_HANDLE' },
+      { id: 'xl', icon: '🔥', name: 'XL — CHANDELIER', price: '$25', desc: 'A beacon against Archbishop Malachi.', url: 'https://ko-fi.com/YOUR_HANDLE' }
+    ],
+    custom: {
+      id: 'custom',
+      icon: '✨',
+      name: 'CUSTOM OFFERING',
+      price: 'ANY AMOUNT',
+      desc: 'Give whatever your purse can spare.',
+      url: 'https://ko-fi.com/YOUR_HANDLE'
+    }
+  };
+
+  // --------------------------------------------------------------------------
   // Audio Engine Facade (Powered by window.GameAudio)
   // --------------------------------------------------------------------------
   const SFX = window.GameAudio
@@ -181,11 +202,11 @@
     onKeyDown(code) {
       if (this.screenMode === 'title') {
         if (code === 'ArrowUp' || code === 'KeyW') {
-          this.titleMenuIndex = (this.titleMenuIndex + 3) % 4;
+          this.titleMenuIndex = (this.titleMenuIndex + 4) % 5;
           if (this.ui && this.ui.syncTitleMenu) this.ui.syncTitleMenu(this.titleMenuIndex);
           SFX.hit();
         } else if (code === 'ArrowDown' || code === 'KeyS') {
-          this.titleMenuIndex = (this.titleMenuIndex + 1) % 4;
+          this.titleMenuIndex = (this.titleMenuIndex + 1) % 5;
           if (this.ui && this.ui.syncTitleMenu) this.ui.syncTitleMenu(this.titleMenuIndex);
           SFX.hit();
         } else if (code === 'Enter' || code === 'Space') {
@@ -196,6 +217,22 @@
 
       if (this.screenMode === 'options' || this.screenMode === 'credits') {
         if (code === 'Escape') {
+          this.showScreen('title');
+        }
+        return;
+      }
+
+      if (this.screenMode === 'donate') {
+        if (code === 'Escape') {
+          this.showScreen(this.donateReturnMode || 'title');
+        }
+        return;
+      }
+
+      if (this.screenMode === 'victory') {
+        if (code === 'Enter' || code === 'Space' || code === 'Escape') {
+          this.score = 0;
+          this.lives = 3;
           this.showScreen('title');
         }
         return;
@@ -867,8 +904,12 @@
         if (crossPressed || optionsPressed) this.onKeyDown('Enter');
         return res;
       }
-      if (this.screenMode === 'options' || this.screenMode === 'credits') {
+      if (this.screenMode === 'options' || this.screenMode === 'credits' || this.screenMode === 'donate') {
         if (circlePressed || optionsPressed) this.onKeyDown('Escape');
+        return res;
+      }
+      if (this.screenMode === 'victory') {
+        if (crossPressed || optionsPressed) this.onKeyDown('Enter');
         return res;
       }
       if (this.screenMode === 'map') {
@@ -910,7 +951,14 @@
     }
 
     update(dt) {
-      if (this.screenMode === 'title' || this.screenMode === 'options' || this.screenMode === 'credits' || this.screenMode === 'map') {
+      if (
+        this.screenMode === 'title' ||
+        this.screenMode === 'options' ||
+        this.screenMode === 'credits' ||
+        this.screenMode === 'donate' ||
+        this.screenMode === 'victory' ||
+        this.screenMode === 'map'
+      ) {
         return;
       }
 
@@ -936,8 +984,8 @@
               this.start(clearedIdx + 1, false, false, true);
             } else {
               this.stageCleared = true;
-              this.screenMode = 'playing';
-              if (this.ui && this.ui.onScreenChange) this.ui.onScreenChange('playing');
+              if (this.ui && this.ui.onVictory) this.ui.onVictory(this.score);
+              this.showScreen('victory');
             }
           };
           if (this.options.cutscenes) {
@@ -2193,7 +2241,13 @@
       const ctx = this.ctx;
       const sc = this.renderScale || 2;
       ctx.setTransform(sc, 0, 0, sc, 0, 0);
-      if (this.screenMode === 'title' || this.screenMode === 'options' || this.screenMode === 'credits') {
+      if (
+        this.screenMode === 'title' ||
+        this.screenMode === 'options' ||
+        this.screenMode === 'credits' ||
+        this.screenMode === 'donate' ||
+        this.screenMode === 'victory'
+      ) {
         this.renderTitleBackdrop(ctx);
         return;
       }
@@ -2509,12 +2563,23 @@
     const screenTitle = document.getElementById('screen-title');
     const screenOptions = document.getElementById('screen-options');
     const screenCredits = document.getElementById('screen-credits');
+    const screenDonate = document.getElementById('screen-donate');
+    const screenVictory = document.getElementById('screen-victory');
 
     const btnTitleStart = document.getElementById('btn-title-start');
     const btnTitleOptions = document.getElementById('btn-title-options');
     const btnTitleCredits = document.getElementById('btn-title-credits');
     const btnFullscreen = document.getElementById('btn-fullscreen');
-    const titleButtons = [btnTitleStart, btnTitleOptions, btnTitleCredits, btnFullscreen].filter(Boolean);
+    const btnTitleDonate = document.getElementById('btn-title-donate');
+    const titleButtons = [btnTitleStart, btnTitleOptions, btnTitleCredits, btnFullscreen, btnTitleDonate].filter(Boolean);
+
+    const donateTiersGrid = document.getElementById('donate-tiers-grid');
+    const btnDonateCustom = document.getElementById('btn-donate-custom');
+    const donateNotice = document.getElementById('donate-notice');
+    const btnDonateBack = document.getElementById('btn-donate-back');
+    const victoryScoreEl = document.getElementById('victory-score');
+    const btnVictoryDonate = document.getElementById('btn-victory-donate');
+    const btnVictoryTitle = document.getElementById('btn-victory-title');
 
     const cabinetStage = document.querySelector('.cabinet-stage');
     const getFullscreenElement = () =>
@@ -2603,10 +2668,18 @@
         if (touchBtnSkip) touchBtnSkip.classList.toggle('hidden', !showSkip);
         if (touchBtnSmite) touchBtnSmite.classList.toggle('smite-ready', (smiteCharge || 0) >= 1);
       },
+      onVictory: (finalScore) => {
+        if (victoryScoreEl) {
+          victoryScoreEl.textContent = `FINAL SCORE: ${String(finalScore || 0).padStart(6, '0')}`;
+        }
+      },
       onScreenChange: (mode) => {
         if (screenTitle) screenTitle.classList.toggle('hidden', mode !== 'title');
         if (screenOptions) screenOptions.classList.toggle('hidden', mode !== 'options');
         if (screenCredits) screenCredits.classList.toggle('hidden', mode !== 'credits');
+        if (screenDonate) screenDonate.classList.toggle('hidden', mode !== 'donate');
+        if (screenVictory) screenVictory.classList.toggle('hidden', mode !== 'victory');
+        if (mode === 'donate' && donateNotice) donateNotice.classList.add('hidden');
       },
       syncTitleMenu: (selIdx) => {
         titleButtons.forEach((btn, i) => {
@@ -2755,6 +2828,70 @@
     }
     if (btnCreditsBack) {
       btnCreditsBack.addEventListener('click', () => game.showScreen('title'));
+    }
+
+    const openDonationLink = (tier) => {
+      if (!tier || !tier.url || tier.url.includes('YOUR_HANDLE')) {
+        if (donateNotice) {
+          donateNotice.textContent = `Candle offering (${tier ? tier.price : ''}) is ready — add your Ko-fi handle or Stripe Payment Links in DONATION_CONFIG in game.js.`;
+          donateNotice.classList.remove('hidden');
+        }
+        return;
+      }
+      if (donateNotice) donateNotice.classList.add('hidden');
+      window.open(tier.url, '_blank', 'noopener,noreferrer');
+    };
+
+    if (donateTiersGrid) {
+      donateTiersGrid.innerHTML = '';
+      DONATION_CONFIG.tiers.forEach((tier) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `donate-tier-btn${tier.badge ? ' popular' : ''}`;
+        btn.innerHTML = `
+          ${tier.badge ? `<span class="donate-badge">${tier.badge}</span>` : ''}
+          <div class="donate-tier-head">
+            <span>${tier.icon} ${tier.name}</span>
+            <span class="donate-tier-price">${tier.price}</span>
+          </div>
+          <span class="donate-tier-desc">${tier.desc}</span>
+        `;
+        btn.addEventListener('click', () => openDonationLink(tier));
+        donateTiersGrid.appendChild(btn);
+      });
+    }
+    if (btnDonateCustom) {
+      const c = DONATION_CONFIG.custom;
+      btnDonateCustom.innerHTML = `
+        <div>
+          <div class="donate-tier-head"><span>${c.icon} ${c.name}</span></div>
+          <span class="donate-tier-desc">${c.desc}</span>
+        </div>
+        <span class="donate-tier-price">${c.price} →</span>
+      `;
+      btnDonateCustom.addEventListener('click', () => openDonationLink(c));
+    }
+    if (btnTitleDonate) {
+      btnTitleDonate.addEventListener('click', () => {
+        game.donateReturnMode = 'title';
+        game.showScreen('donate');
+      });
+    }
+    if (btnDonateBack) {
+      btnDonateBack.addEventListener('click', () => game.showScreen(game.donateReturnMode || 'title'));
+    }
+    if (btnVictoryDonate) {
+      btnVictoryDonate.addEventListener('click', () => {
+        game.donateReturnMode = 'victory';
+        game.showScreen('donate');
+      });
+    }
+    if (btnVictoryTitle) {
+      btnVictoryTitle.addEventListener('click', () => {
+        game.score = 0;
+        game.lives = 3;
+        game.showScreen('title');
+      });
     }
 
     titleButtons.forEach((btn, i) => {
