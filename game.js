@@ -2007,13 +2007,19 @@
         const lineH = 14;
         const boxH = 24 + Math.max(1, fullLines.length) * lineH;
         const actorX = offX + (isBoss ? 590 : b.showBoss ? 210 : 340) * scale;
-        const actorHeadY = offY + (GROUND_Y - (isBoss ? lvl.boss.height : 48)) * scale;
-        const boxX = isNarrator
+        const headClearance = isBoss ? (lvl.boss.height + 16) : 54;
+        const actorHeadY = offY + (GROUND_Y - headClearance) * scale;
+        let boxX = isNarrator
           ? pan.x + 10
           : Math.max(pan.x + 8, Math.min(pan.x + pan.w - boxW - 8, Math.round(actorX - boxW / 2)));
         const boxY = isNarrator
           ? pan.y + 8
-          : Math.max(pan.y + 6, Math.min(pan.y + pan.h - boxH - 18, Math.round(actorHeadY - boxH - 18)));
+          : Math.max(pan.y + 6, Math.round(actorHeadY - boxH - 26));
+        if (!isNarrator && boxY + boxH + 14 > actorHeadY - 4) {
+          boxX = isBoss
+            ? Math.max(pan.x + 8, Math.round(actorX - boxW - 36))
+            : Math.min(pan.x + pan.w - boxW - 8, Math.round(actorX + 28));
+        }
 
         // Rounded Bubble/Caption Background + Ink Border
         const rad = isNarrator ? 6 : 12;
@@ -2671,7 +2677,7 @@
           const bh = 26 + lines.length * 14;
           const actorScreenX = this.player.x - camX;
           const bx = Math.max(12, Math.min(W - bw - 12, Math.round(actorScreenX - bw / 2)));
-          const by = Math.max(54, Math.round(this.player.y - bh - 18));
+          const by = Math.max(48, Math.round(this.player.y - bh - 28));
 
           ctx.fillStyle = isStory ? '#f8fafc' : isConfirmed ? '#dcfce7' : '#fef08a';
           ctx.strokeStyle = '#090c14';
