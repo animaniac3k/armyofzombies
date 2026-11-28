@@ -14,10 +14,10 @@
   // --------------------------------------------------------------------------
   const DONATION_CONFIG = {
     tiers: [
-      { id: 'small', icon: '🕯️', name: 'SMALL — TALLOW TAPER', price: '$2', desc: 'A humble flame in the dark.', url: 'https://ko-fi.com/YOUR_HANDLE' },
-      { id: 'medium', icon: '🕯️🕯️', name: 'MEDIUM — KIRK VIGIL', price: '$5', desc: 'Wards off the Northumbrian chill.', badge: 'POPULAR', url: 'https://ko-fi.com/YOUR_HANDLE' },
-      { id: 'large', icon: '🕯️🕯️🕯️', name: 'LARGE — CANDELABRA', price: '$10', desc: 'Lights the trail through Blackwood.', url: 'https://ko-fi.com/YOUR_HANDLE' },
-      { id: 'xl', icon: '🔥', name: 'XL — CHANDELIER', price: '$25', desc: 'A beacon against Archbishop Malachi.', url: 'https://ko-fi.com/YOUR_HANDLE' }
+      { id: 'small', icon: '🕯️', name: 'SMALL — TALLOW TAPER', price: '$2', desc: 'A humble flame in the dark.', url: 'https://ko-fi.com/animaniac3k' },
+      { id: 'medium', icon: '🕯️🕯️', name: 'MEDIUM — KIRK VIGIL', price: '$5', desc: 'Wards off the Northumbrian chill.', badge: 'POPULAR', url: 'https://ko-fi.com/animaniac3k' },
+      { id: 'large', icon: '🕯️🕯️🕯️', name: 'LARGE — CANDELABRA', price: '$10', desc: 'Lights the trail through Blackwood.', url: 'https://ko-fi.com/animaniac3k' },
+      { id: 'xl', icon: '🔥', name: 'XL — CHANDELIER', price: '$25', desc: 'A beacon against Archbishop Malachi.', url: 'https://ko-fi.com/animaniac3k' }
     ],
     custom: {
       id: 'custom',
@@ -25,7 +25,7 @@
       name: 'CUSTOM OFFERING',
       price: 'ANY AMOUNT',
       desc: 'Give whatever your purse can spare.',
-      url: 'https://ko-fi.com/YOUR_HANDLE'
+      url: 'https://ko-fi.com/animaniac3k'
     }
   };
 
