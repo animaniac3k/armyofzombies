@@ -1237,6 +1237,9 @@
             if (Math.random() < 0.05) {
               this.equipPickedWeapon('axe');
               this.floatingTexts.push({ x: ch.x, y: ch.y - 28, text: '+AXE!', color: '#fde047', life: 1.25 });
+            } else if (Math.random() < 0.05) {
+              this.equipPickedWeapon('crucifix');
+              this.floatingTexts.push({ x: ch.x, y: ch.y - 28, text: '+CRUCIFIX!', color: '#38bdf8', life: 1.25 });
             } else if (Math.random() < 0.06) {
               this.equipPickedWeapon('daggers');
               this.floatingTexts.push({ x: ch.x, y: ch.y - 28, text: '+DAGGERS!', color: '#f472b6', life: 1.25 });
@@ -1640,11 +1643,13 @@
             const roll = Math.random();
             if (roll < 0.09) {
               this.pickups.push({ x: en.x, y: GROUND_Y - 22, kind: 'axe', life: 12 });
-            } else if (roll < 0.16) {
+            } else if (roll < 0.18) {
+              this.pickups.push({ x: en.x, y: GROUND_Y - 22, kind: 'crucifix', life: 12 });
+            } else if (roll < 0.25) {
               this.pickups.push({ x: en.x, y: GROUND_Y - 22, kind: 'daggers', life: 12 });
-            } else if (roll < 0.22) {
+            } else if (roll < 0.31) {
               this.pickups.push({ x: en.x, y: GROUND_Y - 22, kind: 'holywater', life: 12 });
-            } else if (roll < 0.28) {
+            } else if (roll < 0.37) {
               this.pickups.push({ x: en.x, y: GROUND_Y - 22, kind: 'sword', life: 12 });
             }
           }
