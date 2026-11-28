@@ -802,7 +802,7 @@
         vy = Math.sin(ang) * 320 - 190;
       }
 
-      const isMelee = wKey === 'sword' || wKey === 'axe' || wKey === 'fist';
+      const isMelee = wKey === 'sword' || wKey === 'fist';
       const isFist = wKey === 'fist';
       const muzzleX = p.x + Math.cos(ang) * (isMelee ? 13 : 16);
       const muzzleY = p.y + (p.crouching ? 29 : 20) + Math.sin(ang) * (isMelee ? 10 : 12);
@@ -839,7 +839,7 @@
 
       if (wKey === 'crucifix') SFX.throwCrucifix();
       else if (wKey === 'holywater') SFX.throwHolyWater();
-      else if (wKey === 'sword' || wKey === 'axe') SFX.throwSword();
+      else if (wKey === 'sword') SFX.throwSword();
       else if (wKey === 'daggers') SFX.throwDaggers();
       else if (wKey === 'fist') SFX.hit();
     }
@@ -1235,9 +1235,6 @@
             this.score += 500;
             this.spawnBurst(ch.x, ch.y - 14, '#fbbf24', 16);
             if (Math.random() < 0.05) {
-              this.equipPickedWeapon('axe');
-              this.floatingTexts.push({ x: ch.x, y: ch.y - 28, text: '+AXE!', color: '#fde047', life: 1.25 });
-            } else if (Math.random() < 0.05) {
               this.equipPickedWeapon('crucifix');
               this.floatingTexts.push({ x: ch.x, y: ch.y - 28, text: '+CRUCIFIX!', color: '#38bdf8', life: 1.25 });
             } else if (Math.random() < 0.06) {
@@ -1271,7 +1268,7 @@
               this.floatingTexts.push({ x: pk.x, y: pk.y - 18, text: '+VESTMENT!', color: '#34d399', life: 1.1 });
             } else {
               this.equipPickedWeapon(pk.kind);
-              this.score += pk.kind === 'daggers' || pk.kind === 'axe' ? 300 : 200;
+              this.score += pk.kind === 'daggers' ? 300 : 200;
               this.spawnBurst(pk.x, pk.y, pk.kind === 'daggers' ? '#f472b6' : '#fbbf24', 16);
               this.floatingTexts.push({ x: pk.x, y: pk.y - 18, text: `+${window.GAME_WEAPONS[pk.kind].shortName}!`, color: '#fde047', life: 1.1 });
             }
@@ -1471,13 +1468,13 @@
             });
             continue;
           }
-        } else if ((pr.weapon === 'sword' || pr.weapon === 'axe' || pr.weapon === 'fist') && pr.melee) {
+        } else if ((pr.weapon === 'sword' || pr.weapon === 'fist') && pr.melee) {
           // Melee weapon stays anchored directly at Father Johnathan's shoulder/hand
           const p = this.player;
           const ang = pr.rot || 0;
           pr.x = p.x + Math.cos(ang) * 6;
           pr.y = p.y + (p.crouching ? 27 : 20) + Math.sin(ang) * 4;
-          if (pr.weapon === 'sword' || pr.weapon === 'axe') {
+          if (pr.weapon === 'sword') {
             this.projectiles.forEach((other) => {
               if (!other.friendly && Math.hypot(other.x - (pr.x + Math.cos(ang) * 18), other.y - (pr.y + Math.sin(ang) * 18)) < 38) {
                 other.life = 0;
@@ -1642,14 +1639,12 @@
           } else if (!isBirdOrBat) {
             const roll = Math.random();
             if (roll < 0.09) {
-              this.pickups.push({ x: en.x, y: GROUND_Y - 22, kind: 'axe', life: 12 });
-            } else if (roll < 0.18) {
               this.pickups.push({ x: en.x, y: GROUND_Y - 22, kind: 'crucifix', life: 12 });
-            } else if (roll < 0.25) {
+            } else if (roll < 0.16) {
               this.pickups.push({ x: en.x, y: GROUND_Y - 22, kind: 'daggers', life: 12 });
-            } else if (roll < 0.31) {
+            } else if (roll < 0.22) {
               this.pickups.push({ x: en.x, y: GROUND_Y - 22, kind: 'holywater', life: 12 });
-            } else if (roll < 0.37) {
+            } else if (roll < 0.28) {
               this.pickups.push({ x: en.x, y: GROUND_Y - 22, kind: 'sword', life: 12 });
             }
           }

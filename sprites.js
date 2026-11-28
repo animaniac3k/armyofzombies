@@ -857,7 +857,7 @@ window.SpriteRenderer = (() => {
     if (window.PixelSprites && window.PixelSprites.BANKS.weapons[wKey]) {
       ctx.imageSmoothingEnabled = false;
       const icon = window.PixelSprites.BANKS.weapons[wKey];
-      if (wKey === 'sword' || wKey === 'axe') {
+      if (wKey === 'sword') {
         ctx.rotate(-0.45);
         ctx.drawImage(icon, -6, -16, 22, 22);
       } else if (wKey === 'daggers') {
@@ -1030,21 +1030,18 @@ window.SpriteRenderer = (() => {
       return;
     }
 
-    if ((proj.weapon === 'sword' || proj.weapon === 'axe') && proj.melee) {
-      // Melee broadsword / battle axe swing anchored directly at Johnathan's hand
-      const isAxe = proj.weapon === 'axe';
+    if (proj.weapon === 'sword' && proj.melee) {
+      // Melee broadsword swing anchored directly at Johnathan's hand
       ctx.save();
       ctx.translate(proj.x, proj.y);
       ctx.rotate(proj.rot || 0);
       const prog = Math.max(0, Math.min(1, 1 - (proj.life / 0.18)));
       const sweep = -1.0 + prog * 2.0;
 
-      ctx.strokeStyle = isAxe
-        ? `rgba(248, 113, 113, ${0.65 * (1 - prog * 0.5)})`
-        : `rgba(226, 232, 240, ${0.55 * (1 - prog * 0.5)})`;
-      ctx.lineWidth = isAxe ? 6 : 4;
+      ctx.strokeStyle = `rgba(226, 232, 240, ${0.55 * (1 - prog * 0.5)})`;
+      ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.arc(0, 0, isAxe ? 38 : 30, -1.0, sweep);
+      ctx.arc(0, 0, 30, -1.0, sweep);
       ctx.stroke();
 
       ctx.rotate(sweep);
@@ -1055,7 +1052,7 @@ window.SpriteRenderer = (() => {
         ctx.save();
         ctx.translate(2, 0);
         ctx.rotate(Math.PI / 4);
-        const sz = isAxe ? 40 : 32;
+        const sz = 32;
         ctx.drawImage(icon, -5, -sz + 6, sz, sz);
         ctx.restore();
       } else {

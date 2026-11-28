@@ -777,22 +777,6 @@ window.PixelSprites = (() => {
       rect(ctx, 7, 10, 10, 8, '#fed7aa');
       rect(ctx, 7, 9, 10, 3, '#fde047');
       rect(ctx, 9, 18, 6, 3, '#b45309');
-    } else if (type === 'axe') {
-      // Traditional Single-Bit Axe (long oak haft, brass pommel, flat poll, flared steel blade)
-      linePx(ctx, 3, 21, 17, 7, '#78350f', 2);
-      linePx(ctx, 4, 20, 16, 8, '#b45309', 1);
-      px(ctx, 3, 21, '#fbbf24');
-      // Iron poll / eye collar
-      rect(ctx, 12, 5, 4, 4, '#475569');
-      rect(ctx, 13, 6, 3, 3, '#64748b');
-      // Flared single-bit axe head & curved steel edge
-      rect(ctx, 15, 7, 4, 4, '#94a3b8');
-      rect(ctx, 16, 9, 5, 5, '#cbd5e1');
-      rect(ctx, 18, 11, 4, 5, '#cbd5e1');
-      // Bright cutting edge bevel
-      linePx(ctx, 19, 8, 22, 14, '#f8fafc', 1);
-      px(ctx, 21, 15, '#ffffff');
-      px(ctx, 19, 15, '#e2e8f0');
     } else if (type === 'enemy_bone') {
       rect(ctx, 6, 11, 12, 3, '#d6d3d1');
       rect(ctx, 7, 11, 10, 1, '#ffffff');
@@ -1421,7 +1405,6 @@ window.PixelSprites = (() => {
       holywater: buildWeaponIcon('holywater'),
       sword: buildWeaponIcon('sword'),
       daggers: buildWeaponIcon('daggers'),
-      axe: buildWeaponIcon('axe'),
       enemy_bone: buildWeaponIcon('enemy_bone')
     }
   };

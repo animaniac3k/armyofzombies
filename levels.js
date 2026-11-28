@@ -63,18 +63,6 @@ window.GAME_WEAPONS = {
     damage: 1,
     maxOnScreen: 5,
     description: 'Rapid twin silver blades launched in tandem—ideal for flying harpies and nimble bosses.'
-  },
-  axe: {
-    id: 'axe',
-    name: 'Consecrated Battle Axe',
-    shortName: 'AXE',
-    color: '#e2e8f0',
-    accent: '#ef4444',
-    cooldown: 0.40,
-    speed: 0,
-    damage: 3.5,
-    maxOnScreen: 1,
-    description: 'Heavy double-edged battle axe that cleaves through undead lines and shatters projectiles.'
   }
 };
 
