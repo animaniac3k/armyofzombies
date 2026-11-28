@@ -416,8 +416,8 @@ canvas {
 }
 
 .touch-skip-btn {
-  top: auto;
-  bottom: max(14px, env(safe-area-inset-bottom));
+  top: max(10px, env(safe-area-inset-top));
+  bottom: auto;
   left: auto;
   right: max(16px, env(safe-area-inset-right));
   transform: none;

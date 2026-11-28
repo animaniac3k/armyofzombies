@@ -773,9 +773,11 @@ window.PixelSprites = (() => {
       rect(ctx, 7, 9, 10, 3, '#fde047');
       rect(ctx, 9, 18, 6, 3, '#b45309');
     } else if (type === 'shovel') {
-      linePx(ctx, 4, 20, 15, 9, '#92400e', 2);
-      linePx(ctx, 14, 10, 19, 5, '#cbd5e1', 4);
-      linePx(ctx, 16, 8, 20, 4, '#f8fafc', 2);
+      // Longer, threatening heavy iron gravedigger's shovel
+      linePx(ctx, 2, 22, 16, 8, '#78350f', 2);
+      linePx(ctx, 1, 23, 4, 20, '#fbbf24', 2);
+      linePx(ctx, 13, 11, 21, 3, '#cbd5e1', 5);
+      linePx(ctx, 15, 9, 22, 2, '#f8fafc', 2);
     } else if (type === 'enemy_bone') {
       rect(ctx, 6, 11, 12, 3, '#d6d3d1');
       rect(ctx, 7, 11, 10, 1, '#ffffff');

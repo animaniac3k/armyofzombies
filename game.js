@@ -86,8 +86,9 @@
       this.levelIndex = 0;
       this.inTraining = false;
       this.trainingStepIdx = 0;
-      this.trainingPhase = 'action'; // 'action' | 'linger' | 'gap' | 'story' | 'wait_next'
+      this.trainingPhase = 'action'; // 'action' | 'confirmed' | 'gap' | 'story' | 'gap_next' | 'done'
       this.trainingPhaseTimer = 0;
+      this.trainingComplete = false;
       this.trainingSwitchedWeapon = false;
       this.score = 0;
       this.lives = 3;
@@ -362,9 +363,16 @@
       }
     }
 
+    syncBackWeapon() {
+      if (!this.player) return;
+      this.player.backWeapon =
+        this.unlockedWeapons.find((w) => w !== 'fist' && w !== this.player.weapon) || null;
+    }
+
     cycleWeapon() {
       const idx = this.unlockedWeapons.indexOf(this.player.weapon);
       this.player.weapon = this.unlockedWeapons[(idx + 1) % this.unlockedWeapons.length];
+      this.syncBackWeapon();
       if (this.inTraining && this.unlockedWeapons.length > 1) {
         this.trainingSwitchedWeapon = true;
       }
@@ -374,9 +382,14 @@
     setWeapon(weaponId) {
       if (window.GAME_WEAPONS[weaponId]) {
         if (!this.unlockedWeapons.includes(weaponId)) {
-          this.unlockedWeapons.push(weaponId);
+          if (this.unlockedWeapons.length < 3) {
+            this.unlockedWeapons.push(weaponId);
+          } else {
+            this.unlockedWeapons[2] = weaponId;
+          }
         }
         this.player.weapon = weaponId;
+        this.syncBackWeapon();
         this.ui.syncWeaponButtons(weaponId);
       }
     }
@@ -384,18 +397,36 @@
     equipPickedWeapon(weaponId) {
       if (!window.GAME_WEAPONS[weaponId]) return;
       const p = this.player;
-      const prev = p.weapon;
-      if (prev && prev !== 'fist' && prev !== weaponId) {
-        this.pickups.push({
-          x: Math.max(30, p.x - p.dir * 30),
-          y: GROUND_Y - 22,
-          kind: prev,
-          life: 16,
-          pickupDelay: 0.9
-        });
+      if (this.unlockedWeapons.includes(weaponId)) {
+        p.weapon = weaponId;
+        this.syncBackWeapon();
+        this.ui.syncWeaponButtons(weaponId);
+        return;
       }
-      this.unlockedWeapons = weaponId === 'fist' ? ['fist'] : ['fist', weaponId];
+      if (this.unlockedWeapons.length < 3) {
+        // Carry up to 2 relics besides fists (previous relic moves to back)
+        this.unlockedWeapons.push(weaponId);
+      } else {
+        // Already carrying 2 relics + fists: drop the currently held relic (or oldest relic if holding fists)
+        const dropKind = p.weapon !== 'fist' ? p.weapon : this.unlockedWeapons[1];
+        const dropIdx = this.unlockedWeapons.indexOf(dropKind);
+        if (dropKind && dropKind !== 'fist') {
+          this.pickups.push({
+            x: Math.max(30, p.x - p.dir * 30),
+            y: GROUND_Y - 22,
+            kind: dropKind,
+            life: 16,
+            pickupDelay: 0.9
+          });
+        }
+        if (dropIdx >= 0) {
+          this.unlockedWeapons[dropIdx] = weaponId;
+        } else {
+          this.unlockedWeapons[1] = weaponId;
+        }
+      }
       p.weapon = weaponId;
+      this.syncBackWeapon();
       this.ui.syncWeaponButtons(weaponId);
     }
 
@@ -667,8 +698,9 @@
       }
       this.inTraining = true;
       this.trainingStepIdx = 0;
-      this.trainingPhase = 'action'; // 'action' | 'linger' | 'gap' | 'story' | 'wait_next'
+      this.trainingPhase = 'action'; // 'action' | 'confirmed' | 'gap' | 'story' | 'gap_next' | 'done'
       this.trainingPhaseTimer = 0;
+      this.trainingComplete = false;
       this.trainingSwitchedWeapon = false;
       this.completedLevels.clear();
       this.unlockedWeapons = [this.options.weapon || 'fist'];
@@ -1140,9 +1172,13 @@
       p.x += p.vx * dt;
       p.y += p.vy * dt;
 
-      // Clamp to stage bounds (or boss arena lock)
+      // Clamp to stage bounds (or boss arena lock, or locked training exit)
       const minX = this.bossActive ? lvl.bossArenaX - 180 : 20;
-      const maxX = this.bossActive ? lvl.bossArenaX + 580 : lvl.stageLength;
+      const maxX = this.bossActive
+        ? lvl.bossArenaX + 580
+        : this.inTraining && !this.trainingComplete
+          ? lvl.bossArenaX - 24
+          : lvl.stageLength;
       p.x = Math.max(minX, Math.min(maxX, p.x));
 
       // Check pits
@@ -1195,7 +1231,7 @@
             SFX.chest();
             this.score += 500;
             this.spawnBurst(ch.x, ch.y - 14, '#fbbf24', 16);
-            if (Math.random() < 0.10) {
+            if (Math.random() < 0.05) {
               this.equipPickedWeapon('shovel');
               this.floatingTexts.push({ x: ch.x, y: ch.y - 28, text: '+SHOVEL!', color: '#fde047', life: 1.25 });
             } else if (Math.random() < 0.06) {
@@ -1240,11 +1276,9 @@
       });
 
       // Training Step Progression:
-      // action (must complete action!) -> linger (3.0s) -> gap (1.5s, no bubble) -> story (6.0s min) -> wait_next
+      // instruction ('action') -> 'confirmed' (2.2s) -> 'gap' (1.0s) -> 'story' (6.0s) -> 'gap_next' (1.0s) -> next instruction -> eventual exit
       if (this.inTraining && lvl.trainingSteps && this.trainingStepIdx < lvl.trainingSteps.length) {
         const step = lvl.trainingSteps[this.trainingStepIdx];
-        const actionPoints = [0, 560, 980, 1480, 1940, 2400, 2820, 3260, 3660, 4040];
-        const nextActionX = actionPoints[this.trainingStepIdx + 1] ?? 4320;
 
         if (this.trainingPhase === 'action') {
           let done = false;
@@ -1259,14 +1293,15 @@
           else if (step.id === 'dodge') done = p.dodgeTimer > 0;
           else if (step.id === 'smite') done = p.smiteTimer > 0;
           if (done) {
-            this.trainingPhase = 'linger';
-            this.trainingPhaseTimer = 3.0;
+            SFX.chest();
+            this.trainingPhase = 'confirmed';
+            this.trainingPhaseTimer = 2.2;
           }
-        } else if (this.trainingPhase === 'linger') {
+        } else if (this.trainingPhase === 'confirmed') {
           this.trainingPhaseTimer -= dt;
           if (this.trainingPhaseTimer <= 0) {
             this.trainingPhase = 'gap';
-            this.trainingPhaseTimer = 1.5;
+            this.trainingPhaseTimer = 1.0;
           }
         } else if (this.trainingPhase === 'gap') {
           this.trainingPhaseTimer -= dt;
@@ -1278,19 +1313,24 @@
           this.trainingPhaseTimer -= dt;
           if (this.trainingPhaseTimer <= 0) {
             if (this.trainingStepIdx < lvl.trainingSteps.length - 1) {
-              this.trainingPhase = 'wait_next';
+              this.trainingPhase = 'gap_next';
+              this.trainingPhaseTimer = 1.0;
+            } else {
+              this.trainingComplete = true;
+              this.trainingPhase = 'done';
             }
           }
-        } else if (this.trainingPhase === 'wait_next') {
-          if (p.x >= nextActionX && this.trainingStepIdx < lvl.trainingSteps.length - 1) {
+        } else if (this.trainingPhase === 'gap_next') {
+          this.trainingPhaseTimer -= dt;
+          if (this.trainingPhaseTimer <= 0) {
             this.trainingStepIdx += 1;
             this.trainingPhase = 'action';
           }
         }
       }
 
-      // Trigger Boss Fight (or complete Training Forest)
-      if (this.inTraining && p.x >= lvl.bossArenaX) {
+      // Trigger Boss Fight (or complete Training Forest once all actions are done)
+      if (this.inTraining && this.trainingComplete && p.x >= lvl.bossArenaX) {
         this.inTraining = false;
         SFX.chest();
         this.start(0, false);
@@ -1555,13 +1595,13 @@
             });
           } else if (!isBirdOrBat) {
             const roll = Math.random();
-            if (roll < 0.10) {
+            if (roll < 0.05) {
               this.pickups.push({ x: en.x, y: GROUND_Y - 22, kind: 'shovel', life: 12 });
-            } else if (roll < 0.15) {
+            } else if (roll < 0.10) {
               this.pickups.push({ x: en.x, y: GROUND_Y - 22, kind: 'daggers', life: 12 });
-            } else if (roll < 0.21) {
+            } else if (roll < 0.16) {
               this.pickups.push({ x: en.x, y: GROUND_Y - 22, kind: 'holywater', life: 12 });
-            } else if (roll < 0.27) {
+            } else if (roll < 0.22) {
               this.pickups.push({ x: en.x, y: GROUND_Y - 22, kind: 'sword', life: 12 });
             }
           }
@@ -2481,20 +2521,24 @@
           ctx.fillRect(gx - 18, GROUND_Y - 104, 36, 104);
           ctx.fillStyle = '#0f172a';
           ctx.fillRect(gx - 12, GROUND_Y - 88, 24, 88);
-          ctx.fillStyle = '#4dd0e1';
+          ctx.fillStyle = this.trainingComplete ? '#4dd0e1' : '#ef4444';
           ctx.fillRect(gx - 4, GROUND_Y - 76, 8, 12);
           ctx.font = 'bold 9px "Cinzel", Georgia, serif';
           ctx.textAlign = 'center';
-          ctx.fillStyle = '#fde047';
-          ctx.fillText('NORTH GATE →', gx, GROUND_Y - 112);
+          ctx.fillStyle = this.trainingComplete ? '#fde047' : '#fca5a5';
+          ctx.fillText(this.trainingComplete ? 'NORTH GATE →' : 'COMPLETE TRAINING', gx, GROUND_Y - 112);
           ctx.restore();
         }
         const step = lvl.trainingSteps && lvl.trainingSteps[this.trainingStepIdx];
-        const showBubble = this.trainingPhase === 'action' || this.trainingPhase === 'linger' || this.trainingPhase === 'story';
+        const showBubble =
+          this.trainingPhase === 'action' ||
+          this.trainingPhase === 'confirmed' ||
+          this.trainingPhase === 'story';
         if (step && showBubble && this.dyingTimer <= 0) {
           const isStory = this.trainingPhase === 'story';
-          const bSpeaker = isStory ? step.storySpeaker : step.speaker;
-          const bText = isStory ? step.storyText : step.text;
+          const isConfirmed = this.trainingPhase === 'confirmed';
+          const bSpeaker = isStory ? step.storySpeaker : isConfirmed ? '✓ CONFIRMED' : step.speaker;
+          const bText = isStory ? step.storyText : isConfirmed ? `Action complete! ${step.text}` : step.text;
           ctx.save();
           ctx.imageSmoothingEnabled = true;
           ctx.font = '600 12.5px "Crimson Pro", Georgia, serif';
@@ -2517,7 +2561,7 @@
           const bx = Math.max(12, Math.min(W - bw - 12, Math.round(actorScreenX - bw / 2)));
           const by = Math.max(54, Math.round(this.player.y - bh - 18));
 
-          ctx.fillStyle = isStory ? '#f8fafc' : '#fef08a';
+          ctx.fillStyle = isStory ? '#f8fafc' : isConfirmed ? '#dcfce7' : '#fef08a';
           ctx.strokeStyle = '#090c14';
           ctx.lineWidth = 2.5;
           ctx.beginPath();
@@ -2540,7 +2584,7 @@
 
           ctx.textAlign = 'left';
           ctx.textBaseline = 'top';
-          ctx.fillStyle = isStory ? '#1e3a8a' : '#92400e';
+          ctx.fillStyle = isStory ? '#1e3a8a' : isConfirmed ? '#166534' : '#92400e';
           ctx.font = 'bold 9.5px "Cinzel", Georgia, serif';
           ctx.fillText(bSpeaker, bx + padX, by + 6);
           ctx.fillStyle = '#0f172a';

@@ -685,6 +685,47 @@ window.SpriteRenderer = (() => {
     ctx.restore();
   }
 
+  function drawBackWeapon(ctx, player, t) {
+    const bKey = player.backWeapon;
+    if (!bKey || bKey === 'fist') return;
+    const dir = player.dir || 1;
+    const isCrouching = player.crouching || player.state === 'crouch';
+    const bob = player.moving ? Math.sin(t * 14) * 1.2 : 0;
+
+    ctx.save();
+    ctx.translate(player.x - dir * 7, player.y + (isCrouching ? 27 : 18) + bob);
+    if (dir < 0) ctx.scale(-1, 1);
+    ctx.rotate(-0.62);
+    if (window.PixelSprites && window.PixelSprites.BANKS.weapons[bKey]) {
+      ctx.imageSmoothingEnabled = false;
+      const icon = window.PixelSprites.BANKS.weapons[bKey];
+      const sz = bKey === 'shovel' ? 23 : bKey === 'sword' ? 19 : 15;
+      ctx.drawImage(icon, -sz / 2, -sz / 2, sz, sz);
+    }
+    ctx.restore();
+  }
+
+  function drawFistPunchArm(ctx, player) {
+    if ((player.weapon || 'fist') !== 'fist' || (player.fireCooldown || 0) <= 0.05) return;
+    const dir = player.dir || 1;
+    const armor = player.armor || 'iron';
+    const isCrouching = player.crouching || player.state === 'crouch';
+    const ang = player.aimAngle !== undefined ? player.aimAngle : (dir === 1 ? 0 : Math.PI);
+    const armColor = armor === 'golden' ? '#fbbf24' : armor === 'iron' ? '#64748b' : '#fed7aa';
+
+    ctx.save();
+    ctx.translate(player.x + dir * 4, player.y + (isCrouching ? 27 : 18));
+    ctx.rotate(ang);
+    // Extended punching forearm + clenched fist
+    ctx.fillStyle = armColor;
+    ctx.fillRect(0, -3, 18, 6);
+    ctx.fillStyle = '#fed7aa';
+    ctx.fillRect(16, -4, 8, 8);
+    ctx.fillStyle = '#fde047';
+    ctx.fillRect(21, -3, 3, 6);
+    ctx.restore();
+  }
+
   function drawHeldWeapon(ctx, player, t) {
     const wKey = player.weapon || 'fist';
     if (wKey === 'fist' || (player.fireCooldown || 0) > 0 || player.isDodging || player.state === 'dodge') {
@@ -723,7 +764,10 @@ window.SpriteRenderer = (() => {
     if (window.PixelSprites && window.PixelSprites.BANKS.weapons[wKey]) {
       ctx.imageSmoothingEnabled = false;
       const icon = window.PixelSprites.BANKS.weapons[wKey];
-      if (wKey === 'sword') {
+      if (wKey === 'shovel') {
+        ctx.rotate(-0.42);
+        ctx.drawImage(icon, -7, -20, 26, 26);
+      } else if (wKey === 'sword') {
         ctx.rotate(-0.45);
         ctx.drawImage(icon, -6, -15, 20, 20);
       } else if (wKey === 'daggers') {
@@ -769,7 +813,9 @@ window.SpriteRenderer = (() => {
       ctx.restore();
     }
 
+    drawBackWeapon(ctx, player, t);
     if (window.PixelSprites && window.PixelSprites.drawAnimatedJohnathan(ctx, player, t)) {
+      drawFistPunchArm(ctx, player);
       drawHeldWeapon(ctx, player, t);
       ctx.globalAlpha = 1;
       return;
@@ -896,31 +942,30 @@ window.SpriteRenderer = (() => {
       ctx.translate(proj.x, proj.y);
       ctx.rotate(proj.rot || 0);
       const prog = Math.max(0, Math.min(1, 1 - (proj.life / 0.14)));
-      const reach = 10 + Math.sin(prog * Math.PI) * 10;
-      ctx.fillStyle = '#fde047';
+      ctx.strokeStyle = `rgba(253, 224, 71, ${0.85 * (1 - prog * 0.5)})`;
+      ctx.lineWidth = 2.5;
       ctx.beginPath();
-      ctx.arc(reach, 0, 7, -Math.PI * 0.45, Math.PI * 0.45);
-      ctx.fill();
-      ctx.fillStyle = '#fed7aa';
-      ctx.fillRect(reach - 6, -4, 8, 8);
+      ctx.arc(14, 0, 7 + prog * 5, -Math.PI * 0.42, Math.PI * 0.42);
+      ctx.stroke();
       ctx.restore();
       return;
     }
 
     if ((proj.weapon === 'sword' || proj.weapon === 'shovel') && proj.melee) {
       // Melee broadsword / shovel swing using pixel-art icon + luminous slash arc
+      const isShovel = proj.weapon === 'shovel';
       ctx.save();
       ctx.translate(proj.x, proj.y);
       ctx.rotate(proj.rot || 0);
       const prog = Math.max(0, Math.min(1, 1 - (proj.life / 0.18)));
       const sweep = -1.0 + prog * 2.0;
 
-      ctx.strokeStyle = proj.weapon === 'shovel'
-        ? `rgba(251, 191, 36, ${0.58 * (1 - prog * 0.5)})`
+      ctx.strokeStyle = isShovel
+        ? `rgba(251, 191, 36, ${0.65 * (1 - prog * 0.5)})`
         : `rgba(226, 232, 240, ${0.55 * (1 - prog * 0.5)})`;
-      ctx.lineWidth = proj.weapon === 'shovel' ? 5 : 4;
+      ctx.lineWidth = isShovel ? 6 : 4;
       ctx.beginPath();
-      ctx.arc(0, 0, proj.weapon === 'shovel' ? 28 : 26, -1.0, sweep);
+      ctx.arc(0, 0, isShovel ? 36 : 26, -1.0, sweep);
       ctx.stroke();
 
       ctx.rotate(sweep);
@@ -929,7 +974,8 @@ window.SpriteRenderer = (() => {
         ctx.imageSmoothingEnabled = false;
         ctx.save();
         ctx.rotate(Math.PI / 4);
-        ctx.drawImage(icon, -4, -30, 34, 34);
+        const sz = isShovel ? 46 : 34;
+        ctx.drawImage(icon, -4, isShovel ? -40 : -30, sz, sz);
         ctx.restore();
       } else {
         ctx.fillStyle = '#f8fafc';

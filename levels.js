@@ -181,7 +181,7 @@ window.GAME_LEVELS = [
     boss: {
       name: 'Angus the Risen Sexton',
       title: 'The Gravedigger Goliath',
-      maxHp: 26,
+      maxHp: 29,
       width: 78,
       height: 106,
       colorPrimary: '#475569',
@@ -326,7 +326,7 @@ window.GAME_LEVELS = [
     boss: {
       name: 'Master Haldane',
       title: 'The Butcher of Crossmoor',
-      maxHp: 31,
+      maxHp: 34,
       width: 84,
       height: 102,
       colorPrimary: '#7f1d1d',
@@ -470,7 +470,7 @@ window.GAME_LEVELS = [
     boss: {
       name: 'Morholt',
       title: 'The Antlered Wicker-Stag',
-      maxHp: 35,
+      maxHp: 39,
       width: 90,
       height: 120,
       colorPrimary: '#365314',
@@ -616,7 +616,7 @@ window.GAME_LEVELS = [
     boss: {
       name: 'Lord Hepburn',
       title: 'The Drowned Dragoon',
-      maxHp: 40,
+      maxHp: 44,
       width: 102,
       height: 112,
       colorPrimary: '#1e3a8a',
@@ -762,7 +762,7 @@ window.GAME_LEVELS = [
     boss: {
       name: 'Vaelgor & The Red Bailiff',
       title: 'Winged Terror of the Tolbooth',
-      maxHp: 44,
+      maxHp: 48,
       width: 96,
       height: 108,
       colorPrimary: '#701a75',
@@ -907,7 +907,7 @@ window.GAME_LEVELS = [
     boss: {
       name: 'Archbishop Malachi Sinclair',
       title: 'Pontiff of the Ossuary Seraph (2 Phases)',
-      maxHp: 56,
+      maxHp: 62,
       width: 108,
       height: 128,
       colorPrimary: '#581c87',
