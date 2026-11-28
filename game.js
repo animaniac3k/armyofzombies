@@ -89,6 +89,7 @@
       this.trainingPhase = 'action'; // 'action' | 'confirmed' | 'gap' | 'story' | 'gap_next' | 'done'
       this.trainingPhaseTimer = 0;
       this.trainingComplete = false;
+      this.trainingDoneSet = new Set();
       this.trainingSwitchedWeapon = false;
       this.score = 0;
       this.lives = 3;
@@ -705,6 +706,7 @@
       this.trainingPhaseTimer = 0;
       this.trainingComplete = false;
       this.trainingGateX = null;
+      this.trainingDoneSet = new Set();
       this.trainingSwitchedWeapon = false;
       this.completedLevels.clear();
       this.unlockedWeapons = [this.options.weapon || 'fist'];
@@ -1300,23 +1302,26 @@
       });
 
       // Training Step Progression:
-      // instruction ('action') -> 'confirmed' (2.2s) -> 'gap' (1.0s) -> 'story' (6.0s) -> 'gap_next' (1.0s) -> next instruction -> eventual exit
+      // Track any actions the player figures out on their own so those instructions are skipped
+      if (this.inTraining && lvl.trainingSteps) {
+        if (p.x >= 220) this.trainingDoneSet.add('move');
+        if (!p.onGround) this.trainingDoneSet.add('jump');
+        if (p.doubleJumped) this.trainingDoneSet.add('doublejump');
+        if (p.fireCooldown > 0) this.trainingDoneSet.add('attack');
+        if (p.aim === 'up' && p.fireCooldown > 0) this.trainingDoneSet.add('aim_up');
+        if (this.chests.some((c) => c.opened)) this.trainingDoneSet.add('chest');
+        if (this.trainingSwitchedWeapon) this.trainingDoneSet.add('weapon');
+        if (p.crouching) this.trainingDoneSet.add('kneel');
+        if (p.dodgeTimer > 0) this.trainingDoneSet.add('dodge');
+        if (p.smiteTimer > 0) this.trainingDoneSet.add('smite');
+      }
+
+      // instruction ('action') -> 'confirmed' (2.2s) -> 'gap' (1.0s) -> 'story' (6.0s) -> 'gap_next' (1.0s) -> next uncompleted instruction -> eventual exit
       if (this.inTraining && lvl.trainingSteps && this.trainingStepIdx < lvl.trainingSteps.length) {
         const step = lvl.trainingSteps[this.trainingStepIdx];
 
         if (this.trainingPhase === 'action') {
-          let done = false;
-          if (step.id === 'move') done = p.x >= 220;
-          else if (step.id === 'jump') done = !p.onGround;
-          else if (step.id === 'doublejump') done = p.doubleJumped;
-          else if (step.id === 'attack') done = p.fireCooldown > 0;
-          else if (step.id === 'aim_up') done = p.aim === 'up' && p.fireCooldown > 0;
-          else if (step.id === 'chest') done = this.chests.some((c) => c.opened);
-          else if (step.id === 'weapon') done = this.trainingSwitchedWeapon;
-          else if (step.id === 'kneel') done = p.crouching;
-          else if (step.id === 'dodge') done = p.dodgeTimer > 0;
-          else if (step.id === 'smite') done = p.smiteTimer > 0;
-          if (done) {
+          if (this.trainingDoneSet.has(step.id)) {
             SFX.chest();
             this.trainingPhase = 'confirmed';
             this.trainingPhaseTimer = 2.2;
@@ -1336,7 +1341,12 @@
         } else if (this.trainingPhase === 'story') {
           this.trainingPhaseTimer -= dt;
           if (this.trainingPhaseTimer <= 0) {
-            if (this.trainingStepIdx < lvl.trainingSteps.length - 1) {
+            let nextIdx = this.trainingStepIdx + 1;
+            while (nextIdx < lvl.trainingSteps.length && this.trainingDoneSet.has(lvl.trainingSteps[nextIdx].id)) {
+              nextIdx += 1;
+            }
+            if (nextIdx < lvl.trainingSteps.length) {
+              this.trainingStepIdx = nextIdx - 1;
               this.trainingPhase = 'gap_next';
               this.trainingPhaseTimer = 1.0;
             } else {
@@ -1348,13 +1358,21 @@
         } else if (this.trainingPhase === 'gap_next') {
           this.trainingPhaseTimer -= dt;
           if (this.trainingPhaseTimer <= 0) {
-            this.trainingStepIdx += 1;
-            this.trainingPhase = 'action';
-            const nextStep = lvl.trainingSteps[this.trainingStepIdx];
-            if (nextStep && nextStep.id === 'chest') {
-              this.chests.forEach((c) => { c.opened = false; });
-            } else if (nextStep && nextStep.id === 'smite') {
-              p.smiteCharge = 1.0;
+            let nextIdx = this.trainingStepIdx + 1;
+            while (nextIdx < lvl.trainingSteps.length && this.trainingDoneSet.has(lvl.trainingSteps[nextIdx].id)) {
+              nextIdx += 1;
+            }
+            if (nextIdx < lvl.trainingSteps.length) {
+              this.trainingStepIdx = nextIdx;
+              this.trainingPhase = 'action';
+              const nextStep = lvl.trainingSteps[this.trainingStepIdx];
+              if (nextStep && nextStep.id === 'smite') {
+                p.smiteCharge = 1.0;
+              }
+            } else {
+              this.trainingComplete = true;
+              this.trainingPhase = 'done';
+              this.trainingGateX = lvl.bossArenaX;
             }
           }
         }
