@@ -1114,7 +1114,7 @@
       p.invulnTimer = Math.max(0, p.invulnTimer - dt);
       p.smiteTimer = Math.max(0, p.smiteTimer - dt);
       p.dropTimer = Math.max(0, (p.dropTimer || 0) - dt);
-      p.smiteCharge = Math.min(1, p.smiteCharge + dt * 0.085);
+      p.smiteCharge = Math.min(1, p.smiteCharge + dt * (0.085 / 3));
 
       // Movement & Aim (Keyboard + Gamepad/Joypad Stick + Mobile Touch)
       const pad = this.latestPad || { left: false, right: false, up: false, down: false, fire: false, aimAngle: null };
@@ -1621,7 +1621,7 @@
       this.enemies = this.enemies.filter((en) => {
         if (en.hp <= 0) {
           this.score += en.score;
-          this.player.smiteCharge = Math.min(1, this.player.smiteCharge + 0.14);
+          this.player.smiteCharge = Math.min(1, this.player.smiteCharge + (0.14 / 3));
           SFX.kill();
           this.spawnBurst(en.x, en.y + 20, '#ef4444', 12);
           const isBirdOrBat =
