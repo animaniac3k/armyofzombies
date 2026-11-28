@@ -339,7 +339,7 @@
         }
       }
 
-      if (code === 'ShiftLeft' || code === 'ShiftRight' || code === 'KeyK' || code === 'KeyX') {
+      if (code === 'ShiftLeft' || code === 'ShiftRight' || code === 'KeyX') {
         this.triggerDodge();
       }
 
@@ -485,7 +485,7 @@
       // Populate stage enemies
       const archetypes = lvl.enemies;
       if (this.inTraining) {
-        [1720, 3450].forEach((tx, idx) => {
+        [680].forEach((tx, idx) => {
           const arch = archetypes[idx % archetypes.length];
           this.enemies.push({
             ...arch,
@@ -785,11 +785,17 @@
       }
     }
 
-    firePlayerWeapon() {
+    firePlayerWeapon(weaponOverride = null) {
       const p = this.player;
-      const wSpec = window.GAME_WEAPONS[p.weapon];
-      if (p.fireCooldown > 0) return;
-      const activeOwn = this.projectiles.filter((pr) => pr.friendly && pr.weapon === p.weapon).length;
+      const wKey = weaponOverride || p.weapon;
+      if (wKey === 'shield') {
+        p.blocking = true;
+        p.blockTimer = 0.18;
+        return;
+      }
+      const wSpec = window.GAME_WEAPONS[wKey];
+      if (!wSpec || p.fireCooldown > 0) return;
+      const activeOwn = this.projectiles.filter((pr) => pr.friendly && pr.weapon === wKey).length;
       if (activeOwn >= wSpec.maxOnScreen) return;
 
       p.fireCooldown = p.armor === 'golden' ? wSpec.cooldown * 0.8 : wSpec.cooldown;
@@ -799,19 +805,19 @@
       let vx = Math.cos(ang) * wSpec.speed;
       let vy = Math.sin(ang) * wSpec.speed;
 
-      if (p.weapon === 'holywater') {
+      if (wKey === 'holywater') {
         vx = Math.cos(ang) * 320;
         vy = Math.sin(ang) * 320 - 190;
       }
 
-      const isMelee = p.weapon === 'sword' || p.weapon === 'shovel' || p.weapon === 'fist';
-      const isFist = p.weapon === 'fist';
+      const isMelee = wKey === 'sword' || wKey === 'shovel' || wKey === 'fist';
+      const isFist = wKey === 'fist';
       const muzzleX = p.x + Math.cos(ang) * (isMelee ? 6 : 16);
       const muzzleY = p.y + (p.crouching ? 27 : 20) + Math.sin(ang) * (isMelee ? 4 : 12);
 
       this.projectiles.push({
         friendly: true,
-        weapon: p.weapon,
+        weapon: wKey,
         melee: isMelee,
         x: muzzleX,
         y: muzzleY,
@@ -824,7 +830,7 @@
         rot: ang
       });
 
-      if (p.weapon === 'daggers') {
+      if (wKey === 'daggers') {
         const fanAng = ang - 0.14 * p.dir;
         this.projectiles.push({
           friendly: true,
@@ -839,11 +845,11 @@
         });
       }
 
-      if (p.weapon === 'crucifix') SFX.throwCrucifix();
-      else if (p.weapon === 'holywater') SFX.throwHolyWater();
-      else if (p.weapon === 'sword' || p.weapon === 'shovel') SFX.throwSword();
-      else if (p.weapon === 'daggers') SFX.throwDaggers();
-      else if (p.weapon === 'fist') SFX.hit();
+      if (wKey === 'crucifix') SFX.throwCrucifix();
+      else if (wKey === 'holywater') SFX.throwHolyWater();
+      else if (wKey === 'sword' || wKey === 'shovel') SFX.throwSword();
+      else if (wKey === 'daggers') SFX.throwDaggers();
+      else if (wKey === 'fist') SFX.hit();
     }
 
     hurtPlayer() {
@@ -897,7 +903,7 @@
     }
 
     pollGamepad() {
-      const res = { left: false, right: false, up: false, down: false, fire: false, aimAngle: null };
+      const res = { left: false, right: false, up: false, down: false, fire: false, secondaryFire: false, aimAngle: null };
       if (!navigator.getGamepads) return res;
       const pads = navigator.getGamepads();
       const gp = pads && (pads[0] || Array.from(pads).find(Boolean));
@@ -931,8 +937,9 @@
       res.right = lx > 0.35 || dRight;
       res.up = ly < -0.35 || dUp;
       res.down = ly > 0.45 || dDown;
-      // Square (2) or R2 trigger (7) to attack
+      // Square (2) or R2 trigger (7) to attack; L2 (6) for secondary / shield
       res.fire = btn(2) || btn(7);
+      res.secondaryFire = btn(6);
 
       // Right stick gives full 360° analog rotation; otherwise Left stick if pushed past deadzone
       if (Math.hypot(rx, ry) > 0.25) {
@@ -1004,9 +1011,9 @@
         return res;
       }
 
-      // Gameplay edge-triggered actions (Cross=Jump, Circle/L1/L2=Dodge, Triangle=Smite, R1/Share=Weapon)
+      // Gameplay edge-triggered actions (Cross=Jump, Circle/L1=Dodge, Triangle=Smite, R1/Share=Weapon)
       if (crossPressed) this.onKeyDown('Space');
-      if (circlePressed || l1Pressed || l2Pressed) this.triggerDodge();
+      if (circlePressed || l1Pressed) this.triggerDodge();
       if (trianglePressed) this.triggerRosarySmite();
       if (r1Pressed || sharePressed) this.cycleWeapon();
 
@@ -1116,10 +1123,12 @@
       p.invulnTimer = Math.max(0, p.invulnTimer - dt);
       p.smiteTimer = Math.max(0, p.smiteTimer - dt);
       p.dropTimer = Math.max(0, (p.dropTimer || 0) - dt);
+      p.blockTimer = Math.max(0, (p.blockTimer || 0) - dt);
+      p.blocking = p.blockTimer > 0;
       p.smiteCharge = Math.min(1, p.smiteCharge + dt * 0.085);
 
       // Movement & Aim (Keyboard + Gamepad/Joypad Stick + Mobile Touch)
-      const pad = this.latestPad || { left: false, right: false, up: false, down: false, fire: false, aimAngle: null };
+      const pad = this.latestPad || { left: false, right: false, up: false, down: false, fire: false, secondaryFire: false, aimAngle: null };
       const tch = this.touchInput || { left: false, right: false, up: false, down: false, fire: false, aimAngle: null };
       this.padDown = pad.down || tch.down;
       const left = this.keys['ArrowLeft'] || this.keys['KeyA'] || pad.left || tch.left;
@@ -1127,6 +1136,7 @@
       const up = this.keys['ArrowUp'] || this.keys['KeyW'] || pad.up || tch.up;
       const down = this.keys['ArrowDown'] || this.keys['KeyS'] || pad.down || tch.down;
       const fire = this.keys['KeyJ'] || this.keys['KeyZ'] || pad.fire || tch.fire;
+      const fireSecondary = this.keys['KeyK'] || pad.secondaryFire;
 
       p.crouching = Boolean(down && p.onGround);
 
@@ -1168,6 +1178,9 @@
 
       if (fire) {
         this.firePlayerWeapon();
+      }
+      if (fireSecondary && p.backWeapon) {
+        this.firePlayerWeapon(p.backWeapon);
       }
 
       // Gravity & Vertical motion
@@ -1323,7 +1336,7 @@
             } else {
               this.trainingComplete = true;
               this.trainingPhase = 'done';
-              this.trainingGateX = Math.min(lvl.stageLength - 120, Math.max(p.x + 260, 1200));
+              this.trainingGateX = lvl.bossArenaX;
             }
           }
         } else if (this.trainingPhase === 'gap_next') {
@@ -1332,18 +1345,8 @@
             this.trainingStepIdx += 1;
             this.trainingPhase = 'action';
             const nextStep = lvl.trainingSteps[this.trainingStepIdx];
-            if (nextStep && nextStep.id === 'doublejump') {
-              const hasPlatOnScreen = (this.platforms || []).some((pl) => pl.x >= p.x + 20 && pl.x <= p.x + 340);
-              if (!hasPlatOnScreen) {
-                this.platforms.push({ x: Math.min(lvl.stageLength - 400, p.x + 170), y: 265, w: 150, h: 16 });
-              }
-            } else if (nextStep && nextStep.id === 'chest') {
-              const hasChestOnScreen = this.chests.some((c) => !c.opened && c.x >= p.x - 80 && c.x <= p.x + 360);
-              if (!hasChestOnScreen) {
-                const rx = Math.min(lvl.stageLength - 350, p.x + 150);
-                this.platforms.push({ x: rx, y: 280, w: 150, h: 16 });
-                this.chests.push({ x: rx + 75, y: 280, reward: 'holywater', opened: false, trapped: false });
-              }
+            if (nextStep && nextStep.id === 'chest') {
+              this.chests.forEach((c) => { c.opened = false; });
             } else if (nextStep && nextStep.id === 'smite') {
               p.smiteCharge = 1.0;
             }
@@ -1402,10 +1405,12 @@
         }
       }
 
-      // Smooth Camera Follow
-      const targetCam = this.bossActive
-        ? Math.max(0, lvl.bossArenaX - 180)
-        : Math.max(0, Math.min(lvl.stageLength - W, p.x - W * 0.34));
+      // Smooth Camera Follow (static single-screen in Training)
+      const targetCam = this.inTraining
+        ? 0
+        : this.bossActive
+          ? Math.max(0, lvl.bossArenaX - 180)
+          : Math.max(0, Math.min(lvl.stageLength - W, p.x - W * 0.34));
       this.cameraX += (targetCam - this.cameraX) * Math.min(1, dt * 7);
 
       // Update Projectiles
@@ -1505,6 +1510,16 @@
           if (hitSomething) continue;
         } else {
           const p = this.player;
+          if (
+            p.blocking &&
+            ((pr.x - p.x) * p.dir >= -6) &&
+            Math.abs(pr.x - (p.x + p.dir * 16)) < 26 &&
+            Math.abs(pr.y - (p.y + 22)) < 28
+          ) {
+            SFX.hit();
+            this.spawnBurst(pr.x, pr.y, '#fbbf24', 8);
+            continue;
+          }
           if (Math.abs(pr.x - p.x) < 18 && Math.abs(pr.y - (p.y + 22)) < 24) {
             this.hurtPlayer();
             continue;
@@ -1591,9 +1606,16 @@
           }
         }
 
-        // Player collision
+        // Player collision (or Shield Bash if blocking in enemy's direction)
         if (Math.abs(en.x - p.x) < 22 && Math.abs(en.y + en.height * 0.5 - (p.y + 24)) < 28) {
-          this.hurtPlayer();
+          if (p.blocking && (en.x - p.x) * p.dir >= -8) {
+            en.x += p.dir * 18;
+            en.hp -= 1.2;
+            SFX.hit();
+            this.spawnBurst(en.x, en.y + 20, '#fbbf24', 6);
+          } else {
+            this.hurtPlayer();
+          }
         }
       }
 
@@ -1620,11 +1642,13 @@
             const roll = Math.random();
             if (roll < 0.05) {
               this.pickups.push({ x: en.x, y: GROUND_Y - 22, kind: 'shovel', life: 12 });
-            } else if (roll < 0.10) {
-              this.pickups.push({ x: en.x, y: GROUND_Y - 22, kind: 'daggers', life: 12 });
+            } else if (roll < 0.11) {
+              this.pickups.push({ x: en.x, y: GROUND_Y - 22, kind: 'shield', life: 12 });
             } else if (roll < 0.16) {
-              this.pickups.push({ x: en.x, y: GROUND_Y - 22, kind: 'holywater', life: 12 });
+              this.pickups.push({ x: en.x, y: GROUND_Y - 22, kind: 'daggers', life: 12 });
             } else if (roll < 0.22) {
+              this.pickups.push({ x: en.x, y: GROUND_Y - 22, kind: 'holywater', life: 12 });
+            } else if (roll < 0.28) {
               this.pickups.push({ x: en.x, y: GROUND_Y - 22, kind: 'sword', life: 12 });
             }
           }

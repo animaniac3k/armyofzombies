@@ -785,8 +785,37 @@ window.SpriteRenderer = (() => {
     if (window.PixelSprites && window.PixelSprites.BANKS.weapons[bKey]) {
       ctx.imageSmoothingEnabled = false;
       const icon = window.PixelSprites.BANKS.weapons[bKey];
-      const sz = bKey === 'shovel' ? 24 : bKey === 'sword' ? 22 : 17;
+      const sz = bKey === 'shovel' ? 24 : bKey === 'sword' ? 22 : bKey === 'shield' ? 20 : 17;
       ctx.drawImage(icon, -sz * 0.55, -sz * 0.55, sz, sz);
+    }
+    ctx.restore();
+  }
+
+  function drawRaisedShield(ctx, player) {
+    if (!player.blocking) return;
+    const dir = player.dir || 1;
+    const isCrouching = player.crouching || player.state === 'crouch';
+    const sx = player.x + dir * 15;
+    const sy = player.y + (isCrouching ? 27 : 19);
+
+    ctx.save();
+    ctx.translate(sx, sy);
+    if (dir < 0) ctx.scale(-1, 1);
+    // Faint golden ward arc in front of shield
+    ctx.strokeStyle = 'rgba(253, 224, 71, 0.55)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(4, 0, 16, -Math.PI * 0.38, Math.PI * 0.38);
+    ctx.stroke();
+
+    if (window.PixelSprites && window.PixelSprites.BANKS.weapons.shield) {
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(window.PixelSprites.BANKS.weapons.shield, -11, -13, 24, 24);
+    } else {
+      ctx.fillStyle = '#7f1d1d';
+      ctx.fillRect(-7, -10, 14, 20);
+      ctx.strokeStyle = '#fbbf24';
+      ctx.strokeRect(-7, -10, 14, 20);
     }
     ctx.restore();
   }
@@ -881,6 +910,7 @@ window.SpriteRenderer = (() => {
     if (window.PixelSprites && window.PixelSprites.drawAnimatedJohnathan(ctx, player, t)) {
       drawBackWeapon(ctx, player, t);
       drawHeldWeapon(ctx, player, t);
+      drawRaisedShield(ctx, player);
       ctx.globalAlpha = 1;
       return;
     }

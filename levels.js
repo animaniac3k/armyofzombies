@@ -75,6 +75,18 @@ window.GAME_WEAPONS = {
     damage: 3.0,
     maxOnScreen: 1,
     description: 'Rare heavy iron spade that smashes undead skulls and deflects projectiles.'
+  },
+  shield: {
+    id: 'shield',
+    name: 'Templar Sanctum Shield',
+    shortName: 'SHIELD',
+    color: '#fbbf24',
+    accent: '#f8fafc',
+    cooldown: 0.10,
+    speed: 0,
+    damage: 1.2,
+    maxOnScreen: 1,
+    description: 'Sanctified heater shield. Hold to block enemy projectiles and bash foes at close range.'
   }
 };
 
@@ -1286,9 +1298,9 @@ window.TRAINING_LEVEL = {
   title: 'Cheviot Blackwood Trail',
   subtitle: 'The Dark Forest Approach',
   location: 'Cheviot Forest, Borderland',
-  stageLength: 6400,
-  checkpointX: 3000,
-  bossArenaX: 6000,
+  stageLength: 800,
+  checkpointX: 90,
+  bossArenaX: 740,
   palette: {
     skyTop: '#041210',
     skyBottom: '#144439',
@@ -1323,13 +1335,12 @@ window.TRAINING_LEVEL = {
     height: 90
   },
   platforms: [
-    { x: 960, y: 295, w: 150, h: 16 },
-    { x: 1180, y: 245, w: 150, h: 16 },
-    { x: 2420, y: 270, w: 160, h: 16 }
+    { x: 430, y: 300, w: 135, h: 16 },
+    { x: 560, y: 235, w: 145, h: 16 }
   ],
   pits: [],
   chests: [
-    { x: 2500, y: 270, reward: 'holywater' }
+    { x: 632, y: 235, reward: 'holywater' }
   ],
   trainingSteps: [
     {
@@ -1400,7 +1411,7 @@ window.TRAINING_LEVEL = {
       id: 'dodge',
       kind: 'action',
       speaker: 'TRAINING',
-      text: 'Tap [SHIFT / K] (or ○ / L1) to Dodge Roll!',
+      text: 'Tap [SHIFT / X] (or ○ / L1) to Dodge Roll!',
       storySpeaker: 'FATHER JOHNATHAN',
       storyText: 'Swift footwork outpaces the fastest hound.'
     },

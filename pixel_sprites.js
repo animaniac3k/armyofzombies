@@ -793,6 +793,16 @@ window.PixelSprites = (() => {
       px(ctx, 21, 3, '#ffffff');
       px(ctx, 20, 4, '#ffffff');
       linePx(ctx, 14, 9, 20, 4, '#f8fafc', 1);
+    } else if (type === 'shield') {
+      // Templar Sanctum Shield (silver rim, crimson/navy field, golden cross)
+      rect(ctx, 5, 4, 14, 12, '#cbd5e1');
+      rect(ctx, 7, 16, 10, 3, '#cbd5e1');
+      rect(ctx, 9, 19, 6, 2, '#94a3b8');
+      rect(ctx, 6, 5, 12, 11, '#7f1d1d');
+      rect(ctx, 8, 16, 8, 2, '#7f1d1d');
+      rect(ctx, 11, 6, 2, 11, '#fbbf24');
+      rect(ctx, 7, 10, 10, 2, '#fbbf24');
+      rect(ctx, 11, 10, 2, 2, '#fef08a');
     } else if (type === 'enemy_bone') {
       rect(ctx, 6, 11, 12, 3, '#d6d3d1');
       rect(ctx, 7, 11, 10, 1, '#ffffff');
@@ -1422,6 +1432,7 @@ window.PixelSprites = (() => {
       sword: buildWeaponIcon('sword'),
       daggers: buildWeaponIcon('daggers'),
       shovel: buildWeaponIcon('shovel'),
+      shield: buildWeaponIcon('shield'),
       enemy_bone: buildWeaponIcon('enemy_bone')
     }
   };
