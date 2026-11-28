@@ -685,6 +685,57 @@ window.SpriteRenderer = (() => {
     ctx.restore();
   }
 
+  function drawHeldWeapon(ctx, player, t) {
+    const wKey = player.weapon || 'crucifix';
+    const isCrouching = player.crouching || player.state === 'crouch';
+    const dir = player.dir || 1;
+    const aim = player.aim || 'right';
+    const bob = player.moving ? Math.sin(t * 14) * 1.5 : 0;
+
+    let handX = player.x + dir * 13;
+    let handY = player.y + (isCrouching ? 29 : 20) + bob;
+    let rot = dir === 1 ? 0 : Math.PI;
+
+    if (aim === 'up') {
+      handX = player.x + dir * 6;
+      handY = player.y + (isCrouching ? 14 : 6) + bob;
+      rot = -Math.PI / 2;
+    } else if (aim === 'down') {
+      handX = player.x + dir * 12;
+      handY = player.y + (isCrouching ? 33 : 25) + bob;
+      rot = dir === 1 ? 0.35 : Math.PI - 0.35;
+    }
+
+    ctx.save();
+    ctx.translate(handX, handY);
+    if (dir < 0 && aim !== 'up') {
+      ctx.scale(-1, 1);
+      ctx.rotate(aim === 'down' ? 0.35 : 0);
+    } else if (aim === 'up') {
+      ctx.rotate(-0.2 * dir);
+    } else {
+      ctx.rotate(aim === 'down' ? 0.35 : 0);
+    }
+
+    if (window.PixelSprites && window.PixelSprites.BANKS.weapons[wKey]) {
+      ctx.imageSmoothingEnabled = false;
+      const icon = window.PixelSprites.BANKS.weapons[wKey];
+      if (wKey === 'sword') {
+        ctx.rotate(-0.45);
+        ctx.drawImage(icon, -6, -15, 20, 20);
+      } else if (wKey === 'daggers') {
+        ctx.rotate(0.2);
+        ctx.drawImage(icon, -6, -9, 16, 16);
+      } else {
+        ctx.drawImage(icon, -7, -8, 15, 15);
+      }
+    } else {
+      ctx.fillStyle = wKey === 'holywater' ? '#38bdf8' : wKey === 'sword' ? '#e2e8f0' : wKey === 'daggers' ? '#f472b6' : '#fde047';
+      ctx.fillRect(-3, -6, 6, 12);
+    }
+    ctx.restore();
+  }
+
   function drawJohnathan(ctx, player, t) {
     if (player.invulnTimer > 0 && Math.floor(t * 20) % 2 === 0) {
       ctx.globalAlpha = 0.45;
@@ -716,6 +767,7 @@ window.SpriteRenderer = (() => {
     }
 
     if (window.PixelSprites && window.PixelSprites.drawAnimatedJohnathan(ctx, player, t)) {
+      drawHeldWeapon(ctx, player, t);
       ctx.globalAlpha = 1;
       return;
     }
@@ -831,6 +883,7 @@ window.SpriteRenderer = (() => {
     }
 
     ctx.restore();
+    drawHeldWeapon(ctx, player, t);
     ctx.globalAlpha = 1;
   }
 

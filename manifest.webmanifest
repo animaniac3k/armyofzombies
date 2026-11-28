@@ -1,0 +1,19 @@
+{
+  "name": "Army of Zombies: Chronicles of Father Johnathan Blackwood",
+  "short_name": "Army of Zombies",
+  "description": "2D gothic parallax action-platformer inspired by Ghosts 'n Goblins.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#070910",
+  "theme_color": "#070910",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

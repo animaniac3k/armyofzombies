@@ -2809,6 +2809,9 @@
 
     if (btnTitleStart) {
       btnTitleStart.addEventListener('click', () => {
+        if (touchUsed && !isFullscreenActive()) {
+          toggleFullscreen();
+        }
         game.score = 0;
         game.lives = 3;
         game.startTraining();
@@ -2961,6 +2964,11 @@
         optCutscenes.textContent = game.options.cutscenes ? 'ON (Full Story)' : 'OFF (Arcade Rush)';
         optCutscenes.classList.toggle('active', game.options.cutscenes);
       });
+    }
+
+    // Register PWA Service Worker for installable fullscreen & offline play
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
 
     // Boot directly onto the Title Screen
