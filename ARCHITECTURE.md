@@ -1,4 +1,4 @@
-# Architecture — Army of Zombies (`ver 0.40`)
+# Architecture — Army of Zombies (`ver 0.41`)
 
 This project is a zero-dependency client-side HTML5 Canvas game loaded via classic `<script>` tags in `index.html`. Modules communicate through well-defined `window.*` globals in strict load order.
 

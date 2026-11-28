@@ -647,6 +647,7 @@
           this.score = 0;
           this.lives = 3;
           this.beginStage(selectedIdx ?? levelIdx, false, this.options.armor);
+          this.setWeapon(optWep);
         })
       };
       this.ensureLoop();
@@ -1535,6 +1536,10 @@
           }
           pr.x += pr.vx * dt;
           pr.y += pr.vy * dt;
+        }
+
+        if (!pr.melee && (pr.x < this.cameraX - 40 || pr.x > this.cameraX + W + 40 || pr.y < -40 || pr.y > H + 40)) {
+          continue;
         }
 
         // Collision checks

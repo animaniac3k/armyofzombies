@@ -61,7 +61,7 @@ window.GAME_WEAPONS = {
     cooldown: 0.16,
     speed: 620,
     damage: 1,
-    maxOnScreen: 5,
+    maxOnScreen: 6,
     description: 'Rapid twin silver blades launched in tandem—ideal for flying harpies and nimble bosses.'
   }
 };
