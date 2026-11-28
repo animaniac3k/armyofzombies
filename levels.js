@@ -1335,12 +1335,12 @@ window.TRAINING_LEVEL = {
     height: 90
   },
   platforms: [
-    { x: 430, y: 300, w: 135, h: 16 },
-    { x: 560, y: 235, w: 145, h: 16 }
+    { x: 420, y: 325, w: 145, h: 16 },
+    { x: 560, y: 270, w: 150, h: 16 }
   ],
   pits: [],
   chests: [
-    { x: 632, y: 235, reward: 'holywater' }
+    { x: 635, y: 270, reward: 'holywater' }
   ],
   trainingSteps: [
     {
