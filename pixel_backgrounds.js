@@ -428,6 +428,30 @@ window.PixelBackgrounds = (() => {
     drawCelticCross(180, 104);
     drawCelticCross(500, 92);
 
+    // 17th-c weathered dry-stone kirk boundary dyke & wooden lychgate
+    ctx.fillStyle = '#101b2e';
+    ctx.fillRect(10, base - 30, 220, 30);
+    for (let dx = 14; dx < 224; dx += 20) {
+      ctx.fillStyle = '#1b2e4d';
+      ctx.fillRect(dx, base - 27, 16, 9);
+      ctx.fillStyle = '#162540';
+      ctx.fillRect(dx + 6, base - 15, 16, 9);
+    }
+    drawMossTufts(ctx, 14, base - 30, 210, 9);
+
+    ctx.fillStyle = '#2e1b12';
+    ctx.fillRect(284, base - 90, 9, 90);
+    ctx.fillRect(354, base - 90, 9, 90);
+    ctx.fillStyle = '#1f120c';
+    ctx.beginPath();
+    ctx.moveTo(268, base - 90);
+    ctx.lineTo(323, base - 122);
+    ctx.lineTo(378, base - 90);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillRect(319, base - 90, 8, 11);
+
     // Stone Pillar on left & right
     [76, 720].forEach((px) => {
       drawSmoothStonePlane(ctx, px, base - 82, 28, 82, '#132036', '#0b1322', '#263f66', px);
@@ -985,6 +1009,15 @@ window.PixelBackgrounds = (() => {
       const h = 120 + Math.round(Math.sin(th * 2) * 34 + Math.cos(th * 4) * 16);
       fg.fillRect(x, GROUND_Y - h, 2, h);
     }
+    // Ruined Border Peel Tower on far ridge
+    fg.fillStyle = '#11382f';
+    fg.fillRect(280, GROUND_Y - 190, 56, 100);
+    fg.fillRect(276, GROUND_Y - 198, 14, 10);
+    fg.fillRect(322, GROUND_Y - 198, 18, 10);
+    fg.fillStyle = '#1a4d41';
+    fg.fillRect(284, GROUND_Y - 186, 8, 96);
+    fg.fillStyle = '#69f0ae';
+    fg.fillRect(302, GROUND_Y - 165, 10, 20);
     // Distant standing stones with glowing Celtic runes
     [160, 205, 250, 560, 610].forEach((sx, idx) => {
       const sh = 95 + (idx % 2) * 18;
@@ -1078,35 +1111,54 @@ window.PixelBackgrounds = (() => {
       const wy = GROUND_Y - 58 + ((x * 3) % 8);
       fg.fillRect(x, wy, 18, 4);
     }
-    // Distant lighthouse
+    // 17th-c Stone Signal-Beacon Tower with iron fire basket
     fg.fillStyle = '#152947';
-    fg.fillRect(620, 180, 26, 130);
-    fg.fillStyle = '#80d8ff';
-    fg.fillRect(625, 186, 16, 12);
+    fg.beginPath();
+    fg.moveTo(612, GROUND_Y - 40);
+    fg.lineTo(652, GROUND_Y - 40);
+    fg.lineTo(644, 186);
+    fg.lineTo(620, 186);
+    fg.closePath();
+    fg.fill();
+    fg.fillStyle = '#f97316';
+    fg.fillRect(624, 174, 16, 12);
+    fg.fillStyle = '#fde047';
+    fg.fillRect(628, 166, 8, 10);
 
     const mid = makeLayerCanvas(LAYER_W, H);
     const mg = mid.getContext('2d');
-    // Monumental stone viaduct arches with masonry & keystones
+    // Fortified 17th-century Stone Sea-Causeway with crenellated battlements & watch-turret
     mg.fillStyle = '#16243b';
-    mg.fillRect(0, 185, LAYER_W, 24);
+    mg.fillRect(0, 204, LAYER_W, 24);
     mg.fillStyle = '#243b5e';
-    mg.fillRect(0, 185, LAYER_W, 5);
+    mg.fillRect(0, 204, LAYER_W, 5);
+    for (let bx = 0; bx < LAYER_W; bx += 24) {
+      mg.fillStyle = '#243b5e';
+      mg.fillRect(bx, 194, 14, 10);
+    }
     for (let x = 0; x < LAYER_W; x += 160) {
       mg.fillStyle = '#16243b';
-      mg.fillRect(x, 209, 36, GROUND_Y - 209);
+      mg.fillRect(x, 228, 36, GROUND_Y - 228);
       mg.fillStyle = '#243b5e';
-      mg.fillRect(x + 4, 212, 28, GROUND_Y - 216);
-      for (let by = 224; by < GROUND_Y - 12; by += 18) {
+      mg.fillRect(x + 4, 231, 28, GROUND_Y - 235);
+      for (let by = 242; by < GROUND_Y - 12; by += 18) {
         mg.fillStyle = '#16243b';
         mg.fillRect(x + 4, by, 28, 2);
       }
       // Curved stone arch & keystone
       mg.fillStyle = '#16243b';
-      mg.fillRect(x + 36, 209, 124, 14);
-      mg.fillRect(x + 36, 223, 18, 12);
-      mg.fillRect(x + 142, 223, 18, 12);
+      mg.fillRect(x + 36, 228, 124, 14);
+      mg.fillRect(x + 36, 242, 18, 12);
+      mg.fillRect(x + 142, 242, 18, 12);
       mg.fillStyle = '#334e7b';
-      mg.fillRect(x + 92, 206, 12, 16);
+      mg.fillRect(x + 92, 225, 12, 16);
+    }
+    // Watch-turret bastion
+    mg.fillStyle = '#1b2d4a';
+    mg.fillRect(288, 148, 48, 56);
+    for (let bx = 284; bx < 340; bx += 14) {
+      mg.fillStyle = '#2b456e';
+      mg.fillRect(bx, 138, 8, 10);
     }
 
     const near = makeLayerCanvas(LAYER_W, H);
@@ -1178,40 +1230,75 @@ window.PixelBackgrounds = (() => {
     fg.fillStyle = '#f43f5e';
     fg.fillRect(116, 158, 6, 12);
     fg.fillRect(194, 166, 6, 10);
+    // St. Giles Imperial Crown steeple in skyline
+    fg.fillStyle = '#240912';
+    fg.fillRect(518, 118, 40, 102);
+    fg.strokeStyle = '#3b1220';
+    fg.lineWidth = 3;
+    fg.beginPath();
+    fg.moveTo(518, 118);
+    fg.lineTo(538, 76);
+    fg.lineTo(558, 118);
+    fg.stroke();
+    fg.fillRect(535, 62, 6, 16);
     // Emerald St. Giles beam
     fg.fillStyle = 'rgba(0, 230, 118, 0.25)';
     fg.fillRect(530, 0, 16, 220);
 
     const mid = makeLayerCanvas(LAYER_W, H);
     const mg = mid.getContext('2d');
-    for (let x = 0; x < LAYER_W; x += 130) {
-      const h = 180 + ((x * 9) % 70);
+    const lands = [
+      { x: 10, w: 114, h: 210, st: 'crow' },
+      { x: 138, w: 96, h: 178, st: 'timber' },
+      { x: 252, w: 122, h: 232, st: 'crow' },
+      { x: 392, w: 108, h: 192, st: 'timber' },
+      { x: 520, w: 126, h: 222, st: 'crow' },
+      { x: 664, w: 110, h: 184, st: 'timber' }
+    ];
+    for (const land of lands) {
+      const { x, w, h, st } = land;
       const y = GROUND_Y - h;
       mg.fillStyle = '#1a0a12';
-      mg.fillRect(x + 4, y, 118, h);
+      mg.fillRect(x, y, w, h);
       mg.fillStyle = '#2a111c';
-      mg.fillRect(x + 8, y + 6, 110, h - 10);
-      // Gabled roof & dormer
-      mg.fillStyle = '#12060c';
-      mg.beginPath();
-      mg.moveTo(x, y);
-      mg.lineTo(x + 62, y - 34);
-      mg.lineTo(x + 126, y);
-      mg.fill();
-      mg.fillStyle = '#3b1727';
-      mg.fillRect(x + 4, y - 2, 118, 4);
-      // Multi-story tenement windows with stone lintels & mullions
-      for (let wy = y + 18; wy < GROUND_Y - 36; wy += 32) {
+      mg.fillRect(x + 4, y + 6, w - 8, h - 10);
+      if (st === 'crow') {
+        for (let s = 0; s < 4; s++) {
+          mg.fillStyle = '#1a0a12';
+          mg.fillRect(x + s * 11, y - s * 10 - 8, w - s * 22, 10);
+        }
+      } else {
+        mg.fillStyle = '#381826';
+        mg.fillRect(x - 5, y + 36, w + 10, 74);
         mg.fillStyle = '#12060c';
-        mg.fillRect(x + 20, wy - 3, 22, 3);
-        mg.fillRect(x + 76, wy - 3, 22, 3);
-        mg.fillStyle = (x + wy) % 3 === 0 ? '#f43f5e' : '#0f050a';
-        mg.fillRect(x + 22, wy, 18, 18);
-        mg.fillRect(x + 78, wy, 18, 18);
-        mg.fillStyle = '#1a0a12';
-        mg.fillRect(x + 30, wy, 2, 18);
-        mg.fillRect(x + 86, wy, 2, 18);
+        mg.beginPath();
+        mg.moveTo(x - 6, y + 36);
+        mg.lineTo(x + w / 2, y - 24);
+        mg.lineTo(x + w + 6, y + 36);
+        mg.fill();
       }
+      // Multi-story tenement windows with stone lintels & mullions
+      for (let wy = y + 22; wy < GROUND_Y - 56; wy += 32) {
+        mg.fillStyle = '#12060c';
+        mg.fillRect(x + 14, wy - 3, 20, 3);
+        mg.fillRect(x + w - 34, wy - 3, 20, 3);
+        mg.fillStyle = (x + wy) % 3 === 0 ? '#f43f5e' : '#0f050a';
+        mg.fillRect(x + 15, wy, 18, 18);
+        mg.fillRect(x + w - 33, wy, 18, 18);
+        mg.fillStyle = '#1a0a12';
+        mg.fillRect(x + 23, wy, 2, 18);
+        mg.fillRect(x + w - 25, wy, 2, 18);
+      }
+      // Narrow arched close / wynd at street level + red plague-cross door
+      const wx = x + Math.round(w / 2) - 12;
+      mg.fillStyle = '#0c0408';
+      mg.fillRect(wx, GROUND_Y - 42, 24, 42);
+      mg.beginPath();
+      mg.arc(wx + 12, GROUND_Y - 41, 12, Math.PI, 0);
+      mg.fill();
+      mg.fillStyle = '#ef4444';
+      mg.fillRect(x + 14, GROUND_Y - 26, 8, 14);
+      mg.fillRect(x + 11, GROUND_Y - 22, 14, 4);
     }
 
     const near = makeLayerCanvas(LAYER_W, H);
@@ -1268,18 +1355,39 @@ window.PixelBackgrounds = (() => {
     const far = makeLayerCanvas(LAYER_W, H);
     const fg = far.getContext('2d');
     for (let x = 0; x < LAYER_W; x += 160) {
+      // Pointed Gothic stone rib-vault arches & recessed skull-ossuary alcoves
       fg.fillStyle = '#0b1e17';
-      fg.fillRect(x, 70, 32, GROUND_Y - 70);
-      fg.fillRect(x, 70, 160, 22);
+      fg.fillRect(x, 58, 30, GROUND_Y - 58);
+      fg.strokeStyle = '#16382b';
+      fg.lineWidth = 10;
+      fg.beginPath();
+      fg.arc(x + 95, 118, 76, Math.PI, 0);
+      fg.stroke();
+      // Recessed arched ossuary alcove
+      fg.fillStyle = '#06120e';
+      fg.fillRect(x + 56, 130, 78, 110);
+      fg.beginPath();
+      fg.arc(x + 95, 130, 39, Math.PI, 0);
+      fg.fill();
+      fg.fillStyle = '#cbd5e1';
+      for (let sy = 140; sy < 232; sy += 18) {
+        for (let sx = x + 64; sx < x + 126; sx += 16) {
+          fg.fillRect(sx, sy, 10, 9);
+          fg.fillStyle = '#06120e';
+          fg.fillRect(sx + 2, sy + 3, 2, 2);
+          fg.fillRect(sx + 6, sy + 3, 2, 2);
+          fg.fillStyle = '#cbd5e1';
+        }
+      }
       // Distant emerald rift glow
-      fg.fillStyle = 'rgba(0, 230, 118, 0.16)';
-      fg.fillRect(x + 62, 130, 36, 120);
+      fg.fillStyle = 'rgba(0, 230, 118, 0.14)';
+      fg.fillRect(x + 62, 240, 66, 90);
     }
 
     const mid = makeLayerCanvas(LAYER_W, H);
     const mg = mid.getContext('2d');
     for (let x = 40; x < LAYER_W; x += 200) {
-      // Ossuary skull-lined pillar with stone capital & plinth
+      // Ossuary skull-lined pillar + chained censer + stone sarcophagus
       mg.fillStyle = '#11261e';
       mg.fillRect(x, 60, 44, GROUND_Y - 60);
       mg.fillStyle = '#1b3b2f';
@@ -1296,6 +1404,15 @@ window.PixelBackgrounds = (() => {
         mg.fillRect(x + 29, sy + 8, 4, 2);
         mg.fillStyle = '#cbd5e1';
       }
+      // Chained iron censer & stone sarcophagus between pillars
+      mg.fillStyle = '#1b3b2f';
+      mg.fillRect(x + 95, 38, 2, 90);
+      mg.fillStyle = '#10b981';
+      mg.beginPath();
+      mg.arc(x + 96, 134, 8, 0, Math.PI * 2);
+      mg.fill();
+      mg.fillStyle = '#1b3b2f';
+      mg.fillRect(x + 68, GROUND_Y - 30, 56, 30);
     }
 
     const near = makeLayerCanvas(LAYER_W, H);
