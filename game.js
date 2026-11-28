@@ -1291,19 +1291,13 @@
             this.spawnBurst(ch.x, ch.y - 14, '#fbbf24', 16);
             if (Math.random() < 0.05) {
               this.equipPickedWeapon('crucifix');
-              this.floatingTexts.push({ x: ch.x, y: ch.y - 28, text: 'Crucifix!', color: '#38bdf8', life: 1.25 });
             } else if (Math.random() < 0.06) {
               this.equipPickedWeapon('daggers');
-              this.floatingTexts.push({ x: ch.x, y: ch.y - 28, text: 'Daggers!', color: '#f472b6', life: 1.25 });
             } else if (ch.reward === 'armor') {
               p.armor = p.armor === 'drawers' ? 'iron' : 'golden';
-              this.floatingTexts.push({ x: ch.x, y: ch.y - 28, text: 'Vestment!', color: '#fbbf24', life: 1.25 });
             } else {
               const reward = ch.reward === 'daggers' ? (Math.random() < 0.5 ? 'holywater' : 'sword') : ch.reward;
               this.equipPickedWeapon(reward);
-              const sn = window.GAME_WEAPONS[reward].shortName;
-              const label = sn.charAt(0) + sn.slice(1).toLowerCase();
-              this.floatingTexts.push({ x: ch.x, y: ch.y - 28, text: `${label}!`, color: '#93c5fd', life: 1.25 });
             }
           }
         }
@@ -1322,14 +1316,10 @@
               else if (p.armor === 'iron') p.armor = 'golden';
               else this.score += 250;
               this.spawnBurst(pk.x, pk.y, '#34d399', 14);
-              this.floatingTexts.push({ x: pk.x, y: pk.y - 18, text: 'Vestment!', color: '#34d399', life: 1.1 });
             } else {
               this.equipPickedWeapon(pk.kind);
               this.score += pk.kind === 'daggers' ? 300 : 200;
               this.spawnBurst(pk.x, pk.y, pk.kind === 'daggers' ? '#f472b6' : '#fbbf24', 16);
-              const sn = window.GAME_WEAPONS[pk.kind].shortName;
-              const label = sn.charAt(0) + sn.slice(1).toLowerCase();
-              this.floatingTexts.push({ x: pk.x, y: pk.y - 18, text: `${label}!`, color: '#fde047', life: 1.1 });
             }
             return false;
           }

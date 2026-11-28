@@ -793,11 +793,11 @@ window.PixelBackgrounds = (() => {
     const mid = makeLayerCanvas(LAYER_W, H);
     const mg = mid.getContext('2d');
     const houseSpecs = [
-      { w: 108, h: 118, roofH: 38, wall: '#3b1d17', chimney: 'right', winL: 'bright', winR: 'dim', doorX: 44 },
-      { w: 130, h: 152, roofH: 52, wall: '#321815', chimney: 'left', winL: 'dim', winR: 'off', doorX: 54 },
-      { w: 114, h: 126, roofH: 40, wall: '#422019', chimney: 'none', winL: 'off', winR: 'bright', doorX: 46 },
-      { w: 124, h: 142, roofH: 46, wall: '#2b1614', chimney: 'right', winL: 'bright', winR: 'bright', doorX: 50 },
-      { w: 104, h: 112, roofH: 34, wall: '#381c17', chimney: 'left', winL: 'off', winR: 'dim', doorX: 40 }
+      { w: 108, h: 124, roofH: 42, style: 'jettied', wall: '#3b1d17', chimney: 'right', winL: 'bright', winR: 'dim', doorX: 44 },
+      { w: 130, h: 156, roofH: 54, style: 'stepped', wall: '#2e1a18', chimney: 'left', winL: 'dim', winR: 'off', doorX: 54 },
+      { w: 114, h: 130, roofH: 44, style: 'jettied', wall: '#422019', chimney: 'none', winL: 'off', winR: 'bright', doorX: 46 },
+      { w: 124, h: 146, roofH: 48, style: 'stepped', wall: '#2b1614', chimney: 'right', winL: 'bright', winR: 'bright', doorX: 50 },
+      { w: 104, h: 118, roofH: 38, style: 'jettied', wall: '#381c17', chimney: 'left', winL: 'off', winR: 'dim', doorX: 40 }
     ];
     let hx = 18;
     houseSpecs.forEach((spec, idx) => {
@@ -805,66 +805,109 @@ window.PixelBackgrounds = (() => {
       const w = spec.w;
       const h = spec.h;
       const y = GROUND_Y - h;
+      const upperY = y + Math.round(h * 0.48);
+      const overhang = spec.style === 'jettied' ? 5 : 0;
       hx += w + 34 + (idx % 2) * 10;
 
-      // Optional stone chimney stack (left or right)
+      // Tall medieval stone chimney stack
       if (spec.chimney !== 'none') {
-        const cx = spec.chimney === 'left' ? x + 14 : x + w - 30;
+        const cx = spec.chimney === 'left' ? x + 12 : x + w - 28;
         mg.fillStyle = '#1c0f0d';
-        mg.fillRect(cx, y - spec.roofH + 4, 16, spec.roofH);
+        mg.fillRect(cx, y - spec.roofH - 4, 16, spec.roofH + 8);
         mg.fillStyle = '#291715';
-        mg.fillRect(cx - 2, y - spec.roofH, 20, 6);
+        mg.fillRect(cx - 2, y - spec.roofH - 8, 20, 5);
+        mg.fillRect(cx + 2, y - spec.roofH - 12, 12, 4);
       }
 
-      // Timber-framed Tudor cottage
-      mg.fillStyle = '#241412';
-      mg.fillRect(x, y, w, h);
-      mg.fillStyle = spec.wall;
-      mg.fillRect(x + 4, y + 6, w - 8, h - 10);
-
-      // Steep pitched roof with shingle ridge
-      mg.fillStyle = '#160b0a';
-      mg.beginPath();
-      mg.moveTo(x - 10, y);
-      mg.lineTo(x + w / 2, y - spec.roofH);
-      mg.lineTo(x + w + 10, y);
-      mg.fill();
-      mg.fillStyle = '#2d1614';
-      mg.fillRect(x - 6, y - 2, w + 12, 4);
-
-      // Timber beams & bracing
-      mg.fillStyle = '#1c0f0d';
-      mg.fillRect(x, y + 46, w, 5);
-      mg.fillRect(x, y + 88, w, 5);
-      mg.fillRect(x + Math.round(w * 0.48), y, 6, h);
-
-      // Varied window lighting (bright firelit, dim smoldering, or dark unlit)
-      const drawWin = (wx, wy, state) => {
-        if (state === 'bright') {
-          mg.fillStyle = '#f97316';
-          mg.fillRect(wx, wy, 20, 18);
-          mg.fillStyle = '#fde047';
-          mg.fillRect(wx + 4, wy + 4, 12, 10);
-        } else if (state === 'dim') {
-          mg.fillStyle = '#7c2d12';
-          mg.fillRect(wx, wy, 20, 18);
-          mg.fillStyle = '#9a3412';
-          mg.fillRect(wx + 4, wy + 4, 12, 10);
-        } else {
-          mg.fillStyle = '#0f0808';
-          mg.fillRect(wx, wy, 20, 18);
+      // Rough-hewn stone ground floor
+      mg.fillStyle = '#1c1212';
+      mg.fillRect(x, upperY, w, GROUND_Y - upperY);
+      mg.fillStyle = '#291918';
+      for (let sy = upperY + 4; sy < GROUND_Y - 4; sy += 12) {
+        const off = ((sy / 12) % 2) * 8;
+        for (let sx = x + 4 + off; sx < x + w - 12; sx += 18) {
+          mg.fillRect(sx, sy, 14, 9);
         }
-        mg.fillStyle = '#1c0f0d';
-        mg.fillRect(wx + 9, wy, 2, 18);
-      };
-      drawWin(x + 14, y + 18, spec.winL);
-      drawWin(x + w - 34, y + 18, spec.winR);
+      }
 
-      // Oak door
-      mg.fillStyle = '#1c0f0d';
-      mg.fillRect(x + spec.doorX, GROUND_Y - 38, 24, 38);
+      // Upper medieval wattle-and-daub / jettied story
+      mg.fillStyle = '#241412';
+      mg.fillRect(x - overhang, y, w + overhang * 2, upperY - y);
+      mg.fillStyle = spec.wall;
+      mg.fillRect(x - overhang + 4, y + 4, w + overhang * 2 - 8, upperY - y - 6);
+
+      // Jettied oak floor beam & diagonal medieval timber bracing
+      mg.fillStyle = '#140b0a';
+      mg.fillRect(x - overhang - 2, upperY - 4, w + overhang * 2 + 4, 6);
+      mg.fillRect(x + Math.round(w * 0.48), y, 5, upperY - y);
+      // X-bracing beams
+      mg.strokeStyle = '#140b0a';
+      mg.lineWidth = 3;
+      mg.beginPath();
+      mg.moveTo(x - overhang + 4, y + 6);
+      mg.lineTo(x + Math.round(w * 0.48), upperY - 4);
+      mg.moveTo(x + Math.round(w * 0.48) + 5, upperY - 4);
+      mg.lineTo(x + w + overhang - 4, y + 6);
+      mg.stroke();
+
+      // Steep medieval roof (crow-stepped stone gable or overhanging timber eaves)
+      mg.fillStyle = '#140909';
+      mg.beginPath();
+      mg.moveTo(x - overhang - 10, y + 2);
+      mg.lineTo(x + w / 2, y - spec.roofH);
+      mg.lineTo(x + w + overhang + 10, y + 2);
+      mg.closePath();
+      mg.fill();
+      if (spec.style === 'stepped') {
+        // Crow-stepped gable silhouette
+        mg.fillStyle = '#291715';
+        for (let st = 0; st < 4; st++) {
+          const sx = x + st * 12;
+          const sy = y - st * 11;
+          mg.fillRect(sx, sy - 8, 12, 8);
+          mg.fillRect(x + w - sx + x - 12, sy - 8, 12, 8);
+        }
+      } else {
+        // Timber bargeboard eaves & ridge crest
+        mg.fillStyle = '#2d1614';
+        mg.fillRect(x - overhang - 8, y, w + overhang * 2 + 16, 4);
+      }
+
+      // Arched leaded-glass medieval casement windows with varied lighting
+      const drawMedievalWin = (wx, wy, state) => {
+        const wClr = state === 'bright' ? '#f97316' : state === 'dim' ? '#7c2d12' : '#0b0606';
+        const cClr = state === 'bright' ? '#fde047' : state === 'dim' ? '#9a3412' : '#140b0b';
+        mg.fillStyle = '#140b0a';
+        mg.fillRect(wx - 2, wy - 2, 22, 22);
+        mg.fillStyle = wClr;
+        mg.fillRect(wx, wy + 4, 18, 14);
+        mg.beginPath();
+        mg.arc(wx + 9, wy + 5, 9, Math.PI, 0);
+        mg.fill();
+        mg.fillStyle = cClr;
+        mg.fillRect(wx + 3, wy + 5, 12, 10);
+        // Leaded cross mullions
+        mg.fillStyle = '#140b0a';
+        mg.fillRect(wx + 8, wy - 2, 2, 20);
+        mg.fillRect(wx, wy + 10, 18, 2);
+      };
+      drawMedievalWin(x - overhang + 14, y + 16, spec.winL);
+      drawMedievalWin(x + w + overhang - 32, y + 16, spec.winR);
+
+      // Arched studded oak door with iron hinges
+      mg.fillStyle = '#140b0a';
+      mg.fillRect(x + spec.doorX - 2, GROUND_Y - 36, 26, 36);
+      mg.beginPath();
+      mg.arc(x + spec.doorX + 11, GROUND_Y - 35, 13, Math.PI, 0);
+      mg.fill();
       mg.fillStyle = '#3f2218';
-      mg.fillRect(x + spec.doorX + 3, GROUND_Y - 35, 18, 35);
+      mg.fillRect(x + spec.doorX + 1, GROUND_Y - 34, 20, 34);
+      mg.beginPath();
+      mg.arc(x + spec.doorX + 11, GROUND_Y - 34, 10, Math.PI, 0);
+      mg.fill();
+      mg.fillStyle = '#64748b';
+      mg.fillRect(x + spec.doorX + 2, GROUND_Y - 26, 8, 2);
+      mg.fillRect(x + spec.doorX + 2, GROUND_Y - 12, 8, 2);
     });
 
     const near = makeLayerCanvas(LAYER_W, H);
