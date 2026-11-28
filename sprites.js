@@ -1570,7 +1570,7 @@ window.SpriteRenderer = (() => {
     if (slots.length > 1) {
       ctx.imageSmoothingEnabled = true;
       ctx.fillStyle = 'rgba(226, 232, 240, 0.72)';
-      ctx.font = 'bold 8px "Cinzel", Georgia, serif';
+      ctx.font = 'bold 8px "Crimson Pro", Georgia, serif';
       ctx.textAlign = 'center';
       ctx.fillText('[Q]', 40, 37);
       ctx.textAlign = 'left';
@@ -1586,7 +1586,7 @@ window.SpriteRenderer = (() => {
     // Remaining Lives Counter
     ctx.imageSmoothingEnabled = true;
     ctx.fillStyle = '#fde047';
-    ctx.font = 'bold 12px "Cinzel", Georgia, serif';
+    ctx.font = 'bold 12px "Crimson Pro", Georgia, serif';
     ctx.fillText(`×${hud.lives ?? 3}`, 130, 13);
     ctx.imageSmoothingEnabled = false;
 
@@ -1604,7 +1604,7 @@ window.SpriteRenderer = (() => {
       const cx = Math.round(w / 2);
       ctx.imageSmoothingEnabled = true;
       ctx.fillStyle = level.palette.accentColor;
-      ctx.font = 'bold 10.5px "Cinzel", Georgia, serif';
+      ctx.font = 'bold 10.5px "Crimson Pro", Georgia, serif';
       ctx.textAlign = 'center';
       ctx.fillText(`Stage ${level.roman}: ${level.title}`, cx, 11, 410);
       ctx.textAlign = 'left';
@@ -1653,7 +1653,7 @@ window.SpriteRenderer = (() => {
       ctx.imageSmoothingEnabled = true;
       const bossLabel = level.boss.name;
       ctx.fillStyle = '#fca5a5';
-      ctx.font = 'bold 10px "Cinzel", Georgia, serif';
+      ctx.font = 'bold 10px "Crimson Pro", Georgia, serif';
       ctx.fillText(bossLabel, bx, by - 11, 216);
 
       ctx.fillStyle = '#1e293b';

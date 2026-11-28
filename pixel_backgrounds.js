@@ -792,47 +792,80 @@ window.PixelBackgrounds = (() => {
 
     const mid = makeLayerCanvas(LAYER_W, H);
     const mg = mid.getContext('2d');
-    for (let x = 20; x < LAYER_W; x += 156) {
-      const h = 128 + ((x * 7) % 44);
+    const houseSpecs = [
+      { w: 108, h: 118, roofH: 38, wall: '#3b1d17', chimney: 'right', winL: 'bright', winR: 'dim', doorX: 44 },
+      { w: 130, h: 152, roofH: 52, wall: '#321815', chimney: 'left', winL: 'dim', winR: 'off', doorX: 54 },
+      { w: 114, h: 126, roofH: 40, wall: '#422019', chimney: 'none', winL: 'off', winR: 'bright', doorX: 46 },
+      { w: 124, h: 142, roofH: 46, wall: '#2b1614', chimney: 'right', winL: 'bright', winR: 'bright', doorX: 50 },
+      { w: 104, h: 112, roofH: 34, wall: '#381c17', chimney: 'left', winL: 'off', winR: 'dim', doorX: 40 }
+    ];
+    let hx = 18;
+    houseSpecs.forEach((spec, idx) => {
+      const x = hx;
+      const w = spec.w;
+      const h = spec.h;
       const y = GROUND_Y - h;
-      // Stone chimney stack
-      mg.fillStyle = '#1c0f0d';
-      mg.fillRect(x + 92, y - 42, 18, 42);
-      mg.fillStyle = '#291715';
-      mg.fillRect(x + 90, y - 46, 22, 6);
+      hx += w + 34 + (idx % 2) * 10;
+
+      // Optional stone chimney stack (left or right)
+      if (spec.chimney !== 'none') {
+        const cx = spec.chimney === 'left' ? x + 14 : x + w - 30;
+        mg.fillStyle = '#1c0f0d';
+        mg.fillRect(cx, y - spec.roofH + 4, 16, spec.roofH);
+        mg.fillStyle = '#291715';
+        mg.fillRect(cx - 2, y - spec.roofH, 20, 6);
+      }
+
       // Timber-framed Tudor cottage
       mg.fillStyle = '#241412';
-      mg.fillRect(x, y, 124, h);
-      mg.fillStyle = '#3b1d17';
-      mg.fillRect(x + 4, y + 6, 116, h - 10);
+      mg.fillRect(x, y, w, h);
+      mg.fillStyle = spec.wall;
+      mg.fillRect(x + 4, y + 6, w - 8, h - 10);
+
       // Steep pitched roof with shingle ridge
       mg.fillStyle = '#160b0a';
       mg.beginPath();
       mg.moveTo(x - 10, y);
-      mg.lineTo(x + 62, y - 46);
-      mg.lineTo(x + 134, y);
+      mg.lineTo(x + w / 2, y - spec.roofH);
+      mg.lineTo(x + w + 10, y);
       mg.fill();
       mg.fillStyle = '#2d1614';
-      mg.fillRect(x - 6, y - 2, 136, 4);
-      // Timber beams & diagonal bracing
+      mg.fillRect(x - 6, y - 2, w + 12, 4);
+
+      // Timber beams & bracing
       mg.fillStyle = '#1c0f0d';
-      mg.fillRect(x, y + 48, 124, 6);
-      mg.fillRect(x, y + 92, 124, 5);
-      mg.fillRect(x + 58, y, 6, h);
-      // Glowing firelit windows with mullions & oak door
-      mg.fillStyle = '#f97316';
-      mg.fillRect(x + 18, y + 18, 22, 20);
-      mg.fillRect(x + 82, y + 18, 22, 20);
-      mg.fillStyle = '#fde047';
-      mg.fillRect(x + 22, y + 22, 14, 12);
-      mg.fillRect(x + 86, y + 22, 14, 12);
+      mg.fillRect(x, y + 46, w, 5);
+      mg.fillRect(x, y + 88, w, 5);
+      mg.fillRect(x + Math.round(w * 0.48), y, 6, h);
+
+      // Varied window lighting (bright firelit, dim smoldering, or dark unlit)
+      const drawWin = (wx, wy, state) => {
+        if (state === 'bright') {
+          mg.fillStyle = '#f97316';
+          mg.fillRect(wx, wy, 20, 18);
+          mg.fillStyle = '#fde047';
+          mg.fillRect(wx + 4, wy + 4, 12, 10);
+        } else if (state === 'dim') {
+          mg.fillStyle = '#7c2d12';
+          mg.fillRect(wx, wy, 20, 18);
+          mg.fillStyle = '#9a3412';
+          mg.fillRect(wx + 4, wy + 4, 12, 10);
+        } else {
+          mg.fillStyle = '#0f0808';
+          mg.fillRect(wx, wy, 20, 18);
+        }
+        mg.fillStyle = '#1c0f0d';
+        mg.fillRect(wx + 9, wy, 2, 18);
+      };
+      drawWin(x + 14, y + 18, spec.winL);
+      drawWin(x + w - 34, y + 18, spec.winR);
+
+      // Oak door
       mg.fillStyle = '#1c0f0d';
-      mg.fillRect(x + 28, y + 18, 2, 20);
-      mg.fillRect(x + 92, y + 18, 2, 20);
-      mg.fillRect(x + 48, GROUND_Y - 40, 26, 40);
+      mg.fillRect(x + spec.doorX, GROUND_Y - 38, 24, 38);
       mg.fillStyle = '#3f2218';
-      mg.fillRect(x + 51, GROUND_Y - 37, 20, 37);
-    }
+      mg.fillRect(x + spec.doorX + 3, GROUND_Y - 35, 18, 35);
+    });
 
     const near = makeLayerCanvas(LAYER_W, H);
     const ng = near.getContext('2d');

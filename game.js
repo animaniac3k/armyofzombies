@@ -82,6 +82,8 @@
       this.worldMap = null;
       this.completedLevels = new Set();
       this.titleMenuIndex = 0;
+      this.titleSecretBuf = '';
+      this.debugUnlocked = false;
       this.postCutsceneTimer = 0;
       this.keys = {};
       this.levelIndex = 0;
@@ -189,6 +191,14 @@
           this.keys[code] = true;
           this.onKeyDown(code);
         }
+        if (this.screenMode === 'title' && e.key && e.key.length === 1) {
+          this.titleSecretBuf = (this.titleSecretBuf + e.key.toLowerCase()).slice(-10);
+          if (!this.debugUnlocked && this.titleSecretBuf.endsWith('debug')) {
+            this.debugUnlocked = true;
+            SFX.chest();
+            if (this.ui && this.ui.onDebugUnlocked) this.ui.onDebugUnlocked();
+          }
+        }
       });
 
       window.addEventListener('keyup', (e) => {
@@ -201,10 +211,27 @@
         }
       });
 
-      this.canvas.addEventListener('click', () => {
+      this.canvas.addEventListener('click', (e) => {
         if (this.screenMode === 'cutscene') {
           this.advanceCutscene();
         } else if (this.screenMode === 'map') {
+          if (this.worldMap && this.worldMap.mode === 'debug') {
+            const rect = this.canvas.getBoundingClientRect();
+            const scale = Math.min(rect.width / W, rect.height / H);
+            const drawW = W * scale;
+            const drawH = H * scale;
+            const offX = rect.left + (rect.width - drawW) / 2;
+            const offY = rect.top + (rect.height - drawH) / 2;
+            const cx = (e.clientX - offX) / scale;
+            const cy = (e.clientY - offY) / scale;
+            const mapNodes = this.getWorldMapNodes();
+            const hitIdx = mapNodes.findIndex((nd) => Math.hypot(cx - nd.x, cy - nd.y) < 34);
+            if (hitIdx >= 0) {
+              this.worldMap.levelIndex = hitIdx;
+              this.advanceWorldMap();
+            }
+            return;
+          }
           this.advanceWorldMap();
         } else if (this.screenMode === 'playing') {
           if (this.waitingForStart) {
@@ -259,6 +286,24 @@
       }
 
       if (this.screenMode === 'map') {
+        if (this.worldMap && this.worldMap.mode === 'debug') {
+          if (code === 'Escape') {
+            this.worldMap = null;
+            this.showScreen('title');
+          } else if (code === 'ArrowLeft' || code === 'KeyA') {
+            this.worldMap.levelIndex = (this.worldMap.levelIndex + 5) % 6;
+            SFX.hit();
+          } else if (code === 'ArrowRight' || code === 'KeyD') {
+            this.worldMap.levelIndex = (this.worldMap.levelIndex + 1) % 6;
+            SFX.hit();
+          } else if (/^Digit[1-6]$/.test(code)) {
+            this.worldMap.levelIndex = Number(code.slice(5)) - 1;
+            this.advanceWorldMap();
+          } else if (code === 'Enter' || code === 'Space' || code === 'KeyJ' || code === 'KeyZ') {
+            this.advanceWorldMap();
+          }
+          return;
+        }
         if (code === 'Enter' || code === 'Space' || code === 'Escape') {
           this.advanceWorldMap();
         }
@@ -325,7 +370,7 @@
       }
 
       if (this.waitingForStart) {
-        if (code === 'Space' || code === 'Enter') {
+        if (code === 'KeyJ' || code === 'KeyZ') {
           this.waitingForStart = false;
           this.bannerTimer = 0;
         }
@@ -593,9 +638,16 @@
       this.screenMode = 'map';
       if (this.ui && this.ui.onScreenChange) this.ui.onScreenChange('map');
       this.worldMap = {
-        mode, // 'start' | 'end'
+        mode, // 'start' | 'end' | 'debug'
         levelIndex: levelIdx,
-        onComplete
+        onComplete: onComplete || ((selectedIdx) => {
+          this.inTraining = false;
+          const optWep = this.options.weapon || 'fist';
+          this.unlockedWeapons = optWep !== 'fist' ? [optWep] : [];
+          this.score = 0;
+          this.lives = 3;
+          this.beginStage(selectedIdx ?? levelIdx, false, this.options.armor);
+        })
       };
       this.ensureLoop();
     }
@@ -604,9 +656,10 @@
       const wm = this.worldMap;
       if (!wm) return;
       const done = wm.onComplete;
+      const selectedIdx = wm.levelIndex;
       this.worldMap = null;
       SFX.hit();
-      done();
+      done(selectedIdx);
     }
 
     ensureLoop() {
@@ -1000,7 +1053,11 @@
         }
         return res;
       }
-      if (this.gameOver || this.stageCleared || this.waitingForStart) {
+      if (this.waitingForStart) {
+        if (res.fire) this.onKeyDown('KeyJ');
+        return res;
+      }
+      if (this.gameOver || this.stageCleared) {
         if (crossPressed || optionsPressed) this.onKeyDown('Space');
         return res;
       }
@@ -1234,17 +1291,19 @@
             this.spawnBurst(ch.x, ch.y - 14, '#fbbf24', 16);
             if (Math.random() < 0.05) {
               this.equipPickedWeapon('crucifix');
-              this.floatingTexts.push({ x: ch.x, y: ch.y - 28, text: '+CRUCIFIX!', color: '#38bdf8', life: 1.25 });
+              this.floatingTexts.push({ x: ch.x, y: ch.y - 28, text: 'Crucifix!', color: '#38bdf8', life: 1.25 });
             } else if (Math.random() < 0.06) {
               this.equipPickedWeapon('daggers');
-              this.floatingTexts.push({ x: ch.x, y: ch.y - 28, text: '+DAGGERS!', color: '#f472b6', life: 1.25 });
+              this.floatingTexts.push({ x: ch.x, y: ch.y - 28, text: 'Daggers!', color: '#f472b6', life: 1.25 });
             } else if (ch.reward === 'armor') {
               p.armor = p.armor === 'drawers' ? 'iron' : 'golden';
-              this.floatingTexts.push({ x: ch.x, y: ch.y - 28, text: '+VESTMENT!', color: '#fbbf24', life: 1.25 });
+              this.floatingTexts.push({ x: ch.x, y: ch.y - 28, text: 'Vestment!', color: '#fbbf24', life: 1.25 });
             } else {
               const reward = ch.reward === 'daggers' ? (Math.random() < 0.5 ? 'holywater' : 'sword') : ch.reward;
               this.equipPickedWeapon(reward);
-              this.floatingTexts.push({ x: ch.x, y: ch.y - 28, text: `+${window.GAME_WEAPONS[reward].shortName}!`, color: '#93c5fd', life: 1.25 });
+              const sn = window.GAME_WEAPONS[reward].shortName;
+              const label = sn.charAt(0) + sn.slice(1).toLowerCase();
+              this.floatingTexts.push({ x: ch.x, y: ch.y - 28, text: `${label}!`, color: '#93c5fd', life: 1.25 });
             }
           }
         }
@@ -1263,12 +1322,14 @@
               else if (p.armor === 'iron') p.armor = 'golden';
               else this.score += 250;
               this.spawnBurst(pk.x, pk.y, '#34d399', 14);
-              this.floatingTexts.push({ x: pk.x, y: pk.y - 18, text: '+VESTMENT!', color: '#34d399', life: 1.1 });
+              this.floatingTexts.push({ x: pk.x, y: pk.y - 18, text: 'Vestment!', color: '#34d399', life: 1.1 });
             } else {
               this.equipPickedWeapon(pk.kind);
               this.score += pk.kind === 'daggers' ? 300 : 200;
               this.spawnBurst(pk.x, pk.y, pk.kind === 'daggers' ? '#f472b6' : '#fbbf24', 16);
-              this.floatingTexts.push({ x: pk.x, y: pk.y - 18, text: `+${window.GAME_WEAPONS[pk.kind].shortName}!`, color: '#fde047', life: 1.1 });
+              const sn = window.GAME_WEAPONS[pk.kind].shortName;
+              const label = sn.charAt(0) + sn.slice(1).toLowerCase();
+              this.floatingTexts.push({ x: pk.x, y: pk.y - 18, text: `${label}!`, color: '#fde047', life: 1.1 });
             }
             return false;
           }
@@ -1776,7 +1837,7 @@
       ctx.fillStyle = '#111827';
       ctx.fillRect(0, 0, W, 34);
       ctx.fillStyle = lvl.palette.accentColor;
-      ctx.font = 'bold 12px "Cinzel", Georgia, serif';
+      ctx.font = 'bold 12px "Crimson Pro", Georgia, serif';
       ctx.textBaseline = 'middle';
       ctx.textAlign = 'left';
       const tag = cs.type === 'pre' ? `Stage ${lvl.roman} Prologue` : `Stage ${lvl.roman} Epilogue`;
@@ -1818,7 +1879,7 @@
           ctx.lineWidth = 3;
           ctx.strokeRect(pan.x, pan.y, pan.w, pan.h);
           ctx.fillStyle = '#334155';
-          ctx.font = 'bold 14px "Cinzel", Georgia, serif';
+          ctx.font = 'bold 14px "Crimson Pro", Georgia, serif';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.fillText(`PANEL ${idx + 1}`, pan.x + pan.w / 2, pan.y + pan.h / 2);
@@ -1956,7 +2017,7 @@
           ctx.fillStyle = '#fde047';
           ctx.strokeStyle = '#090c14';
           ctx.lineWidth = 3;
-          ctx.font = 'bold 16px "Cinzel", Georgia, serif';
+          ctx.font = 'bold 16px "Crimson Pro", Georgia, serif';
           ctx.textAlign = 'right';
           ctx.textBaseline = 'top';
           ctx.strokeText('KRAAAK!!', pan.x + pan.w - 14, pan.y + 12);
@@ -1974,7 +2035,7 @@
         const fullText = isActive ? b.text.slice(0, Math.floor(cs.charIndex)) : b.text;
         const isBoss = isBossSpeaker;
 
-        ctx.font = 'bold 10px "Cinzel", Georgia, serif';
+        ctx.font = 'bold 10px "Crimson Pro", Georgia, serif';
         const speakerW = ctx.measureText(b.speaker).width;
         ctx.font = '600 13px "Crimson Pro", Georgia, serif';
         const textW = ctx.measureText(b.text).width;
@@ -2051,7 +2112,7 @@
         ctx.textAlign = 'left';
         ctx.textBaseline = 'top';
         ctx.fillStyle = isNarrator ? '#78350f' : isBoss ? '#991b1b' : '#1e3a8a';
-        ctx.font = 'bold 10px "Cinzel", Georgia, serif';
+        ctx.font = 'bold 10px "Crimson Pro", Georgia, serif';
         ctx.fillText(b.speaker, boxX + padX, boxY + 6);
 
         // Comic Text
@@ -2070,11 +2131,8 @@
       });
     }
 
-    renderWorldMap(ctx) {
-      const wm = this.worldMap;
-      if (!wm) return;
-      const levels = window.GAME_LEVELS;
-      const nodes = [
+    getWorldMapNodes() {
+      return [
         { x: 565, y: 368, label: "St. Cuthbert's Kirk" },
         { x: 525, y: 298, label: 'Crossmoor' },
         { x: 370, y: 266, label: 'Blackwood' },
@@ -2082,6 +2140,13 @@
         { x: 496, y: 224, label: 'Old Town' },
         { x: 584, y: 218, label: 'Cathedral' }
       ];
+    }
+
+    renderWorldMap(ctx) {
+      const wm = this.worldMap;
+      if (!wm) return;
+      const levels = window.GAME_LEVELS;
+      const nodes = this.getWorldMapNodes();
 
       if (!this._mapStaticCanvas) {
         const bgCanvas = document.createElement('canvas');
@@ -2243,7 +2308,7 @@
         bctx.moveTo(15, -15); bctx.lineTo(-15, 15);
         bctx.stroke();
         bctx.fillStyle = '#fde047';
-        bctx.font = 'bold 9px "Cinzel", Georgia, serif';
+        bctx.font = 'bold 9px "Crimson Pro", Georgia, serif';
         bctx.textAlign = 'center';
         bctx.fillText('N', 0, -32);
         bctx.restore();
@@ -2258,22 +2323,27 @@
       ctx.shadowBlur = 4;
       ctx.shadowOffsetY = 1;
       ctx.fillStyle = '#fde047';
-      ctx.font = 'bold 15px "Cinzel", Georgia, serif';
+      ctx.font = 'bold 15px "Crimson Pro", Georgia, serif';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
       const curLvl = levels[wm.levelIndex];
       const nextIdx = wm.levelIndex + 1;
       const focusLvl = wm.mode === 'end' && levels[nextIdx] ? levels[nextIdx] : curLvl;
-      ctx.fillText('Pilgrimage Map', 28, 26);
+      const isDebug = wm.mode === 'debug';
+      ctx.fillText(isDebug ? 'Debug Map — Select Any Stage' : 'Pilgrimage Map', 28, 26);
 
       ctx.fillStyle = '#93c5fd';
-      ctx.font = 'bold 11.5px "Cinzel", Georgia, serif';
+      ctx.font = 'bold 11.5px "Crimson Pro", Georgia, serif';
       ctx.fillText(`${focusLvl.title} — ${focusLvl.location}`, 28, 48);
 
       ctx.textAlign = 'right';
       ctx.fillStyle = '#94a3b8';
       ctx.font = '600 11px "Crimson Pro", Georgia, serif';
-      ctx.fillText('[Space / Enter / Click] Continue', W - 28, 26);
+      ctx.fillText(
+        isDebug ? '[←/→, 1–6, or Click Node] Launch  •  [Esc] Title' : '[Space / Enter / Click] Continue',
+        W - 28,
+        26
+      );
       ctx.restore();
 
       // Curved Winding Pilgrimage Trail
@@ -2397,14 +2467,14 @@
         ctx.stroke();
 
         ctx.fillStyle = '#f8fafc';
-        ctx.font = 'bold 10px "Cinzel", Georgia, serif';
+        ctx.font = 'bold 10px "Crimson Pro", Georgia, serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(isCompleted ? '✓' : levels[i].roman, nd.x, nd.y + 1);
 
         // Node Label
         ctx.fillStyle = isCurrent || isNext ? '#fde047' : isCompleted ? '#6ee7b7' : '#cbd5e1';
-        ctx.font = 'bold 9.5px "Cinzel", Georgia, serif';
+        ctx.font = 'bold 9.5px "Crimson Pro", Georgia, serif';
         ctx.fillText(nd.label, nd.x, nd.y + 22);
 
         if (isCurrent) {
@@ -2504,7 +2574,7 @@
       for (const ft of this.floatingTexts) {
         ctx.save();
         ctx.globalAlpha = Math.max(0, Math.min(1, ft.life));
-        ctx.font = 'bold 12px "Cinzel", Georgia, serif';
+        ctx.font = 'bold 12px "Crimson Pro", Georgia, serif';
         ctx.textAlign = 'center';
         ctx.fillStyle = '#020617';
         ctx.fillText(ft.text, ft.x + 1, ft.y + 1);
@@ -2619,7 +2689,7 @@
           ctx.save();
           ctx.imageSmoothingEnabled = true;
           ctx.textAlign = 'center';
-          ctx.font = 'bold 11px "Cinzel", Georgia, serif';
+          ctx.font = 'bold 11px "Crimson Pro", Georgia, serif';
           ctx.fillStyle = 'rgba(253, 224, 71, 0.92)';
           ctx.shadowColor = 'rgba(0, 0, 0, 0.95)';
           ctx.shadowBlur = 4;
@@ -2637,7 +2707,7 @@
           ctx.fillRect(gx - 21, GROUND_Y - 92, 42, 92);
           ctx.fillStyle = '#4dd0e1';
           ctx.fillRect(gx - 6, GROUND_Y - 78, 12, 14);
-          ctx.font = 'bold 10px "Cinzel", Georgia, serif';
+          ctx.font = 'bold 10px "Crimson Pro", Georgia, serif';
           ctx.textAlign = 'center';
           ctx.fillStyle = '#fde047';
           ctx.fillText('North Gate →', gx, GROUND_Y - 118);
@@ -2657,7 +2727,7 @@
           ctx.imageSmoothingEnabled = true;
           const padX = 12;
           const maxBw = 276;
-          ctx.font = 'bold 9.5px "Cinzel", Georgia, serif';
+          ctx.font = 'bold 9.5px "Crimson Pro", Georgia, serif';
           const speakerW = ctx.measureText(bSpeaker).width;
           ctx.font = '600 12.5px "Crimson Pro", Georgia, serif';
           const lines = [];
@@ -2703,7 +2773,7 @@
           ctx.textAlign = 'left';
           ctx.textBaseline = 'top';
           ctx.fillStyle = isStory ? '#1e3a8a' : isConfirmed ? '#166534' : '#92400e';
-          ctx.font = 'bold 9.5px "Cinzel", Georgia, serif';
+          ctx.font = 'bold 9.5px "Crimson Pro", Georgia, serif';
           ctx.fillText(bSpeaker, bx + padX, by + 7);
           ctx.fillStyle = '#0f172a';
           ctx.font = '600 12.5px "Crimson Pro", Georgia, serif';
@@ -2720,7 +2790,7 @@
         ctx.strokeRect(190, 145, 420, 130);
         ctx.textAlign = 'center';
         ctx.fillStyle = '#fde047';
-        ctx.font = 'bold 20px "Cinzel", Georgia, serif';
+        ctx.font = 'bold 20px "Crimson Pro", Georgia, serif';
         ctx.fillText('GAME PAUSED', W / 2, 178);
         ctx.fillStyle = '#e2e8f0';
         ctx.font = '600 14px "Crimson Pro", Georgia, serif';
@@ -2738,14 +2808,14 @@
         ctx.textAlign = 'center';
         if (this.bannerTimer > 0 && !this.waitingForStart && this.bannerTitle) {
           ctx.fillStyle = '#fde047';
-          ctx.font = 'bold 24px "Cinzel", Georgia, serif';
+          ctx.font = 'bold 24px "Crimson Pro", Georgia, serif';
           ctx.fillText(this.bannerTitle, W / 2, 174);
         }
         if (this.waitingForStart) {
           ctx.globalAlpha = 0.6 + 0.4 * Math.sin(this.elapsed * 4.5);
           ctx.fillStyle = '#fde047';
-          ctx.font = 'bold 16px "Cinzel", Georgia, serif';
-          ctx.fillText(this.bossActive ? 'Press Space to Fight!' : 'Press Space to Begin', W / 2, 198);
+          ctx.font = 'bold 17px "Crimson Pro", Georgia, serif';
+          ctx.fillText(this.bossActive ? 'Press Fire to Fight!' : 'Press Fire to Begin', W / 2, 198);
         }
         ctx.restore();
         ctx.textAlign = 'left';
@@ -2759,7 +2829,7 @@
         ctx.shadowOffsetY = 2;
         ctx.textAlign = 'center';
         ctx.fillStyle = this.stageCleared ? '#fde047' : '#fb7185';
-        ctx.font = 'bold 22px "Cinzel", Georgia, serif';
+        ctx.font = 'bold 22px "Crimson Pro", Georgia, serif';
         ctx.fillText(
           this.stageCleared
             ? this.levelIndex === 5
@@ -2801,6 +2871,7 @@
     const btnTitleOptions = document.getElementById('btn-title-options');
     const btnTitleCredits = document.getElementById('btn-title-credits');
     const btnTitleDonate = document.getElementById('btn-title-donate');
+    const btnTitleDebug = document.getElementById('btn-title-debug');
     const titleButtons = [btnTitleStart, btnTitleOptions, btnTitleCredits, btnTitleDonate].filter(Boolean);
 
     const donateTiersGrid = document.getElementById('donate-tiers-grid');
@@ -2912,6 +2983,9 @@
       activateTitleMenu: (selIdx) => {
         const btn = titleButtons[selIdx];
         if (btn) btn.click();
+      },
+      onDebugUnlocked: () => {
+        if (btnTitleDebug) btnTitleDebug.classList.remove('hidden');
       }
     });
 
@@ -3016,7 +3090,14 @@
         game.player.jumpHeld = false;
         if (game.player.vy < -180) game.player.vy *= 0.55;
       });
-      bindTouchBtn(touchBtnAttack, () => { game.touchInput.fire = true; }, () => { game.touchInput.fire = false; });
+      bindTouchBtn(touchBtnAttack, () => {
+        if (game.screenMode === 'playing' && game.waitingForStart) {
+          game.waitingForStart = false;
+          game.bannerTimer = 0;
+          return;
+        }
+        game.touchInput.fire = true;
+      }, () => { game.touchInput.fire = false; });
       bindTouchBtn(touchBtnWeapon, () => game.cycleWeapon());
       bindTouchBtn(touchBtnSmite, () => game.triggerRosarySmite());
       bindTouchBtn(touchBtnPause, () => {
@@ -3105,6 +3186,11 @@
       btnTitleDonate.addEventListener('click', () => {
         game.donateReturnMode = 'title';
         game.showScreen('donate');
+      });
+    }
+    if (btnTitleDebug) {
+      btnTitleDebug.addEventListener('click', () => {
+        game.showWorldMap('debug', 0, null);
       });
     }
     if (btnDonateBack) {
