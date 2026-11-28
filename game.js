@@ -177,7 +177,7 @@
         if (e.code === 'Space') {
           this.player.jumpHeld = false;
           if (this.player.vy < -180) {
-            this.player.vy *= 0.55; // Variable jump height cut
+            this.player.vy *= 0.7; // Variable jump height cut
           }
         }
       });
@@ -1189,12 +1189,12 @@
       p.x += p.vx * dt;
       p.y += p.vy * dt;
 
-      // Clamp to stage bounds (or boss arena lock, or spacious training trail until complete)
+      // Clamp to stage bounds (or boss arena lock, or full single-screen training width)
       const minX = this.bossActive ? lvl.bossArenaX - 180 : 20;
       const maxX = this.bossActive
         ? lvl.bossArenaX + 580
         : this.inTraining && !this.trainingComplete
-          ? lvl.stageLength - 220
+          ? lvl.stageLength - 30
           : lvl.stageLength;
       p.x = Math.max(minX, Math.min(maxX, p.x));
 
@@ -1238,7 +1238,7 @@
 
       // Chests
       for (const ch of this.chests) {
-        if (!ch.opened && Math.abs(p.x - ch.x) < 28 && Math.abs(p.y + p.h - ch.y) < 34) {
+        if (!ch.opened && Math.abs(p.x - ch.x) < 34 && Math.abs(p.y + p.h - ch.y) < 42) {
           ch.opened = true;
           if (ch.trapped) {
             SFX.zombieGroan();
@@ -1977,9 +1977,15 @@
         const fullText = isActive ? b.text.slice(0, Math.floor(cs.charIndex)) : b.text;
         const isBoss = isBossSpeaker;
 
+        ctx.font = 'bold 10px "Cinzel", Georgia, serif';
+        const speakerW = ctx.measureText(b.speaker).width;
         ctx.font = '600 13px "Crimson Pro", Georgia, serif';
+        const textW = ctx.measureText(b.text).width;
         const padX = 12;
-        const boxW = Math.min(pan.w - 20, isNarrator ? pan.w - 20 : Math.max(220, pan.w * 0.58));
+        const maxBoxW = Math.min(pan.w - 20, isNarrator ? pan.w - 20 : Math.max(220, pan.w * 0.58));
+        const boxW = isNarrator
+          ? maxBoxW
+          : Math.min(maxBoxW, Math.max(120, Math.ceil(Math.max(speakerW, textW) + padX * 2)));
 
         const wrapText = (txt) => {
           const out = [];
@@ -2582,14 +2588,16 @@
           const bText = isStory ? step.storyText : isConfirmed ? `Action complete! ${step.text}` : step.text;
           ctx.save();
           ctx.imageSmoothingEnabled = true;
-          ctx.font = '600 12.5px "Crimson Pro", Georgia, serif';
           const padX = 12;
-          const bw = 276;
+          const maxBw = 276;
+          ctx.font = 'bold 9.5px "Cinzel", Georgia, serif';
+          const speakerW = ctx.measureText(bSpeaker).width;
+          ctx.font = '600 12.5px "Crimson Pro", Georgia, serif';
           const lines = [];
           let cur = '';
           for (const w of bText.split(' ')) {
             const nxt = cur ? `${cur} ${w}` : w;
-            if (ctx.measureText(nxt).width > bw - padX * 2) {
+            if (ctx.measureText(nxt).width > maxBw - padX * 2) {
               if (cur) lines.push(cur);
               cur = w;
             } else {
@@ -2597,7 +2605,9 @@
             }
           }
           if (cur) lines.push(cur);
-          const bh = 24 + lines.length * 14;
+          const longestLineW = lines.reduce((mx, ln) => Math.max(mx, ctx.measureText(ln).width), 0);
+          const bw = Math.min(maxBw, Math.max(96, Math.ceil(Math.max(speakerW, longestLineW) + padX * 2)));
+          const bh = 26 + lines.length * 14;
           const actorScreenX = this.player.x - camX;
           const bx = Math.max(12, Math.min(W - bw - 12, Math.round(actorScreenX - bw / 2)));
           const by = Math.max(54, Math.round(this.player.y - bh - 18));
@@ -2627,10 +2637,10 @@
           ctx.textBaseline = 'top';
           ctx.fillStyle = isStory ? '#1e3a8a' : isConfirmed ? '#166534' : '#92400e';
           ctx.font = 'bold 9.5px "Cinzel", Georgia, serif';
-          ctx.fillText(bSpeaker, bx + padX, by + 6);
+          ctx.fillText(bSpeaker, bx + padX, by + 7);
           ctx.fillStyle = '#0f172a';
           ctx.font = '600 12.5px "Crimson Pro", Georgia, serif';
-          lines.forEach((ln, li) => ctx.fillText(ln, bx + padX, by + 19 + li * 14));
+          lines.forEach((ln, li) => ctx.fillText(ln, bx + padX, by + 20 + li * 14));
           ctx.restore();
         }
       }
