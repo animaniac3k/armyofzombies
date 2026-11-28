@@ -64,18 +64,6 @@ window.GAME_WEAPONS = {
     maxOnScreen: 5,
     description: 'Rapid twin silver blades launched in tandem—ideal for flying harpies and nimble bosses.'
   },
-  shovel: {
-    id: 'shovel',
-    name: "Gravedigger's Iron Shovel",
-    shortName: 'SHOVEL',
-    color: '#94a3b8',
-    accent: '#fbbf24',
-    cooldown: 0.36,
-    speed: 0,
-    damage: 3.0,
-    maxOnScreen: 1,
-    description: 'Rare heavy iron spade that smashes undead skulls and deflects projectiles.'
-  },
   axe: {
     id: 'axe',
     name: 'Consecrated Battle Axe',

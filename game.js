@@ -802,7 +802,7 @@
         vy = Math.sin(ang) * 320 - 190;
       }
 
-      const isMelee = wKey === 'sword' || wKey === 'shovel' || wKey === 'axe' || wKey === 'fist';
+      const isMelee = wKey === 'sword' || wKey === 'axe' || wKey === 'fist';
       const isFist = wKey === 'fist';
       const muzzleX = p.x + Math.cos(ang) * (isMelee ? 13 : 16);
       const muzzleY = p.y + (p.crouching ? 29 : 20) + Math.sin(ang) * (isMelee ? 10 : 12);
@@ -839,7 +839,7 @@
 
       if (wKey === 'crucifix') SFX.throwCrucifix();
       else if (wKey === 'holywater') SFX.throwHolyWater();
-      else if (wKey === 'sword' || wKey === 'shovel' || wKey === 'axe') SFX.throwSword();
+      else if (wKey === 'sword' || wKey === 'axe') SFX.throwSword();
       else if (wKey === 'daggers') SFX.throwDaggers();
       else if (wKey === 'fist') SFX.hit();
     }
@@ -1235,8 +1235,8 @@
             this.score += 500;
             this.spawnBurst(ch.x, ch.y - 14, '#fbbf24', 16);
             if (Math.random() < 0.05) {
-              this.equipPickedWeapon('shovel');
-              this.floatingTexts.push({ x: ch.x, y: ch.y - 28, text: '+SHOVEL!', color: '#fde047', life: 1.25 });
+              this.equipPickedWeapon('axe');
+              this.floatingTexts.push({ x: ch.x, y: ch.y - 28, text: '+AXE!', color: '#fde047', life: 1.25 });
             } else if (Math.random() < 0.06) {
               this.equipPickedWeapon('daggers');
               this.floatingTexts.push({ x: ch.x, y: ch.y - 28, text: '+DAGGERS!', color: '#f472b6', life: 1.25 });
@@ -1268,7 +1268,7 @@
               this.floatingTexts.push({ x: pk.x, y: pk.y - 18, text: '+VESTMENT!', color: '#34d399', life: 1.1 });
             } else {
               this.equipPickedWeapon(pk.kind);
-              this.score += pk.kind === 'daggers' || pk.kind === 'shovel' ? 300 : 200;
+              this.score += pk.kind === 'daggers' || pk.kind === 'axe' ? 300 : 200;
               this.spawnBurst(pk.x, pk.y, pk.kind === 'daggers' ? '#f472b6' : '#fbbf24', 16);
               this.floatingTexts.push({ x: pk.x, y: pk.y - 18, text: `+${window.GAME_WEAPONS[pk.kind].shortName}!`, color: '#fde047', life: 1.1 });
             }
@@ -1468,13 +1468,13 @@
             });
             continue;
           }
-        } else if ((pr.weapon === 'sword' || pr.weapon === 'shovel' || pr.weapon === 'axe' || pr.weapon === 'fist') && pr.melee) {
+        } else if ((pr.weapon === 'sword' || pr.weapon === 'axe' || pr.weapon === 'fist') && pr.melee) {
           // Melee weapon stays anchored directly at Father Johnathan's shoulder/hand
           const p = this.player;
           const ang = pr.rot || 0;
           pr.x = p.x + Math.cos(ang) * 6;
           pr.y = p.y + (p.crouching ? 27 : 20) + Math.sin(ang) * 4;
-          if (pr.weapon === 'sword' || pr.weapon === 'shovel' || pr.weapon === 'axe') {
+          if (pr.weapon === 'sword' || pr.weapon === 'axe') {
             this.projectiles.forEach((other) => {
               if (!other.friendly && Math.hypot(other.x - (pr.x + Math.cos(ang) * 18), other.y - (pr.y + Math.sin(ang) * 18)) < 38) {
                 other.life = 0;
@@ -1638,9 +1638,7 @@
             });
           } else if (!isBirdOrBat) {
             const roll = Math.random();
-            if (roll < 0.05) {
-              this.pickups.push({ x: en.x, y: GROUND_Y - 22, kind: 'shovel', life: 12 });
-            } else if (roll < 0.11) {
+            if (roll < 0.09) {
               this.pickups.push({ x: en.x, y: GROUND_Y - 22, kind: 'axe', life: 12 });
             } else if (roll < 0.16) {
               this.pickups.push({ x: en.x, y: GROUND_Y - 22, kind: 'daggers', life: 12 });
@@ -2695,11 +2693,11 @@
       }
 
       if (this.stageCleared || this.gameOver) {
-        ctx.fillStyle = 'rgba(4, 6, 14, 0.84)';
-        ctx.fillRect(130, 130, 540, 170);
-        ctx.strokeStyle = this.stageCleared ? '#fde047' : '#ef4444';
-        ctx.lineWidth = 3;
-        ctx.strokeRect(130, 130, 540, 170);
+        ctx.imageSmoothingEnabled = true;
+        ctx.save();
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.94)';
+        ctx.shadowBlur = 12;
+        ctx.shadowOffsetY = 2;
         ctx.textAlign = 'center';
         ctx.fillStyle = this.stageCleared ? '#fde047' : '#fb7185';
         ctx.font = 'bold 22px "Cinzel", Georgia, serif';
@@ -2723,6 +2721,7 @@
           W / 2,
           215
         );
+        ctx.restore();
         ctx.textAlign = 'left';
       }
     }

@@ -857,10 +857,7 @@ window.SpriteRenderer = (() => {
     if (window.PixelSprites && window.PixelSprites.BANKS.weapons[wKey]) {
       ctx.imageSmoothingEnabled = false;
       const icon = window.PixelSprites.BANKS.weapons[wKey];
-      if (wKey === 'shovel') {
-        ctx.rotate(-0.42);
-        ctx.drawImage(icon, -7, -20, 26, 26);
-      } else if (wKey === 'sword' || wKey === 'axe') {
+      if (wKey === 'sword' || wKey === 'axe') {
         ctx.rotate(-0.45);
         ctx.drawImage(icon, -6, -16, 22, 22);
       } else if (wKey === 'daggers') {
@@ -1033,9 +1030,8 @@ window.SpriteRenderer = (() => {
       return;
     }
 
-    if ((proj.weapon === 'sword' || proj.weapon === 'shovel' || proj.weapon === 'axe') && proj.melee) {
-      // Melee broadsword / shovel / battle axe swing anchored directly at Johnathan's hand & gripping arm
-      const isShovel = proj.weapon === 'shovel';
+    if ((proj.weapon === 'sword' || proj.weapon === 'axe') && proj.melee) {
+      // Melee broadsword / battle axe swing anchored directly at Johnathan's hand
       const isAxe = proj.weapon === 'axe';
       ctx.save();
       ctx.translate(proj.x, proj.y);
@@ -1043,14 +1039,12 @@ window.SpriteRenderer = (() => {
       const prog = Math.max(0, Math.min(1, 1 - (proj.life / 0.18)));
       const sweep = -1.0 + prog * 2.0;
 
-      ctx.strokeStyle = isShovel
-        ? `rgba(251, 191, 36, ${0.65 * (1 - prog * 0.5)})`
-        : isAxe
-          ? `rgba(248, 113, 113, ${0.65 * (1 - prog * 0.5)})`
-          : `rgba(226, 232, 240, ${0.55 * (1 - prog * 0.5)})`;
-      ctx.lineWidth = isShovel || isAxe ? 6 : 4;
+      ctx.strokeStyle = isAxe
+        ? `rgba(248, 113, 113, ${0.65 * (1 - prog * 0.5)})`
+        : `rgba(226, 232, 240, ${0.55 * (1 - prog * 0.5)})`;
+      ctx.lineWidth = isAxe ? 6 : 4;
       ctx.beginPath();
-      ctx.arc(0, 0, isShovel || isAxe ? 38 : 30, -1.0, sweep);
+      ctx.arc(0, 0, isAxe ? 38 : 30, -1.0, sweep);
       ctx.stroke();
 
       ctx.rotate(sweep);
@@ -1061,7 +1055,7 @@ window.SpriteRenderer = (() => {
         ctx.save();
         ctx.translate(2, 0);
         ctx.rotate(Math.PI / 4);
-        const sz = isShovel || isAxe ? 40 : 32;
+        const sz = isAxe ? 40 : 32;
         ctx.drawImage(icon, -5, -sz + 6, sz, sz);
         ctx.restore();
       } else {

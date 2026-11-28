@@ -777,24 +777,6 @@ window.PixelSprites = (() => {
       rect(ctx, 7, 10, 10, 8, '#fed7aa');
       rect(ctx, 7, 9, 10, 3, '#fde047');
       rect(ctx, 9, 18, 6, 3, '#b45309');
-    } else if (type === 'shovel') {
-      // Option B: Flat-Edge Trench Shovel (D-ring grip, oak shaft, broad squared iron blade with rivets)
-      // D-ring grip (bottom-left)
-      rect(ctx, 2, 17, 5, 5, '#78350f');
-      rect(ctx, 3, 18, 3, 3, '#0b1120');
-      px(ctx, 2, 19, '#fbbf24');
-      px(ctx, 4, 21, '#fbbf24');
-      // Thick oak shaft
-      linePx(ctx, 6, 17, 13, 10, '#92400e', 2);
-      linePx(ctx, 6, 16, 13, 9, '#b45309', 1);
-      // Broad squared flat-edge iron blade
-      linePx(ctx, 11, 7, 17, 13, '#64748b', 3);
-      linePx(ctx, 13, 5, 19, 11, '#94a3b8', 4);
-      linePx(ctx, 15, 3, 21, 9, '#cbd5e1', 3);
-      linePx(ctx, 17, 2, 22, 7, '#f8fafc', 1);
-      // Metal rivets
-      px(ctx, 13, 8, '#334155');
-      px(ctx, 16, 11, '#334155');
     } else if (type === 'axe') {
       // Consecrated Battle Axe (dark wooden haft, brass pommel, wide crescent steel blade)
       linePx(ctx, 3, 21, 18, 6, '#78350f', 2);
@@ -1432,7 +1414,6 @@ window.PixelSprites = (() => {
       holywater: buildWeaponIcon('holywater'),
       sword: buildWeaponIcon('sword'),
       daggers: buildWeaponIcon('daggers'),
-      shovel: buildWeaponIcon('shovel'),
       axe: buildWeaponIcon('axe'),
       enemy_bone: buildWeaponIcon('enemy_bone')
     }
