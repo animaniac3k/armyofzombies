@@ -203,11 +203,11 @@
     onKeyDown(code) {
       if (this.screenMode === 'title') {
         if (code === 'ArrowUp' || code === 'KeyW') {
-          this.titleMenuIndex = (this.titleMenuIndex + 4) % 5;
+          this.titleMenuIndex = (this.titleMenuIndex + 3) % 4;
           if (this.ui && this.ui.syncTitleMenu) this.ui.syncTitleMenu(this.titleMenuIndex);
           SFX.hit();
         } else if (code === 'ArrowDown' || code === 'KeyS') {
-          this.titleMenuIndex = (this.titleMenuIndex + 1) % 5;
+          this.titleMenuIndex = (this.titleMenuIndex + 1) % 4;
           if (this.ui && this.ui.syncTitleMenu) this.ui.syncTitleMenu(this.titleMenuIndex);
           SFX.hit();
         } else if (code === 'Enter' || code === 'Space') {
@@ -2741,9 +2741,8 @@
     const btnTitleStart = document.getElementById('btn-title-start');
     const btnTitleOptions = document.getElementById('btn-title-options');
     const btnTitleCredits = document.getElementById('btn-title-credits');
-    const btnFullscreen = document.getElementById('btn-fullscreen');
     const btnTitleDonate = document.getElementById('btn-title-donate');
-    const titleButtons = [btnTitleStart, btnTitleOptions, btnTitleCredits, btnFullscreen, btnTitleDonate].filter(Boolean);
+    const titleButtons = [btnTitleStart, btnTitleOptions, btnTitleCredits, btnTitleDonate].filter(Boolean);
 
     const donateTiersGrid = document.getElementById('donate-tiers-grid');
     const btnDonateCustom = document.getElementById('btn-donate-custom');
@@ -2760,11 +2759,6 @@
     const isFullscreenActive = () =>
       Boolean(getFullscreenElement() || (cabinetStage && cabinetStage.classList.contains('pseudo-fullscreen')));
 
-    const syncFullscreenButton = () => {
-      if (!btnFullscreen) return;
-      btnFullscreen.textContent = isFullscreenActive() ? '✕ EXIT FULLSCREEN' : '⛶ FULLSCREEN';
-    };
-
     const toggleFullscreen = () => {
       if (!cabinetStage) return;
       const fsEl = getFullscreenElement();
@@ -2780,16 +2774,13 @@
             if (p && typeof p.catch === 'function') {
               p.catch(() => {
                 cabinetStage.classList.add('pseudo-fullscreen');
-                syncFullscreenButton();
               });
             }
           } catch (_) {
             cabinetStage.classList.add('pseudo-fullscreen');
-            syncFullscreenButton();
           }
         } else {
           cabinetStage.classList.add('pseudo-fullscreen');
-          syncFullscreenButton();
         }
       } else {
         cabinetStage.classList.remove('pseudo-fullscreen');
@@ -2806,7 +2797,6 @@
             } catch (_) {}
           }
         }
-        syncFullscreenButton();
       }
     };
 
@@ -3083,17 +3073,6 @@
         titleButtons.forEach((b, j) => b.classList.toggle('selected', j === i));
       });
     });
-
-    if (btnFullscreen && cabinetStage) {
-      btnFullscreen.addEventListener('click', () => {
-        btnFullscreen.blur();
-        toggleFullscreen();
-      });
-      ['fullscreenchange', 'webkitfullscreenchange', 'mozfullscreenchange'].forEach((evt) => {
-        document.addEventListener(evt, syncFullscreenButton);
-      });
-      syncFullscreenButton();
-    }
 
     // Options Screen Controls
     const optMusic = document.getElementById('opt-music');
