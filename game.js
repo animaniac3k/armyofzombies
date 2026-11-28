@@ -37,154 +37,6 @@
       };
 
   // --------------------------------------------------------------------------
-  // Render a Curated Live Mockup Scene for Any of the 6 Levels
-  // --------------------------------------------------------------------------
-  function renderMockupScene(ctx, level, t, camScrollOffset = 0) {
-    const mc = level.mockupConfig;
-    const camX = mc.cameraX + camScrollOffset;
-
-    // Static dramatic platforms specifically placed for each mockup view
-    const mockupPlats = [
-      { x: camX + 95, y: 334, w: 96, h: 14 },
-      { x: camX + 415, y: 280, w: 155, h: 16 }
-    ];
-
-    window.SpriteRenderer.drawParallaxBackground(ctx, W, H, camX, level, t, mockupPlats, []);
-
-    // Chest
-    if (mc.chest) {
-      window.SpriteRenderer.drawChest(ctx, mc.chest.x, mc.chest.y, mc.chest.opened, t);
-    }
-
-    // Level-specific enemies
-    mc.enemies.forEach((en, idx) => {
-      const hover = en.type.includes('crow') || en.type.includes('harpy') || en.type.includes('gargoyle') || en.type.includes('wisp') || en.type.includes('wraith')
-        ? Math.sin(t * 4 + idx) * 10
-        : 0;
-      window.SpriteRenderer.drawEnemy(
-        ctx,
-        {
-          ...en,
-          x: en.x + Math.sin(t * 1.4 + idx) * 8,
-          y: en.y + hover
-        },
-        level.id,
-        t
-      );
-    });
-
-    // Final Boss on the right side
-    window.SpriteRenderer.drawBoss(
-      ctx,
-      {
-        x: mc.bossX,
-        y: mc.bossY + Math.sin(t * 2.2) * 5,
-        dir: -1,
-        phase: mc.bossPhase
-      },
-      level.id,
-      t
-    );
-
-    // Projectiles in flight
-    mc.projectiles.forEach((p, idx) => {
-      const pulse = Math.sin(t * 3 + idx) * 8;
-      window.SpriteRenderer.drawProjectile(
-        ctx,
-        {
-          ...p,
-          x: p.x + (p.vx || 0) * pulse,
-          y: p.y + (p.vy || 0) * pulse
-        },
-        t
-      );
-    });
-
-    // Hero Father Johnathan Blackwood
-    window.SpriteRenderer.drawJohnathan(
-      ctx,
-      {
-        x: mc.playerX,
-        y: mc.playerY + (mc.playerState === 'jump' || mc.playerState === 'doublejump' ? Math.sin(t * 3) * 6 : 0),
-        dir: 1,
-        armor: mc.playerArmor,
-        state: mc.playerState,
-        aim: mc.playerAim,
-        moving: true,
-        doubleJumped: mc.playerState === 'doublejump',
-        isDodging: mc.playerState === 'dodge',
-        smiteTimer: mc.playerState === 'smite' ? 0.5 : 0
-      },
-      t
-    );
-
-    window.SpriteRenderer.drawForegroundWeather(ctx, W, H, camX, level, t);
-
-    // Arcade HUD & Boss Health Bar
-    window.SpriteRenderer.drawArcadeHUD(
-      ctx,
-      W,
-      H,
-      {
-        armor: mc.playerArmor,
-        score: level.id * 12450,
-        weapon: mc.playerWeapon,
-        timeLeft: 180 - level.id * 14,
-        smiteCharge: mc.playerState === 'smite' ? 1 : 0.72,
-        progress: 0.92,
-        bossHpRatio: 0.68
-      },
-      level
-    );
-  }
-
-  window.renderMockupFrameToDataUrl = (levelId, t = 1.6) => {
-    const level = window.GAME_LEVELS.find((l) => l.id === levelId);
-    if (!level) return null;
-    const c = document.createElement('canvas');
-    c.width = W;
-    c.height = H;
-    const ctx = c.getContext('2d');
-    renderMockupScene(ctx, level, t, 0);
-    return c.toDataURL('image/png');
-  };
-
-  window.renderSpriteSheetToDataUrl = (t = 1.8, opts = { showGrid: true, showHitboxes: false, speed: 1 }) => {
-    if (!window.PixelSprites) return null;
-    const c = document.createElement('canvas');
-    c.width = 1200;
-    c.height = 980;
-    window.PixelSprites.renderLevel1SpriteSheet(c, t, opts);
-    return c.toDataURL('image/png');
-  };
-
-  window.renderBgSheetToDataUrl = (t = 1.8, opts = { showSprites: true, scrollPreview: false }) => {
-    if (!window.PixelBackgrounds) return null;
-    const c = document.createElement('canvas');
-    c.width = 1200;
-    c.height = 920;
-    window.PixelBackgrounds.renderStage1BackgroundSheet(c, t, opts);
-    return c.toDataURL('image/png');
-  };
-
-  window.renderCleanStage1BgToDataUrl = (t = 1.8) => {
-    if (!window.PixelBackgrounds) return null;
-    const lvl = window.GAME_LEVELS[0];
-    const camX = lvl.mockupConfig.cameraX;
-    const c = document.createElement('canvas');
-    c.width = W;
-    c.height = H;
-    const ctx = c.getContext('2d');
-    const mockupPlats = [
-      { x: camX + 95, y: 334, w: 96, h: 14 },
-      { x: camX + 415, y: 280, w: 155, h: 16 }
-    ];
-    window.PixelBackgrounds.drawStage1Background(ctx, W, H, camX, lvl, t, mockupPlats, []);
-    window.PixelBackgrounds.drawStage1Foreground(ctx, W, H, camX, lvl, t);
-    return c.toDataURL('image/png');
-  };
-
-  // --------------------------------------------------------------------------
   // Playable 6-Level Arcade Engine
   // --------------------------------------------------------------------------
   class ArcadeGame {
@@ -368,8 +220,9 @@
           if (window.GameAudio) window.GameAudio.stopMusic();
           this.showScreen('title');
         } else if (code === 'KeyF') {
-          const fsBtn = document.getElementById('btn-fullscreen');
-          if (fsBtn) fsBtn.click();
+          if (this.ui && this.ui.toggleFullscreen) {
+            this.ui.toggleFullscreen();
+          }
         }
         return;
       }
@@ -387,6 +240,7 @@
           } else {
             this.score = 0;
             this.lives = 3;
+            this.unlockedWeapons = [this.options.weapon || 'crucifix'];
             this.beginStage(this.levelIndex, false, this.options.armor);
           }
         }
@@ -595,7 +449,7 @@
         this.bannerTitle = `STAGE ${lvl.roman}: ${lvl.title.toUpperCase()}`;
         this.bannerSub = lvl.subtitle;
         if (window.GameAudio) {
-          window.GameAudio.startMusic(`stage${lvl.id}`);
+          window.GameAudio.startMusic(this.inTraining ? 'stage3' : `stage${lvl.id}`);
           SFX.bellToll();
         }
       }
@@ -750,7 +604,6 @@
       this.waitingForStart = false;
       this.bannerTimer = 0;
       this.setWeapon(this.options.weapon || 'crucifix');
-      if (window.GameAudio) window.GameAudio.startMusic('stage3');
       this.ensureLoop();
     }
 
@@ -1034,12 +887,12 @@
         this.updateParticles(dt);
         if (this.dyingTimer <= 0) {
           if (this.dyingFinal) {
-            this.score = 0;
-            this.lives = 3;
-            this.beginStage(this.levelIndex, false, this.options.armor);
+            this.gameOver = true;
           } else {
             const respawnX = p.x >= lvl.checkpointX ? lvl.checkpointX : 90;
+            const keptWeapon = p.weapon;
             this.player = this.makeFreshPlayer('iron');
+            this.player.weapon = keptWeapon;
             this.player.x = respawnX;
             this.player.invulnTimer = 2.0;
             this.cameraX = Math.max(0, respawnX - 200);
@@ -1434,6 +1287,10 @@
         if (en.behavior === 'swoop' || en.behavior === 'homing_wisp') {
           en.x += en.dir * en.speed * 0.65 * dt;
           en.y = en.baseY + Math.sin(this.elapsed * 3.5 + en.frame * 8) * 32;
+          if (en.behavior === 'swoop' && en.fireTimer <= 0 && Math.abs(dist) < 380) {
+            en.fireTimer = 2.4;
+            SFX.crowCaw();
+          }
         } else {
           // Vertical gravity for gap-jumping ground enemies
           if (!en.onGround) {
@@ -1459,7 +1316,6 @@
                       ? 'enemy_musket'
                       : 'enemy_wisp';
               if (en.behavior === 'throw_arc') SFX.skeletonRattle();
-              else if (en.behavior === 'swoop') SFX.crowCaw();
               this.projectiles.push({
                 friendly: false,
                 weapon: projType,
@@ -2343,6 +2199,7 @@
         H,
         {
           armor: this.player.armor,
+          lives: this.lives,
           score: this.score,
           weapon: this.player.weapon,
           timeLeft: Math.ceil(this.timeLeft),
@@ -2508,7 +2365,6 @@
   // --------------------------------------------------------------------------
   document.addEventListener('DOMContentLoaded', () => {
     const playCanvas = document.getElementById('game-canvas');
-    const activeStoryBox = document.getElementById('active-stage-story');
     const screenTitle = document.getElementById('screen-title');
     const screenOptions = document.getElementById('screen-options');
     const screenCredits = document.getElementById('screen-credits');
@@ -2519,20 +2375,71 @@
     const btnFullscreen = document.getElementById('btn-fullscreen');
     const titleButtons = [btnTitleStart, btnTitleOptions, btnTitleCredits, btnFullscreen].filter(Boolean);
 
-    const game = new ArcadeGame(playCanvas, {
-      onLevelChanged: (lvl) => {
-        if (activeStoryBox) {
-          activeStoryBox.innerHTML = `<strong>Stage ${lvl.roman} — ${lvl.title}</strong> (${lvl.location}): ${lvl.story} <br/><em>Final Boss: ${lvl.boss.name} (${lvl.boss.title})</em>`;
+    const cabinetStage = document.querySelector('.cabinet-stage');
+    const getFullscreenElement = () =>
+      document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || null;
+
+    const isFullscreenActive = () =>
+      Boolean(getFullscreenElement() || (cabinetStage && cabinetStage.classList.contains('pseudo-fullscreen')));
+
+    const syncFullscreenButton = () => {
+      if (!btnFullscreen) return;
+      btnFullscreen.textContent = isFullscreenActive() ? '✕ EXIT FULLSCREEN' : '⛶ FULLSCREEN';
+    };
+
+    const toggleFullscreen = () => {
+      if (!cabinetStage) return;
+      const fsEl = getFullscreenElement();
+      if (!fsEl && !cabinetStage.classList.contains('pseudo-fullscreen')) {
+        const req =
+          cabinetStage.requestFullscreen ||
+          cabinetStage.webkitRequestFullscreen ||
+          cabinetStage.mozRequestFullScreen ||
+          cabinetStage.msRequestFullscreen;
+        if (req && document.fullscreenEnabled !== false) {
+          try {
+            const p = req.call(cabinetStage);
+            if (p && typeof p.catch === 'function') {
+              p.catch(() => {
+                cabinetStage.classList.add('pseudo-fullscreen');
+                syncFullscreenButton();
+              });
+            }
+          } catch (_) {
+            cabinetStage.classList.add('pseudo-fullscreen');
+            syncFullscreenButton();
+          }
+        } else {
+          cabinetStage.classList.add('pseudo-fullscreen');
+          syncFullscreenButton();
         }
-      },
+      } else {
+        cabinetStage.classList.remove('pseudo-fullscreen');
+        if (fsEl) {
+          const exit =
+            document.exitFullscreen ||
+            document.webkitExitFullscreen ||
+            document.mozCancelFullScreen ||
+            document.msExitFullscreen;
+          if (exit) {
+            try {
+              const p = exit.call(document);
+              if (p && typeof p.catch === 'function') p.catch(() => {});
+            } catch (_) {}
+          }
+        }
+        syncFullscreenButton();
+      }
+    };
+
+    const game = new ArcadeGame(playCanvas, {
+      onLevelChanged: () => {},
       syncWeaponButtons: () => {},
+      toggleFullscreen,
       onScreenChange: (mode) => {
         if (screenTitle) screenTitle.classList.toggle('hidden', mode !== 'title');
         if (screenOptions) screenOptions.classList.toggle('hidden', mode !== 'options');
         if (screenCredits) screenCredits.classList.toggle('hidden', mode !== 'credits');
-        if (activeStoryBox) {
-          activeStoryBox.classList.toggle('hidden', mode === 'title' || mode === 'options' || mode === 'credits');
-        }
       },
       syncTitleMenu: (selIdx) => {
         titleButtons.forEach((btn, i) => {
@@ -2547,7 +2454,6 @@
 
     const btnOptionsBack = document.getElementById('btn-options-back');
     const btnCreditsBack = document.getElementById('btn-credits-back');
-    const btnTitleScreen = document.getElementById('btn-title-screen');
 
     if (btnTitleStart) {
       btnTitleStart.addEventListener('click', () => {
@@ -2568,12 +2474,6 @@
     if (btnCreditsBack) {
       btnCreditsBack.addEventListener('click', () => game.showScreen('title'));
     }
-    if (btnTitleScreen) {
-      btnTitleScreen.addEventListener('click', () => {
-        if (window.GameAudio) window.GameAudio.stopMusic();
-        game.showScreen('title');
-      });
-    }
 
     titleButtons.forEach((btn, i) => {
       btn.addEventListener('mouseenter', () => {
@@ -2582,59 +2482,15 @@
       });
     });
 
-    const cabinetStage = document.querySelector('.cabinet-stage');
-    let userExitedFullscreen = false;
-    let wasFullscreen = Boolean(document.fullscreenElement);
-
-    const requestStageFullscreen = () => {
-      if (!cabinetStage || document.fullscreenElement) return;
-      const req = cabinetStage.requestFullscreen || cabinetStage.webkitRequestFullscreen;
-      if (req) {
-        try {
-          const p = req.call(cabinetStage);
-          if (p && typeof p.catch === 'function') p.catch(() => {});
-        } catch (_) {}
-      }
-    };
-
-    const toggleFullscreen = () => {
-      if (!cabinetStage) return;
-      if (!document.fullscreenElement) {
-        userExitedFullscreen = false;
-        requestStageFullscreen();
-      } else {
-        userExitedFullscreen = true;
-        const exit = document.exitFullscreen || document.webkitExitFullscreen;
-        if (exit) exit.call(document).catch(() => {});
-      }
-    };
-
-    if (cabinetStage) {
-      // Attempt fullscreen immediately on arrival (succeeds if browser allows, otherwise enters on first gesture)
-      requestStageFullscreen();
-      const autoEnterFullscreen = (e) => {
-        if (userExitedFullscreen || document.fullscreenElement) return;
-        if (e && e.target && e.target.closest && e.target.closest('#btn-fullscreen')) return;
-        requestStageFullscreen();
-      };
-      ['pointerdown', 'keydown', 'click'].forEach((evt) => {
-        window.addEventListener(evt, autoEnterFullscreen, { capture: true, passive: true });
-      });
-    }
-
     if (btnFullscreen && cabinetStage) {
       btnFullscreen.addEventListener('click', () => {
         btnFullscreen.blur();
         toggleFullscreen();
       });
-      document.addEventListener('fullscreenchange', () => {
-        const isFs = Boolean(document.fullscreenElement);
-        if (wasFullscreen && !isFs) {
-          userExitedFullscreen = true;
-        }
-        wasFullscreen = isFs;
-        btnFullscreen.textContent = isFs ? '✕ EXIT FULLSCREEN' : '⛶ FULLSCREEN';
+      ['fullscreenchange', 'webkitfullscreenchange', 'mozfullscreenchange'].forEach((evt) => {
+        document.addEventListener(evt, syncFullscreenButton);
       });
+      syncFullscreenButton();
     }
 
     // Options Screen Controls

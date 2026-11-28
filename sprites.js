@@ -953,6 +953,17 @@ window.SpriteRenderer = (() => {
       ctx.beginPath();
       ctx.arc(0, 0, 12 + Math.sin(t * 18) * 3, 0, Math.PI * 2);
       ctx.stroke();
+    } else if (proj.weapon === 'enemy_musket') {
+      ctx.fillStyle = 'rgba(251, 146, 60, 0.45)';
+      ctx.fillRect(-12, -2.5, 10, 5);
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.arc(0, 0, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(-1, -1, 1.5, 0, Math.PI * 2);
+      ctx.fill();
     } else {
       ctx.fillStyle = '#fde047';
       ctx.beginPath();
@@ -1325,6 +1336,13 @@ window.SpriteRenderer = (() => {
     drawShieldIcon(ctx, 54, 12, '#fb7185', '#fecdd3', true); // Base vitality
     drawShieldIcon(ctx, 71, 12, '#60a5fa', '#dbeafe', armor === 'iron' || armor === 'golden');
     drawShieldIcon(ctx, 88, 12, '#fbbf24', '#fef08a', armor === 'golden');
+
+    // Remaining Lives Counter
+    ctx.imageSmoothingEnabled = true;
+    ctx.fillStyle = '#fde047';
+    ctx.font = 'bold 12px "Cinzel", Georgia, serif';
+    ctx.fillText(`×${hud.lives ?? 3}`, 108, 13);
+    ctx.imageSmoothingEnabled = false;
 
     // Compact Rosary Smite Bar with Cross Emblem
     ctx.fillStyle = '#fde047';
