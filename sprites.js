@@ -767,7 +767,6 @@ window.SpriteRenderer = (() => {
   function drawBackWeapon(ctx, player, t) {
     const bKey = player.backWeapon;
     if (!bKey || bKey === 'fist') return;
-    if ((bKey === 'shield' && player.blocking) || (player.secondaryTimer || 0) > 0) return;
     const dir = player.dir || 1;
     const isCrouching = player.crouching || player.state === 'crouch';
     const bob = player.moving ? Math.sin(t * 14) * 1.2 : 0;
@@ -786,56 +785,8 @@ window.SpriteRenderer = (() => {
     if (window.PixelSprites && window.PixelSprites.BANKS.weapons[bKey]) {
       ctx.imageSmoothingEnabled = false;
       const icon = window.PixelSprites.BANKS.weapons[bKey];
-      const sz = bKey === 'shovel' ? 24 : bKey === 'sword' ? 22 : bKey === 'shield' ? 20 : 17;
+      const sz = bKey === 'shovel' ? 24 : bKey === 'sword' || bKey === 'axe' ? 22 : 17;
       ctx.drawImage(icon, -sz * 0.55, -sz * 0.55, sz, sz);
-    }
-    ctx.restore();
-  }
-
-  function drawOffHandAttack(ctx, player) {
-    if ((player.secondaryTimer || 0) <= 0 || !player.backWeapon || player.backWeapon === 'shield') return;
-    const dir = player.dir || 1;
-    const armor = player.armor || 'iron';
-    const isCrouching = player.crouching || player.state === 'crouch';
-    const ang = player.aimAngle !== undefined ? player.aimAngle : (dir === 1 ? 0 : Math.PI);
-    const offSleeve = armor === 'golden' ? '#b45309' : armor === 'iron' ? '#0f172a' : '#fdba74';
-
-    ctx.save();
-    ctx.translate(player.x + dir * 2, player.y + (isCrouching ? 24 : 15));
-    ctx.rotate(ang);
-    // Other (far-side) arm extending forward for secondary weapon cast
-    ctx.fillStyle = offSleeve;
-    ctx.fillRect(0, -2.5, 13, 5);
-    ctx.fillStyle = '#fdba74';
-    ctx.fillRect(11, -2.5, 4, 5);
-    ctx.restore();
-  }
-
-  function drawRaisedShield(ctx, player) {
-    if (!player.blocking) return;
-    const dir = player.dir || 1;
-    const isCrouching = player.crouching || player.state === 'crouch';
-    const sx = player.x + dir * 15;
-    const sy = player.y + (isCrouching ? 27 : 19);
-
-    ctx.save();
-    ctx.translate(sx, sy);
-    if (dir < 0) ctx.scale(-1, 1);
-    // Faint golden ward arc in front of shield
-    ctx.strokeStyle = 'rgba(253, 224, 71, 0.55)';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(4, 0, 16, -Math.PI * 0.38, Math.PI * 0.38);
-    ctx.stroke();
-
-    if (window.PixelSprites && window.PixelSprites.BANKS.weapons.shield) {
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(window.PixelSprites.BANKS.weapons.shield, -11, -13, 24, 24);
-    } else {
-      ctx.fillStyle = '#7f1d1d';
-      ctx.fillRect(-7, -10, 14, 20);
-      ctx.strokeStyle = '#fbbf24';
-      ctx.strokeRect(-7, -10, 14, 20);
     }
     ctx.restore();
   }
@@ -881,9 +832,9 @@ window.SpriteRenderer = (() => {
       if (wKey === 'shovel') {
         ctx.rotate(-0.42);
         ctx.drawImage(icon, -7, -20, 26, 26);
-      } else if (wKey === 'sword') {
+      } else if (wKey === 'sword' || wKey === 'axe') {
         ctx.rotate(-0.45);
-        ctx.drawImage(icon, -6, -15, 20, 20);
+        ctx.drawImage(icon, -6, -16, 22, 22);
       } else if (wKey === 'daggers') {
         ctx.rotate(0.2);
         ctx.drawImage(icon, -6, -9, 16, 16);
@@ -928,10 +879,8 @@ window.SpriteRenderer = (() => {
     }
 
     if (window.PixelSprites && window.PixelSprites.drawAnimatedJohnathan(ctx, player, t)) {
-      drawOffHandAttack(ctx, player);
       drawBackWeapon(ctx, player, t);
       drawHeldWeapon(ctx, player, t);
-      drawRaisedShield(ctx, player);
       ctx.globalAlpha = 1;
       return;
     }
@@ -1057,9 +1006,10 @@ window.SpriteRenderer = (() => {
       return;
     }
 
-    if ((proj.weapon === 'sword' || proj.weapon === 'shovel') && proj.melee) {
-      // Melee broadsword / shovel swing anchored directly at Johnathan's hand & gripping arm
+    if ((proj.weapon === 'sword' || proj.weapon === 'shovel' || proj.weapon === 'axe') && proj.melee) {
+      // Melee broadsword / shovel / battle axe swing anchored directly at Johnathan's hand & gripping arm
       const isShovel = proj.weapon === 'shovel';
+      const isAxe = proj.weapon === 'axe';
       ctx.save();
       ctx.translate(proj.x, proj.y);
       ctx.rotate(proj.rot || 0);
@@ -1068,10 +1018,12 @@ window.SpriteRenderer = (() => {
 
       ctx.strokeStyle = isShovel
         ? `rgba(251, 191, 36, ${0.65 * (1 - prog * 0.5)})`
-        : `rgba(226, 232, 240, ${0.55 * (1 - prog * 0.5)})`;
-      ctx.lineWidth = isShovel ? 6 : 4;
+        : isAxe
+          ? `rgba(248, 113, 113, ${0.65 * (1 - prog * 0.5)})`
+          : `rgba(226, 232, 240, ${0.55 * (1 - prog * 0.5)})`;
+      ctx.lineWidth = isShovel || isAxe ? 6 : 4;
       ctx.beginPath();
-      ctx.arc(0, 0, isShovel ? 38 : 30, -1.0, sweep);
+      ctx.arc(0, 0, isShovel || isAxe ? 38 : 30, -1.0, sweep);
       ctx.stroke();
 
       ctx.rotate(sweep);
@@ -1087,7 +1039,7 @@ window.SpriteRenderer = (() => {
         ctx.save();
         ctx.translate(11, 0);
         ctx.rotate(Math.PI / 4);
-        const sz = isShovel ? 40 : 32;
+        const sz = isShovel || isAxe ? 40 : 32;
         ctx.drawImage(icon, -5, -sz + 6, sz, sz);
         ctx.restore();
       } else {

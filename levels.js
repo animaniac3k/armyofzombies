@@ -76,17 +76,17 @@ window.GAME_WEAPONS = {
     maxOnScreen: 1,
     description: 'Rare heavy iron spade that smashes undead skulls and deflects projectiles.'
   },
-  shield: {
-    id: 'shield',
-    name: 'Templar Sanctum Shield',
-    shortName: 'SHIELD',
-    color: '#fbbf24',
-    accent: '#f8fafc',
-    cooldown: 0.10,
+  axe: {
+    id: 'axe',
+    name: 'Consecrated Battle Axe',
+    shortName: 'AXE',
+    color: '#e2e8f0',
+    accent: '#ef4444',
+    cooldown: 0.40,
     speed: 0,
-    damage: 1.2,
+    damage: 3.5,
     maxOnScreen: 1,
-    description: 'Sanctified heater shield. Hold to block enemy projectiles and bash foes at close range.'
+    description: 'Heavy double-edged battle axe that cleaves through undead lines and shatters projectiles.'
   }
 };
 
@@ -1411,7 +1411,7 @@ window.TRAINING_LEVEL = {
       id: 'dodge',
       kind: 'action',
       speaker: 'TRAINING',
-      text: 'Tap [SHIFT / X] (or ○ / L1) to Dodge Roll!',
+      text: 'Tap [SHIFT / K] (or ○ / L1) to Dodge Roll!',
       storySpeaker: 'FATHER JOHNATHAN',
       storyText: 'Swift footwork outpaces the fastest hound.'
     },

@@ -340,7 +340,7 @@
         }
       }
 
-      if (code === 'ShiftLeft' || code === 'ShiftRight' || code === 'KeyX') {
+      if (code === 'ShiftLeft' || code === 'ShiftRight' || code === 'KeyK' || code === 'KeyX') {
         this.triggerDodge();
       }
 
@@ -787,24 +787,15 @@
       }
     }
 
-    firePlayerWeapon(weaponOverride = null) {
+    firePlayerWeapon() {
       const p = this.player;
-      const isSecondary = Boolean(weaponOverride);
-      const wKey = weaponOverride || p.weapon;
-      if (wKey === 'shield') {
-        p.blocking = true;
-        p.blockTimer = 0.18;
-        return;
-      }
+      const wKey = p.weapon;
       const wSpec = window.GAME_WEAPONS[wKey];
       if (!wSpec || p.fireCooldown > 0) return;
       const activeOwn = this.projectiles.filter((pr) => pr.friendly && pr.weapon === wKey).length;
       if (activeOwn >= wSpec.maxOnScreen) return;
 
       p.fireCooldown = p.armor === 'golden' ? wSpec.cooldown * 0.8 : wSpec.cooldown;
-      if (isSecondary) {
-        p.secondaryTimer = Math.max(0.22, p.fireCooldown);
-      }
       const dmgMult = p.armor === 'golden' ? 1.5 : 1;
 
       const ang = p.aimAngle !== undefined ? p.aimAngle : (p.dir === 1 ? 0 : Math.PI);
@@ -816,16 +807,15 @@
         vy = Math.sin(ang) * 320 - 190;
       }
 
-      const isMelee = wKey === 'sword' || wKey === 'shovel' || wKey === 'fist';
+      const isMelee = wKey === 'sword' || wKey === 'shovel' || wKey === 'axe' || wKey === 'fist';
       const isFist = wKey === 'fist';
       const muzzleX = p.x + Math.cos(ang) * (isMelee ? 6 : 16);
-      const muzzleY = p.y + (p.crouching ? 27 : 20) + Math.sin(ang) * (isMelee ? 4 : 12) + (isSecondary ? -3 : 0);
+      const muzzleY = p.y + (p.crouching ? 27 : 20) + Math.sin(ang) * (isMelee ? 4 : 12);
 
       this.projectiles.push({
         friendly: true,
         weapon: wKey,
         melee: isMelee,
-        secondary: isSecondary,
         x: muzzleX,
         y: muzzleY,
         vx: isMelee ? 0 : vx,
@@ -854,7 +844,7 @@
 
       if (wKey === 'crucifix') SFX.throwCrucifix();
       else if (wKey === 'holywater') SFX.throwHolyWater();
-      else if (wKey === 'sword' || wKey === 'shovel') SFX.throwSword();
+      else if (wKey === 'sword' || wKey === 'shovel' || wKey === 'axe') SFX.throwSword();
       else if (wKey === 'daggers') SFX.throwDaggers();
       else if (wKey === 'fist') SFX.hit();
     }
@@ -910,7 +900,7 @@
     }
 
     pollGamepad() {
-      const res = { left: false, right: false, up: false, down: false, fire: false, secondaryFire: false, aimAngle: null };
+      const res = { left: false, right: false, up: false, down: false, fire: false, aimAngle: null };
       if (!navigator.getGamepads) return res;
       const pads = navigator.getGamepads();
       const gp = pads && (pads[0] || Array.from(pads).find(Boolean));
@@ -944,9 +934,8 @@
       res.right = lx > 0.35 || dRight;
       res.up = ly < -0.35 || dUp;
       res.down = ly > 0.45 || dDown;
-      // Square (2) or R2 trigger (7) to attack; L2 (6) for secondary / shield
+      // Square (2) or R2 trigger (7) to attack
       res.fire = btn(2) || btn(7);
-      res.secondaryFire = btn(6);
 
       // Right stick gives full 360° analog rotation; otherwise Left stick if pushed past deadzone
       if (Math.hypot(rx, ry) > 0.25) {
@@ -1018,9 +1007,9 @@
         return res;
       }
 
-      // Gameplay edge-triggered actions (Cross=Jump, Circle/L1=Dodge, Triangle=Smite, R1/Share=Weapon)
+      // Gameplay edge-triggered actions (Cross=Jump, Circle/L1/L2=Dodge, Triangle=Smite, R1/Share=Weapon)
       if (crossPressed) this.onKeyDown('Space');
-      if (circlePressed || l1Pressed) this.triggerDodge();
+      if (circlePressed || l1Pressed || l2Pressed) this.triggerDodge();
       if (trianglePressed) this.triggerRosarySmite();
       if (r1Pressed || sharePressed) this.cycleWeapon();
 
@@ -1130,13 +1119,10 @@
       p.invulnTimer = Math.max(0, p.invulnTimer - dt);
       p.smiteTimer = Math.max(0, p.smiteTimer - dt);
       p.dropTimer = Math.max(0, (p.dropTimer || 0) - dt);
-      p.blockTimer = Math.max(0, (p.blockTimer || 0) - dt);
-      p.blocking = p.blockTimer > 0;
-      p.secondaryTimer = Math.max(0, (p.secondaryTimer || 0) - dt);
       p.smiteCharge = Math.min(1, p.smiteCharge + dt * 0.085);
 
       // Movement & Aim (Keyboard + Gamepad/Joypad Stick + Mobile Touch)
-      const pad = this.latestPad || { left: false, right: false, up: false, down: false, fire: false, secondaryFire: false, aimAngle: null };
+      const pad = this.latestPad || { left: false, right: false, up: false, down: false, fire: false, aimAngle: null };
       const tch = this.touchInput || { left: false, right: false, up: false, down: false, fire: false, aimAngle: null };
       this.padDown = pad.down || tch.down;
       const left = this.keys['ArrowLeft'] || this.keys['KeyA'] || pad.left || tch.left;
@@ -1144,7 +1130,6 @@
       const up = this.keys['ArrowUp'] || this.keys['KeyW'] || pad.up || tch.up;
       const down = this.keys['ArrowDown'] || this.keys['KeyS'] || pad.down || tch.down;
       const fire = this.keys['KeyJ'] || this.keys['KeyZ'] || pad.fire || tch.fire;
-      const fireSecondary = this.keys['KeyK'] || pad.secondaryFire;
 
       p.crouching = Boolean(down && p.onGround);
 
@@ -1186,9 +1171,6 @@
 
       if (fire) {
         this.firePlayerWeapon();
-      }
-      if (fireSecondary && p.backWeapon) {
-        this.firePlayerWeapon(p.backWeapon);
       }
 
       // Gravity & Vertical motion
@@ -1477,13 +1459,13 @@
             });
             continue;
           }
-        } else if ((pr.weapon === 'sword' || pr.weapon === 'shovel' || pr.weapon === 'fist') && pr.melee) {
+        } else if ((pr.weapon === 'sword' || pr.weapon === 'shovel' || pr.weapon === 'axe' || pr.weapon === 'fist') && pr.melee) {
           // Melee weapon stays anchored directly at Father Johnathan's shoulder/hand
           const p = this.player;
           const ang = pr.rot || 0;
           pr.x = p.x + Math.cos(ang) * 6;
           pr.y = p.y + (p.crouching ? 27 : 20) + Math.sin(ang) * 4;
-          if (pr.weapon === 'sword' || pr.weapon === 'shovel') {
+          if (pr.weapon === 'sword' || pr.weapon === 'shovel' || pr.weapon === 'axe') {
             this.projectiles.forEach((other) => {
               if (!other.friendly && Math.hypot(other.x - (pr.x + Math.cos(ang) * 18), other.y - (pr.y + Math.sin(ang) * 18)) < 38) {
                 other.life = 0;
@@ -1534,16 +1516,6 @@
           if (hitSomething) continue;
         } else {
           const p = this.player;
-          if (
-            p.blocking &&
-            ((pr.x - p.x) * p.dir >= -6) &&
-            Math.abs(pr.x - (p.x + p.dir * 16)) < 26 &&
-            Math.abs(pr.y - (p.y + 22)) < 28
-          ) {
-            SFX.hit();
-            this.spawnBurst(pr.x, pr.y, '#fbbf24', 8);
-            continue;
-          }
           if (Math.abs(pr.x - p.x) < 18 && Math.abs(pr.y - (p.y + 22)) < 24) {
             this.hurtPlayer();
             continue;
@@ -1630,16 +1602,9 @@
           }
         }
 
-        // Player collision (or Shield Bash if blocking in enemy's direction)
+        // Player collision
         if (Math.abs(en.x - p.x) < 22 && Math.abs(en.y + en.height * 0.5 - (p.y + 24)) < 28) {
-          if (p.blocking && (en.x - p.x) * p.dir >= -8) {
-            en.x += p.dir * 18;
-            en.hp -= 1.2;
-            SFX.hit();
-            this.spawnBurst(en.x, en.y + 20, '#fbbf24', 6);
-          } else {
-            this.hurtPlayer();
-          }
+          this.hurtPlayer();
         }
       }
 
@@ -1667,7 +1632,7 @@
             if (roll < 0.05) {
               this.pickups.push({ x: en.x, y: GROUND_Y - 22, kind: 'shovel', life: 12 });
             } else if (roll < 0.11) {
-              this.pickups.push({ x: en.x, y: GROUND_Y - 22, kind: 'shield', life: 12 });
+              this.pickups.push({ x: en.x, y: GROUND_Y - 22, kind: 'axe', life: 12 });
             } else if (roll < 0.16) {
               this.pickups.push({ x: en.x, y: GROUND_Y - 22, kind: 'daggers', life: 12 });
             } else if (roll < 0.22) {
