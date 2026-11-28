@@ -767,6 +767,7 @@ window.SpriteRenderer = (() => {
   function drawBackWeapon(ctx, player, t) {
     const bKey = player.backWeapon;
     if (!bKey || bKey === 'fist') return;
+    if ((bKey === 'shield' && player.blocking) || (player.secondaryTimer || 0) > 0) return;
     const dir = player.dir || 1;
     const isCrouching = player.crouching || player.state === 'crouch';
     const bob = player.moving ? Math.sin(t * 14) * 1.2 : 0;
@@ -788,6 +789,25 @@ window.SpriteRenderer = (() => {
       const sz = bKey === 'shovel' ? 24 : bKey === 'sword' ? 22 : bKey === 'shield' ? 20 : 17;
       ctx.drawImage(icon, -sz * 0.55, -sz * 0.55, sz, sz);
     }
+    ctx.restore();
+  }
+
+  function drawOffHandAttack(ctx, player) {
+    if ((player.secondaryTimer || 0) <= 0 || !player.backWeapon || player.backWeapon === 'shield') return;
+    const dir = player.dir || 1;
+    const armor = player.armor || 'iron';
+    const isCrouching = player.crouching || player.state === 'crouch';
+    const ang = player.aimAngle !== undefined ? player.aimAngle : (dir === 1 ? 0 : Math.PI);
+    const offSleeve = armor === 'golden' ? '#b45309' : armor === 'iron' ? '#0f172a' : '#fdba74';
+
+    ctx.save();
+    ctx.translate(player.x + dir * 2, player.y + (isCrouching ? 24 : 15));
+    ctx.rotate(ang);
+    // Other (far-side) arm extending forward for secondary weapon cast
+    ctx.fillStyle = offSleeve;
+    ctx.fillRect(0, -2.5, 13, 5);
+    ctx.fillStyle = '#fdba74';
+    ctx.fillRect(11, -2.5, 4, 5);
     ctx.restore();
   }
 
@@ -908,6 +928,7 @@ window.SpriteRenderer = (() => {
     }
 
     if (window.PixelSprites && window.PixelSprites.drawAnimatedJohnathan(ctx, player, t)) {
+      drawOffHandAttack(ctx, player);
       drawBackWeapon(ctx, player, t);
       drawHeldWeapon(ctx, player, t);
       drawRaisedShield(ctx, player);

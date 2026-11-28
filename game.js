@@ -787,6 +787,7 @@
 
     firePlayerWeapon(weaponOverride = null) {
       const p = this.player;
+      const isSecondary = Boolean(weaponOverride);
       const wKey = weaponOverride || p.weapon;
       if (wKey === 'shield') {
         p.blocking = true;
@@ -799,6 +800,9 @@
       if (activeOwn >= wSpec.maxOnScreen) return;
 
       p.fireCooldown = p.armor === 'golden' ? wSpec.cooldown * 0.8 : wSpec.cooldown;
+      if (isSecondary) {
+        p.secondaryTimer = Math.max(0.22, p.fireCooldown);
+      }
       const dmgMult = p.armor === 'golden' ? 1.5 : 1;
 
       const ang = p.aimAngle !== undefined ? p.aimAngle : (p.dir === 1 ? 0 : Math.PI);
@@ -813,12 +817,13 @@
       const isMelee = wKey === 'sword' || wKey === 'shovel' || wKey === 'fist';
       const isFist = wKey === 'fist';
       const muzzleX = p.x + Math.cos(ang) * (isMelee ? 6 : 16);
-      const muzzleY = p.y + (p.crouching ? 27 : 20) + Math.sin(ang) * (isMelee ? 4 : 12);
+      const muzzleY = p.y + (p.crouching ? 27 : 20) + Math.sin(ang) * (isMelee ? 4 : 12) + (isSecondary ? -3 : 0);
 
       this.projectiles.push({
         friendly: true,
         weapon: wKey,
         melee: isMelee,
+        secondary: isSecondary,
         x: muzzleX,
         y: muzzleY,
         vx: isMelee ? 0 : vx,
@@ -1125,6 +1130,7 @@
       p.dropTimer = Math.max(0, (p.dropTimer || 0) - dt);
       p.blockTimer = Math.max(0, (p.blockTimer || 0) - dt);
       p.blocking = p.blockTimer > 0;
+      p.secondaryTimer = Math.max(0, (p.secondaryTimer || 0) - dt);
       p.smiteCharge = Math.min(1, p.smiteCharge + dt * 0.085);
 
       // Movement & Aim (Keyboard + Gamepad/Joypad Stick + Mobile Touch)
@@ -2169,7 +2175,7 @@
         ctx.fill();
       });
 
-      // Clean Frameless Header Typography
+      // Clean Frameless 2-Line Header Typography
       ctx.save();
       ctx.shadowColor = 'rgba(0, 0, 0, 0.9)';
       ctx.shadowBlur = 4;
@@ -2181,12 +2187,16 @@
       const curLvl = levels[wm.levelIndex];
       const nextIdx = wm.levelIndex + 1;
       const focusLvl = wm.mode === 'end' && levels[nextIdx] ? levels[nextIdx] : curLvl;
-      const headerTxt = `PILGRIMAGE MAP — ${focusLvl.title.toUpperCase()} (${focusLvl.location})`;
-      ctx.fillText(headerTxt, 28, 34);
+      ctx.fillText('PILGRIMAGE MAP', 28, 26);
+
+      ctx.fillStyle = '#93c5fd';
+      ctx.font = 'bold 11.5px "Cinzel", Georgia, serif';
+      ctx.fillText(`${focusLvl.title.toUpperCase()} — ${focusLvl.location}`, 28, 48);
+
       ctx.textAlign = 'right';
       ctx.fillStyle = '#94a3b8';
       ctx.font = '600 11px "Crimson Pro", Georgia, serif';
-      ctx.fillText('[SPACE / ENTER / CLICK] CONTINUE', W - 28, 34);
+      ctx.fillText('[SPACE / ENTER / CLICK] CONTINUE', W - 28, 26);
       ctx.restore();
 
       // Ornate 8-Point Compass Rose (Top-Left)
