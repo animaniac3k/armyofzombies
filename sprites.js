@@ -10,11 +10,29 @@ window.SpriteRenderer = (() => {
     return ((n % m) + m) % m;
   }
 
+  const GRAD_CACHE = new WeakMap();
+  function getCachedGrad(ctx, key, factory) {
+    let map = GRAD_CACHE.get(ctx);
+    if (!map) {
+      map = new Map();
+      GRAD_CACHE.set(ctx, map);
+    }
+    let grad = map.get(key);
+    if (!grad) {
+      grad = factory(ctx);
+      map.set(key, grad);
+    }
+    return grad;
+  }
+
   function drawSkyAndCelestial(ctx, w, h, camX, level, t) {
     const p = level.palette;
-    const grad = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
-    grad.addColorStop(0, p.skyTop);
-    grad.addColorStop(1, p.skyBottom);
+    const grad = getCachedGrad(ctx, `sky:${p.skyTop}:${p.skyBottom}`, (c) => {
+      const g = c.createLinearGradient(0, 0, 0, GROUND_Y);
+      g.addColorStop(0, p.skyTop);
+      g.addColorStop(1, p.skyBottom);
+      return g;
+    });
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, w, h);
 
@@ -35,14 +53,20 @@ window.SpriteRenderer = (() => {
     const celY = 92;
 
     if (p.moonType === 'full_pale') {
-      const glow = ctx.createRadialGradient(celX, celY, 12, celX, celY, 95);
-      glow.addColorStop(0, 'rgba(219, 234, 254, 0.95)');
-      glow.addColorStop(0.4, 'rgba(77, 208, 225, 0.25)');
-      glow.addColorStop(1, 'rgba(77, 208, 225, 0)');
+      const glow = getCachedGrad(ctx, 'moon:full_pale', (c) => {
+        const g = c.createRadialGradient(0, 0, 12, 0, 0, 95);
+        g.addColorStop(0, 'rgba(219, 234, 254, 0.95)');
+        g.addColorStop(0.4, 'rgba(77, 208, 225, 0.25)');
+        g.addColorStop(1, 'rgba(77, 208, 225, 0)');
+        return g;
+      });
+      ctx.save();
+      ctx.translate(celX, celY);
       ctx.fillStyle = glow;
       ctx.beginPath();
-      ctx.arc(celX, celY, 95, 0, Math.PI * 2);
+      ctx.arc(0, 0, 95, 0, Math.PI * 2);
       ctx.fill();
+      ctx.restore();
 
       ctx.fillStyle = '#e2e8f0';
       ctx.beginPath();
@@ -54,14 +78,20 @@ window.SpriteRenderer = (() => {
       ctx.arc(celX + 12, celY + 8, 6, 0, Math.PI * 2);
       ctx.fill();
     } else if (p.moonType === 'smoke_sun') {
-      const glow = ctx.createRadialGradient(celX, celY + 25, 10, celX, celY + 25, 125);
-      glow.addColorStop(0, 'rgba(255, 143, 0, 0.65)');
-      glow.addColorStop(0.5, 'rgba(239, 68, 68, 0.28)');
-      glow.addColorStop(1, 'rgba(0,0,0,0)');
+      const glow = getCachedGrad(ctx, 'moon:smoke_sun', (c) => {
+        const g = c.createRadialGradient(0, 0, 10, 0, 0, 125);
+        g.addColorStop(0, 'rgba(255, 143, 0, 0.65)');
+        g.addColorStop(0.5, 'rgba(239, 68, 68, 0.28)');
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        return g;
+      });
+      ctx.save();
+      ctx.translate(celX, celY + 25);
       ctx.fillStyle = glow;
       ctx.beginPath();
-      ctx.arc(celX, celY + 25, 125, 0, Math.PI * 2);
+      ctx.arc(0, 0, 125, 0, Math.PI * 2);
       ctx.fill();
+      ctx.restore();
 
       // Smoke bands
       ctx.fillStyle = 'rgba(20, 6, 6, 0.48)';
@@ -114,14 +144,20 @@ window.SpriteRenderer = (() => {
         ctx.stroke();
       }
     } else if (p.moonType === 'blood_moon') {
-      const glow = ctx.createRadialGradient(celX, celY + 12, 24, celX, celY + 12, 130);
-      glow.addColorStop(0, 'rgba(255, 64, 129, 0.92)');
-      glow.addColorStop(0.5, 'rgba(190, 18, 60, 0.32)');
-      glow.addColorStop(1, 'rgba(0,0,0,0)');
+      const glow = getCachedGrad(ctx, 'moon:blood_moon', (c) => {
+        const g = c.createRadialGradient(0, 0, 24, 0, 0, 130);
+        g.addColorStop(0, 'rgba(255, 64, 129, 0.92)');
+        g.addColorStop(0.5, 'rgba(190, 18, 60, 0.32)');
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        return g;
+      });
+      ctx.save();
+      ctx.translate(celX, celY + 12);
       ctx.fillStyle = glow;
       ctx.beginPath();
-      ctx.arc(celX, celY + 12, 130, 0, Math.PI * 2);
+      ctx.arc(0, 0, 130, 0, Math.PI * 2);
       ctx.fill();
+      ctx.restore();
 
       ctx.fillStyle = '#fb7185';
       ctx.beginPath();
@@ -146,12 +182,18 @@ window.SpriteRenderer = (() => {
       }
       // Eldritch vertical rift glow
       const beamX = w * 0.72;
-      const beamGrad = ctx.createLinearGradient(beamX - 45, 0, beamX + 45, 0);
-      beamGrad.addColorStop(0, 'rgba(0, 230, 118, 0)');
-      beamGrad.addColorStop(0.5, 'rgba(0, 230, 118, 0.34)');
-      beamGrad.addColorStop(1, 'rgba(0, 230, 118, 0)');
+      const beamGrad = getCachedGrad(ctx, 'rift:beam45', (c) => {
+        const g = c.createLinearGradient(-45, 0, 45, 0);
+        g.addColorStop(0, 'rgba(0, 230, 118, 0)');
+        g.addColorStop(0.5, 'rgba(0, 230, 118, 0.34)');
+        g.addColorStop(1, 'rgba(0, 230, 118, 0)');
+        return g;
+      });
+      ctx.save();
+      ctx.translate(beamX, 0);
       ctx.fillStyle = beamGrad;
-      ctx.fillRect(beamX - 45, 0, 90, GROUND_Y);
+      ctx.fillRect(-45, 0, 90, GROUND_Y);
+      ctx.restore();
     }
   }
 
@@ -301,12 +343,18 @@ window.SpriteRenderer = (() => {
       ctx.closePath();
       ctx.fill();
 
-      const beamGrad = ctx.createLinearGradient(spireX - 18, 0, spireX + 18, 0);
-      beamGrad.addColorStop(0, 'rgba(0, 230, 118, 0)');
-      beamGrad.addColorStop(0.5, 'rgba(0, 230, 118, 0.55)');
-      beamGrad.addColorStop(1, 'rgba(0, 230, 118, 0)');
+      const beamGrad = getCachedGrad(ctx, 'spire:beam18', (c) => {
+        const g = c.createLinearGradient(-18, 0, 18, 0);
+        g.addColorStop(0, 'rgba(0, 230, 118, 0)');
+        g.addColorStop(0.5, 'rgba(0, 230, 118, 0.55)');
+        g.addColorStop(1, 'rgba(0, 230, 118, 0)');
+        return g;
+      });
+      ctx.save();
+      ctx.translate(spireX, 0);
       ctx.fillStyle = beamGrad;
-      ctx.fillRect(spireX - 18, 0, 36, 110);
+      ctx.fillRect(-18, 0, 36, 110);
+      ctx.restore();
     } else if (level.id === 6) {
       // Subterranean catacomb colonnade + glowing green river of souls
       for (let i = 0; i < 7; i++) {
@@ -320,9 +368,12 @@ window.SpriteRenderer = (() => {
         ctx.stroke();
       }
       // Glowing soul river
-      const riverGrad = ctx.createLinearGradient(0, 310, 0, GROUND_Y);
-      riverGrad.addColorStop(0, 'rgba(0, 230, 118, 0.08)');
-      riverGrad.addColorStop(1, 'rgba(0, 230, 118, 0.42)');
+      const riverGrad = getCachedGrad(ctx, 'catacomb:river', (c) => {
+        const g = c.createLinearGradient(0, 310, 0, GROUND_Y);
+        g.addColorStop(0, 'rgba(0, 230, 118, 0.08)');
+        g.addColorStop(1, 'rgba(0, 230, 118, 0.42)');
+        return g;
+      });
       ctx.fillStyle = riverGrad;
       ctx.fillRect(0, 310, w, GROUND_Y - 310);
     }
@@ -507,9 +558,13 @@ window.SpriteRenderer = (() => {
     ctx.scale(scale, scale);
 
     // Soft ambient glow
-    const glow = ctx.createRadialGradient(0, -10, 2, 0, -10, 24);
-    glow.addColorStop(0, innerColor === '#b9f6ca' ? 'rgba(0, 230, 118, 0.36)' : 'rgba(251, 146, 60, 0.34)');
-    glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    const isGreenFlame = innerColor === '#b9f6ca';
+    const glow = getCachedGrad(ctx, `flame:${isGreenFlame ? 'g' : 'o'}`, (c) => {
+      const g = c.createRadialGradient(0, -10, 2, 0, -10, 24);
+      g.addColorStop(0, isGreenFlame ? 'rgba(0, 230, 118, 0.36)' : 'rgba(251, 146, 60, 0.34)');
+      g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      return g;
+    });
     ctx.fillStyle = glow;
     ctx.beginPath();
     ctx.arc(0, -10, 24, 0, Math.PI * 2);
@@ -1091,10 +1146,13 @@ window.SpriteRenderer = (() => {
       ctx.fillRect(-3, -9, 6, 6);
     } else if (proj.weapon === 'holyfire') {
       const flameH = 22 + Math.sin(t * 20) * 6;
-      const grad = ctx.createLinearGradient(0, 10, 0, -flameH);
-      grad.addColorStop(0, '#0284c7');
-      grad.addColorStop(0.5, '#38bdf8');
-      grad.addColorStop(1, '#e0f2fe');
+      const grad = getCachedGrad(ctx, 'proj:holyfire', (c) => {
+        const g = c.createLinearGradient(0, 10, 0, -28);
+        g.addColorStop(0, '#0284c7');
+        g.addColorStop(0.5, '#38bdf8');
+        g.addColorStop(1, '#e0f2fe');
+        return g;
+      });
       ctx.fillStyle = grad;
       ctx.beginPath();
       ctx.moveTo(-22, 10);

@@ -63,7 +63,7 @@
   class ArcadeGame {
     constructor(canvas, uiCallbacks) {
       this.canvas = canvas;
-      this.renderScale = Math.max(3, Math.ceil(window.devicePixelRatio || 2));
+      this.renderScale = Math.min(2, Math.max(1, Math.ceil(window.devicePixelRatio || 1)));
       this.canvas.width = W * this.renderScale;
       this.canvas.height = H * this.renderScale;
       this.ctx = canvas.getContext('2d', { alpha: false, desynchronized: true });
@@ -108,7 +108,6 @@
       this.dyingFinal = false;
       this.bannerTimer = 0;
       this.bannerTitle = '';
-      this.bannerSub = '';
       this.timeLeft = 300;
       this.elapsed = 0;
       this.lastTs = 0;
@@ -298,7 +297,8 @@
           } else {
             this.score = 0;
             this.lives = 3;
-            this.unlockedWeapons = [this.options.weapon || 'fist'];
+            const optWep = this.options.weapon || 'fist';
+            this.unlockedWeapons = optWep !== 'fist' ? ['fist', optWep] : ['fist'];
             this.beginStage(this.levelIndex, false, this.options.armor);
           }
         }
@@ -377,7 +377,6 @@
       if (this.inTraining && this.unlockedWeapons.length > 1) {
         this.trainingSwitchedWeapon = true;
       }
-      this.ui.syncWeaponButtons(this.player.weapon);
     }
 
     setWeapon(weaponId) {
@@ -391,7 +390,6 @@
         }
         this.player.weapon = weaponId;
         this.syncBackWeapon();
-        this.ui.syncWeaponButtons(weaponId);
       }
     }
 
@@ -401,7 +399,6 @@
       if (this.unlockedWeapons.includes(weaponId)) {
         p.weapon = weaponId;
         this.syncBackWeapon();
-        this.ui.syncWeaponButtons(weaponId);
         return;
       }
       if (this.unlockedWeapons.length < 3) {
@@ -428,7 +425,6 @@
       }
       p.weapon = weaponId;
       this.syncBackWeapon();
-      this.ui.syncWeaponButtons(weaponId);
     }
 
     setArmor(armorId) {
@@ -549,14 +545,12 @@
         this.cameraX = Math.max(0, lvl.bossArenaX - 180);
         this.bossActive = true;
         this.bannerTitle = `BOSS ENCOUNTER: ${lvl.boss.name.toUpperCase()}`;
-        this.bannerSub = lvl.boss.title;
         if (window.GameAudio) {
           window.GameAudio.startMusic('boss');
           SFX.bellToll();
         }
       } else {
         this.bannerTitle = `STAGE ${lvl.roman}: ${lvl.title.toUpperCase()}`;
-        this.bannerSub = lvl.subtitle;
         if (window.GameAudio) {
           window.GameAudio.startMusic(this.inTraining ? 'stage3' : `stage${lvl.id}`);
           SFX.bellToll();
@@ -566,8 +560,7 @@
       this.waitingForStart = true;
       this.stepTimer = 0;
 
-      this.ui.onLevelChanged(lvl);
-      this.ui.syncWeaponButtons(this.player.weapon);
+      this.syncBackWeapon();
     }
 
     showScreen(mode) {
@@ -590,8 +583,6 @@
 
     showWorldMap(mode, levelIdx, onComplete) {
       this.levelIndex = levelIdx;
-      const lvl = window.GAME_LEVELS[levelIdx];
-      if (this.ui && this.ui.onLevelChanged) this.ui.onLevelChanged(lvl);
       this.screenMode = 'map';
       if (this.ui && this.ui.onScreenChange) this.ui.onScreenChange('map');
       this.worldMap = {
@@ -628,7 +619,6 @@
       }
       this.levelIndex = levelIdx;
       const lvl = window.GAME_LEVELS[levelIdx];
-      if (this.ui && this.ui.onLevelChanged) this.ui.onLevelChanged(lvl);
       this.screenMode = 'cutscene';
       if (this.ui && this.ui.onScreenChange) this.ui.onScreenChange('cutscene');
       this.cutscene = {
@@ -709,13 +699,14 @@
       this.trainingDoneSet = new Set();
       this.trainingSwitchedWeapon = false;
       this.completedLevels.clear();
-      this.unlockedWeapons = [this.options.weapon || 'fist'];
+      const optWep = this.options.weapon || 'fist';
+      this.unlockedWeapons = optWep !== 'fist' ? ['fist', optWep] : ['fist'];
       this.screenMode = 'playing';
       if (this.ui && this.ui.onScreenChange) this.ui.onScreenChange('playing');
       this.loadLevel(0, false, this.options.armor || 'iron');
       this.waitingForStart = false;
       this.bannerTimer = 0;
-      this.setWeapon(this.options.weapon || 'fist');
+      this.setWeapon(optWep);
       this.ensureLoop();
     }
 
@@ -726,7 +717,8 @@
       }
       if (levelIdx === 0 && !jumpToBoss) {
         this.completedLevels.clear();
-        this.unlockedWeapons = [this.options.weapon || 'fist'];
+        const optWep = this.options.weapon || 'fist';
+        this.unlockedWeapons = optWep !== 'fist' ? ['fist', optWep] : ['fist'];
       }
       const afterPre = () => {
         if (!jumpToBoss && !skipStartMap) {
@@ -885,7 +877,6 @@
       if (this.levelIndex === 5 && this.boss.phase === 1 && this.boss.hp <= this.boss.maxHp * 0.5) {
         this.boss.phase = 2;
         this.bannerTitle = 'PHASE II: THE OSSUARY SERAPH AWAKENS!';
-        this.bannerSub = 'Archbishop Malachi Sinclair unleashes six eldritch wings!';
         this.bannerTimer = 2.6;
         this.spawnBurst(this.boss.x, this.boss.y + 40, '#00e676', 30);
       }
@@ -1093,8 +1084,9 @@
           } else {
             const respawnX = p.x >= lvl.checkpointX ? lvl.checkpointX : 90;
             const keptWeapon = p.weapon;
-            this.player = this.makeFreshPlayer('iron');
+            this.player = this.makeFreshPlayer(this.options.armor || 'iron');
             this.player.weapon = keptWeapon;
+            this.syncBackWeapon();
             this.player.x = respawnX;
             this.player.invulnTimer = 2.0;
             this.cameraX = Math.max(0, respawnX - 200);
@@ -1110,6 +1102,7 @@
 
       this.timeLeft = Math.max(0, this.timeLeft - dt);
       if (this.timeLeft <= 0) {
+        p.invulnTimer = 0;
         this.hurtPlayer();
         this.timeLeft = 60;
       }
@@ -2069,94 +2062,123 @@
         { x: 706, y: 114, label: 'CATHEDRAL' }
       ];
 
-      // Deep Sea & Parchment-Night Cartography Backdrop
-      const seaGrad = ctx.createLinearGradient(0, 0, W, H);
-      seaGrad.addColorStop(0, '#07111e');
-      seaGrad.addColorStop(0.55, '#0b1829');
-      seaGrad.addColorStop(1, '#060c16');
-      ctx.fillStyle = seaGrad;
-      ctx.fillRect(0, 0, W, H);
+      if (!this._mapStaticCanvas) {
+        const bgCanvas = document.createElement('canvas');
+        bgCanvas.width = W;
+        bgCanvas.height = H;
+        const bctx = bgCanvas.getContext('2d');
 
-      // Subtle Cartographic Rhumb Lines radiating from Compass Rose
-      ctx.strokeStyle = 'rgba(251, 191, 36, 0.05)';
-      ctx.lineWidth = 1;
-      for (let a = 0; a < 12; a++) {
-        const ang = (a * Math.PI * 2) / 12;
-        ctx.beginPath();
-        ctx.moveTo(64, 102);
-        ctx.lineTo(64 + Math.cos(ang) * 900, 102 + Math.sin(ang) * 900);
-        ctx.stroke();
-      }
+        // Deep Sea & Parchment-Night Cartography Backdrop
+        const seaGrad = bctx.createLinearGradient(0, 0, W, H);
+        seaGrad.addColorStop(0, '#07111e');
+        seaGrad.addColorStop(0.55, '#0b1829');
+        seaGrad.addColorStop(1, '#060c16');
+        bctx.fillStyle = seaGrad;
+        bctx.fillRect(0, 0, W, H);
 
-      // Subtle Sea Wave Lines & Coastal Islets
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.08)';
-      ctx.lineWidth = 1.2;
-      for (let wy = 70; wy < H - 30; wy += 28) {
-        ctx.beginPath();
-        for (let wx = 30; wx < W - 30; wx += 24) {
-          ctx.moveTo(wx, wy);
-          ctx.quadraticCurveTo(wx + 6, wy - 4, wx + 12, wy);
-          ctx.quadraticCurveTo(wx + 18, wy + 4, wx + 24, wy);
+        // Subtle Cartographic Rhumb Lines radiating from Compass Rose
+        bctx.strokeStyle = 'rgba(251, 191, 36, 0.05)';
+        bctx.lineWidth = 1;
+        for (let a = 0; a < 12; a++) {
+          const ang = (a * Math.PI * 2) / 12;
+          bctx.beginPath();
+          bctx.moveTo(64, 102);
+          bctx.lineTo(64 + Math.cos(ang) * 900, 102 + Math.sin(ang) * 900);
+          bctx.stroke();
         }
-        ctx.stroke();
+
+        // Subtle Sea Wave Lines & Coastal Islets
+        bctx.strokeStyle = 'rgba(56, 189, 248, 0.08)';
+        bctx.lineWidth = 1.2;
+        for (let wy = 70; wy < H - 30; wy += 28) {
+          bctx.beginPath();
+          for (let wx = 30; wx < W - 30; wx += 24) {
+            bctx.moveTo(wx, wy);
+            bctx.quadraticCurveTo(wx + 6, wy - 4, wx + 12, wy);
+            bctx.quadraticCurveTo(wx + 18, wy + 4, wx + 24, wy);
+          }
+          bctx.stroke();
+        }
+        // Rocky Firth Islets
+        bctx.fillStyle = '#182232';
+        [[468, 178, 9, 4], [528, 342, 12, 5], [742, 290, 10, 4]].forEach(([ix, iy, rx, ry]) => {
+          bctx.beginPath(); bctx.ellipse(ix, iy, rx, ry, 0, 0, Math.PI * 2); bctx.fill();
+        });
+
+        // Organic Landmass Silhouette (Northumbria -> Lowlands -> Firth -> Edinburgh)
+        bctx.save();
+        const landGrad = bctx.createLinearGradient(60, 350, 740, 80);
+        landGrad.addColorStop(0, '#1e1b18');
+        landGrad.addColorStop(0.5, '#26211c');
+        landGrad.addColorStop(1, '#1a202c');
+        bctx.fillStyle = landGrad;
+        bctx.strokeStyle = 'rgba(251, 191, 36, 0.36)';
+        bctx.lineWidth = 2.5;
+        bctx.beginPath();
+        bctx.moveTo(35, 360);
+        bctx.bezierCurveTo(60, 270, 140, 230, 225, 220);
+        bctx.bezierCurveTo(295, 210, 330, 150, 415, 165);
+        bctx.bezierCurveTo(455, 175, 455, 230, 505, 225); // Firth inlet dip
+        bctx.bezierCurveTo(545, 220, 560, 130, 635, 115);
+        bctx.bezierCurveTo(695, 102, 745, 72, 770, 95);
+        bctx.bezierCurveTo(780, 170, 740, 265, 650, 295);
+        bctx.bezierCurveTo(560, 325, 430, 355, 280, 368);
+        bctx.closePath();
+        bctx.fill();
+        bctx.stroke();
+        bctx.restore();
+
+        // Winding River Tweed & Borderland Tributary
+        bctx.strokeStyle = 'rgba(56, 189, 248, 0.24)';
+        bctx.lineWidth = 2.2;
+        bctx.beginPath();
+        bctx.moveTo(190, 335);
+        bctx.bezierCurveTo(225, 305, 270, 315, 310, 290);
+        bctx.bezierCurveTo(350, 265, 410, 280, 455, 255);
+        bctx.stroke();
+
+        // Cheviot Hills, Highland Peaks & Blackwood Pine Clusters
+        bctx.strokeStyle = 'rgba(217, 119, 6, 0.2)';
+        bctx.lineWidth = 1.5;
+        [[155, 292], [185, 286], [280, 232], [315, 235], [345, 228], [550, 210], [575, 202]].forEach(([hx, hy]) => {
+          bctx.beginPath();
+          bctx.moveTo(hx - 20, hy);
+          bctx.quadraticCurveTo(hx, hy - 18, hx + 20, hy);
+          bctx.stroke();
+        });
+        // Miniature forest pine clusters near Blackwood
+        bctx.fillStyle = 'rgba(16, 185, 129, 0.22)';
+        [[312, 194], [326, 186], [338, 198], [398, 226], [412, 218], [424, 230]].forEach(([px, py]) => {
+          bctx.beginPath();
+          bctx.moveTo(px, py - 12);
+          bctx.lineTo(px - 6, py);
+          bctx.lineTo(px + 6, py);
+          bctx.closePath();
+          bctx.fill();
+        });
+
+        // Ornate 8-Point Compass Rose (Top-Left)
+        bctx.save();
+        bctx.translate(64, 102);
+        bctx.strokeStyle = 'rgba(251, 191, 36, 0.42)';
+        bctx.lineWidth = 1.5;
+        bctx.beginPath(); bctx.arc(0, 0, 20, 0, Math.PI * 2); bctx.stroke();
+        bctx.beginPath(); bctx.arc(0, 0, 14, 0, Math.PI * 2); bctx.stroke();
+        bctx.beginPath();
+        bctx.moveTo(0, -25); bctx.lineTo(0, 25);
+        bctx.moveTo(-25, 0); bctx.lineTo(25, 0);
+        bctx.moveTo(-15, -15); bctx.lineTo(15, 15);
+        bctx.moveTo(15, -15); bctx.lineTo(-15, 15);
+        bctx.stroke();
+        bctx.fillStyle = '#fde047';
+        bctx.font = 'bold 9px "Cinzel", Georgia, serif';
+        bctx.textAlign = 'center';
+        bctx.fillText('N', 0, -31);
+        bctx.restore();
+
+        this._mapStaticCanvas = bgCanvas;
       }
-      // Rocky Firth Islets
-      ctx.fillStyle = '#182232';
-      [[468, 178, 9, 4], [528, 342, 12, 5], [742, 290, 10, 4]].forEach(([ix, iy, rx, ry]) => {
-        ctx.beginPath(); ctx.ellipse(ix, iy, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
-      });
-
-      // Organic Landmass Silhouette (Northumbria -> Lowlands -> Firth -> Edinburgh)
-      ctx.save();
-      const landGrad = ctx.createLinearGradient(60, 350, 740, 80);
-      landGrad.addColorStop(0, '#1e1b18');
-      landGrad.addColorStop(0.5, '#26211c');
-      landGrad.addColorStop(1, '#1a202c');
-      ctx.fillStyle = landGrad;
-      ctx.strokeStyle = 'rgba(251, 191, 36, 0.36)';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.moveTo(35, 360);
-      ctx.bezierCurveTo(60, 270, 140, 230, 225, 220);
-      ctx.bezierCurveTo(295, 210, 330, 150, 415, 165);
-      ctx.bezierCurveTo(455, 175, 455, 230, 505, 225); // Firth inlet dip
-      ctx.bezierCurveTo(545, 220, 560, 130, 635, 115);
-      ctx.bezierCurveTo(695, 102, 745, 72, 770, 95);
-      ctx.bezierCurveTo(780, 170, 740, 265, 650, 295);
-      ctx.bezierCurveTo(560, 325, 430, 355, 280, 368);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.restore();
-
-      // Winding River Tweed & Borderland Tributary
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.24)';
-      ctx.lineWidth = 2.2;
-      ctx.beginPath();
-      ctx.moveTo(190, 335);
-      ctx.bezierCurveTo(225, 305, 270, 315, 310, 290);
-      ctx.bezierCurveTo(350, 265, 410, 280, 455, 255);
-      ctx.stroke();
-
-      // Cheviot Hills, Highland Peaks & Blackwood Pine Clusters
-      ctx.strokeStyle = 'rgba(217, 119, 6, 0.2)';
-      ctx.lineWidth = 1.5;
-      [[155, 292], [185, 286], [280, 232], [315, 235], [345, 228], [550, 210], [575, 202]].forEach(([hx, hy]) => {
-        ctx.beginPath();
-        ctx.moveTo(hx - 20, hy);
-        ctx.quadraticCurveTo(hx, hy - 18, hx + 20, hy);
-        ctx.stroke();
-      });
-      // Miniature forest pine clusters near Blackwood
-      ctx.fillStyle = 'rgba(16, 185, 129, 0.22)';
-      [[312, 194], [326, 186], [338, 198], [398, 226], [412, 218], [424, 230]].forEach(([px, py]) => {
-        ctx.beginPath();
-        ctx.moveTo(px, py - 12);
-        ctx.lineTo(px - 6, py);
-        ctx.lineTo(px + 6, py);
-        ctx.closePath();
-        ctx.fill();
-      });
+      ctx.drawImage(this._mapStaticCanvas, 0, 0);
 
       // Clean Frameless 2-Line Header Typography
       ctx.save();
@@ -2180,25 +2202,6 @@
       ctx.fillStyle = '#94a3b8';
       ctx.font = '600 11px "Crimson Pro", Georgia, serif';
       ctx.fillText('[SPACE / ENTER / CLICK] CONTINUE', W - 28, 26);
-      ctx.restore();
-
-      // Ornate 8-Point Compass Rose (Top-Left)
-      ctx.save();
-      ctx.translate(64, 102);
-      ctx.strokeStyle = 'rgba(251, 191, 36, 0.42)';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.arc(0, 0, 20, 0, Math.PI * 2); ctx.stroke();
-      ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2); ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(0, -25); ctx.lineTo(0, 25);
-      ctx.moveTo(-25, 0); ctx.lineTo(25, 0);
-      ctx.moveTo(-15, -15); ctx.lineTo(15, 15);
-      ctx.moveTo(15, -15); ctx.lineTo(-15, 15);
-      ctx.stroke();
-      ctx.fillStyle = '#fde047';
-      ctx.font = 'bold 9px "Cinzel", Georgia, serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('N', 0, -31);
       ctx.restore();
 
       // Curved Winding Pilgrimage Trail
@@ -2804,22 +2807,25 @@
     const touchBtnSmite = document.getElementById('touch-btn-smite');
     const isTouchCapable = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
     let touchUsed = isTouchCapable;
+    const touchActionsEl = touchControls ? touchControls.querySelector('.touch-actions') : null;
+    let lastTouchUiKey = '';
 
     const game = new ArcadeGame(playCanvas, {
-      onLevelChanged: () => {},
-      syncWeaponButtons: () => {},
       toggleFullscreen,
       syncTouchUI: (mode, smiteCharge, paused, inTraining) => {
         if (!touchControls) return;
+        const smiteReady = (smiteCharge || 0) >= 1;
+        const key = `${touchUsed ? 1 : 0}|${mode}|${paused ? 1 : 0}|${inTraining ? 1 : 0}|${smiteReady ? 1 : 0}`;
+        if (key === lastTouchUiKey) return;
+        lastTouchUiKey = key;
         const showGameplayControls = touchUsed && mode === 'playing' && !paused;
         const showSkip = touchUsed && (mode === 'cutscene' || (mode === 'playing' && inTraining && !paused));
         touchControls.classList.toggle('hidden', !showGameplayControls && !showSkip);
         if (touchStickZone) touchStickZone.classList.toggle('hidden', !showGameplayControls);
-        const actionsEl = touchControls.querySelector('.touch-actions');
-        if (actionsEl) actionsEl.classList.toggle('hidden', !showGameplayControls);
+        if (touchActionsEl) touchActionsEl.classList.toggle('hidden', !showGameplayControls);
         if (touchBtnPause) touchBtnPause.classList.toggle('hidden', !showGameplayControls);
         if (touchBtnSkip) touchBtnSkip.classList.toggle('hidden', !showSkip);
-        if (touchBtnSmite) touchBtnSmite.classList.toggle('smite-ready', (smiteCharge || 0) >= 1);
+        if (touchBtnSmite) touchBtnSmite.classList.toggle('smite-ready', smiteReady);
       },
       onVictory: (finalScore) => {
         if (victoryScoreEl) {
@@ -3116,7 +3122,6 @@
         wIdx = (wIdx + 1) % weaponCycle.length;
         game.options.weapon = weaponCycle[wIdx].id;
         optWeapon.textContent = weaponCycle[wIdx].shortName;
-        game.setWeapon(weaponCycle[wIdx].id);
       });
     }
     if (optCutscenes) {

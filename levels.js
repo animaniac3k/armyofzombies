@@ -104,29 +104,6 @@ window.GAME_LEVELS = [
     stageLength: 5980,
     checkpointX: 2990,
     bossArenaX: 5330,
-    mockupConfig: {
-      cameraX: 280,
-      playerX: 215,
-      playerY: 282,
-      playerArmor: 'iron',
-      playerWeapon: 'crucifix',
-      playerState: 'jump',
-      playerAim: 'right',
-      bossX: 645,
-      bossY: 260,
-      bossPhase: 1,
-      enemies: [
-        { type: 'grave_zombie', x: 380, y: 322, dir: -1, frame: 0.4 },
-        { type: 'crypt_skeleton', x: 475, y: 236, dir: -1, frame: 0.8 },
-        { type: 'night_crow', x: 490, y: 145, dir: -1, frame: 0.2 }
-      ],
-      projectiles: [
-        { weapon: 'crucifix', x: 310, y: 270, vx: 1, vy: 0, rot: 0.8 },
-        { weapon: 'crucifix', x: 430, y: 265, vx: 1, vy: 0, rot: 2.3 },
-        { weapon: 'enemy_bone', x: 405, y: 215, vx: -1, vy: -0.4, rot: 1.1 }
-      ],
-      chest: { x: 135, y: 334, opened: false }
-    },
     palette: {
       skyTop: '#070d18',
       skyBottom: '#162742',
@@ -249,29 +226,6 @@ window.GAME_LEVELS = [
     stageLength: 6240,
     checkpointX: 3120,
     bossArenaX: 5510,
-    mockupConfig: {
-      cameraX: 340,
-      playerX: 205,
-      playerY: 318,
-      playerArmor: 'iron',
-      playerWeapon: 'holywater',
-      playerState: 'attack',
-      playerAim: 'right',
-      bossX: 640,
-      bossY: 250,
-      bossPhase: 1,
-      enemies: [
-        { type: 'frenzied_villager', x: 350, y: 318, dir: -1, frame: 0.5 },
-        { type: 'plague_hound', x: 445, y: 334, dir: -1, frame: 0.7 },
-        { type: 'apothecary_bomber', x: 515, y: 232, dir: -1, frame: 0.3 }
-      ],
-      projectiles: [
-        { weapon: 'holywater', x: 290, y: 270, vx: 1, vy: -0.35, rot: 0.5 },
-        { weapon: 'holyfire', x: 390, y: 356, vx: 0, vy: 0, rot: 0 },
-        { weapon: 'enemy_cleaver', x: 550, y: 295, vx: -1, vy: 0, rot: 2.0 }
-      ],
-      chest: { x: 115, y: 334, opened: true }
-    },
     palette: {
       skyTop: '#1a0707',
       skyBottom: '#571b0d',
@@ -394,28 +348,6 @@ window.GAME_LEVELS = [
     stageLength: 6500,
     checkpointX: 3250,
     bossArenaX: 5770,
-    mockupConfig: {
-      cameraX: 400,
-      playerX: 220,
-      playerY: 226,
-      playerArmor: 'golden',
-      playerWeapon: 'sword',
-      playerState: 'doublejump',
-      playerAim: 'down',
-      bossX: 642,
-      bossY: 224,
-      bossPhase: 1,
-      enemies: [
-        { type: 'moss_clansman', x: 370, y: 318, dir: -1, frame: 0.2 },
-        { type: 'briar_stalker', x: 470, y: 232, dir: -1, frame: 0.6 },
-        { type: 'bog_wisp', x: 520, y: 155, dir: -1, frame: 0.9 }
-      ],
-      projectiles: [
-        { weapon: 'sword', x: 310, y: 265, vx: 1, vy: 0.45, rot: 1.5 },
-        { weapon: 'enemy_wisp', x: 440, y: 175, vx: -1, vy: 0.2, rot: 0 }
-      ],
-      chest: { x: 145, y: 334, opened: false }
-    },
     palette: {
       skyTop: '#041411',
       skyBottom: '#0f362c',
@@ -539,29 +471,6 @@ window.GAME_LEVELS = [
     stageLength: 6760,
     checkpointX: 3380,
     bossArenaX: 6030,
-    mockupConfig: {
-      cameraX: 460,
-      playerX: 215,
-      playerY: 318,
-      playerArmor: 'golden',
-      playerWeapon: 'daggers',
-      playerState: 'dodge',
-      playerAim: 'up',
-      bossX: 635,
-      bossY: 238,
-      bossPhase: 1,
-      enemies: [
-        { type: 'drowned_pikeman', x: 375, y: 318, dir: -1, frame: 0.4 },
-        { type: 'sea_harpy', x: 455, y: 150, dir: -1, frame: 0.5 },
-        { type: 'dragoon_musketeer', x: 525, y: 232, dir: -1, frame: 0.8 }
-      ],
-      projectiles: [
-        { weapon: 'daggers', x: 255, y: 265, vx: 0.25, vy: -1, rot: -1.3 },
-        { weapon: 'daggers', x: 295, y: 280, vx: 1, vy: -0.25, rot: -0.25 },
-        { weapon: 'enemy_musket', x: 440, y: 245, vx: -1, vy: 0, rot: 0 }
-      ],
-      chest: { x: 120, y: 334, opened: false }
-    },
     palette: {
       skyTop: '#050b1a',
       skyBottom: '#152e52',
@@ -685,29 +594,6 @@ window.GAME_LEVELS = [
     stageLength: 7020,
     checkpointX: 3510,
     bossArenaX: 6290,
-    mockupConfig: {
-      cameraX: 520,
-      playerX: 230,
-      playerY: 318,
-      playerArmor: 'drawers',
-      playerWeapon: 'crucifix',
-      playerState: 'attack',
-      playerAim: 'up',
-      bossX: 605,
-      bossY: 165,
-      bossPhase: 1,
-      enemies: [
-        { type: 'royal_halberdier', x: 375, y: 318, dir: -1, frame: 0.4 },
-        { type: 'plague_cultist', x: 475, y: 232, dir: -1, frame: 0.7 },
-        { type: 'roof_gargoyle', x: 500, y: 155, dir: -1, frame: 0.3 }
-      ],
-      projectiles: [
-        { weapon: 'crucifix', x: 235, y: 245, vx: 0, vy: -1, rot: 1.7 },
-        { weapon: 'crucifix', x: 315, y: 290, vx: 1, vy: 0, rot: 0.4 },
-        { weapon: 'enemy_sonic', x: 530, y: 215, vx: -1, vy: 0.5, rot: 0 }
-      ],
-      chest: { x: 140, y: 334, opened: false }
-    },
     palette: {
       skyTop: '#160410',
       skyBottom: '#4a0b24',
@@ -831,28 +717,6 @@ window.GAME_LEVELS = [
     stageLength: 7280,
     checkpointX: 3640,
     bossArenaX: 6500,
-    mockupConfig: {
-      cameraX: 580,
-      playerX: 215,
-      playerY: 276,
-      playerArmor: 'golden',
-      playerWeapon: 'sword',
-      playerState: 'smite',
-      playerAim: 'right',
-      bossX: 635,
-      bossY: 200,
-      bossPhase: 2,
-      enemies: [
-        { type: 'skeletal_prelate', x: 375, y: 318, dir: -1, frame: 0.5 },
-        { type: 'bone_golem', x: 465, y: 298, dir: -1, frame: 0.7 },
-        { type: 'wraith_deacon', x: 505, y: 155, dir: -1, frame: 0.2 }
-      ],
-      projectiles: [
-        { weapon: 'sword', x: 315, y: 268, vx: 1, vy: 0, rot: 1.9 },
-        { weapon: 'enemy_hellfire', x: 530, y: 270, vx: -1, vy: 0.1, rot: 0 }
-      ],
-      chest: { x: 120, y: 334, opened: true }
-    },
     palette: {
       skyTop: '#070310',
       skyBottom: '#1c0b36',
