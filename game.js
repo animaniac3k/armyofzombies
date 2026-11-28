@@ -3173,6 +3173,27 @@
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
 
+    const btnInstallPwa = document.getElementById('btn-install-pwa');
+    let deferredInstallPrompt = null;
+    if (btnInstallPwa) {
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        btnInstallPwa.classList.remove('hidden');
+      });
+      btnInstallPwa.addEventListener('click', async () => {
+        if (!deferredInstallPrompt) return;
+        deferredInstallPrompt.prompt();
+        await deferredInstallPrompt.userChoice.catch(() => {});
+        deferredInstallPrompt = null;
+        btnInstallPwa.classList.add('hidden');
+      });
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        btnInstallPwa.classList.add('hidden');
+      });
+    }
+
     // Boot directly onto the Title Screen
     game.showScreen('title');
   });
