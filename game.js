@@ -1486,16 +1486,16 @@
       b.x = Math.max(lvl.bossArenaX - 130, Math.min(lvl.bossArenaX + 530, b.x));
 
       if (b.attackTimer <= 0) {
-        b.attackTimer = b.phase === 2 ? 0.9 : 1.32;
+        b.attackTimer = b.phase === 2 ? 0.78 : 1.12;
         b.patternIdx = (b.patternIdx + 1) % 3;
 
         if (b.patternIdx === 0) {
           // Charge / swoop toward Johnathan
-          b.vx = b.dir * (lvl.id >= 4 ? 320 : 240);
+          b.vx = b.dir * (lvl.id >= 4 ? 360 : 275);
           SFX.bossSlam();
         } else if (b.patternIdx === 1) {
           // Signature ranged fan
-          const count = b.phase === 2 ? 4 : 2;
+          const count = b.phase === 2 ? 4 : 3;
           const projWeapon =
             lvl.id === 1 ? 'enemy_bone' : lvl.id === 2 ? 'enemy_cleaver' : lvl.id === 5 ? 'enemy_sonic' : 'enemy_hellfire';
           SFX.bossSlam();
@@ -1505,8 +1505,8 @@
               weapon: projWeapon,
               x: b.x + b.dir * 24,
               y: b.y + 32 + i * 16,
-              vx: b.dir * (220 + i * 35),
-              vy: lvl.id <= 2 ? -220 - i * 40 : (i - 1) * 55,
+              vx: b.dir * (250 + i * 38),
+              vy: lvl.id <= 2 ? -235 - i * 40 : (i - 1) * 58,
               life: 2.5
             });
           }
@@ -1519,7 +1519,7 @@
             x: p.x + (Math.random() > 0.5 ? 60 : -60),
             y: 70,
             vx: 0,
-            vy: 280,
+            vy: 315,
             life: 2.0
           });
         }
@@ -1645,11 +1645,53 @@
 
         const staticT = 0;
         const pCam = b.cameraX || 0;
-        const scale = Math.max(pan.w / W, pan.h / H);
-        const drawW = W * scale;
-        const drawH = H * scale;
-        const offX = pan.x + (pan.w - drawW) / 2;
-        const offY = pan.y + pan.h - drawH + 22;
+        const isNarrator = b.speaker === 'NARRATOR';
+        const isBossSpeaker = !isNarrator && b.speaker !== 'FATHER JOHNATHAN';
+        const shotType = b.shot || (
+          b.bossDefeated
+            ? 'defeat_closeup'
+            : isBossSpeaker && b.showBoss
+              ? 'boss_closeup'
+              : b.speaker === 'FATHER JOHNATHAN' && idx > 0
+                ? 'hero_closeup'
+                : 'wide'
+        );
+
+        const heroLocalX = b.showBoss ? 210 : 340;
+        const bossLocalX = 590;
+        const baseScale = Math.max(pan.w / W, pan.h / H);
+        const zoomMult =
+          shotType === 'hero_closeup'
+            ? 1.95
+            : shotType === 'boss_closeup'
+              ? 1.75
+              : shotType === 'defeat_closeup'
+                ? 1.8
+                : 1;
+        const scale = baseScale * zoomMult;
+        const focusLocalX =
+          shotType === 'hero_closeup'
+            ? heroLocalX
+            : shotType === 'boss_closeup' || shotType === 'defeat_closeup'
+              ? bossLocalX
+              : W / 2;
+        const focusLocalY =
+          shotType === 'hero_closeup'
+            ? GROUND_Y - 32
+            : shotType === 'boss_closeup'
+              ? GROUND_Y - lvl.boss.height * 0.55
+              : shotType === 'defeat_closeup'
+                ? GROUND_Y - 22
+                : H - (pan.h / baseScale) * 0.5;
+
+        const offX =
+          shotType === 'wide'
+            ? pan.x + (pan.w - W * scale) / 2
+            : pan.x + pan.w / 2 - focusLocalX * scale;
+        const offY =
+          shotType === 'wide'
+            ? pan.y + pan.h - H * scale + 22
+            : Math.min(pan.y, pan.y + pan.h * 0.64 - focusLocalY * scale);
 
         ctx.save();
         ctx.translate(offX, offY);
@@ -1661,12 +1703,12 @@
         window.SpriteRenderer.drawJohnathan(
           ctx,
           {
-            x: pCam + (b.showBoss ? 210 : 340),
+            x: pCam + heroLocalX,
             y: GROUND_Y - 48,
             dir: 1,
             armor: (this.player && this.player.armor) || this.options.armor || 'iron',
             state: b.mood === 'victory' ? 'smite' : 'idle',
-            aim: 'right',
+            aim: b.mood === 'confrontation' ? 'up' : 'right',
             moving: false,
             smiteTimer: b.mood === 'victory' ? 0.4 : 0
           },
@@ -1675,7 +1717,7 @@
         if (b.showBoss) {
           if (b.bossDefeated) {
             ctx.save();
-            const bx = pCam + 590;
+            const bx = pCam + bossLocalX;
             const by = GROUND_Y - 14;
             ctx.translate(bx, by);
             ctx.rotate(Math.PI / 2);
@@ -1698,7 +1740,7 @@
               ctx,
               {
                 ...lvl.boss,
-                x: pCam + 590,
+                x: pCam + bossLocalX,
                 y: GROUND_Y - lvl.boss.height,
                 dir: -1,
                 phase: lvl.id === 6 ? 2 : 1
@@ -2136,7 +2178,12 @@
       ctx.fillText(`${focusLvl.title.toUpperCase()} — ${focusLvl.location}`, 28, 384);
 
       const firstSentence = (focusLvl.story || '').split('. ')[0].trim();
-      const loreLine = firstSentence.endsWith('.') ? firstSentence : `${firstSentence}.`;
+      let loreLine = firstSentence.endsWith('.') ? firstSentence : `${firstSentence}.`;
+      if (loreLine.length > 92) {
+        const cut = loreLine.slice(0, 89);
+        const lastSpace = cut.lastIndexOf(' ');
+        loreLine = `${lastSpace > 48 ? cut.slice(0, lastSpace) : cut}…`;
+      }
       ctx.fillStyle = '#cbd5e1';
       ctx.font = 'italic 600 13.5px "Crimson Pro", Georgia, serif';
       ctx.fillText(loreLine, 28, 404, W - 56);

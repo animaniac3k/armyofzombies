@@ -1,4 +1,4 @@
-# Architecture — Army of Zombies (`ver 0.12`)
+# Architecture — Army of Zombies (`ver 0.13`)
 
 This project is a zero-dependency client-side HTML5 Canvas game loaded via classic `<script>` tags in `index.html`. Modules communicate through well-defined `window.*` globals in strict load order.
 
@@ -11,7 +11,7 @@ Loaded in `index.html`:
    - `window.GAME_WEAPONS`: Weapon specs (`crucifix`, `holywater`, `sword`, `daggers`) with damage, cooldown, speed, and `maxOnScreen`.
    - `window.GAME_LEVELS`: 6 stage definitions (palettes, sky/celestial configs, platforms, pits, chests, enemy archetypes, boss configs, `bossArenaX`, `checkpointX`, `stageLength`).
    - `window.GAME_CUTSCENES`: Pre-stage and post-stage multi-panel comic cutscene scripts per level.
-   - `window.TRAINING_LEVEL`: Guided cloister stage with step-by-step control/story prompts (`trainingSteps`).
+   - `window.TRAINING_LEVEL`: Guided cloister stage with 10 atomic step-by-step control/story prompts (`trainingSteps`).
 2. **`audio.js`** — `window.GameAudio`:
    - Procedural Web Audio API synthesizer (`AudioContext`, `masterGain`, `musicGain`, `sfxGain`, pre-built white-noise buffer).
    - Multi-section pipe organ & percussion sequencer (`title`, `kirk`/`stage1`–`stage6`, `boss`) with automatic browser autoplay-unlock listeners.
@@ -61,6 +61,13 @@ cutscene ('pre') ──► map ('start') ──► playing (Stage I..VI)
 - **Combat & Projectiles**:
   - `firePlayerWeapon()` enforces `maxOnScreen` and weapon cooldowns; `sword` acts as a melee arc anchored to the player that also destroys enemy projectiles.
   - `triggerRosarySmite()` clears enemy projectiles and damages visible enemies + active boss when `smiteCharge >= 1`.
+- **Input Systems (`bindInputs`, `pollGamepad`, `#touch-controls`)**:
+  - **Keyboard:** Standard WASD/Arrows + `Space`/`J`/`K`/`Q`/`E` + `Esc`/`F`.
+  - **Gamepad (PS4/PS5 DualShock & DualSense):** Polled every frame across menus, cutscenes, map, pause, and gameplay; supports analog triggers (L2/R2), 360° right-stick aiming, non-standard hat-switch D-pad fallback, and Options-button pause.
+  - **Mobile Multi-Touch:** Auto-enabled on touch devices during gameplay/cutscenes with `Touch.identifier` tracking for a virtual analog thumbstick and action buttons (`ATK`, `JUMP`, `DODGE`, `RELIC`, `SMITE`, `PAUSE`, `SKIP`), plus canvas tap-to-continue on prompts.
+- **Cutscene & Map Rendering (`renderCutscene`, `renderWorldMap`)**:
+  - Cutscenes vary panel framing (`wide`, `hero_closeup`, `boss_closeup`, `defeat_closeup`) based on speaker and defeat state.
+  - World Map condenses stage lore lines cleanly to fit the cartography footer.
 - **HUD (`sprites.js:drawArcadeHUD`)**:
   - Top-left: active weapon icon, 3 vestment shield pips, remaining lives (`×N`), and Rosary Smite charge bar.
   - Top-center: stage title & progress bar to `bossArenaX`.

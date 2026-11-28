@@ -1,15 +1,15 @@
 # Army of Zombies: Chronicles of Father Johnathan Blackwood
 
-**Version:** `0.12`  
+**Version:** `0.13`  
 A 2D gothic parallax action-platformer inspired by *Ghosts 'n Goblins*, built with vanilla HTML5 Canvas, Web Audio API synthesis, and zero external runtime dependencies.
 
 ## Features
-- **6 Campaign Stages + Training Cloister:** Journey from St. Cuthbert's Kirk in Northumbria through Crossmoor, Blackwood, the Firth Viaduct, Old Town Edinburgh, and Edinburgh Cathedral.
+- **6 Campaign Stages + Atomic Training Cloister:** Journey from St. Cuthbert's Kirk in Northumbria through Crossmoor, Blackwood, the Firth Viaduct, Old Town Edinburgh, and Edinburgh Cathedral, with a 10-step atomic training trail.
 - **Classic 3-Tier Vestment System:** Golden Archangel (3-hit) → Iron Templar (2-hit) → Drawers (1-hit).
 - **4 Relic Weapons + Rosary Smite:** Crucifix, Holy Water, Broadsword (melee + projectile deflect), and Rapid Daggers, plus a rechargeable screen-clearing Rosary Smite (`E`).
-- **Comic-Book Cutscenes & Pilgrimage World Map:** Multi-panel pre/post-stage cutscenes and an interactive route map between stages.
+- **Dynamic Comic-Book Cutscenes & Pilgrimage World Map:** Multi-panel pre/post-stage cutscenes with wide, hero close-up, boss close-up, and defeat framing, plus an interactive route map between stages.
 - **Procedural 16-Bit Art & WebAudio Organ:** Offscreen pixel-art sprite/background banks and a multi-track pipe organ sequencer with 18+ synthesized SFX.
-- **Keyboard & Gamepad Support:** 8-way keyboard aiming and 360° analog stick aiming.
+- **Keyboard, PS4/PS5 DualShock/DualSense & Mobile Touch:** 8-way keyboard aiming, 360° analog stick aiming, full PlayStation controller navigation, and an on-screen multi-touch virtual stick + action buttons on mobile.
 
 ## Controls
 | Action | Keys |
