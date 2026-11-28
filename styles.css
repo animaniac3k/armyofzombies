@@ -717,3 +717,37 @@ canvas {
   gap: 0.75rem;
   margin-top: 0.95rem;
 }
+
+.candle-flicker {
+  display: inline-block;
+  transform-origin: bottom center;
+  animation: candleFlicker 1.35s infinite alternate ease-in-out;
+}
+
+@keyframes candleFlicker {
+  0% {
+    transform: scale(1) skewX(0deg);
+    text-shadow: 0 0 6px rgba(251, 191, 36, 0.75);
+    filter: brightness(1);
+  }
+  25% {
+    transform: scale(1.06, 0.96) skewX(-3deg);
+    text-shadow: 0 0 12px rgba(249, 115, 22, 0.95);
+    filter: brightness(1.18);
+  }
+  55% {
+    transform: scale(0.97, 1.08) skewX(3deg);
+    text-shadow: 0 0 15px rgba(253, 224, 71, 1);
+    filter: brightness(1.25);
+  }
+  80% {
+    transform: scale(1.04, 0.98) skewX(-2deg);
+    text-shadow: 0 0 8px rgba(245, 158, 11, 0.8);
+    filter: brightness(1.05);
+  }
+  100% {
+    transform: scale(1.02, 1.05) skewX(2deg);
+    text-shadow: 0 0 14px rgba(253, 224, 71, 0.95);
+    filter: brightness(1.2);
+  }
+}

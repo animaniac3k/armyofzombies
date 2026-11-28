@@ -773,11 +773,21 @@ window.PixelSprites = (() => {
       rect(ctx, 7, 9, 10, 3, '#fde047');
       rect(ctx, 9, 18, 6, 3, '#b45309');
     } else if (type === 'shovel') {
-      // Longer, threatening heavy iron gravedigger's shovel
-      linePx(ctx, 2, 22, 16, 8, '#78350f', 2);
-      linePx(ctx, 1, 23, 4, 20, '#fbbf24', 2);
-      linePx(ctx, 13, 11, 21, 3, '#cbd5e1', 5);
-      linePx(ctx, 15, 9, 22, 2, '#f8fafc', 2);
+      // Unmistakable T-handle / D-grip gravedigger's shovel
+      // D-grip handle (bottom-left)
+      rect(ctx, 2, 17, 5, 5, '#78350f');
+      rect(ctx, 3, 18, 3, 3, '#0b1120');
+      linePx(ctx, 2, 18, 5, 21, '#fbbf24', 1);
+      // Long wooden shaft
+      linePx(ctx, 6, 17, 14, 9, '#92400e', 2);
+      linePx(ctx, 7, 16, 14, 9, '#b45309', 1);
+      // Wide pointed iron spade blade (top-right)
+      linePx(ctx, 12, 7, 16, 11, '#94a3b8', 2);
+      linePx(ctx, 13, 6, 19, 12, '#cbd5e1', 3);
+      linePx(ctx, 16, 4, 21, 9, '#e2e8f0', 3);
+      px(ctx, 21, 3, '#ffffff');
+      px(ctx, 20, 4, '#ffffff');
+      linePx(ctx, 14, 9, 20, 4, '#f8fafc', 1);
     } else if (type === 'enemy_bone') {
       rect(ctx, 6, 11, 12, 3, '#d6d3d1');
       rect(ctx, 7, 11, 10, 1, '#ffffff');

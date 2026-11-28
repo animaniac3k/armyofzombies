@@ -447,28 +447,107 @@ window.SpriteRenderer = (() => {
         }
       }
     } else if (level.id === 6) {
-      // Floor-to-ceiling skull-packed ossuary walls
+      // Floor-to-ceiling skull-packed ossuary walls with carved gothic ribs
       for (let i = 0; i < 6; i++) {
         const ox = mod(i * 170 - parallax, w + 170) - 85;
         ctx.fillStyle = p.midColor;
-        ctx.fillRect(ox, 90, 148, 276);
-        // Skull niches
-        ctx.fillStyle = '#d6d3d1';
+        ctx.fillRect(ox, 86, 148, 280);
+        // Carved gothic stone pilaster borders
+        ctx.fillStyle = '#2d1254';
+        ctx.fillRect(ox, 86, 10, 280);
+        ctx.fillRect(ox + 138, 86, 10, 280);
+        ctx.fillStyle = '#140826';
+        ctx.fillRect(ox + 12, 92, 124, 270);
+
+        // Detailed anatomical skull niches (4x5)
         for (let row = 0; row < 5; row++) {
           for (let col = 0; col < 4; col++) {
-            const sx = ox + 22 + col * 30;
-            const sy = 122 + row * 44;
+            const sx = ox + 28 + col * 30;
+            const sy = 118 + row * 48;
+            // Arched dark recess
+            ctx.fillStyle = '#070310';
             ctx.beginPath();
-            ctx.arc(sx, sy, 8, 0, Math.PI * 2);
+            ctx.arc(sx, sy - 2, 11, Math.PI, 0);
+            ctx.lineTo(sx + 11, sy + 14);
+            ctx.lineTo(sx - 11, sy + 14);
+            ctx.closePath();
             ctx.fill();
-            ctx.fillStyle = '#140826';
-            ctx.fillRect(sx - 4, sy - 1, 3, 3);
-            ctx.fillRect(sx + 1, sy - 1, 3, 3);
+
+            // Cranium dome + cheekbones
+            ctx.fillStyle = '#e7e5e4';
+            ctx.beginPath();
+            ctx.arc(sx, sy - 2, 8.5, 0, Math.PI * 2);
+            ctx.fill();
+            // Brow shading
+            ctx.fillStyle = '#a8a29e';
+            ctx.fillRect(sx - 7, sy - 3, 14, 2);
+            // Jaw & teeth block
             ctx.fillStyle = '#d6d3d1';
+            ctx.fillRect(sx - 5, sy + 4, 10, 7);
+            // Deep eye sockets
+            ctx.fillStyle = '#090414';
+            ctx.fillRect(sx - 5, sy - 1, 3.5, 3.5);
+            ctx.fillRect(sx + 1.5, sy - 1, 3.5, 3.5);
+            // Nasal cavity
+            ctx.fillRect(sx - 1, sy + 2.5, 2, 2.5);
+            // Teeth separations
+            ctx.fillRect(sx - 3, sy + 7, 1.2, 4);
+            ctx.fillRect(sx - 0.5, sy + 7, 1.2, 4);
+            ctx.fillRect(sx + 2, sy + 7, 1.2, 4);
           }
         }
       }
     }
+  }
+
+  function drawFlickeringFlame(ctx, x, y, t, scale = 1, outerColor = '#f97316', innerColor = '#fde047', seed = 0) {
+    const frame = Math.floor(t * 10 + seed * 1.7) % 4;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+
+    // Soft ambient glow
+    const glow = ctx.createRadialGradient(0, -10, 2, 0, -10, 24);
+    glow.addColorStop(0, innerColor === '#b9f6ca' ? 'rgba(0, 230, 118, 0.36)' : 'rgba(251, 146, 60, 0.34)');
+    glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(0, -10, 24, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 4 stepped pixel-art flame frames
+    ctx.fillStyle = outerColor;
+    if (frame === 0) {
+      ctx.fillRect(-6, -6, 12, 6);
+      ctx.fillRect(-5, -13, 10, 7);
+      ctx.fillRect(-3, -19, 5, 6);
+      ctx.fillRect(-2, -23, 2, 4);
+    } else if (frame === 1) {
+      ctx.fillRect(-7, -6, 14, 6);
+      ctx.fillRect(-4, -14, 9, 8);
+      ctx.fillRect(-1, -21, 5, 7);
+      ctx.fillRect(1, -25, 2, 4);
+    } else if (frame === 2) {
+      ctx.fillRect(-6, -6, 12, 6);
+      ctx.fillRect(-6, -13, 10, 7);
+      ctx.fillRect(-4, -20, 4, 7);
+      ctx.fillRect(-5, -24, 2, 4);
+    } else {
+      ctx.fillRect(-7, -6, 13, 6);
+      ctx.fillRect(-5, -15, 10, 9);
+      ctx.fillRect(-2, -22, 4, 7);
+      ctx.fillRect(3, -18, 2, 5);
+    }
+
+    // Bright inner core
+    ctx.fillStyle = innerColor;
+    ctx.fillRect(-3 + (frame === 1 ? 1 : frame === 2 ? -1 : 0), -8, 6, 7);
+    ctx.fillRect(-1, -13, 3, 5);
+
+    // Rising ember spark
+    const sparkY = -24 - ((frame * 3 + seed) % 7);
+    ctx.fillRect((frame % 2 === 0 ? -2 : 2), sparkY, 2, 2);
+    ctx.restore();
   }
 
   function drawNearLayer(ctx, w, h, camX, level, t) {
@@ -478,7 +557,7 @@ window.SpriteRenderer = (() => {
     for (let i = 0; i < 6; i++) {
       const nx = mod(i * 195 - parallax, w + 195) - 95;
       if (level.id === 1) {
-        // Tilted Celtic Crosses & crypt iron fences
+        // Tilted Celtic Crosses & flickering iron torch sconces
         ctx.save();
         ctx.translate(nx + 40, GROUND_Y);
         ctx.rotate((i % 2 === 0 ? 1 : -1) * 0.08);
@@ -491,8 +570,14 @@ window.SpriteRenderer = (() => {
         ctx.lineWidth = 4;
         ctx.stroke();
         ctx.restore();
+        if (i % 2 === 0) {
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(nx + 108, GROUND_Y - 52, 6, 52);
+          ctx.fillRect(nx + 104, GROUND_Y - 56, 14, 5);
+          drawFlickeringFlame(ctx, nx + 111, GROUND_Y - 56, t, 0.9, '#ea580c', '#fde047', i);
+        }
       } else if (level.id === 2) {
-        // Overturned plague carts & wooden barrels
+        // Overturned plague carts & burning village torches
         ctx.fillStyle = p.nearColor;
         ctx.fillRect(nx + 20, GROUND_Y - 38, 68, 26);
         ctx.strokeStyle = '#9a3412';
@@ -501,6 +586,7 @@ window.SpriteRenderer = (() => {
         ctx.arc(nx + 36, GROUND_Y - 14, 14, 0, Math.PI * 2);
         ctx.arc(nx + 72, GROUND_Y - 14, 14, 0, Math.PI * 2);
         ctx.stroke();
+        drawFlickeringFlame(ctx, nx + 54, GROUND_Y - 38, t, 1.05, '#dc2626', '#fef08a', i + 2);
       } else if (level.id === 3) {
         // Mossy boulders & gnarled bramble arches
         ctx.fillStyle = p.nearColor;
@@ -510,7 +596,7 @@ window.SpriteRenderer = (() => {
         ctx.fillStyle = '#064e3b';
         ctx.fillRect(nx + 18, GROUND_Y - 38, 44, 6);
       } else if (level.id === 4) {
-        // Stone sea bollards & mooring iron chains
+        // Stone sea bollards, mooring iron chains & storm signal braziers
         ctx.fillStyle = p.nearColor;
         ctx.fillRect(nx + 30, GROUND_Y - 48, 22, 48);
         ctx.strokeStyle = '#64748b';
@@ -519,29 +605,22 @@ window.SpriteRenderer = (() => {
         ctx.moveTo(nx + 41, GROUND_Y - 38);
         ctx.quadraticCurveTo(nx + 135, GROUND_Y - 14, nx + 225, GROUND_Y - 38);
         ctx.stroke();
+        if (i % 2 === 1) {
+          drawFlickeringFlame(ctx, nx + 41, GROUND_Y - 48, t, 0.95, '#f59e0b', '#e0f2fe', i + 4);
+        }
       } else if (level.id === 5) {
-        // Gothic wrought-iron gaslamps casting eerie pink/amber glow
+        // Gothic wrought-iron gaslamps with 4-frame flickering flame
         ctx.fillStyle = '#1f0815';
         ctx.fillRect(nx + 40, GROUND_Y - 96, 6, 96);
         ctx.fillRect(nx + 32, GROUND_Y - 98, 22, 12);
-        const lampGlow = ctx.createRadialGradient(nx + 43, GROUND_Y - 90, 2, nx + 43, GROUND_Y - 90, 38);
-        lampGlow.addColorStop(0, 'rgba(255, 190, 120, 0.85)');
-        lampGlow.addColorStop(1, 'rgba(255, 64, 129, 0)');
-        ctx.fillStyle = lampGlow;
-        ctx.beginPath();
-        ctx.arc(nx + 43, GROUND_Y - 90, 38, 0, Math.PI * 2);
-        ctx.fill();
+        drawFlickeringFlame(ctx, nx + 43, GROUND_Y - 88, t, 0.78, '#fb7185', '#fef08a', i + 1);
       } else if (level.id === 6) {
-        // Green flame braziers & weeping stone saint statues
+        // Ornate stone pedestals with 4-frame necromantic emerald flames
         ctx.fillStyle = p.nearColor;
         ctx.fillRect(nx + 28, GROUND_Y - 62, 24, 62);
-        const fH = 18 + Math.sin(t * 7 + i) * 6;
-        ctx.fillStyle = '#00e676';
-        ctx.beginPath();
-        ctx.moveTo(nx + 30, GROUND_Y - 62);
-        ctx.lineTo(nx + 40, GROUND_Y - 62 - fH);
-        ctx.lineTo(nx + 50, GROUND_Y - 62);
-        ctx.fill();
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(nx + 24, GROUND_Y - 66, 32, 6);
+        drawFlickeringFlame(ctx, nx + 40, GROUND_Y - 66, t, 1.15, '#00e676', '#b9f6ca', i + 3);
       }
     }
   }
@@ -693,20 +772,27 @@ window.SpriteRenderer = (() => {
     const bob = player.moving ? Math.sin(t * 14) * 1.2 : 0;
 
     ctx.save();
-    ctx.translate(player.x - dir * 7, player.y + (isCrouching ? 27 : 18) + bob);
+    ctx.translate(player.x - dir * 10, player.y + (isCrouching ? 24 : 15) + bob);
     if (dir < 0) ctx.scale(-1, 1);
-    ctx.rotate(-0.62);
+    ctx.rotate(-0.68);
+    // Leather shoulder strap
+    ctx.strokeStyle = '#78350f';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-4, -8);
+    ctx.lineTo(6, 8);
+    ctx.stroke();
     if (window.PixelSprites && window.PixelSprites.BANKS.weapons[bKey]) {
       ctx.imageSmoothingEnabled = false;
       const icon = window.PixelSprites.BANKS.weapons[bKey];
-      const sz = bKey === 'shovel' ? 23 : bKey === 'sword' ? 19 : 15;
-      ctx.drawImage(icon, -sz / 2, -sz / 2, sz, sz);
+      const sz = bKey === 'shovel' ? 24 : bKey === 'sword' ? 22 : 17;
+      ctx.drawImage(icon, -sz * 0.55, -sz * 0.55, sz, sz);
     }
     ctx.restore();
   }
 
   function drawFistPunchArm(ctx, player) {
-    if ((player.weapon || 'fist') !== 'fist' || (player.fireCooldown || 0) <= 0.05) return;
+    if ((player.weapon || 'fist') !== 'fist' || (player.fireCooldown || 0) <= 0.04) return;
     const dir = player.dir || 1;
     const armor = player.armor || 'iron';
     const isCrouching = player.crouching || player.state === 'crouch';
@@ -714,13 +800,13 @@ window.SpriteRenderer = (() => {
     const armColor = armor === 'golden' ? '#fbbf24' : armor === 'iron' ? '#64748b' : '#fed7aa';
 
     ctx.save();
-    ctx.translate(player.x + dir * 4, player.y + (isCrouching ? 27 : 18));
+    ctx.translate(player.x + dir * 3, player.y + (isCrouching ? 27 : 19));
     ctx.rotate(ang);
-    // Extended punching forearm + clenched fist
+    // Connected shoulder -> forearm -> clenched fist
     ctx.fillStyle = armColor;
-    ctx.fillRect(0, -3, 18, 6);
+    ctx.fillRect(-2, -3, 19, 6);
     ctx.fillStyle = '#fed7aa';
-    ctx.fillRect(16, -4, 8, 8);
+    ctx.fillRect(15, -4, 8, 8);
     ctx.fillStyle = '#fde047';
     ctx.fillRect(21, -3, 3, 6);
     ctx.restore();
@@ -813,8 +899,8 @@ window.SpriteRenderer = (() => {
       ctx.restore();
     }
 
-    drawBackWeapon(ctx, player, t);
     if (window.PixelSprites && window.PixelSprites.drawAnimatedJohnathan(ctx, player, t)) {
+      drawBackWeapon(ctx, player, t);
       drawFistPunchArm(ctx, player);
       drawHeldWeapon(ctx, player, t);
       ctx.globalAlpha = 1;
@@ -952,7 +1038,7 @@ window.SpriteRenderer = (() => {
     }
 
     if ((proj.weapon === 'sword' || proj.weapon === 'shovel') && proj.melee) {
-      // Melee broadsword / shovel swing using pixel-art icon + luminous slash arc
+      // Melee broadsword / shovel swing anchored directly at Johnathan's hand & gripping arm
       const isShovel = proj.weapon === 'shovel';
       ctx.save();
       ctx.translate(proj.x, proj.y);
@@ -965,17 +1051,24 @@ window.SpriteRenderer = (() => {
         : `rgba(226, 232, 240, ${0.55 * (1 - prog * 0.5)})`;
       ctx.lineWidth = isShovel ? 6 : 4;
       ctx.beginPath();
-      ctx.arc(0, 0, isShovel ? 36 : 26, -1.0, sweep);
+      ctx.arc(0, 0, isShovel ? 38 : 30, -1.0, sweep);
       ctx.stroke();
 
       ctx.rotate(sweep);
+      // Extended arm & hand gripping the hilt/handle
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(-2, -3, 12, 6);
+      ctx.fillStyle = '#fed7aa';
+      ctx.fillRect(8, -3, 6, 6);
+
       const icon = window.PixelSprites && window.PixelSprites.BANKS.weapons[proj.weapon];
       if (icon) {
         ctx.imageSmoothingEnabled = false;
         ctx.save();
+        ctx.translate(11, 0);
         ctx.rotate(Math.PI / 4);
-        const sz = isShovel ? 46 : 34;
-        ctx.drawImage(icon, -4, isShovel ? -40 : -30, sz, sz);
+        const sz = isShovel ? 40 : 32;
+        ctx.drawImage(icon, -5, -sz + 6, sz, sz);
         ctx.restore();
       } else {
         ctx.fillStyle = '#f8fafc';

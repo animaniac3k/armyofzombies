@@ -698,9 +698,10 @@
       }
       this.inTraining = true;
       this.trainingStepIdx = 0;
-      this.trainingPhase = 'action'; // 'action' | 'confirmed' | 'gap' | 'story' | 'gap_next' | 'done'
+      this.trainingPhase = 'action';
       this.trainingPhaseTimer = 0;
       this.trainingComplete = false;
+      this.trainingGateX = null;
       this.trainingSwitchedWeapon = false;
       this.completedLevels.clear();
       this.unlockedWeapons = [this.options.weapon || 'fist'];
@@ -802,8 +803,8 @@
 
       const isMelee = p.weapon === 'sword' || p.weapon === 'shovel' || p.weapon === 'fist';
       const isFist = p.weapon === 'fist';
-      const muzzleX = p.x + Math.cos(ang) * (isMelee ? 14 : 16);
-      const muzzleY = p.y + (p.crouching ? 27 : 20) + Math.sin(ang) * (isMelee ? 14 : 12);
+      const muzzleX = p.x + Math.cos(ang) * (isMelee ? 6 : 16);
+      const muzzleY = p.y + (p.crouching ? 27 : 20) + Math.sin(ang) * (isMelee ? 4 : 12);
 
       this.projectiles.push({
         friendly: true,
@@ -1172,12 +1173,12 @@
       p.x += p.vx * dt;
       p.y += p.vy * dt;
 
-      // Clamp to stage bounds (or boss arena lock, or locked training exit)
+      // Clamp to stage bounds (or boss arena lock, or spacious training trail until complete)
       const minX = this.bossActive ? lvl.bossArenaX - 180 : 20;
       const maxX = this.bossActive
         ? lvl.bossArenaX + 580
         : this.inTraining && !this.trainingComplete
-          ? lvl.bossArenaX - 24
+          ? lvl.stageLength - 220
           : lvl.stageLength;
       p.x = Math.max(minX, Math.min(maxX, p.x));
 
@@ -1318,6 +1319,7 @@
             } else {
               this.trainingComplete = true;
               this.trainingPhase = 'done';
+              this.trainingGateX = Math.min(lvl.stageLength - 120, Math.max(p.x + 260, 1200));
             }
           }
         } else if (this.trainingPhase === 'gap_next') {
@@ -1325,12 +1327,20 @@
           if (this.trainingPhaseTimer <= 0) {
             this.trainingStepIdx += 1;
             this.trainingPhase = 'action';
+            const nextStep = lvl.trainingSteps[this.trainingStepIdx];
+            if (nextStep && nextStep.id === 'chest') {
+              const hasChestOnScreen = this.chests.some((c) => !c.opened && c.x >= p.x - 100 && c.x <= p.x + 360);
+              if (!hasChestOnScreen) {
+                this.chests.push({ x: Math.min(lvl.stageLength - 300, p.x + 210), y: GROUND_Y, reward: 'holywater', opened: false, trapped: false });
+              }
+            }
           }
         }
       }
 
-      // Trigger Boss Fight (or complete Training Forest once all actions are done)
-      if (this.inTraining && this.trainingComplete && p.x >= lvl.bossArenaX) {
+      // Trigger Boss Fight (or complete Training Forest once all actions are done and player reaches the revealed gate)
+      const gateX = this.trainingGateX || lvl.bossArenaX;
+      if (this.inTraining && this.trainingComplete && p.x >= gateX) {
         this.inTraining = false;
         SFX.chest();
         this.start(0, false);
@@ -1426,11 +1436,11 @@
             continue;
           }
         } else if ((pr.weapon === 'sword' || pr.weapon === 'shovel' || pr.weapon === 'fist') && pr.melee) {
-          // Melee weapon stays anchored to Father Johnathan's hand; sword & shovel slice enemy projectiles
+          // Melee weapon stays anchored directly at Father Johnathan's shoulder/hand
           const p = this.player;
           const ang = pr.rot || 0;
-          pr.x = p.x + Math.cos(ang) * 14;
-          pr.y = p.y + (p.crouching ? 27 : 20) + Math.sin(ang) * 14;
+          pr.x = p.x + Math.cos(ang) * 6;
+          pr.y = p.y + (p.crouching ? 27 : 20) + Math.sin(ang) * 4;
           if (pr.weapon === 'sword' || pr.weapon === 'shovel') {
             this.projectiles.forEach((other) => {
               if (!other.friendly && Math.hypot(other.x - (pr.x + Math.cos(ang) * 18), other.y - (pr.y + Math.sin(ang) * 18)) < 38) {
@@ -2514,19 +2524,19 @@
           ctx.fillText('[ESC] SKIP TRAINING', W / 2, 44);
           ctx.restore();
         }
-        const gx = lvl.bossArenaX - camX;
-        if (gx > -40 && gx < W + 40) {
+        const gx = (this.trainingGateX || lvl.bossArenaX) - camX;
+        if (this.trainingComplete && gx > -40 && gx < W + 40) {
           ctx.save();
           ctx.fillStyle = '#334155';
           ctx.fillRect(gx - 18, GROUND_Y - 104, 36, 104);
           ctx.fillStyle = '#0f172a';
           ctx.fillRect(gx - 12, GROUND_Y - 88, 24, 88);
-          ctx.fillStyle = this.trainingComplete ? '#4dd0e1' : '#ef4444';
+          ctx.fillStyle = '#4dd0e1';
           ctx.fillRect(gx - 4, GROUND_Y - 76, 8, 12);
           ctx.font = 'bold 9px "Cinzel", Georgia, serif';
           ctx.textAlign = 'center';
-          ctx.fillStyle = this.trainingComplete ? '#fde047' : '#fca5a5';
-          ctx.fillText(this.trainingComplete ? 'NORTH GATE →' : 'COMPLETE TRAINING', gx, GROUND_Y - 112);
+          ctx.fillStyle = '#fde047';
+          ctx.fillText('NORTH GATE →', gx, GROUND_Y - 112);
           ctx.restore();
         }
         const step = lvl.trainingSteps && lvl.trainingSteps[this.trainingStepIdx];

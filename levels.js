@@ -181,7 +181,7 @@ window.GAME_LEVELS = [
     boss: {
       name: 'Angus the Risen Sexton',
       title: 'The Gravedigger Goliath',
-      maxHp: 29,
+      maxHp: 32,
       width: 78,
       height: 106,
       colorPrimary: '#475569',
@@ -326,7 +326,7 @@ window.GAME_LEVELS = [
     boss: {
       name: 'Master Haldane',
       title: 'The Butcher of Crossmoor',
-      maxHp: 34,
+      maxHp: 37,
       width: 84,
       height: 102,
       colorPrimary: '#7f1d1d',
@@ -470,7 +470,7 @@ window.GAME_LEVELS = [
     boss: {
       name: 'Morholt',
       title: 'The Antlered Wicker-Stag',
-      maxHp: 39,
+      maxHp: 43,
       width: 90,
       height: 120,
       colorPrimary: '#365314',
@@ -616,7 +616,7 @@ window.GAME_LEVELS = [
     boss: {
       name: 'Lord Hepburn',
       title: 'The Drowned Dragoon',
-      maxHp: 44,
+      maxHp: 48,
       width: 102,
       height: 112,
       colorPrimary: '#1e3a8a',
@@ -762,7 +762,7 @@ window.GAME_LEVELS = [
     boss: {
       name: 'Vaelgor & The Red Bailiff',
       title: 'Winged Terror of the Tolbooth',
-      maxHp: 48,
+      maxHp: 53,
       width: 96,
       height: 108,
       colorPrimary: '#701a75',
@@ -907,7 +907,7 @@ window.GAME_LEVELS = [
     boss: {
       name: 'Archbishop Malachi Sinclair',
       title: 'Pontiff of the Ossuary Seraph (2 Phases)',
-      maxHp: 62,
+      maxHp: 68,
       width: 108,
       height: 128,
       colorPrimary: '#581c87',
@@ -1286,9 +1286,9 @@ window.TRAINING_LEVEL = {
   title: 'Cheviot Blackwood Trail',
   subtitle: 'The Dark Forest Approach',
   location: 'Cheviot Forest, Borderland',
-  stageLength: 4600,
-  checkpointX: 2300,
-  bossArenaX: 4420,
+  stageLength: 6400,
+  checkpointX: 3000,
+  bossArenaX: 6000,
   palette: {
     skyTop: '#041210',
     skyBottom: '#144439',
