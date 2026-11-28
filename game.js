@@ -74,7 +74,7 @@
       this.screenMode = 'title'; // 'title' | 'options' | 'credits' | 'cutscene' | 'map' | 'playing'
       this.options = {
         armor: 'iron',
-        weapon: 'crucifix',
+        weapon: 'fist',
         cutscenes: true
       };
       this.cutscene = null;
@@ -91,7 +91,7 @@
       this.trainingSwitchedWeapon = false;
       this.score = 0;
       this.lives = 3;
-      this.unlockedWeapons = ['crucifix'];
+      this.unlockedWeapons = ['fist'];
       this.particles = [];
       this.floatingTexts = [];
       this.projectiles = [];
@@ -129,7 +129,7 @@
         h: 48,
         dir: 1,
         armor, // 'golden' | 'iron' | 'drawers'
-        weapon: 'crucifix',
+        weapon: 'fist',
         onGround: true,
         jumpsLeft: 2,
         doubleJumped: false,
@@ -256,6 +256,13 @@
 
       if (this.screenMode !== 'playing') return;
 
+      if (this.inTraining && code === 'Escape') {
+        this.inTraining = false;
+        SFX.chest();
+        this.start(0, false);
+        return;
+      }
+
       if (code === 'Escape' && !this.gameOver && !this.stageCleared) {
         this.paused = !this.paused;
         return;
@@ -289,7 +296,7 @@
           } else {
             this.score = 0;
             this.lives = 3;
-            this.unlockedWeapons = [this.options.weapon || 'crucifix'];
+            this.unlockedWeapons = [this.options.weapon || 'fist'];
             this.beginStage(this.levelIndex, false, this.options.armor);
           }
         }
@@ -372,6 +379,24 @@
         this.player.weapon = weaponId;
         this.ui.syncWeaponButtons(weaponId);
       }
+    }
+
+    equipPickedWeapon(weaponId) {
+      if (!window.GAME_WEAPONS[weaponId]) return;
+      const p = this.player;
+      const prev = p.weapon;
+      if (prev && prev !== 'fist' && prev !== weaponId) {
+        this.pickups.push({
+          x: Math.max(30, p.x - p.dir * 30),
+          y: GROUND_Y - 22,
+          kind: prev,
+          life: 16,
+          pickupDelay: 0.9
+        });
+      }
+      this.unlockedWeapons = weaponId === 'fist' ? ['fist'] : ['fist', weaponId];
+      p.weapon = weaponId;
+      this.ui.syncWeaponButtons(weaponId);
     }
 
     setArmor(armorId) {
@@ -646,13 +671,13 @@
       this.trainingPhaseTimer = 0;
       this.trainingSwitchedWeapon = false;
       this.completedLevels.clear();
-      this.unlockedWeapons = [this.options.weapon || 'crucifix'];
+      this.unlockedWeapons = [this.options.weapon || 'fist'];
       this.screenMode = 'playing';
       if (this.ui && this.ui.onScreenChange) this.ui.onScreenChange('playing');
       this.loadLevel(0, false, this.options.armor || 'iron');
       this.waitingForStart = false;
       this.bannerTimer = 0;
-      this.setWeapon(this.options.weapon || 'crucifix');
+      this.setWeapon(this.options.weapon || 'fist');
       this.ensureLoop();
     }
 
@@ -663,7 +688,7 @@
       }
       if (levelIdx === 0 && !jumpToBoss) {
         this.completedLevels.clear();
-        this.unlockedWeapons = [this.options.weapon || 'crucifix'];
+        this.unlockedWeapons = [this.options.weapon || 'fist'];
       }
       const afterPre = () => {
         if (!jumpToBoss && !skipStartMap) {
@@ -702,7 +727,7 @@
       }
       this.render();
       if (this.ui && this.ui.syncTouchUI) {
-        this.ui.syncTouchUI(this.screenMode, this.player.smiteCharge, this.paused);
+        this.ui.syncTouchUI(this.screenMode, this.player.smiteCharge, this.paused, this.inTraining);
       }
       this.rafId = requestAnimationFrame((nextTs) => this.loop(nextTs));
     }
@@ -743,22 +768,23 @@
         vy = Math.sin(ang) * 320 - 190;
       }
 
-      const isSword = p.weapon === 'sword';
-      const muzzleX = p.x + Math.cos(ang) * (isSword ? 14 : 16);
-      const muzzleY = p.y + (p.crouching ? 27 : 20) + Math.sin(ang) * (isSword ? 14 : 12);
+      const isMelee = p.weapon === 'sword' || p.weapon === 'shovel' || p.weapon === 'fist';
+      const isFist = p.weapon === 'fist';
+      const muzzleX = p.x + Math.cos(ang) * (isMelee ? 14 : 16);
+      const muzzleY = p.y + (p.crouching ? 27 : 20) + Math.sin(ang) * (isMelee ? 14 : 12);
 
       this.projectiles.push({
         friendly: true,
         weapon: p.weapon,
-        melee: isSword,
+        melee: isMelee,
         x: muzzleX,
         y: muzzleY,
-        vx: isSword ? 0 : vx,
-        vy: isSword ? 0 : vy,
+        vx: isMelee ? 0 : vx,
+        vy: isMelee ? 0 : vy,
         damage: wSpec.damage * dmgMult,
-        life: isSword ? 0.18 : 1.6,
-        pierce: isSword,
-        hitIds: isSword ? new Set() : null,
+        life: isFist ? 0.14 : isMelee ? 0.18 : 1.6,
+        pierce: isMelee,
+        hitIds: isMelee ? new Set() : null,
         rot: ang
       });
 
@@ -779,8 +805,9 @@
 
       if (p.weapon === 'crucifix') SFX.throwCrucifix();
       else if (p.weapon === 'holywater') SFX.throwHolyWater();
-      else if (p.weapon === 'sword') SFX.throwSword();
+      else if (p.weapon === 'sword' || p.weapon === 'shovel') SFX.throwSword();
       else if (p.weapon === 'daggers') SFX.throwDaggers();
+      else if (p.weapon === 'fist') SFX.hit();
     }
 
     hurtPlayer() {
@@ -1168,15 +1195,18 @@
             SFX.chest();
             this.score += 500;
             this.spawnBurst(ch.x, ch.y - 14, '#fbbf24', 16);
-            if (Math.random() < 0.05) {
-              this.setWeapon('daggers');
+            if (Math.random() < 0.10) {
+              this.equipPickedWeapon('shovel');
+              this.floatingTexts.push({ x: ch.x, y: ch.y - 28, text: '+SHOVEL!', color: '#fde047', life: 1.25 });
+            } else if (Math.random() < 0.06) {
+              this.equipPickedWeapon('daggers');
               this.floatingTexts.push({ x: ch.x, y: ch.y - 28, text: '+DAGGERS!', color: '#f472b6', life: 1.25 });
             } else if (ch.reward === 'armor') {
               p.armor = p.armor === 'drawers' ? 'iron' : 'golden';
               this.floatingTexts.push({ x: ch.x, y: ch.y - 28, text: '+VESTMENT!', color: '#fbbf24', life: 1.25 });
             } else {
               const reward = ch.reward === 'daggers' ? (Math.random() < 0.5 ? 'holywater' : 'sword') : ch.reward;
-              this.setWeapon(reward);
+              this.equipPickedWeapon(reward);
               this.floatingTexts.push({ x: ch.x, y: ch.y - 28, text: `+${window.GAME_WEAPONS[reward].shortName}!`, color: '#93c5fd', life: 1.25 });
             }
           }
@@ -1186,28 +1216,31 @@
       // Pickups (Health Relics & Weapon Power-Ups)
       this.pickups = this.pickups.filter((pk) => {
         pk.life -= dt;
+        if (pk.pickupDelay > 0) pk.pickupDelay = Math.max(0, pk.pickupDelay - dt);
         if (pk.life <= 0) return false;
-        if (Math.abs(p.x - pk.x) < 24 && Math.abs(p.y + p.h * 0.5 - pk.y) < 28) {
-          SFX.chest();
-          if (pk.kind === 'health') {
-            if (p.armor === 'drawers') p.armor = 'iron';
-            else if (p.armor === 'iron') p.armor = 'golden';
-            else this.score += 250;
-            this.spawnBurst(pk.x, pk.y, '#34d399', 14);
-            this.floatingTexts.push({ x: pk.x, y: pk.y - 18, text: '+VESTMENT!', color: '#34d399', life: 1.1 });
-          } else {
-            this.setWeapon(pk.kind);
-            this.score += pk.kind === 'daggers' ? 300 : 200;
-            this.spawnBurst(pk.x, pk.y, pk.kind === 'daggers' ? '#f472b6' : '#fbbf24', 16);
-            this.floatingTexts.push({ x: pk.x, y: pk.y - 18, text: `+${window.GAME_WEAPONS[pk.kind].shortName}!`, color: '#fde047', life: 1.1 });
+        if (pk.pickupDelay <= 0 || pk.pickupDelay === undefined) {
+          if (Math.abs(p.x - pk.x) < 24 && Math.abs(p.y + p.h * 0.5 - pk.y) < 28) {
+            SFX.chest();
+            if (pk.kind === 'health') {
+              if (p.armor === 'drawers') p.armor = 'iron';
+              else if (p.armor === 'iron') p.armor = 'golden';
+              else this.score += 250;
+              this.spawnBurst(pk.x, pk.y, '#34d399', 14);
+              this.floatingTexts.push({ x: pk.x, y: pk.y - 18, text: '+VESTMENT!', color: '#34d399', life: 1.1 });
+            } else {
+              this.equipPickedWeapon(pk.kind);
+              this.score += pk.kind === 'daggers' || pk.kind === 'shovel' ? 300 : 200;
+              this.spawnBurst(pk.x, pk.y, pk.kind === 'daggers' ? '#f472b6' : '#fbbf24', 16);
+              this.floatingTexts.push({ x: pk.x, y: pk.y - 18, text: `+${window.GAME_WEAPONS[pk.kind].shortName}!`, color: '#fde047', life: 1.1 });
+            }
+            return false;
           }
-          return false;
         }
         return true;
       });
 
       // Training Step Progression:
-      // action -> linger (1.3s) -> gap (1.5s, no bubble) -> story (4.2s) -> wait_next (no bubble until next action point)
+      // action (must complete action!) -> linger (3.0s) -> gap (1.5s, no bubble) -> story (6.0s min) -> wait_next
       if (this.inTraining && lvl.trainingSteps && this.trainingStepIdx < lvl.trainingSteps.length) {
         const step = lvl.trainingSteps[this.trainingStepIdx];
         const actionPoints = [0, 560, 980, 1480, 1940, 2400, 2820, 3260, 3660, 4040];
@@ -1216,18 +1249,18 @@
         if (this.trainingPhase === 'action') {
           let done = false;
           if (step.id === 'move') done = p.x >= 220;
-          else if (step.id === 'jump') done = !p.onGround || p.x >= 840;
-          else if (step.id === 'doublejump') done = p.doubleJumped || p.x >= 1340;
-          else if (step.id === 'attack') done = p.fireCooldown > 0 || p.x >= 1800;
-          else if (step.id === 'aim_up') done = (p.aim === 'up' && p.fireCooldown > 0) || p.x >= 2260;
-          else if (step.id === 'chest') done = this.chests.some((c) => c.opened) || p.x >= 2680;
-          else if (step.id === 'weapon') done = this.trainingSwitchedWeapon || p.x >= 3120;
-          else if (step.id === 'kneel') done = p.crouching || p.x >= 3540;
-          else if (step.id === 'dodge') done = p.dodgeTimer > 0 || p.x >= 3920;
-          else if (step.id === 'smite') done = p.smiteTimer > 0 || p.x >= 4280;
+          else if (step.id === 'jump') done = !p.onGround;
+          else if (step.id === 'doublejump') done = p.doubleJumped;
+          else if (step.id === 'attack') done = p.fireCooldown > 0;
+          else if (step.id === 'aim_up') done = p.aim === 'up' && p.fireCooldown > 0;
+          else if (step.id === 'chest') done = this.chests.some((c) => c.opened);
+          else if (step.id === 'weapon') done = this.trainingSwitchedWeapon;
+          else if (step.id === 'kneel') done = p.crouching;
+          else if (step.id === 'dodge') done = p.dodgeTimer > 0;
+          else if (step.id === 'smite') done = p.smiteTimer > 0;
           if (done) {
             this.trainingPhase = 'linger';
-            this.trainingPhaseTimer = 1.3;
+            this.trainingPhaseTimer = 3.0;
           }
         } else if (this.trainingPhase === 'linger') {
           this.trainingPhaseTimer -= dt;
@@ -1239,7 +1272,7 @@
           this.trainingPhaseTimer -= dt;
           if (this.trainingPhaseTimer <= 0) {
             this.trainingPhase = 'story';
-            this.trainingPhaseTimer = 4.2;
+            this.trainingPhaseTimer = 6.0;
           }
         } else if (this.trainingPhase === 'story') {
           this.trainingPhaseTimer -= dt;
@@ -1352,17 +1385,19 @@
             });
             continue;
           }
-        } else if (pr.weapon === 'sword' && pr.melee) {
-          // Melee broadsword stays anchored to Father Johnathan's hand & slices enemy projectiles
+        } else if ((pr.weapon === 'sword' || pr.weapon === 'shovel' || pr.weapon === 'fist') && pr.melee) {
+          // Melee weapon stays anchored to Father Johnathan's hand; sword & shovel slice enemy projectiles
           const p = this.player;
           const ang = pr.rot || 0;
           pr.x = p.x + Math.cos(ang) * 14;
           pr.y = p.y + (p.crouching ? 27 : 20) + Math.sin(ang) * 14;
-          this.projectiles.forEach((other) => {
-            if (!other.friendly && Math.hypot(other.x - (pr.x + Math.cos(ang) * 18), other.y - (pr.y + Math.sin(ang) * 18)) < 38) {
-              other.life = 0;
-            }
-          });
+          if (pr.weapon === 'sword' || pr.weapon === 'shovel') {
+            this.projectiles.forEach((other) => {
+              if (!other.friendly && Math.hypot(other.x - (pr.x + Math.cos(ang) * 18), other.y - (pr.y + Math.sin(ang) * 18)) < 38) {
+                other.life = 0;
+              }
+            });
+          }
         } else {
           if (pr.weapon === 'enemy_bone' || pr.weapon === 'enemy_cleaver') {
             pr.vy += 580 * dt;
@@ -1520,11 +1555,13 @@
             });
           } else if (!isBirdOrBat) {
             const roll = Math.random();
-            if (roll < 0.05) {
+            if (roll < 0.10) {
+              this.pickups.push({ x: en.x, y: GROUND_Y - 22, kind: 'shovel', life: 12 });
+            } else if (roll < 0.15) {
               this.pickups.push({ x: en.x, y: GROUND_Y - 22, kind: 'daggers', life: 12 });
-            } else if (roll < 0.11) {
+            } else if (roll < 0.21) {
               this.pickups.push({ x: en.x, y: GROUND_Y - 22, kind: 'holywater', life: 12 });
-            } else if (roll < 0.17) {
+            } else if (roll < 0.27) {
               this.pickups.push({ x: en.x, y: GROUND_Y - 22, kind: 'sword', life: 12 });
             }
           }
@@ -2424,8 +2461,19 @@
         lvl
       );
 
-      // Training Cloister Gate & Seamless Story/Control Speech Bubble
+      // Training Cloister Gate, Flashing Skip Prompt & Story/Control Speech Bubble
       if (this.inTraining) {
+        if (!this.paused && Math.floor(this.elapsed * 2.2) % 2 === 0) {
+          ctx.save();
+          ctx.imageSmoothingEnabled = true;
+          ctx.textAlign = 'center';
+          ctx.font = 'bold 11px "Cinzel", Georgia, serif';
+          ctx.fillStyle = 'rgba(253, 224, 71, 0.92)';
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.95)';
+          ctx.shadowBlur = 4;
+          ctx.fillText('[ESC] SKIP TRAINING', W / 2, 44);
+          ctx.restore();
+        }
         const gx = lvl.bossArenaX - camX;
         if (gx > -40 && gx < W + 40) {
           ctx.save();
@@ -2673,10 +2721,10 @@
       onLevelChanged: () => {},
       syncWeaponButtons: () => {},
       toggleFullscreen,
-      syncTouchUI: (mode, smiteCharge, paused) => {
+      syncTouchUI: (mode, smiteCharge, paused, inTraining) => {
         if (!touchControls) return;
         const showGameplayControls = touchUsed && mode === 'playing' && !paused;
-        const showSkip = touchUsed && mode === 'cutscene';
+        const showSkip = touchUsed && (mode === 'cutscene' || (mode === 'playing' && inTraining && !paused));
         touchControls.classList.toggle('hidden', !showGameplayControls && !showSkip);
         if (touchStickZone) touchStickZone.classList.toggle('hidden', !showGameplayControls);
         const actionsEl = touchControls.querySelector('.touch-actions');
@@ -2821,6 +2869,11 @@
       });
       bindTouchBtn(touchBtnSkip, () => {
         if (game.screenMode === 'cutscene') game.skipCutscene();
+        else if (game.screenMode === 'playing' && game.inTraining) {
+          game.inTraining = false;
+          SFX.chest();
+          game.start(0, false);
+        }
       });
     }
 

@@ -49,15 +49,15 @@ window.GameAudio = (() => {
       if (!AC) return null;
       ctx = new AC();
       masterGain = ctx.createGain();
-      masterGain.gain.value = 0.72;
+      masterGain.gain.value = 0.92;
       masterGain.connect(ctx.destination);
 
       musicGain = ctx.createGain();
-      musicGain.gain.value = musicMuted ? 0 : 0.34;
+      musicGain.gain.value = musicMuted ? 0 : 0.82;
       musicGain.connect(masterGain);
 
       sfxGain = ctx.createGain();
-      sfxGain.gain.value = sfxMuted ? 0 : 0.65;
+      sfxGain.gain.value = sfxMuted ? 0 : 0.62;
       sfxGain.connect(masterGain);
 
       // Pre-build 1.2s white/pink noise buffer for percussive & shatter effects
@@ -668,7 +668,7 @@ window.GameAudio = (() => {
   function toggleMusic() {
     musicMuted = !musicMuted;
     if (musicGain && ctx) {
-      musicGain.gain.setValueAtTime(musicMuted ? 0 : 0.34, ctx.currentTime);
+      musicGain.gain.setValueAtTime(musicMuted ? 0 : 0.82, ctx.currentTime);
     }
     if (!musicMuted && !seqTimer) {
       startMusic(currentTrack || 'kirk');

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'army-of-zombies-v0.16';
+const CACHE_NAME = 'army-of-zombies-v0.17';
 const ASSETS = [
   './',
   './index.html',
@@ -9,6 +9,8 @@ const ASSETS = [
   './pixel_backgrounds.js',
   './sprites.js',
   './game.js',
+  './icon-192.png',
+  './icon-512.png',
   './icon.svg',
   './manifest.webmanifest'
 ];

@@ -768,6 +768,14 @@ window.PixelSprites = (() => {
       linePx(ctx, 5, 18, 19, 4, '#cbd5e1', 2);
       linePx(ctx, 6, 18, 19, 5, '#ffffff', 1);
       rect(ctx, 4, 15, 5, 5, '#f472b6');
+    } else if (type === 'fist') {
+      rect(ctx, 7, 10, 10, 8, '#fed7aa');
+      rect(ctx, 7, 9, 10, 3, '#fde047');
+      rect(ctx, 9, 18, 6, 3, '#b45309');
+    } else if (type === 'shovel') {
+      linePx(ctx, 4, 20, 15, 9, '#92400e', 2);
+      linePx(ctx, 14, 10, 19, 5, '#cbd5e1', 4);
+      linePx(ctx, 16, 8, 20, 4, '#f8fafc', 2);
     } else if (type === 'enemy_bone') {
       rect(ctx, 6, 11, 12, 3, '#d6d3d1');
       rect(ctx, 7, 11, 10, 1, '#ffffff');
@@ -1388,10 +1396,12 @@ window.PixelSprites = (() => {
     },
 
     weapons: {
+      fist: buildWeaponIcon('fist'),
       crucifix: buildWeaponIcon('crucifix'),
       holywater: buildWeaponIcon('holywater'),
       sword: buildWeaponIcon('sword'),
       daggers: buildWeaponIcon('daggers'),
+      shovel: buildWeaponIcon('shovel'),
       enemy_bone: buildWeaponIcon('enemy_bone')
     }
   };

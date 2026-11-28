@@ -4,6 +4,18 @@
 // ============================================================================
 
 window.GAME_WEAPONS = {
+  fist: {
+    id: 'fist',
+    name: 'Consecrated Fists',
+    shortName: 'FISTS',
+    color: '#fde047',
+    accent: '#ffffff',
+    cooldown: 0.22,
+    speed: 0,
+    damage: 1,
+    maxOnScreen: 1,
+    description: 'Default close-quarters knuckle strike. Always ready when no relic is held.'
+  },
   crucifix: {
     id: 'crucifix',
     name: 'Consecrated Iron Crucifix',
@@ -51,6 +63,18 @@ window.GAME_WEAPONS = {
     damage: 1,
     maxOnScreen: 5,
     description: 'Rapid twin silver blades launched in tandem—ideal for flying harpies and nimble bosses.'
+  },
+  shovel: {
+    id: 'shovel',
+    name: "Gravedigger's Iron Shovel",
+    shortName: 'SHOVEL',
+    color: '#94a3b8',
+    accent: '#fbbf24',
+    cooldown: 0.36,
+    speed: 0,
+    damage: 3.0,
+    maxOnScreen: 1,
+    description: 'Rare heavy iron spade that smashes undead skulls and deflects projectiles.'
   }
 };
 

@@ -686,10 +686,10 @@ window.SpriteRenderer = (() => {
   }
 
   function drawHeldWeapon(ctx, player, t) {
-    if ((player.fireCooldown || 0) > 0 || player.isDodging || player.state === 'dodge') {
+    const wKey = player.weapon || 'fist';
+    if (wKey === 'fist' || (player.fireCooldown || 0) > 0 || player.isDodging || player.state === 'dodge') {
       return;
     }
-    const wKey = player.weapon || 'crucifix';
     const isCrouching = player.crouching || player.state === 'crouch';
     const dir = player.dir || 1;
     const aim = player.aim || 'right';
@@ -891,27 +891,45 @@ window.SpriteRenderer = (() => {
   }
 
   function drawProjectile(ctx, proj, t) {
-    if (proj.weapon === 'sword' && proj.melee) {
-      // Melee consecrated broadsword swing using the pixel-art sword icon + luminous slash arc
+    if (proj.weapon === 'fist' && proj.melee) {
+      ctx.save();
+      ctx.translate(proj.x, proj.y);
+      ctx.rotate(proj.rot || 0);
+      const prog = Math.max(0, Math.min(1, 1 - (proj.life / 0.14)));
+      const reach = 10 + Math.sin(prog * Math.PI) * 10;
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.arc(reach, 0, 7, -Math.PI * 0.45, Math.PI * 0.45);
+      ctx.fill();
+      ctx.fillStyle = '#fed7aa';
+      ctx.fillRect(reach - 6, -4, 8, 8);
+      ctx.restore();
+      return;
+    }
+
+    if ((proj.weapon === 'sword' || proj.weapon === 'shovel') && proj.melee) {
+      // Melee broadsword / shovel swing using pixel-art icon + luminous slash arc
       ctx.save();
       ctx.translate(proj.x, proj.y);
       ctx.rotate(proj.rot || 0);
       const prog = Math.max(0, Math.min(1, 1 - (proj.life / 0.18)));
       const sweep = -1.0 + prog * 2.0;
 
-      // Subtle crescent slash trail
-      ctx.strokeStyle = `rgba(226, 232, 240, ${0.55 * (1 - prog * 0.5)})`;
-      ctx.lineWidth = 4;
+      ctx.strokeStyle = proj.weapon === 'shovel'
+        ? `rgba(251, 191, 36, ${0.58 * (1 - prog * 0.5)})`
+        : `rgba(226, 232, 240, ${0.55 * (1 - prog * 0.5)})`;
+      ctx.lineWidth = proj.weapon === 'shovel' ? 5 : 4;
       ctx.beginPath();
-      ctx.arc(0, 0, 26, -1.0, sweep);
+      ctx.arc(0, 0, proj.weapon === 'shovel' ? 28 : 26, -1.0, sweep);
       ctx.stroke();
 
       ctx.rotate(sweep);
-      if (window.PixelSprites && window.PixelSprites.BANKS.weapons.sword) {
+      const icon = window.PixelSprites && window.PixelSprites.BANKS.weapons[proj.weapon];
+      if (icon) {
         ctx.imageSmoothingEnabled = false;
         ctx.save();
         ctx.rotate(Math.PI / 4);
-        ctx.drawImage(window.PixelSprites.BANKS.weapons.sword, -4, -30, 34, 34);
+        ctx.drawImage(icon, -4, -30, 34, 34);
         ctx.restore();
       } else {
         ctx.fillStyle = '#f8fafc';
@@ -927,12 +945,13 @@ window.SpriteRenderer = (() => {
       ctx.save();
       ctx.imageSmoothingEnabled = false;
       ctx.translate(proj.x, proj.y);
+      const spinDir = (proj.vx || 0) < 0 ? -1 : 1;
       if (proj.weapon === 'sword') {
-        ctx.rotate(t * 18);
+        ctx.rotate(t * 18 * spinDir);
       } else if (proj.weapon === 'crucifix' || proj.weapon === 'holywater' || proj.weapon === 'enemy_bone') {
-        ctx.rotate(proj.rot || t * 12);
+        ctx.rotate(t * 14 * spinDir);
       } else if (proj.weapon === 'daggers') {
-        ctx.rotate((proj.rot || Math.atan2(proj.vy || 0, proj.vx || 1)) + Math.PI / 4);
+        ctx.rotate((proj.rot !== undefined ? proj.rot : Math.atan2(proj.vy || 0, proj.vx || 1)) + Math.PI / 4);
       }
       const icon = window.PixelSprites.BANKS.weapons[proj.weapon];
       ctx.drawImage(icon, -12, -12, 24, 24);

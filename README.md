@@ -1,6 +1,6 @@
 # Army of Zombies: Chronicles of Father Johnathan Blackwood
 
-**Version:** `0.16`  
+**Version:** `0.17`  
 A 2D gothic parallax action-platformer inspired by *Ghosts 'n Goblins*, built with vanilla HTML5 Canvas, Web Audio API synthesis, and zero external runtime dependencies.
 
 ## Features
