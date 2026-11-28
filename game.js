@@ -1784,8 +1784,7 @@
         // Comic Speech Bubble or Narrator Caption Box (fixed size from full text + rounded corners)
         ctx.imageSmoothingEnabled = true;
         const fullText = isActive ? b.text.slice(0, Math.floor(cs.charIndex)) : b.text;
-        const isNarrator = b.speaker === 'NARRATOR';
-        const isBoss = !isNarrator && b.speaker !== 'FATHER JOHNATHAN';
+        const isBoss = isBossSpeaker;
 
         ctx.font = '600 13px "Crimson Pro", Georgia, serif';
         const padX = 12;
