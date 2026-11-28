@@ -1471,7 +1471,12 @@ window.PixelSprites = (() => {
     } else if (player.crouching && player.onGround) {
       pose = 'crouch';
     } else if (player.weapon === 'fist' && (player.fireCooldown || 0) > 0.04) {
-      pose = 'punch';
+      if (Math.abs(Math.sin(player.aimAngle || 0)) <= 0.35) {
+        pose = 'punch';
+      } else if (player.moving) {
+        const seq = ['run0', 'run1', 'run2', 'run1'];
+        pose = seq[Math.floor(tt * 7.5) % seq.length];
+      }
     } else if (player.state === 'attack' || player.fireCooldown > 0.08) {
       pose = 'throw';
     } else if (player.moving) {

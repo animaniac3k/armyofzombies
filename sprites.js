@@ -821,7 +821,7 @@ window.SpriteRenderer = (() => {
 
   function drawHeldWeapon(ctx, player, t) {
     const wKey = player.weapon || 'fist';
-    if (wKey === 'fist' || (player.fireCooldown || 0) > 0 || player.isDodging || player.state === 'dodge') {
+    if (wKey === 'fist' || (player.fireCooldown || 0) > 0) {
       return;
     }
     const isCrouching = player.crouching || player.state === 'crouch';
@@ -876,18 +876,6 @@ window.SpriteRenderer = (() => {
   function drawJohnathan(ctx, player, t) {
     if (player.invulnTimer > 0 && Math.floor(t * 20) % 2 === 0) {
       ctx.globalAlpha = 0.45;
-    }
-
-    // Dodge roll afterimage trail
-    if (player.isDodging || player.state === 'dodge') {
-      for (let g = 1; g <= 2; g++) {
-        ctx.save();
-        ctx.globalAlpha = 0.28 / g;
-        ctx.translate(player.x - player.dir * g * 18, player.y);
-        ctx.fillStyle = '#38bdf8';
-        ctx.fillRect(-12, 0, 24, 46);
-        ctx.restore();
-      }
     }
 
     // Rosary Smite radial burst
@@ -1026,7 +1014,27 @@ window.SpriteRenderer = (() => {
 
   function drawProjectile(ctx, proj, t) {
     if (proj.weapon === 'fist' && proj.melee) {
-      // Natural fist punch is rendered directly on Johnathan's sprite pose
+      const ang = proj.rot || 0;
+      const prog = Math.max(0, Math.min(1, 1 - (proj.life / 0.14)));
+      const reach = 10 + Math.sin(prog * Math.PI) * 14;
+      ctx.save();
+      ctx.translate(proj.x, proj.y);
+      ctx.rotate(ang);
+      // Extended punching fist + golden blessed knuckle burst (visible in all directions including up & down)
+      if (Math.abs(Math.sin(ang)) > 0.35) {
+        ctx.fillStyle = '#111827';
+        ctx.fillRect(0, -2, reach - 3, 4);
+        ctx.fillStyle = '#fed7aa';
+        ctx.fillRect(reach - 4, -3, 6, 6);
+        ctx.fillStyle = '#fdba74';
+        ctx.fillRect(reach, -2, 2, 4);
+      }
+      ctx.strokeStyle = `rgba(253, 224, 71, ${0.75 * (1 - prog * 0.5)})`;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(reach - 1, 0, 8 + prog * 5, -0.75, 0.75);
+      ctx.stroke();
+      ctx.restore();
       return;
     }
 
@@ -1598,7 +1606,7 @@ window.SpriteRenderer = (() => {
       ctx.fillStyle = level.palette.accentColor;
       ctx.font = 'bold 10.5px "Cinzel", Georgia, serif';
       ctx.textAlign = 'center';
-      ctx.fillText(`STAGE ${level.roman}: ${level.title.toUpperCase()}`, cx, 11, 410);
+      ctx.fillText(`Stage ${level.roman}: ${level.title}`, cx, 11, 410);
       ctx.textAlign = 'left';
 
       const barX = cx - 76;
@@ -1643,7 +1651,7 @@ window.SpriteRenderer = (() => {
       ctx.strokeRect(bx - 7.5, by - 13.5, 231, 31);
 
       ctx.imageSmoothingEnabled = true;
-      const bossLabel = level.boss.name.toUpperCase();
+      const bossLabel = level.boss.name;
       ctx.fillStyle = '#fca5a5';
       ctx.font = 'bold 10px "Cinzel", Georgia, serif';
       ctx.fillText(bossLabel, bx, by - 11, 216);

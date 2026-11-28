@@ -1186,81 +1186,73 @@ window.TRAINING_LEVEL = {
     {
       id: 'move',
       kind: 'action',
-      speaker: 'TRAINING',
+      speaker: 'Training',
       text: 'Hold [A / D] or [← / →] to walk forward.',
-      storySpeaker: 'FATHER JOHNATHAN',
+      storySpeaker: 'Father Johnathan',
       storyText: 'Malachi raised me in Durham—then sent me north alone.'
     },
     {
       id: 'jump',
       kind: 'action',
-      speaker: 'TRAINING',
+      speaker: 'Training',
       text: 'Press [SPACE] (or ✕) to Jump.',
-      storySpeaker: 'FATHER JOHNATHAN',
+      storySpeaker: 'Father Johnathan',
       storyText: 'St. Cuthbert\'s Kirk fell silent three nights ago.'
     },
     {
       id: 'doublejump',
       kind: 'action',
-      speaker: 'TRAINING',
+      speaker: 'Training',
       text: 'Tap [SPACE] twice midair to Double Jump!',
-      storySpeaker: 'FATHER JOHNATHAN',
+      storySpeaker: 'Father Johnathan',
       storyText: 'No cliff or ruin will bar my pilgrimage.'
     },
     {
       id: 'attack',
       kind: 'action',
-      speaker: 'TRAINING',
+      speaker: 'Training',
       text: 'Press [J / Z] (or □) to strike with your Fists!',
-      storySpeaker: 'FATHER JOHNATHAN',
+      storySpeaker: 'Father Johnathan',
       storyText: 'Even the woodland dead stir in this cursed mist.'
     },
     {
       id: 'aim_up',
       kind: 'action',
-      speaker: 'TRAINING',
+      speaker: 'Training',
       text: 'Hold [W / ↑] + Attack to fire straight up!',
-      storySpeaker: 'FATHER JOHNATHAN',
+      storySpeaker: 'Father Johnathan',
       storyText: 'Crows and harpies strike from above—watch the skies.'
     },
     {
       id: 'chest',
       kind: 'action',
-      speaker: 'TRAINING',
+      speaker: 'Training',
       text: 'Leap onto the ridge and open the Relic Chest!',
-      storySpeaker: 'FATHER JOHNATHAN',
+      storySpeaker: 'Father Johnathan',
       storyText: 'Beware wild chests—some hide cursed traps.'
     },
     {
       id: 'weapon',
       kind: 'action',
-      speaker: 'TRAINING',
+      speaker: 'Training',
       text: 'Press [Q] (or R1) to switch Relic Weapons!',
-      storySpeaker: 'FATHER JOHNATHAN',
+      storySpeaker: 'Father Johnathan',
       storyText: 'A consecrated relic is a priest\'s true shield.'
     },
     {
       id: 'kneel',
       kind: 'action',
-      speaker: 'TRAINING',
-      text: 'Hold [S / ↓] to Kneel (or +[SPACE] to drop).',
-      storySpeaker: 'FATHER JOHNATHAN',
+      speaker: 'Training',
+      text: 'Hold [S / ↓] to Kneel (or +[Space] to drop).',
+      storySpeaker: 'Father Johnathan',
       storyText: 'Keep low when bone and fire cross the path.'
-    },
-    {
-      id: 'dodge',
-      kind: 'action',
-      speaker: 'TRAINING',
-      text: 'Tap [SHIFT / K] (or ○ / L1) to Dodge Roll!',
-      storySpeaker: 'FATHER JOHNATHAN',
-      storyText: 'Swift footwork outpaces the fastest hound.'
     },
     {
       id: 'smite',
       kind: 'action',
-      speaker: 'TRAINING',
+      speaker: 'Training',
       text: 'Press [E] (or △) to unleash Rosary Smite!',
-      storySpeaker: 'FATHER JOHNATHAN',
+      storySpeaker: 'Father Johnathan',
       storyText: 'Beyond the North Gate lies the Kirk. God guide my hand!'
     }
   ]

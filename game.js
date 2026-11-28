@@ -159,8 +159,6 @@
         aim: 'right',
         aimAngle: 0,
         fireCooldown: 0,
-        dodgeTimer: 0,
-        dodgeCooldown: 0,
         invulnTimer: 0,
         smiteCharge: 1.0,
         smiteTimer: 0,
@@ -361,27 +359,12 @@
         }
       }
 
-      if (code === 'ShiftLeft' || code === 'ShiftRight' || code === 'KeyK' || code === 'KeyX') {
-        this.triggerDodge();
-      }
-
       if (code === 'KeyQ' || code === 'KeyL') {
         this.cycleWeapon();
       }
 
       if (code === 'KeyE') {
         this.triggerRosarySmite();
-      }
-    }
-
-    triggerDodge() {
-      const p = this.player;
-      if (p.dodgeCooldown <= 0 && p.dodgeTimer <= 0) {
-        p.dodgeTimer = 0.22;
-        p.dodgeCooldown = 1.05;
-        p.invulnTimer = Math.max(p.invulnTimer, 0.28);
-        p.vx = p.dir * 540;
-        SFX.dodge();
       }
     }
 
@@ -570,13 +553,13 @@
         this.player.x = lvl.bossArenaX - 60;
         this.cameraX = Math.max(0, lvl.bossArenaX - 180);
         this.bossActive = true;
-        this.bannerTitle = `BOSS ENCOUNTER: ${lvl.boss.name.toUpperCase()}`;
+        this.bannerTitle = `Boss Encounter: ${lvl.boss.name}`;
         if (window.GameAudio) {
           window.GameAudio.startMusic('boss');
           SFX.bellToll();
         }
       } else {
-        this.bannerTitle = `STAGE ${lvl.roman}: ${lvl.title.toUpperCase()}`;
+        this.bannerTitle = `Stage ${lvl.roman}: ${lvl.title}`;
         if (window.GameAudio) {
           window.GameAudio.startMusic(this.inTraining ? 'stage3' : `stage${lvl.id}`);
           SFX.bellToll();
@@ -1022,9 +1005,8 @@
         return res;
       }
 
-      // Gameplay edge-triggered actions (Cross=Jump, Circle/L1/L2=Dodge, Triangle=Smite, R1/Share=Weapon)
+      // Gameplay edge-triggered actions (Cross=Jump, Triangle=Smite, R1/Share=Weapon)
       if (crossPressed) this.onKeyDown('Space');
-      if (circlePressed || l1Pressed || l2Pressed) this.triggerDodge();
       if (trianglePressed) this.triggerRosarySmite();
       if (r1Pressed || sharePressed) this.cycleWeapon();
 
@@ -1131,7 +1113,6 @@
       }
 
       p.fireCooldown = Math.max(0, p.fireCooldown - dt);
-      p.dodgeCooldown = Math.max(0, p.dodgeCooldown - dt);
       p.invulnTimer = Math.max(0, p.invulnTimer - dt);
       p.smiteTimer = Math.max(0, p.smiteTimer - dt);
       p.dropTimer = Math.max(0, (p.dropTimer || 0) - dt);
@@ -1149,22 +1130,18 @@
 
       p.crouching = Boolean(down && p.onGround);
 
-      if (p.dodgeTimer > 0) {
-        p.dodgeTimer -= dt;
-      } else {
-        let move = 0;
-        if (left) {
-          move -= 1;
-          p.dir = -1;
-        }
-        if (right) {
-          move += 1;
-          p.dir = 1;
-        }
-        p.moving = !p.crouching && move !== 0;
-        const speed = p.crouching ? 0 : 235;
-        p.vx = move * speed;
+      let move = 0;
+      if (left) {
+        move -= 1;
+        p.dir = -1;
       }
+      if (right) {
+        move += 1;
+        p.dir = 1;
+      }
+      p.moving = !p.crouching && move !== 0;
+      const speed = p.crouching ? 0 : 235;
+      p.vx = move * speed;
 
       // 360° Joypad / Touch Stick or 8-Way Keyboard Aiming
       const analogAngle = pad.aimAngle !== null ? pad.aimAngle : tch.aimAngle;
@@ -1310,7 +1287,6 @@
         if (this.chests.some((c) => c.opened)) this.trainingDoneSet.add('chest');
         if (this.trainingSwitchedWeapon) this.trainingDoneSet.add('weapon');
         if (p.crouching) this.trainingDoneSet.add('kneel');
-        if (p.dodgeTimer > 0) this.trainingDoneSet.add('dodge');
         if (p.smiteTimer > 0) this.trainingDoneSet.add('smite');
 
         if (!this.trainingComplete && lvl.trainingSteps.every((s) => this.trainingDoneSet.has(s.id))) {
@@ -1803,12 +1779,12 @@
       ctx.font = 'bold 12px "Cinzel", Georgia, serif';
       ctx.textBaseline = 'middle';
       ctx.textAlign = 'left';
-      const tag = cs.type === 'pre' ? `STAGE ${lvl.roman} PROLOGUE` : `STAGE ${lvl.roman} EPILOGUE`;
-      ctx.fillText(`${tag} — ${lvl.title.toUpperCase()}`, 18, 17);
+      const tag = cs.type === 'pre' ? `Stage ${lvl.roman} Prologue` : `Stage ${lvl.roman} Epilogue`;
+      ctx.fillText(`${tag} — ${lvl.title}`, 18, 17);
       ctx.textAlign = 'right';
       ctx.fillStyle = '#94a3b8';
       ctx.font = '600 11px "Crimson Pro", Georgia, serif';
-      ctx.fillText(`PANEL ${cs.beatIndex + 1}/${beats.length}  •  [SPACE / CLICK] NEXT  •  [ESC] SKIP`, W - 18, 17);
+      ctx.fillText(`Panel ${cs.beatIndex + 1}/${beats.length}  •  [Space / Click] Next  •  [Esc] Skip`, W - 18, 17);
 
       // Comic Panel Geometry (2-panel, 3-panel, or 4-panel 2x2 strip)
       const panels =
@@ -2093,12 +2069,12 @@
       if (!wm) return;
       const levels = window.GAME_LEVELS;
       const nodes = [
-        { x: 565, y: 368, label: "ST. CUTHBERT'S KIRK" },
-        { x: 525, y: 298, label: 'CROSSMOOR' },
-        { x: 370, y: 266, label: 'BLACKWOOD' },
-        { x: 405, y: 162, label: 'FIRTH VIADUCT' },
-        { x: 496, y: 224, label: 'OLD TOWN' },
-        { x: 584, y: 218, label: 'CATHEDRAL' }
+        { x: 565, y: 368, label: "St. Cuthbert's Kirk" },
+        { x: 525, y: 298, label: 'Crossmoor' },
+        { x: 370, y: 266, label: 'Blackwood' },
+        { x: 405, y: 162, label: 'Firth Viaduct' },
+        { x: 496, y: 224, label: 'Old Town' },
+        { x: 584, y: 218, label: 'Cathedral' }
       ];
 
       if (!this._mapStaticCanvas) {
@@ -2107,27 +2083,43 @@
         bgCanvas.height = H;
         const bctx = bgCanvas.getContext('2d');
 
-        // Deep Sea & Parchment-Night Cartography Backdrop
+        // Deep Sea & Parchment-Night Cartography Backdrop (Mockup Style)
         const seaGrad = bctx.createLinearGradient(0, 0, W, H);
-        seaGrad.addColorStop(0, '#07111e');
-        seaGrad.addColorStop(0.55, '#0b1829');
-        seaGrad.addColorStop(1, '#060c16');
+        seaGrad.addColorStop(0, '#050d1a');
+        seaGrad.addColorStop(0.55, '#09172b');
+        seaGrad.addColorStop(1, '#040a14');
         bctx.fillStyle = seaGrad;
         bctx.fillRect(0, 0, W, H);
 
-        // Subtle Cartographic Rhumb Lines radiating from Compass Rose
-        bctx.strokeStyle = 'rgba(251, 191, 36, 0.05)';
+        // Cartographic Lat/Long Graticule Grid
+        bctx.strokeStyle = 'rgba(148, 163, 184, 0.06)';
         bctx.lineWidth = 1;
-        for (let a = 0; a < 12; a++) {
-          const ang = (a * Math.PI * 2) / 12;
+        for (let gx = 80; gx < W; gx += 80) {
+          bctx.beginPath();
+          bctx.moveTo(gx, 0);
+          bctx.lineTo(gx, H);
+          bctx.stroke();
+        }
+        for (let gy = 64; gy < H; gy += 64) {
+          bctx.beginPath();
+          bctx.moveTo(0, gy);
+          bctx.lineTo(W, gy);
+          bctx.stroke();
+        }
+
+        // Subtle Cartographic Rhumb Lines radiating from Compass Rose
+        bctx.strokeStyle = 'rgba(251, 191, 36, 0.07)';
+        bctx.lineWidth = 1;
+        for (let a = 0; a < 16; a++) {
+          const ang = (a * Math.PI * 2) / 16;
           bctx.beginPath();
           bctx.moveTo(64, 108);
           bctx.lineTo(64 + Math.cos(ang) * 900, 108 + Math.sin(ang) * 900);
           bctx.stroke();
         }
 
-        // Subtle Sea Wave Lines & Coastal Islets
-        bctx.strokeStyle = 'rgba(56, 189, 248, 0.08)';
+        // Subtle Sea Wave Lines & Hebridean/Firth Islets
+        bctx.strokeStyle = 'rgba(56, 189, 248, 0.09)';
         bctx.lineWidth = 1.2;
         for (let wy = 70; wy < H - 30; wy += 28) {
           bctx.beginPath();
@@ -2138,52 +2130,62 @@
           }
           bctx.stroke();
         }
-        // Hebridean / Firth Islets
-        bctx.fillStyle = '#182232';
+        bctx.fillStyle = '#182436';
+        bctx.strokeStyle = 'rgba(251, 191, 36, 0.32)';
+        bctx.lineWidth = 1;
         [[112, 165, 11, 5], [104, 202, 8, 4], [526, 174, 8, 3], [708, 178, 9, 4]].forEach(([ix, iy, rx, ry]) => {
-          bctx.beginPath(); bctx.ellipse(ix, iy, rx, ry, 0, 0, Math.PI * 2); bctx.fill();
+          bctx.beginPath(); bctx.ellipse(ix, iy, rx, ry, 0, 0, Math.PI * 2); bctx.fill(); bctx.stroke();
         });
 
-        // Northern England & Scotland Coastline (Solway Firth, Borders, Firth of Forth, Fife)
+        // Northern England & Scotland Coastline with Outer Coastal Halo + Antique Gold Rim
+        const traceCoast = (c) => {
+          c.beginPath();
+          c.moveTo(270, 416);
+          c.lineTo(246, 368);
+          c.quadraticCurveTo(285, 344, 240, 332); // Solway Firth
+          c.lineTo(158, 326); // Galloway
+          c.quadraticCurveTo(148, 278, 188, 232); // Firth of Clyde
+          c.lineTo(156, 170);
+          c.quadraticCurveTo(158, 96, 224, 80); // Highlands
+          c.lineTo(445, 76);
+          c.quadraticCurveTo(506, 98, 566, 146); // Fife Peninsula
+          c.quadraticCurveTo(492, 164, 418, 174); // North shore of Firth of Forth
+          c.quadraticCurveTo(486, 196, 594, 202); // South shore (Edinburgh -> East Lothian)
+          c.lineTo(618, 254); // Berwick-upon-Tweed
+          c.lineTo(656, 330); // Northumberland coast
+          c.lineTo(676, 416); // Tynemouth / Northern England
+          c.closePath();
+        };
+
         bctx.save();
+        traceCoast(bctx);
+        bctx.strokeStyle = 'rgba(56, 189, 248, 0.14)';
+        bctx.lineWidth = 10;
+        bctx.stroke();
+
         const landGrad = bctx.createLinearGradient(160, 415, 660, 80);
-        landGrad.addColorStop(0, '#1c1a17');
-        landGrad.addColorStop(0.55, '#25211c');
-        landGrad.addColorStop(1, '#1a202c');
+        landGrad.addColorStop(0, '#191714');
+        landGrad.addColorStop(0.55, '#26201a');
+        landGrad.addColorStop(1, '#18202c');
         bctx.fillStyle = landGrad;
-        bctx.strokeStyle = 'rgba(251, 191, 36, 0.36)';
+        bctx.strokeStyle = 'rgba(251, 191, 36, 0.52)';
         bctx.lineWidth = 2.5;
-        bctx.beginPath();
-        bctx.moveTo(270, 416);
-        bctx.lineTo(246, 368);
-        bctx.quadraticCurveTo(285, 344, 240, 332); // Solway Firth
-        bctx.lineTo(158, 326); // Galloway
-        bctx.quadraticCurveTo(148, 278, 188, 232); // Firth of Clyde
-        bctx.lineTo(156, 170);
-        bctx.quadraticCurveTo(158, 96, 224, 80); // Highlands
-        bctx.lineTo(445, 76);
-        bctx.quadraticCurveTo(506, 98, 566, 146); // Fife Peninsula
-        bctx.quadraticCurveTo(492, 164, 418, 174); // North shore of Firth of Forth
-        bctx.quadraticCurveTo(486, 196, 594, 202); // South shore (Edinburgh -> East Lothian)
-        bctx.lineTo(618, 254); // Berwick-upon-Tweed
-        bctx.lineTo(656, 330); // Northumberland coast
-        bctx.lineTo(676, 416); // Tynemouth / Northern England
-        bctx.closePath();
+        traceCoast(bctx);
         bctx.fill();
         bctx.stroke();
         bctx.restore();
 
-        // River Tweed (Scottish Borders)
-        bctx.strokeStyle = 'rgba(56, 189, 248, 0.28)';
-        bctx.lineWidth = 2.2;
+        // River Tweed (Scottish Borders) with Soft Water Glow
+        bctx.strokeStyle = 'rgba(56, 189, 248, 0.34)';
+        bctx.lineWidth = 2.6;
         bctx.beginPath();
         bctx.moveTo(352, 286);
         bctx.bezierCurveTo(420, 294, 515, 272, 616, 254);
         bctx.stroke();
 
-        // Cheviot Hills along the Anglo-Scottish Border
-        bctx.strokeStyle = 'rgba(217, 119, 6, 0.24)';
-        bctx.lineWidth = 1.5;
+        // Cheviot Hills & Highland Peaks
+        bctx.strokeStyle = 'rgba(217, 119, 6, 0.28)';
+        bctx.lineWidth = 1.6;
         [[438, 314], [472, 306], [506, 314], [542, 322], [308, 212], [344, 198]].forEach(([hx, hy]) => {
           bctx.beginPath();
           bctx.moveTo(hx - 18, hy);
@@ -2191,7 +2193,7 @@
           bctx.stroke();
         });
         // Caledonian Blackwood Pine Clusters
-        bctx.fillStyle = 'rgba(16, 185, 129, 0.24)';
+        bctx.fillStyle = 'rgba(16, 185, 129, 0.28)';
         [[338, 254], [352, 246], [366, 258], [412, 242], [426, 236], [438, 248]].forEach(([px, py]) => {
           bctx.beginPath();
           bctx.moveTo(px, py - 12);
@@ -2202,31 +2204,42 @@
         });
 
         // Subtle Geographic Cartography Labels
-        bctx.fillStyle = 'rgba(148, 163, 184, 0.28)';
-        bctx.font = 'italic 10px "Crimson Pro", Georgia, serif';
+        bctx.fillStyle = 'rgba(148, 163, 184, 0.32)';
+        bctx.font = 'italic 10.5px "Crimson Pro", Georgia, serif';
         bctx.textAlign = 'center';
-        bctx.fillText('NORTHUMBERLAND', 450, 392);
-        bctx.fillText('SCOTTISH BORDERS', 295, 292);
-        bctx.fillText('FIRTH OF FORTH', 628, 170);
-        bctx.fillText('NORTH SEA', 724, 248);
+        bctx.fillText('Northumberland', 450, 392);
+        bctx.fillText('Scottish Borders', 295, 292);
+        bctx.fillText('Firth of Forth', 634, 170);
+        bctx.fillText('North Sea', 724, 248);
 
         // Ornate 8-Point Compass Rose (Top-Left)
         bctx.save();
         bctx.translate(64, 108);
-        bctx.strokeStyle = 'rgba(251, 191, 36, 0.42)';
+        bctx.strokeStyle = 'rgba(251, 191, 36, 0.48)';
         bctx.lineWidth = 1.5;
-        bctx.beginPath(); bctx.arc(0, 0, 20, 0, Math.PI * 2); bctx.stroke();
+        bctx.beginPath(); bctx.arc(0, 0, 21, 0, Math.PI * 2); bctx.stroke();
         bctx.beginPath(); bctx.arc(0, 0, 14, 0, Math.PI * 2); bctx.stroke();
+        // Cardinal star points
+        bctx.fillStyle = 'rgba(251, 191, 36, 0.35)';
+        [[0, -26, 4, -8], [0, 26, 4, 8], [-26, 0, -8, 4], [26, 0, 8, 4]].forEach(([px, py, sx, sy]) => {
+          bctx.beginPath();
+          bctx.moveTo(0, 0);
+          bctx.lineTo(px === 0 ? -4 : sx, py === 0 ? -4 : sy);
+          bctx.lineTo(px, py);
+          bctx.lineTo(px === 0 ? 4 : sx, py === 0 ? 4 : sy);
+          bctx.closePath();
+          bctx.fill();
+        });
         bctx.beginPath();
-        bctx.moveTo(0, -25); bctx.lineTo(0, 25);
-        bctx.moveTo(-25, 0); bctx.lineTo(25, 0);
+        bctx.moveTo(0, -26); bctx.lineTo(0, 26);
+        bctx.moveTo(-26, 0); bctx.lineTo(26, 0);
         bctx.moveTo(-15, -15); bctx.lineTo(15, 15);
         bctx.moveTo(15, -15); bctx.lineTo(-15, 15);
         bctx.stroke();
         bctx.fillStyle = '#fde047';
         bctx.font = 'bold 9px "Cinzel", Georgia, serif';
         bctx.textAlign = 'center';
-        bctx.fillText('N', 0, -31);
+        bctx.fillText('N', 0, -32);
         bctx.restore();
 
         this._mapStaticCanvas = bgCanvas;
@@ -2245,16 +2258,16 @@
       const curLvl = levels[wm.levelIndex];
       const nextIdx = wm.levelIndex + 1;
       const focusLvl = wm.mode === 'end' && levels[nextIdx] ? levels[nextIdx] : curLvl;
-      ctx.fillText('PILGRIMAGE MAP', 28, 26);
+      ctx.fillText('Pilgrimage Map', 28, 26);
 
       ctx.fillStyle = '#93c5fd';
       ctx.font = 'bold 11.5px "Cinzel", Georgia, serif';
-      ctx.fillText(`${focusLvl.title.toUpperCase()} — ${focusLvl.location}`, 28, 48);
+      ctx.fillText(`${focusLvl.title} — ${focusLvl.location}`, 28, 48);
 
       ctx.textAlign = 'right';
       ctx.fillStyle = '#94a3b8';
       ctx.font = '600 11px "Crimson Pro", Georgia, serif';
-      ctx.fillText('[SPACE / ENTER / CLICK] CONTINUE', W - 28, 26);
+      ctx.fillText('[Space / Enter / Click] Continue', W - 28, 26);
       ctx.restore();
 
       // Curved Winding Pilgrimage Trail
@@ -2608,18 +2621,20 @@
           ctx.restore();
         }
         const gx = (this.trainingGateX || lvl.bossArenaX) - camX;
-        if (this.trainingComplete && gx > -40 && gx < W + 40) {
+        if (this.trainingComplete && gx > -50 && gx < W + 50) {
           ctx.save();
           ctx.fillStyle = '#334155';
-          ctx.fillRect(gx - 18, GROUND_Y - 104, 36, 104);
+          ctx.fillRect(gx - 30, GROUND_Y - 110, 60, 110);
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(gx - 26, GROUND_Y - 104, 52, 104);
           ctx.fillStyle = '#0f172a';
-          ctx.fillRect(gx - 12, GROUND_Y - 88, 24, 88);
+          ctx.fillRect(gx - 21, GROUND_Y - 92, 42, 92);
           ctx.fillStyle = '#4dd0e1';
-          ctx.fillRect(gx - 4, GROUND_Y - 76, 8, 12);
-          ctx.font = 'bold 9px "Cinzel", Georgia, serif';
+          ctx.fillRect(gx - 6, GROUND_Y - 78, 12, 14);
+          ctx.font = 'bold 10px "Cinzel", Georgia, serif';
           ctx.textAlign = 'center';
           ctx.fillStyle = '#fde047';
-          ctx.fillText('NORTH GATE →', gx, GROUND_Y - 112);
+          ctx.fillText('North Gate →', gx, GROUND_Y - 118);
           ctx.restore();
         }
         const step = lvl.trainingSteps && lvl.trainingSteps[this.trainingStepIdx];
@@ -2720,10 +2735,11 @@
           ctx.font = 'bold 24px "Cinzel", Georgia, serif';
           ctx.fillText(this.bannerTitle, W / 2, 174);
         }
-        if (this.waitingForStart && Math.floor(this.elapsed * 2.4) % 2 === 0) {
+        if (this.waitingForStart) {
+          ctx.globalAlpha = 0.6 + 0.4 * Math.sin(this.elapsed * 4.5);
           ctx.fillStyle = '#fde047';
           ctx.font = 'bold 16px "Cinzel", Georgia, serif';
-          ctx.fillText(this.bossActive ? 'PRESS SPACE TO FIGHT!' : 'PRESS SPACE TO BEGIN', W / 2, 198);
+          ctx.fillText(this.bossActive ? 'Press Space to Fight!' : 'Press Space to Begin', W / 2, 198);
         }
         ctx.restore();
         ctx.textAlign = 'left';
@@ -2741,9 +2757,9 @@
         ctx.fillText(
           this.stageCleared
             ? this.levelIndex === 5
-              ? 'MALACHI BANISHED — SCOTLAND SAVED!'
-              : `STAGE ${lvl.roman} PURGED!`
-            : 'FATHER JOHNATHAN HAS FALLEN',
+              ? 'Malachi Banished — Scotland Saved!'
+              : `Stage ${lvl.roman} Purged!`
+            : 'Father Johnathan Has Fallen',
           W / 2,
           168
         );
@@ -2845,7 +2861,6 @@
     const touchBtnSkip = document.getElementById('touch-btn-skip');
     const touchBtnJump = document.getElementById('touch-btn-jump');
     const touchBtnAttack = document.getElementById('touch-btn-attack');
-    const touchBtnDodge = document.getElementById('touch-btn-dodge');
     const touchBtnWeapon = document.getElementById('touch-btn-weapon');
     const touchBtnSmite = document.getElementById('touch-btn-smite');
     const isTouchCapable = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
@@ -2996,7 +3011,6 @@
         if (game.player.vy < -180) game.player.vy *= 0.55;
       });
       bindTouchBtn(touchBtnAttack, () => { game.touchInput.fire = true; }, () => { game.touchInput.fire = false; });
-      bindTouchBtn(touchBtnDodge, () => game.triggerDodge());
       bindTouchBtn(touchBtnWeapon, () => game.cycleWeapon());
       bindTouchBtn(touchBtnSmite, () => game.triggerRosarySmite());
       bindTouchBtn(touchBtnPause, () => {
