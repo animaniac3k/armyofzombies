@@ -91,6 +91,9 @@
       this.lastTs = 0;
 
       this.prevPadButtons = {};
+      this.prevPadMenuDir = 0;
+      this.latestPad = { left: false, right: false, up: false, down: false, fire: false, aimAngle: null };
+      this.touchInput = { left: false, right: false, up: false, down: false, fire: false, aimAngle: null };
       this.player = this.makeFreshPlayer('iron');
       this.bindInputs();
     }
@@ -162,6 +165,15 @@
           this.advanceCutscene();
         } else if (this.screenMode === 'map') {
           this.advanceWorldMap();
+        } else if (this.screenMode === 'playing') {
+          if (this.waitingForStart) {
+            this.waitingForStart = false;
+            this.bannerTimer = 0;
+          } else if (this.paused) {
+            this.paused = false;
+          } else if (this.gameOver || this.stageCleared) {
+            this.onKeyDown('Enter');
+          }
         }
       });
     }
@@ -647,10 +659,14 @@
       this.lastTs = ts;
       this.elapsed += dt;
 
+      this.latestPad = this.pollGamepad();
       if (!this.paused) {
         this.update(dt);
       }
       this.render();
+      if (this.ui && this.ui.syncTouchUI) {
+        this.ui.syncTouchUI(this.screenMode, this.player.smiteCharge, this.paused);
+      }
       this.rafId = requestAnimationFrame((nextTs) => this.loop(nextTs));
     }
 
@@ -791,13 +807,32 @@
       const ly = gp.axes[1] || 0;
       const rx = gp.axes[2] || 0;
       const ry = gp.axes[3] || 0;
-      const btn = (idx) => Boolean(gp.buttons[idx] && gp.buttons[idx].pressed);
+      const btn = (idx) => {
+        const b = gp.buttons[idx];
+        return Boolean(b && (b.pressed || (typeof b.value === 'number' && b.value > 0.25)));
+      };
 
-      res.left = lx < -0.35 || btn(14);
-      res.right = lx > 0.35 || btn(15);
-      res.up = ly < -0.35 || btn(12);
-      res.down = ly > 0.45 || btn(13);
-      res.fire = btn(2) || btn(1) || btn(7);
+      // Standard D-pad + non-standard DualShock/DualSense hat-switch fallback (axes[9])
+      let dUp = btn(12);
+      let dDown = btn(13);
+      let dLeft = btn(14);
+      let dRight = btn(15);
+      if (gp.mapping !== 'standard' && typeof gp.axes[9] === 'number' && gp.axes[9] <= 1.05) {
+        const hat = gp.axes[9];
+        if (hat >= -1.05 && hat <= 1.05) {
+          dUp = hat < -0.7 || hat > 0.7;
+          dRight = hat > -0.7 && hat < 0.05;
+          dDown = hat > -0.1 && hat < 0.55;
+          dLeft = hat > 0.35 && hat < 0.9;
+        }
+      }
+
+      res.left = lx < -0.35 || dLeft;
+      res.right = lx > 0.35 || dRight;
+      res.up = ly < -0.35 || dUp;
+      res.down = ly > 0.45 || dDown;
+      // Square (2) or R2 trigger (7) to attack
+      res.fire = btn(2) || btn(7);
 
       // Right stick gives full 360° analog rotation; otherwise Left stick if pushed past deadzone
       if (Math.hypot(rx, ry) > 0.25) {
@@ -806,17 +841,70 @@
         res.aimAngle = Math.atan2(ly, lx);
       }
 
-      // Edge-triggered actions (Jump, Dodge, Smite, Cycle Weapon)
       const edge = (idx) => {
         const cur = btn(idx);
         const prev = Boolean(this.prevPadButtons[idx]);
         this.prevPadButtons[idx] = cur;
         return cur && !prev;
       };
-      if (edge(0)) this.onKeyDown('Space');
-      if (edge(4) || edge(6)) this.triggerDodge();
-      if (edge(3)) this.triggerRosarySmite();
-      if (edge(5) || edge(8)) this.cycleWeapon();
+
+      const crossPressed = edge(0);   // PS Cross (✕)
+      const circlePressed = edge(1);  // PS Circle (○)
+      const trianglePressed = edge(3); // PS Triangle (△)
+      const l1Pressed = edge(4);      // PS L1
+      const r1Pressed = edge(5);      // PS R1
+      const l2Pressed = edge(6);      // PS L2
+      const sharePressed = edge(8);   // PS Share / Create
+      const optionsPressed = edge(9); // PS Options / Start
+
+      // Menu, Cutscene, Map, Pause & Prompt navigation
+      if (this.screenMode === 'title') {
+        const menuDir = res.up ? -1 : res.down ? 1 : 0;
+        if (menuDir !== 0 && menuDir !== this.prevPadMenuDir) {
+          this.onKeyDown(menuDir < 0 ? 'ArrowUp' : 'ArrowDown');
+        }
+        this.prevPadMenuDir = menuDir;
+        if (crossPressed || optionsPressed) this.onKeyDown('Enter');
+        return res;
+      }
+      if (this.screenMode === 'options' || this.screenMode === 'credits') {
+        if (circlePressed || optionsPressed) this.onKeyDown('Escape');
+        return res;
+      }
+      if (this.screenMode === 'map') {
+        if (crossPressed || optionsPressed) this.advanceWorldMap();
+        return res;
+      }
+      if (this.screenMode === 'cutscene') {
+        if (crossPressed) this.advanceCutscene();
+        else if (circlePressed || optionsPressed) this.skipCutscene();
+        return res;
+      }
+      if (this.screenMode !== 'playing') return res;
+
+      if (optionsPressed && !this.gameOver && !this.stageCleared) {
+        this.paused = !this.paused;
+        return res;
+      }
+      if (this.paused) {
+        if (crossPressed) this.paused = false;
+        else if (trianglePressed) {
+          this.paused = false;
+          if (window.GameAudio) window.GameAudio.stopMusic();
+          this.showScreen('title');
+        }
+        return res;
+      }
+      if (this.gameOver || this.stageCleared || this.waitingForStart) {
+        if (crossPressed || optionsPressed) this.onKeyDown('Space');
+        return res;
+      }
+
+      // Gameplay edge-triggered actions (Cross=Jump, Circle/L1/L2=Dodge, Triangle=Smite, R1/Share=Weapon)
+      if (crossPressed) this.onKeyDown('Space');
+      if (circlePressed || l1Pressed || l2Pressed) this.triggerDodge();
+      if (trianglePressed) this.triggerRosarySmite();
+      if (r1Pressed || sharePressed) this.cycleWeapon();
 
       return res;
     }
@@ -919,14 +1007,15 @@
       p.dropTimer = Math.max(0, (p.dropTimer || 0) - dt);
       p.smiteCharge = Math.min(1, p.smiteCharge + dt * 0.085);
 
-      // Movement & Aim (Keyboard + Gamepad/Joypad Stick)
-      const pad = this.pollGamepad();
-      this.padDown = pad.down;
-      const left = this.keys['ArrowLeft'] || this.keys['KeyA'] || pad.left;
-      const right = this.keys['ArrowRight'] || this.keys['KeyD'] || pad.right;
-      const up = this.keys['ArrowUp'] || this.keys['KeyW'] || pad.up;
-      const down = this.keys['ArrowDown'] || this.keys['KeyS'] || pad.down;
-      const fire = this.keys['KeyJ'] || this.keys['KeyZ'] || pad.fire;
+      // Movement & Aim (Keyboard + Gamepad/Joypad Stick + Mobile Touch)
+      const pad = this.latestPad || { left: false, right: false, up: false, down: false, fire: false, aimAngle: null };
+      const tch = this.touchInput || { left: false, right: false, up: false, down: false, fire: false, aimAngle: null };
+      this.padDown = pad.down || tch.down;
+      const left = this.keys['ArrowLeft'] || this.keys['KeyA'] || pad.left || tch.left;
+      const right = this.keys['ArrowRight'] || this.keys['KeyD'] || pad.right || tch.right;
+      const up = this.keys['ArrowUp'] || this.keys['KeyW'] || pad.up || tch.up;
+      const down = this.keys['ArrowDown'] || this.keys['KeyS'] || pad.down || tch.down;
+      const fire = this.keys['KeyJ'] || this.keys['KeyZ'] || pad.fire || tch.fire;
 
       p.crouching = Boolean(down && p.onGround);
 
@@ -947,9 +1036,10 @@
         p.vx = move * speed;
       }
 
-      // 360° Joypad Stick or 8-Way Keyboard Aiming
-      if (pad.aimAngle !== null) {
-        p.aimAngle = pad.aimAngle;
+      // 360° Joypad / Touch Stick or 8-Way Keyboard Aiming
+      const analogAngle = pad.aimAngle !== null ? pad.aimAngle : tch.aimAngle;
+      if (analogAngle !== null) {
+        p.aimAngle = analogAngle;
         if (Math.abs(Math.cos(p.aimAngle)) > 0.2) {
           p.dir = Math.cos(p.aimAngle) >= 0 ? 1 : -1;
         }
@@ -1068,24 +1158,29 @@
         return true;
       });
 
-      // Training Step Progression: Action Bubble -> Completed -> Story Bubble -> Next Action
+      // Training Step Progression: Atomic Action Bubble -> Story Bubble -> Next Atomic Action
       if (this.inTraining && lvl.trainingSteps && this.trainingStepIdx < lvl.trainingSteps.length) {
         const step = lvl.trainingSteps[this.trainingStepIdx];
-        const zoneNextX = [420, 860, 1340, 1840, 2600][this.trainingStepIdx] || 2600;
+        const zoneNextX = [280, 520, 740, 980, 1220, 1540, 1760, 1960, 2180, 2480][this.trainingStepIdx] || 2480;
         if (!this.trainingShowingStory) {
           let done = false;
-          if (step.id === 'move') done = p.x >= 200;
-          else if (step.id === 'jump') done = !p.onGround || p.x >= 720;
-          else if (step.id === 'attack') done = p.fireCooldown > 0 || p.x >= 1200;
-          else if (step.id === 'weapon') done = this.trainingSwitchedWeapon || p.x >= 1700;
-          else if (step.id === 'dodge') done = p.crouching || p.dodgeTimer > 0 || p.smiteTimer > 0 || p.x >= 2240;
+          if (step.id === 'move') done = p.x >= 180;
+          else if (step.id === 'jump') done = !p.onGround || p.x >= 500;
+          else if (step.id === 'doublejump') done = p.doubleJumped || p.x >= 720;
+          else if (step.id === 'attack') done = p.fireCooldown > 0 || p.x >= 960;
+          else if (step.id === 'aim_up') done = (p.aim === 'up' && p.fireCooldown > 0) || p.x >= 1200;
+          else if (step.id === 'chest') done = this.chests.some((c) => c.opened) || p.x >= 1620;
+          else if (step.id === 'weapon') done = this.trainingSwitchedWeapon || p.x >= 1760;
+          else if (step.id === 'kneel') done = p.crouching || p.x >= 1960;
+          else if (step.id === 'dodge') done = p.dodgeTimer > 0 || p.x >= 2180;
+          else if (step.id === 'smite') done = p.smiteTimer > 0 || p.x >= 2420;
           if (done) {
             this.trainingShowingStory = true;
-            this.trainingStoryTimer = 3.2;
+            this.trainingStoryTimer = 2.6;
           }
         } else {
           this.trainingStoryTimer -= dt;
-          if ((this.trainingStoryTimer <= 0 && p.x >= zoneNextX) || p.x >= zoneNextX + 140) {
+          if ((this.trainingStoryTimer <= 0 && p.x >= zoneNextX) || p.x >= zoneNextX + 120) {
             if (this.trainingStepIdx < lvl.trainingSteps.length - 1) {
               this.trainingStepIdx += 1;
               this.trainingShowingStory = false;
@@ -2432,10 +2527,36 @@
       }
     };
 
+    const touchControls = document.getElementById('touch-controls');
+    const touchStickZone = document.getElementById('touch-stick-zone');
+    const touchStickBase = document.getElementById('touch-stick-base');
+    const touchStickKnob = document.getElementById('touch-stick-knob');
+    const touchBtnPause = document.getElementById('touch-btn-pause');
+    const touchBtnSkip = document.getElementById('touch-btn-skip');
+    const touchBtnJump = document.getElementById('touch-btn-jump');
+    const touchBtnAttack = document.getElementById('touch-btn-attack');
+    const touchBtnDodge = document.getElementById('touch-btn-dodge');
+    const touchBtnWeapon = document.getElementById('touch-btn-weapon');
+    const touchBtnSmite = document.getElementById('touch-btn-smite');
+    const isTouchCapable = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+    let touchUsed = isTouchCapable;
+
     const game = new ArcadeGame(playCanvas, {
       onLevelChanged: () => {},
       syncWeaponButtons: () => {},
       toggleFullscreen,
+      syncTouchUI: (mode, smiteCharge, paused) => {
+        if (!touchControls) return;
+        const showGameplayControls = touchUsed && mode === 'playing' && !paused;
+        const showSkip = touchUsed && mode === 'cutscene';
+        touchControls.classList.toggle('hidden', !showGameplayControls && !showSkip);
+        if (touchStickZone) touchStickZone.classList.toggle('hidden', !showGameplayControls);
+        const actionsEl = touchControls.querySelector('.touch-actions');
+        if (actionsEl) actionsEl.classList.toggle('hidden', !showGameplayControls);
+        if (touchBtnPause) touchBtnPause.classList.toggle('hidden', !showGameplayControls);
+        if (touchBtnSkip) touchBtnSkip.classList.toggle('hidden', !showSkip);
+        if (touchBtnSmite) touchBtnSmite.classList.toggle('smite-ready', (smiteCharge || 0) >= 1);
+      },
       onScreenChange: (mode) => {
         if (screenTitle) screenTitle.classList.toggle('hidden', mode !== 'title');
         if (screenOptions) screenOptions.classList.toggle('hidden', mode !== 'options');
@@ -2451,6 +2572,121 @@
         if (btn) btn.click();
       }
     });
+
+    // Multi-Touch Virtual Stick & Action Buttons
+    if (touchControls) {
+      window.addEventListener('touchstart', () => { touchUsed = true; }, { passive: true, once: true });
+
+      let stickTouchId = null;
+      const maxStickRadius = 34;
+
+      const updateStickFromTouch = (touch) => {
+        if (!touchStickBase || !touchStickKnob) return;
+        const rect = touchStickBase.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const dx = touch.clientX - cx;
+        const dy = touch.clientY - cy;
+        const dist = Math.hypot(dx, dy);
+        const clamped = Math.min(maxStickRadius, dist);
+        const ang = Math.atan2(dy, dx);
+        const kx = Math.cos(ang) * clamped;
+        const ky = Math.sin(ang) * clamped;
+        touchStickKnob.style.transform = `translate(${kx}px, ${ky}px)`;
+
+        const normX = kx / maxStickRadius;
+        const normY = ky / maxStickRadius;
+        game.touchInput.left = normX < -0.28;
+        game.touchInput.right = normX > 0.28;
+        game.touchInput.up = normY < -0.35;
+        game.touchInput.down = normY > 0.42;
+        game.touchInput.aimAngle = dist > 10 ? ang : null;
+      };
+
+      const resetStick = () => {
+        stickTouchId = null;
+        if (touchStickKnob) touchStickKnob.style.transform = 'translate(0px, 0px)';
+        game.touchInput.left = false;
+        game.touchInput.right = false;
+        game.touchInput.up = false;
+        game.touchInput.down = false;
+        game.touchInput.aimAngle = null;
+      };
+
+      if (touchStickZone) {
+        touchStickZone.addEventListener('touchstart', (e) => {
+          e.preventDefault();
+          if (stickTouchId === null && e.changedTouches.length > 0) {
+            const t = e.changedTouches[0];
+            stickTouchId = t.identifier;
+            updateStickFromTouch(t);
+          }
+        }, { passive: false });
+
+        touchStickZone.addEventListener('touchmove', (e) => {
+          e.preventDefault();
+          for (const t of e.changedTouches) {
+            if (t.identifier === stickTouchId) {
+              updateStickFromTouch(t);
+              break;
+            }
+          }
+        }, { passive: false });
+
+        const onStickEnd = (e) => {
+          for (const t of e.changedTouches) {
+            if (t.identifier === stickTouchId) {
+              resetStick();
+              break;
+            }
+          }
+        };
+        touchStickZone.addEventListener('touchend', onStickEnd, { passive: true });
+        touchStickZone.addEventListener('touchcancel', onStickEnd, { passive: true });
+      }
+
+      const bindTouchBtn = (el, onPress, onRelease) => {
+        if (!el) return;
+        let activeId = null;
+        el.addEventListener('touchstart', (e) => {
+          e.preventDefault();
+          if (activeId === null && e.changedTouches.length > 0) {
+            activeId = e.changedTouches[0].identifier;
+            el.classList.add('active');
+            onPress();
+          }
+        }, { passive: false });
+        const endHandler = (e) => {
+          for (const t of e.changedTouches) {
+            if (t.identifier === activeId) {
+              activeId = null;
+              el.classList.remove('active');
+              if (onRelease) onRelease();
+              break;
+            }
+          }
+        };
+        el.addEventListener('touchend', endHandler, { passive: true });
+        el.addEventListener('touchcancel', endHandler, { passive: true });
+      };
+
+      bindTouchBtn(touchBtnJump, () => game.onKeyDown('Space'), () => {
+        game.player.jumpHeld = false;
+        if (game.player.vy < -180) game.player.vy *= 0.55;
+      });
+      bindTouchBtn(touchBtnAttack, () => { game.touchInput.fire = true; }, () => { game.touchInput.fire = false; });
+      bindTouchBtn(touchBtnDodge, () => game.triggerDodge());
+      bindTouchBtn(touchBtnWeapon, () => game.cycleWeapon());
+      bindTouchBtn(touchBtnSmite, () => game.triggerRosarySmite());
+      bindTouchBtn(touchBtnPause, () => {
+        if (game.screenMode === 'playing' && !game.gameOver && !game.stageCleared) {
+          game.paused = !game.paused;
+        }
+      });
+      bindTouchBtn(touchBtnSkip, () => {
+        if (game.screenMode === 'cutscene') game.skipCutscene();
+      });
+    }
 
     const btnOptionsBack = document.getElementById('btn-options-back');
     const btnCreditsBack = document.getElementById('btn-credits-back');

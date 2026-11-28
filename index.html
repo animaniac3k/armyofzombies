@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Army of Zombies: Chronicles of Father Johnathan Blackwood</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -17,6 +17,30 @@
         <div class="cabinet-stage">
           <canvas id="game-canvas" width="800" height="450"></canvas>
           <div class="version-tag">ver 0.12</div>
+
+          <!-- MOBILE MULTI-TOUCH CONTROLS OVERLAY -->
+          <div id="touch-controls" class="touch-controls hidden" aria-hidden="true">
+            <button id="touch-btn-pause" class="touch-util-btn" type="button" aria-label="Pause">⏸</button>
+            <button id="touch-btn-skip" class="touch-util-btn touch-skip-btn hidden" type="button">SKIP ⏭</button>
+
+            <div id="touch-stick-zone" class="touch-stick-zone">
+              <div id="touch-stick-base" class="touch-stick-base">
+                <div id="touch-stick-knob" class="touch-stick-knob"></div>
+              </div>
+            </div>
+
+            <div class="touch-actions">
+              <div class="touch-actions-top">
+                <button id="touch-btn-weapon" class="touch-btn touch-btn-sm" type="button">RELIC</button>
+                <button id="touch-btn-smite" class="touch-btn touch-btn-sm touch-btn-smite" type="button">SMITE</button>
+              </div>
+              <div class="touch-actions-main">
+                <button id="touch-btn-dodge" class="touch-btn touch-btn-md" type="button">DODGE</button>
+                <button id="touch-btn-attack" class="touch-btn touch-btn-lg touch-btn-atk" type="button">ATK</button>
+                <button id="touch-btn-jump" class="touch-btn touch-btn-lg touch-btn-jmp" type="button">JUMP</button>
+              </div>
+            </div>
+          </div>
 
           <!-- INTRO / TITLE SCREEN OVERLAY -->
           <div id="screen-title" class="cabinet-overlay">

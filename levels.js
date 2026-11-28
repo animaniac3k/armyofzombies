@@ -1312,7 +1312,7 @@ window.TRAINING_LEVEL = {
       id: 'move',
       kind: 'action',
       speaker: 'TRAINING',
-      text: 'Hold [A / D] or [← / →] to walk down the forest trail.',
+      text: 'Hold [A / D], [← / →], or Left Stick to walk down the forest trail.',
       storySpeaker: 'FATHER JOHNATHAN',
       storyText: 'Raised in Durham by Archbishop Malachi, I was sent north alone when St. Cuthbert\'s fell silent.'
     },
@@ -1320,31 +1320,71 @@ window.TRAINING_LEVEL = {
       id: 'jump',
       kind: 'action',
       speaker: 'TRAINING',
-      text: 'Press [SPACE] to Jump — tap [SPACE] twice midair to Double Jump onto the ridge!',
+      text: 'Press [SPACE] (or ✕ / JUMP) to leap over roots and low hazards.',
       storySpeaker: 'FATHER JOHNATHAN',
       storyText: 'The elders whispered that Malachi\'s ambitions reach beyond Durham... yet I trusted him like a father.'
+    },
+    {
+      id: 'doublejump',
+      kind: 'action',
+      speaker: 'TRAINING',
+      text: 'Tap [SPACE] (or ✕ / JUMP) a SECOND time midair to Double Jump onto high ridges!',
+      storySpeaker: 'FATHER JOHNATHAN',
+      storyText: 'No stone wall or cliffside will bar my pilgrimage while breath remains in my lungs.'
     },
     {
       id: 'attack',
       kind: 'action',
       speaker: 'TRAINING',
-      text: 'Press [J] or [Z] to hurl your Crucifix! Hold [W / ↑] to aim straight up.',
+      text: 'Press [J] or [Z] (or □ / ATK) to hurl your Crucifix at the undead!',
       storySpeaker: 'FATHER JOHNATHAN',
-      storyText: 'Even the woodland dead stir here. Beware wild chests too—some hold cursed traps!'
+      storyText: 'Even the woodland dead stir here. Steel your nerve and strike true.'
+    },
+    {
+      id: 'aim_up',
+      kind: 'action',
+      speaker: 'TRAINING',
+      text: 'Hold [W / ↑] (or aim up on Stick) while attacking to fire straight upward!',
+      storySpeaker: 'FATHER JOHNATHAN',
+      storyText: 'Crows and harpies dive from above—never leave the skies unwatched.'
+    },
+    {
+      id: 'chest',
+      kind: 'action',
+      speaker: 'TRAINING',
+      text: 'Leap onto the ridge ahead and walk into the Relic Chest to open it!',
+      storySpeaker: 'FATHER JOHNATHAN',
+      storyText: 'Beware wild chests in the dark lands too—some hold cursed traps!'
     },
     {
       id: 'weapon',
       kind: 'action',
       speaker: 'TRAINING',
-      text: 'Open the chest ahead, then press [Q] to switch between Relic Weapons!',
+      text: 'Press [Q] (or R1 / RELIC) to switch between your unlocked Relic Weapons!',
       storySpeaker: 'FATHER JOHNATHAN',
       storyText: 'A consecrated relic is a priest\'s shield. Darkness thickens toward St. Cuthbert\'s Kirk.'
+    },
+    {
+      id: 'kneel',
+      kind: 'action',
+      speaker: 'TRAINING',
+      text: 'Hold [S / ↓] (or Stick Down) to Kneel and fire low—or press [SPACE] to drop through platforms.',
+      storySpeaker: 'FATHER JOHNATHAN',
+      storyText: 'Patience and low stance keep a hunter alive when projectiles fly.'
     },
     {
       id: 'dodge',
       kind: 'action',
       speaker: 'TRAINING',
-      text: 'Hold [S / ↓] to kneel, or tap [SHIFT / K] to Dodge Roll! Press [E] for Rosary Smite.',
+      text: 'Tap [SHIFT / K] (or ○ / L1 / DODGE) to Dodge Roll through danger with brief invulnerability!',
+      storySpeaker: 'FATHER JOHNATHAN',
+      storyText: 'Swift footwork outpaces even the swiftest hound of the horde.'
+    },
+    {
+      id: 'smite',
+      kind: 'action',
+      speaker: 'TRAINING',
+      text: 'Press [E] (or △ / SMITE) to unleash Rosary Smite and purge nearby foes!',
       storySpeaker: 'FATHER JOHNATHAN',
       storyText: 'I am ready. Beyond the North Gate lies St. Cuthbert\'s Kirk—God guide my hand!'
     }
