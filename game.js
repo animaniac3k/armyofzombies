@@ -428,7 +428,7 @@
       // Populate stage enemies
       const archetypes = lvl.enemies;
       if (this.inTraining) {
-        [1120, 1980].forEach((tx, idx) => {
+        [1380, 2680].forEach((tx, idx) => {
           const arch = archetypes[idx % archetypes.length];
           this.enemies.push({
             ...arch,
@@ -1209,26 +1209,26 @@
       // Training Step Progression: Atomic Action Bubble -> Story Bubble -> Next Atomic Action
       if (this.inTraining && lvl.trainingSteps && this.trainingStepIdx < lvl.trainingSteps.length) {
         const step = lvl.trainingSteps[this.trainingStepIdx];
-        const zoneNextX = [280, 520, 740, 980, 1220, 1540, 1760, 1960, 2180, 2480][this.trainingStepIdx] || 2480;
+        const zoneNextX = [360, 720, 1080, 1440, 1760, 2060, 2360, 2660, 2980, 3360][this.trainingStepIdx] || 3360;
         if (!this.trainingShowingStory) {
           let done = false;
-          if (step.id === 'move') done = p.x >= 180;
-          else if (step.id === 'jump') done = !p.onGround || p.x >= 500;
-          else if (step.id === 'doublejump') done = p.doubleJumped || p.x >= 720;
-          else if (step.id === 'attack') done = p.fireCooldown > 0 || p.x >= 960;
-          else if (step.id === 'aim_up') done = (p.aim === 'up' && p.fireCooldown > 0) || p.x >= 1200;
-          else if (step.id === 'chest') done = this.chests.some((c) => c.opened) || p.x >= 1620;
-          else if (step.id === 'weapon') done = this.trainingSwitchedWeapon || p.x >= 1760;
-          else if (step.id === 'kneel') done = p.crouching || p.x >= 1960;
-          else if (step.id === 'dodge') done = p.dodgeTimer > 0 || p.x >= 2180;
-          else if (step.id === 'smite') done = p.smiteTimer > 0 || p.x >= 2420;
+          if (step.id === 'move') done = p.x >= 200;
+          else if (step.id === 'jump') done = !p.onGround || p.x >= 680;
+          else if (step.id === 'doublejump') done = p.doubleJumped || p.x >= 1040;
+          else if (step.id === 'attack') done = p.fireCooldown > 0 || p.x >= 1400;
+          else if (step.id === 'aim_up') done = (p.aim === 'up' && p.fireCooldown > 0) || p.x >= 1720;
+          else if (step.id === 'chest') done = this.chests.some((c) => c.opened) || p.x >= 2080;
+          else if (step.id === 'weapon') done = this.trainingSwitchedWeapon || p.x >= 2340;
+          else if (step.id === 'kneel') done = p.crouching || p.x >= 2640;
+          else if (step.id === 'dodge') done = p.dodgeTimer > 0 || p.x >= 2960;
+          else if (step.id === 'smite') done = p.smiteTimer > 0 || p.x >= 3300;
           if (done) {
             this.trainingShowingStory = true;
-            this.trainingStoryTimer = 2.6;
+            this.trainingStoryTimer = 4.2;
           }
         } else {
           this.trainingStoryTimer -= dt;
-          if ((this.trainingStoryTimer <= 0 && p.x >= zoneNextX) || p.x >= zoneNextX + 120) {
+          if ((this.trainingStoryTimer <= 0 && p.x >= zoneNextX) || p.x >= zoneNextX + 320) {
             if (this.trainingStepIdx < lvl.trainingSteps.length - 1) {
               this.trainingStepIdx += 1;
               this.trainingShowingStory = false;
@@ -2508,14 +2508,11 @@
         ctx.fillStyle = '#fde047';
         ctx.font = 'bold 24px "Cinzel", Georgia, serif';
         ctx.textAlign = 'center';
-        ctx.fillText(this.bannerTitle, W / 2, 168);
-        ctx.fillStyle = '#f1f5f9';
-        ctx.font = '600 17px "Crimson Pro", Georgia, serif';
-        ctx.fillText(this.bannerSub, W / 2, 198);
+        ctx.fillText(this.bannerTitle, W / 2, 174);
         if (this.waitingForStart && Math.floor(this.elapsed * 2.4) % 2 === 0) {
           ctx.fillStyle = '#93c5fd';
           ctx.font = 'bold 13px "Cinzel", Georgia, serif';
-          ctx.fillText(this.bossActive ? 'PRESS SPACE TO FIGHT!' : 'PRESS SPACE TO BEGIN', W / 2, 230);
+          ctx.fillText(this.bossActive ? 'PRESS SPACE TO FIGHT!' : 'PRESS SPACE TO BEGIN', W / 2, 206);
         }
         ctx.restore();
         ctx.textAlign = 'left';

@@ -1262,9 +1262,9 @@ window.TRAINING_LEVEL = {
   title: 'Cheviot Blackwood Trail',
   subtitle: 'The Dark Forest Approach',
   location: 'Cheviot Forest, Borderland',
-  stageLength: 2700,
-  checkpointX: 1350,
-  bossArenaX: 2520,
+  stageLength: 3600,
+  checkpointX: 1800,
+  bossArenaX: 3420,
   palette: {
     skyTop: '#041210',
     skyBottom: '#144439',
@@ -1299,94 +1299,94 @@ window.TRAINING_LEVEL = {
     height: 90
   },
   platforms: [
-    { x: 520, y: 295, w: 150, h: 16 },
-    { x: 700, y: 245, w: 150, h: 16 },
-    { x: 1460, y: 270, w: 160, h: 16 }
+    { x: 760, y: 295, w: 150, h: 16 },
+    { x: 960, y: 245, w: 150, h: 16 },
+    { x: 1880, y: 270, w: 160, h: 16 }
   ],
   pits: [],
   chests: [
-    { x: 1540, y: 270, reward: 'holywater' }
+    { x: 1960, y: 270, reward: 'holywater' }
   ],
   trainingSteps: [
     {
       id: 'move',
       kind: 'action',
       speaker: 'TRAINING',
-      text: 'Hold [A / D], [← / →], or Left Stick to walk down the forest trail.',
+      text: 'Hold [A / D] or [← / →] to walk forward.',
       storySpeaker: 'FATHER JOHNATHAN',
-      storyText: 'Raised in Durham by Archbishop Malachi, I was sent north alone when St. Cuthbert\'s fell silent.'
+      storyText: 'Malachi raised me in Durham—then sent me north alone.'
     },
     {
       id: 'jump',
       kind: 'action',
       speaker: 'TRAINING',
-      text: 'Press [SPACE] (or ✕ / JUMP) to leap over roots and low hazards.',
+      text: 'Press [SPACE] (or ✕) to Jump.',
       storySpeaker: 'FATHER JOHNATHAN',
-      storyText: 'The elders whispered that Malachi\'s ambitions reach beyond Durham... yet I trusted him like a father.'
+      storyText: 'St. Cuthbert\'s Kirk fell silent three nights ago.'
     },
     {
       id: 'doublejump',
       kind: 'action',
       speaker: 'TRAINING',
-      text: 'Tap [SPACE] (or ✕ / JUMP) a SECOND time midair to Double Jump onto high ridges!',
+      text: 'Tap [SPACE] twice midair to Double Jump!',
       storySpeaker: 'FATHER JOHNATHAN',
-      storyText: 'No stone wall or cliffside will bar my pilgrimage while breath remains in my lungs.'
+      storyText: 'No cliff or ruin will bar my pilgrimage.'
     },
     {
       id: 'attack',
       kind: 'action',
       speaker: 'TRAINING',
-      text: 'Press [J] or [Z] (or □ / ATK) to hurl your Crucifix at the undead!',
+      text: 'Press [J / Z] (or □) to throw your Crucifix!',
       storySpeaker: 'FATHER JOHNATHAN',
-      storyText: 'Even the woodland dead stir here. Steel your nerve and strike true.'
+      storyText: 'Even the woodland dead stir in this cursed mist.'
     },
     {
       id: 'aim_up',
       kind: 'action',
       speaker: 'TRAINING',
-      text: 'Hold [W / ↑] (or aim up on Stick) while attacking to fire straight upward!',
+      text: 'Hold [W / ↑] + Attack to fire straight up!',
       storySpeaker: 'FATHER JOHNATHAN',
-      storyText: 'Crows and harpies dive from above—never leave the skies unwatched.'
+      storyText: 'Crows and harpies strike from above—watch the skies.'
     },
     {
       id: 'chest',
       kind: 'action',
       speaker: 'TRAINING',
-      text: 'Leap onto the ridge ahead and walk into the Relic Chest to open it!',
+      text: 'Leap onto the ridge and open the Relic Chest!',
       storySpeaker: 'FATHER JOHNATHAN',
-      storyText: 'Beware wild chests in the dark lands too—some hold cursed traps!'
+      storyText: 'Beware wild chests—some hide cursed traps.'
     },
     {
       id: 'weapon',
       kind: 'action',
       speaker: 'TRAINING',
-      text: 'Press [Q] (or R1 / RELIC) to switch between your unlocked Relic Weapons!',
+      text: 'Press [Q] (or R1) to switch Relic Weapons!',
       storySpeaker: 'FATHER JOHNATHAN',
-      storyText: 'A consecrated relic is a priest\'s shield. Darkness thickens toward St. Cuthbert\'s Kirk.'
+      storyText: 'A consecrated relic is a priest\'s true shield.'
     },
     {
       id: 'kneel',
       kind: 'action',
       speaker: 'TRAINING',
-      text: 'Hold [S / ↓] (or Stick Down) to Kneel and fire low—or press [SPACE] to drop through platforms.',
+      text: 'Hold [S / ↓] to Kneel (or +[SPACE] to drop).',
       storySpeaker: 'FATHER JOHNATHAN',
-      storyText: 'Patience and low stance keep a hunter alive when projectiles fly.'
+      storyText: 'Keep low when bone and fire cross the path.'
     },
     {
       id: 'dodge',
       kind: 'action',
       speaker: 'TRAINING',
-      text: 'Tap [SHIFT / K] (or ○ / L1 / DODGE) to Dodge Roll through danger with brief invulnerability!',
+      text: 'Tap [SHIFT / K] (or ○ / L1) to Dodge Roll!',
       storySpeaker: 'FATHER JOHNATHAN',
-      storyText: 'Swift footwork outpaces even the swiftest hound of the horde.'
+      storyText: 'Swift footwork outpaces the fastest hound.'
     },
     {
       id: 'smite',
       kind: 'action',
       speaker: 'TRAINING',
-      text: 'Press [E] (or △ / SMITE) to unleash Rosary Smite and purge nearby foes!',
+      text: 'Press [E] (or △) to unleash Rosary Smite!',
       storySpeaker: 'FATHER JOHNATHAN',
-      storyText: 'I am ready. Beyond the North Gate lies St. Cuthbert\'s Kirk—God guide my hand!'
+      storyText: 'Beyond the North Gate lies the Kirk. God guide my hand!'
     }
   ]
 };
