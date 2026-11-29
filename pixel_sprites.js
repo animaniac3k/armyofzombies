@@ -1468,20 +1468,17 @@ window.PixelSprites = (() => {
   }
 
   // ==========================================================================
-  // PRE-BAKE HD FRAME BANKS
+  // LAZY-BAKED HD FRAME BANKS (built per-stage on demand for fast mobile boot)
   // ==========================================================================
-  const BANKS = {
-    grave_zombie: [0, 1, 2, 3, 4, 5].map((i) => buildZombieFrame(i)),
-    crypt_skeleton: [0, 1, 2, 3, 4, 5].map((i) => buildSkeletonFrame(i)),
-    night_crow: [0, 1, 2, 3, 4, 5].map((i) => buildCrowFrame(i)),
-    fallen_priest: [0, 1, 2, 3, 4, 5].map((i) => buildFallenPriestFrame(i)),
-    risen_knight: [0, 1, 2, 3, 4, 5].map((i) => buildRisenKnightFrame(i)),
-    crypt_bat: [0, 1, 2, 3, 4, 5].map((i) => buildCryptBatFrame(i)),
-    village_woman: [0, 1, 2, 3, 4, 5].map((i) => buildVillageWomanFrame(i)),
-    angus_boss: [0, 1, 2, 3].map((i) => buildAngusBossFrame(i)),
-
-    // Palette-shifted HD pixel art for matching Stages II–VI archetypes
-    frenzied_villager: [0, 1, 2, 3, 4, 5].map((i) =>
+  const ENEMY_FACTORIES = {
+    grave_zombie: () => [0, 1, 2, 3, 4, 5].map((i) => buildZombieFrame(i)),
+    crypt_skeleton: () => [0, 1, 2, 3, 4, 5].map((i) => buildSkeletonFrame(i)),
+    night_crow: () => [0, 1, 2, 3, 4, 5].map((i) => buildCrowFrame(i)),
+    fallen_priest: () => [0, 1, 2, 3, 4, 5].map((i) => buildFallenPriestFrame(i)),
+    risen_knight: () => [0, 1, 2, 3, 4, 5].map((i) => buildRisenKnightFrame(i)),
+    crypt_bat: () => [0, 1, 2, 3, 4, 5].map((i) => buildCryptBatFrame(i)),
+    village_woman: () => [0, 1, 2, 3, 4, 5].map((i) => buildVillageWomanFrame(i)),
+    frenzied_villager: () => [0, 1, 2, 3, 4, 5].map((i) =>
       buildZombieFrame(i, {
         skinDark: '#451a03',
         skinMid: '#9a3412',
@@ -1491,7 +1488,7 @@ window.PixelSprites = (() => {
         coatLight: '#d97706'
       })
     ),
-    drowned_pikeman: [0, 1, 2, 3, 4, 5].map((i) =>
+    drowned_pikeman: () => [0, 1, 2, 3, 4, 5].map((i) =>
       buildZombieFrame(i, {
         skinDark: '#0e7490',
         skinMid: '#06b6d4',
@@ -1501,7 +1498,7 @@ window.PixelSprites = (() => {
         coatLight: '#3b82f6'
       })
     ),
-    skeletal_prelate: [0, 1, 2, 3, 4, 5].map((i) =>
+    skeletal_prelate: () => [0, 1, 2, 3, 4, 5].map((i) =>
       buildSkeletonFrame(i, {
         eye: '#00e676',
         shroudDark: '#3b0764',
@@ -1512,7 +1509,7 @@ window.PixelSprites = (() => {
         ironLight: '#fde047'
       })
     ),
-    sea_harpy: [0, 1, 2, 3, 4, 5].map((i) =>
+    sea_harpy: () => [0, 1, 2, 3, 4, 5].map((i) =>
       buildCrowFrame(i, {
         featherDark: '#0c4a6e',
         featherMid: '#0284c7',
@@ -1521,7 +1518,7 @@ window.PixelSprites = (() => {
         rotPurple: '#1e3a8a'
       })
     ),
-    roof_gargoyle: [0, 1, 2, 3, 4, 5].map((i) =>
+    roof_gargoyle: () => [0, 1, 2, 3, 4, 5].map((i) =>
       buildCrowFrame(i, {
         featherDark: '#3b0764',
         featherMid: '#581c87',
@@ -1530,8 +1527,8 @@ window.PixelSprites = (() => {
         eye: '#fde047'
       })
     ),
-    plague_hound: [0, 1, 2, 3, 4, 5].map((i) => buildHoundFrame(i)),
-    apothecary_bomber: [0, 1, 2, 3, 4, 5].map((i) =>
+    plague_hound: () => [0, 1, 2, 3, 4, 5].map((i) => buildHoundFrame(i)),
+    apothecary_bomber: () => [0, 1, 2, 3, 4, 5].map((i) =>
       buildZombieFrame(i, {
         skinDark: '#365314',
         skinMid: '#65a30d',
@@ -1541,8 +1538,8 @@ window.PixelSprites = (() => {
         coatLight: '#6366f1'
       })
     ),
-    moss_clansman: [0, 1, 2, 3, 4, 5].map((i) => buildClansmanFrame(i)),
-    briar_stalker: [0, 1, 2, 3, 4, 5].map((i) =>
+    moss_clansman: () => [0, 1, 2, 3, 4, 5].map((i) => buildClansmanFrame(i)),
+    briar_stalker: () => [0, 1, 2, 3, 4, 5].map((i) =>
       buildSkeletonFrame(i, {
         eye: '#69f0ae',
         shroudDark: '#064e3b',
@@ -1553,8 +1550,8 @@ window.PixelSprites = (() => {
         ironLight: '#a16207'
       })
     ),
-    bog_wisp: [0, 1, 2, 3, 4, 5].map((i) => buildWispFrame(i, { core: '#69f0ae', mid: '#10b981', dark: '#064e3b' })),
-    dragoon_musketeer: [0, 1, 2, 3, 4, 5].map((i) =>
+    bog_wisp: () => [0, 1, 2, 3, 4, 5].map((i) => buildWispFrame(i, { core: '#69f0ae', mid: '#10b981', dark: '#064e3b' })),
+    dragoon_musketeer: () => [0, 1, 2, 3, 4, 5].map((i) =>
       buildSkeletonFrame(i, {
         eye: '#38bdf8',
         shroudDark: '#7f1d1d',
@@ -1565,7 +1562,7 @@ window.PixelSprites = (() => {
         ironLight: '#94a3b8'
       })
     ),
-    royal_halberdier: [0, 1, 2, 3, 4, 5].map((i) =>
+    royal_halberdier: () => [0, 1, 2, 3, 4, 5].map((i) =>
       buildRisenKnightFrame(i, {
         surcoatDark: '#3b0764',
         surcoatMid: '#7e22ce',
@@ -1575,7 +1572,7 @@ window.PixelSprites = (() => {
         eye: '#fb7185'
       })
     ),
-    plague_cultist: [0, 1, 2, 3, 4, 5].map((i) =>
+    plague_cultist: () => [0, 1, 2, 3, 4, 5].map((i) =>
       buildSkeletonFrame(i, {
         eye: '#f43f5e',
         shroudDark: '#4c0519',
@@ -1586,19 +1583,24 @@ window.PixelSprites = (() => {
         ironLight: '#9ca3af'
       })
     ),
-    bone_golem: [0, 1, 2, 3, 4, 5].map((i) => buildGolemFrame(i)),
-    wraith_deacon: [0, 1, 2, 3, 4, 5].map((i) => buildWispFrame(i, { core: '#00e676', mid: '#8b5cf6', dark: '#2e1065' })),
-    kelpie_crawler: [0, 1, 2, 3, 4, 5].map((i) => buildKelpieCrawlerFrame(i)),
-    lantern_wraith: [0, 1, 2, 3, 4, 5].map((i) => buildLanternWraithFrame(i)),
-    necro_acolyte: [0, 1, 2, 3, 4, 5].map((i) => buildNecroAcolyteFrame(i)),
+    bone_golem: () => [0, 1, 2, 3, 4, 5].map((i) => buildGolemFrame(i)),
+    wraith_deacon: () => [0, 1, 2, 3, 4, 5].map((i) => buildWispFrame(i, { core: '#00e676', mid: '#8b5cf6', dark: '#2e1065' })),
+    kelpie_crawler: () => [0, 1, 2, 3, 4, 5].map((i) => buildKelpieCrawlerFrame(i)),
+    lantern_wraith: () => [0, 1, 2, 3, 4, 5].map((i) => buildLanternWraithFrame(i)),
+    necro_acolyte: () => [0, 1, 2, 3, 4, 5].map((i) => buildNecroAcolyteFrame(i))
+  };
 
-    boss_2: [0, 1, 2, 3].map((i) => buildStageBossFrame(2, i, 1)),
-    boss_3: [0, 1, 2, 3].map((i) => buildStageBossFrame(3, i, 1)),
-    boss_4: [0, 1, 2, 3].map((i) => buildStageBossFrame(4, i, 1)),
-    boss_5: [0, 1, 2, 3].map((i) => buildStageBossFrame(5, i, 1)),
-    boss_6_p1: [0, 1, 2, 3].map((i) => buildStageBossFrame(6, i, 1)),
-    boss_6_p2: [0, 1, 2, 3].map((i) => buildStageBossFrame(6, i, 2)),
+  const BOSS_FACTORIES = {
+    angus_boss: () => [0, 1, 2, 3].map((i) => buildAngusBossFrame(i)),
+    boss_2: () => [0, 1, 2, 3].map((i) => buildStageBossFrame(2, i, 1)),
+    boss_3: () => [0, 1, 2, 3].map((i) => buildStageBossFrame(3, i, 1)),
+    boss_4: () => [0, 1, 2, 3].map((i) => buildStageBossFrame(4, i, 1)),
+    boss_5: () => [0, 1, 2, 3].map((i) => buildStageBossFrame(5, i, 1)),
+    boss_6_p1: () => [0, 1, 2, 3].map((i) => buildStageBossFrame(6, i, 1)),
+    boss_6_p2: () => [0, 1, 2, 3].map((i) => buildStageBossFrame(6, i, 2))
+  };
 
+  const BANKS = {
     johnathan: {
       iron: {
         idle: buildJohnathanFrame('iron', 'idle'),
@@ -1665,12 +1667,47 @@ window.PixelSprites = (() => {
     ctx.restore();
   }
 
+  function getEnemyBank(type) {
+    if (!BANKS[type] && ENEMY_FACTORIES[type]) {
+      BANKS[type] = ENEMY_FACTORIES[type]();
+    }
+    return BANKS[type] || null;
+  }
+
+  function getBossBank(levelId, phase = 1) {
+    let key = 'angus_boss';
+    if (levelId === 2) key = 'boss_2';
+    else if (levelId === 3) key = 'boss_3';
+    else if (levelId === 4) key = 'boss_4';
+    else if (levelId === 5) key = 'boss_5';
+    else if (levelId === 6) key = phase >= 2 ? 'boss_6_p2' : 'boss_6_p1';
+    if (!BANKS[key] && BOSS_FACTORIES[key]) {
+      BANKS[key] = BOSS_FACTORIES[key]();
+    }
+    return BANKS[key] || null;
+  }
+
+  /** Pre-bake only the active stage's enemy & boss sprite banks before gameplay starts. */
+  function preloadStage(level) {
+    if (!level) return;
+    if (Array.isArray(level.enemies)) {
+      for (const en of level.enemies) getEnemyBank(en.type);
+    }
+    if (level.id === 6) {
+      getEnemyBank('grave_zombie'); // summoned thralls
+      getBossBank(6, 1);
+      getBossBank(6, 2);
+    } else if (level.id) {
+      getBossBank(level.id, 1);
+    }
+  }
+
   function hasEnemyBank(type) {
-    return Boolean(BANKS[type]);
+    return Boolean(BANKS[type] || ENEMY_FACTORIES[type]);
   }
 
   function drawAnimatedEnemy(ctx, e, t = 0) {
-    const bank = BANKS[e.type];
+    const bank = getEnemyBank(e.type);
     if (!bank) return false;
     const tt = Number.isFinite(t) ? t : 0;
     let idx = 0;
@@ -1692,12 +1729,7 @@ window.PixelSprites = (() => {
   }
 
   function drawAnimatedBoss(ctx, boss, levelId, t = 0) {
-    let bank = BANKS.angus_boss;
-    if (levelId === 2) bank = BANKS.boss_2;
-    else if (levelId === 3) bank = BANKS.boss_3;
-    else if (levelId === 4) bank = BANKS.boss_4;
-    else if (levelId === 5) bank = BANKS.boss_5;
-    else if (levelId === 6) bank = (boss.phase >= 2 ? BANKS.boss_6_p2 : BANKS.boss_6_p1);
+    const bank = getBossBank(levelId, boss.phase || 1);
     if (!bank) return false;
     const tt = Number.isFinite(t) ? t : 0;
     const idx = Math.abs(Math.floor(tt * 2.2)) % bank.length;
@@ -1734,6 +1766,9 @@ window.PixelSprites = (() => {
   return {
     BANKS,
     hasEnemyBank,
+    getEnemyBank,
+    getBossBank,
+    preloadStage,
     drawAnimatedEnemy,
     drawAnimatedBoss,
     drawAnimatedJohnathan,

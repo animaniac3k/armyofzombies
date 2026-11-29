@@ -2000,31 +2000,37 @@ window.PixelBackgrounds = (() => {
         ctx.fillRect(fx, fy, 3, 3);
       }
     } else if (level.id === 4) {
-      // Driving diagonal pixel rain
+      // Driving diagonal pixel rain (batched into 1 draw call)
       ctx.fillStyle = 'rgba(186, 230, 253, 0.45)';
+      ctx.beginPath();
       for (let i = 0; i < 42; i++) {
         const rx = mod(Math.round(i * 43 - t * 240 - camX * 0.54), w);
         const ry = mod(Math.round(i * 37 + t * 520), h);
-        ctx.fillRect(rx, ry, 2, 10);
+        ctx.rect(rx, ry, 2, 10);
       }
+      ctx.fill();
     } else if (level.id === 5) {
       // Ash & crimson mist
       ctx.fillStyle = 'rgba(244, 63, 94, 0.1)';
       ctx.fillRect(0, GROUND_Y - 26, w, 26);
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.45)';
+      ctx.beginPath();
       for (let i = 0; i < 18; i++) {
         const ax = mod(Math.round(i * 73 - camX * 0.56 - t * 25), w);
         const ay = mod(Math.round(i * 41 + t * 28), h);
-        ctx.fillStyle = 'rgba(226, 232, 240, 0.45)';
-        ctx.fillRect(ax, ay, 2, 2);
+        ctx.rect(ax, ay, 2, 2);
       }
+      ctx.fill();
     } else if (level.id === 6) {
       // Rising green soul-wisps
+      ctx.fillStyle = 'rgba(0, 230, 118, 0.65)';
+      ctx.beginPath();
       for (let i = 0; i < 18; i++) {
         const wx = mod(Math.round(i * 77 - camX * 0.56 + Math.sin(t * 1.8 + i) * 14), w);
         const wy = mod(Math.round(GROUND_Y - (t * (26 + (i % 3) * 10) + i * 31)), h);
-        ctx.fillStyle = 'rgba(0, 230, 118, 0.65)';
-        ctx.fillRect(wx, wy, 3, 3);
+        ctx.rect(wx, wy, 3, 3);
       }
+      ctx.fill();
     }
     ctx.restore();
     drawBottomForegroundLayer(ctx, w, h, camX, level);

@@ -150,10 +150,8 @@
       const isMobileLike = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') || Math.min(vw, vh) < 768;
       if (quality === 'perf') return 1;
       if (quality === 'standard') return 2;
-      if (quality === 'high') return Math.max(3, Math.ceil(dpr));
-      if (isMobileLike) {
-        return Math.max(vw, vh) >= 640 && dpr >= 2 ? 2 : 1;
-      }
+      if (quality === 'high') return Math.min(3, Math.max(2, Math.ceil(dpr)));
+      if (isMobileLike) return 1;
       return Math.min(3, Math.max(2, Math.ceil(dpr)));
     }
 
@@ -164,6 +162,7 @@
         this.renderScale = nextScale;
         this.canvas.width = W * this.renderScale;
         this.canvas.height = H * this.renderScale;
+        this._deathBeamGrad = null;
       }
     }
 
@@ -391,20 +390,15 @@
 
       if (this.gameOver || this.stageCleared) {
         if (code === 'Enter' || code === 'Space') {
+          this.score = 0;
+          this.lives = 3;
           if (this.stageCleared) {
-            if (this.levelIndex < window.GAME_LEVELS.length - 1) {
-              this.start(this.levelIndex + 1, false);
-            } else {
-              this.score = 0;
-              this.lives = 3;
-              this.showScreen('title');
-            }
+            this.showScreen('title');
           } else {
-            this.score = 0;
-            this.lives = 3;
             const optWep = this.options.weapon || 'fist';
             this.unlockedWeapons = optWep !== 'fist' ? [optWep] : [];
             this.beginStage(this.levelIndex, false, this.options.armor);
+            this.player.weapon = this.unlockedWeapons[0] || 'fist';
           }
         }
         return;
@@ -585,6 +579,9 @@
     loadLevel(idx, jumpToBoss = false, keepArmor = 'iron') {
       this.levelIndex = idx;
       const lvl = this.getActiveLevel();
+      if (window.PixelSprites && window.PixelSprites.preloadStage) {
+        window.PixelSprites.preloadStage(lvl);
+      }
       const prevWeapon = this.player ? this.player.weapon : 'crucifix';
       this.player = this.makeFreshPlayer(keepArmor);
       this.player.weapon = prevWeapon;
@@ -1218,7 +1215,15 @@
       const res = { left: false, right: false, up: false, down: false, fire: false, aimAngle: null };
       if (!navigator.getGamepads) return res;
       const pads = navigator.getGamepads();
-      const gp = pads && (pads[0] || Array.from(pads).find(Boolean));
+      let gp = pads && pads[0];
+      if (!gp && pads) {
+        for (let i = 1; i < pads.length; i++) {
+          if (pads[i]) {
+            gp = pads[i];
+            break;
+          }
+        }
+      }
       if (!gp) return res;
 
       const lx = gp.axes[0] || 0;
@@ -1433,8 +1438,18 @@
             this.player.x = respawnX;
             this.player.invulnTimer = 2.0;
             this.cameraX = Math.max(0, respawnX - 200);
+            this.bossActive = false;
+            this.bossCutsceneDelay = 0;
+            if (this.boss && !this.inTraining) {
+              this.boss.hp = this.boss.maxHp;
+              this.boss.phase = 1;
+              this.boss.x = lvl.bossArenaX + 420;
+              this.boss.y = GROUND_Y - this.boss.height;
+              this.boss.vx = 0;
+              this.boss.attackTimer = 1.4;
+            }
             if (window.GameAudio) {
-              window.GameAudio.startMusic(this.bossActive ? 'boss' : this.inTraining ? 'stage3' : `stage${lvl.id}`);
+              window.GameAudio.startMusic(this.inTraining ? 'stage3' : `stage${lvl.id}`);
             }
           }
         }
@@ -1565,6 +1580,7 @@
 
       if (p.y > H + 40) {
         p.armor = 'drawers';
+        p.invulnTimer = 0;
         this.unlockedWeapons = [];
         p.weapon = 'fist';
         this.hurtPlayer();
@@ -1936,31 +1952,34 @@
             } else if (act === 'summon') {
               const activeThralls = this.enemies.filter((o) => o.isSummoned && o.hp > 0).length + spawnedMinions.length;
               if (activeThralls < 2) {
-                SFX.zombieGroan();
-                const sx = Math.max(40, Math.min(lvl.bossArenaX - 60, en.x + en.dir * 48));
-                this.spawnBurst(sx, GROUND_Y - 24, '#00e676', 12);
-                spawnedMinions.push({
-                  type: 'grave_zombie',
-                  name: 'Risen Thrall',
-                  hp: 1,
-                  speed: 62,
-                  width: 30,
-                  height: 46,
-                  behavior: 'lurch',
-                  score: 50,
-                  x: sx,
-                  y: GROUND_Y - 46,
-                  baseY: GROUND_Y - 46,
-                  dir: en.dir,
-                  vx: 0,
-                  vy: 0,
-                  onGround: true,
-                  canJumpGaps: false,
-                  fireTimer: 2,
-                  isSummoned: true,
-                  noDrop: true,
-                  frame: 0
-                });
+                let sx = Math.max(40, Math.min(lvl.bossArenaX - 60, en.x + en.dir * 48));
+                if (isOverOpenChasm(lvl, sx, -14)) sx = en.x;
+                if (!isOverOpenChasm(lvl, sx, -14)) {
+                  SFX.zombieGroan();
+                  this.spawnBurst(sx, GROUND_Y - 24, '#00e676', 12);
+                  spawnedMinions.push({
+                    type: 'grave_zombie',
+                    name: 'Risen Thrall',
+                    hp: 1,
+                    speed: 62,
+                    width: 30,
+                    height: 46,
+                    behavior: 'lurch',
+                    score: 50,
+                    x: sx,
+                    y: GROUND_Y - 46,
+                    baseY: GROUND_Y - 46,
+                    dir: en.dir,
+                    vx: 0,
+                    vy: 0,
+                    onGround: true,
+                    canJumpGaps: false,
+                    fireTimer: 2,
+                    isSummoned: true,
+                    noDrop: true,
+                    frame: 0
+                  });
+                }
               }
             }
           }
@@ -3097,10 +3116,13 @@
       if (this.dyingTimer > 0) {
         // Heavenly Light Beam & Comical Swaying Ascent with Shoulder-Attached Angel Wings
         ctx.save();
-        const beamGrad = ctx.createLinearGradient(this.player.x, 0, this.player.x, H);
-        beamGrad.addColorStop(0, 'rgba(254, 249, 195, 0.34)');
-        beamGrad.addColorStop(1, 'rgba(253, 224, 71, 0.04)');
-        ctx.fillStyle = beamGrad;
+        if (!this._deathBeamGrad) {
+          const g = ctx.createLinearGradient(0, 0, 0, H);
+          g.addColorStop(0, 'rgba(254, 249, 195, 0.34)');
+          g.addColorStop(1, 'rgba(253, 224, 71, 0.04)');
+          this._deathBeamGrad = g;
+        }
+        ctx.fillStyle = this._deathBeamGrad;
         ctx.fillRect(this.player.x - 36, 0, 72, H);
 
         const lean = Math.sin(this.elapsed * 6.5) * 0.26;
@@ -3559,12 +3581,25 @@
 
       let stickTouchId = null;
       const maxStickRadius = 34;
+      let stickCenter = null;
+
+      const refreshStickCenter = () => {
+        if (!touchStickBase) return;
+        const rect = touchStickBase.getBoundingClientRect();
+        stickCenter = { cx: rect.left + rect.width / 2, cy: rect.top + rect.height / 2 };
+      };
+      window.addEventListener('resize', () => {
+        stickCenter = null;
+        if (game.options.quality === 'auto' || game.options.quality === 'high') {
+          game.setGraphicsQuality(game.options.quality);
+        }
+      });
 
       const updateStickFromTouch = (touch) => {
         if (!touchStickBase || !touchStickKnob) return;
-        const rect = touchStickBase.getBoundingClientRect();
-        const cx = rect.left + rect.width / 2;
-        const cy = rect.top + rect.height / 2;
+        if (!stickCenter) refreshStickCenter();
+        const cx = stickCenter.cx;
+        const cy = stickCenter.cy;
         const dx = touch.clientX - cx;
         const dy = touch.clientY - cy;
         const dist = Math.hypot(dx, dy);
@@ -3585,6 +3620,7 @@
 
       const resetStick = () => {
         stickTouchId = null;
+        stickCenter = null;
         if (touchStickKnob) touchStickKnob.style.transform = 'translate(0px, 0px)';
         game.touchInput.left = false;
         game.touchInput.right = false;
@@ -3599,6 +3635,7 @@
           if (stickTouchId === null && e.changedTouches.length > 0) {
             const t = e.changedTouches[0];
             stickTouchId = t.identifier;
+            refreshStickCenter();
             updateStickFromTouch(t);
           }
         }, { passive: false });
