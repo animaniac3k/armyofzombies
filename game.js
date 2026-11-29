@@ -61,6 +61,7 @@
         bossSlam: () => {},
         bossDefeat: () => {},
         bellToll: () => {},
+        deathMelody: () => {},
         footstep: () => {},
         throwCrucifix: () => {},
         throwHolyWater: () => {},
@@ -1179,8 +1180,10 @@
         this.lives -= 1;
         this.unlockedWeapons = [];
         p.weapon = 'fist';
+        if (window.GameAudio) window.GameAudio.stopMusic();
         SFX.armorBreak();
-        SFX.bellToll();
+        if (SFX.deathMelody) SFX.deathMelody();
+        else SFX.bellToll();
         p.y = Math.min(p.y, GROUND_Y - 40);
         p.vx = 0;
         p.vy = 0;
@@ -1430,6 +1433,9 @@
             this.player.x = respawnX;
             this.player.invulnTimer = 2.0;
             this.cameraX = Math.max(0, respawnX - 200);
+            if (window.GameAudio) {
+              window.GameAudio.startMusic(this.bossActive ? 'boss' : this.inTraining ? 'stage3' : `stage${lvl.id}`);
+            }
           }
         }
         return;
@@ -2107,23 +2113,31 @@
             en.type === 'crypt_bat' ||
             en.type === 'sea_harpy' ||
             en.type === 'roof_gargoyle';
+          const isFlyingEnemy =
+            isBirdOrBat ||
+            en.behavior === 'swoop' ||
+            en.behavior === 'homing_wisp' ||
+            en.behavior === 'diagonal_ring';
+          const dropY = isFlyingEnemy
+            ? Math.min(GROUND_Y - 56, Math.max(195, en.y + 8))
+            : GROUND_Y - 22;
           if (isBirdOrBat && Math.random() < 0.3) {
             this.pickups.push({
               x: en.x,
-              y: Math.min(GROUND_Y - 22, en.y + 8),
+              y: dropY,
               kind: 'health',
               life: 12
             });
           } else if (!isBirdOrBat && !en.noDrop) {
             const roll = Math.random();
             if (roll < 0.09) {
-              this.pickups.push({ x: en.x, y: GROUND_Y - 22, kind: 'crucifix', life: 12 });
+              this.pickups.push({ x: en.x, y: dropY, kind: 'crucifix', life: 12 });
             } else if (lvl.id >= 5 && roll < 0.16) {
-              this.pickups.push({ x: en.x, y: GROUND_Y - 22, kind: 'daggers', life: 12 });
+              this.pickups.push({ x: en.x, y: dropY, kind: 'daggers', life: 12 });
             } else if (roll < 0.22) {
-              this.pickups.push({ x: en.x, y: GROUND_Y - 22, kind: 'holywater', life: 12 });
+              this.pickups.push({ x: en.x, y: dropY, kind: 'holywater', life: 12 });
             } else if (lvl.id >= 3 && roll < 0.28) {
-              this.pickups.push({ x: en.x, y: GROUND_Y - 22, kind: 'sword', life: 12 });
+              this.pickups.push({ x: en.x, y: dropY, kind: 'sword', life: 12 });
             }
           }
           return false;

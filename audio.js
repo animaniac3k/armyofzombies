@@ -307,6 +307,41 @@ window.GameAudio = (() => {
         playTone(sfxGain, f, 0.28, 'square', 0.11, null, 2800, idx * 0.11);
       });
       sfx.bellToll(293.66);
+    },
+
+    deathMelody() {
+      if (sfxMuted) return;
+      ensureContext();
+      // 1) Brief solemn D-minor lament sigh (sad)
+      [
+        [74, 0.0, 0.14],
+        [73, 0.14, 0.14],
+        [72, 0.28, 0.14],
+        [70, 0.42, 0.22]
+      ].forEach(([m, del, dur]) => {
+        playTone(sfxGain, midiToFreq(m), dur, 'triangle', 0.16, null, 1400, del);
+      });
+      playTone(sfxGain, midiToFreq(50), 0.5, 'triangle', 0.14, null, 450, 0.0);
+
+      // 2) Playful bouncy angel-wing waltz ascending up to heaven (funny)
+      [
+        [69, 0.64, 0.12],
+        [70, 0.76, 0.12],
+        [74, 0.88, 0.12],
+        [76, 1.0, 0.12],
+        [77, 1.12, 0.12],
+        [81, 1.24, 0.16]
+      ].forEach(([m, del, dur], idx) => {
+        const f = midiToFreq(m);
+        playTone(sfxGain, f, dur, 'square', 0.09, null, 2100, del);
+        playTone(sfxGain, midiToFreq(idx % 2 === 0 ? 50 : 57), 0.1, 'triangle', 0.11, null, 600, del);
+      });
+
+      // 3) Cheeky harp-gliss + winged whistle finale
+      [74, 77, 81, 86].forEach((m, idx) => {
+        playTone(sfxGain, midiToFreq(m), 0.14, 'sine', 0.12, null, 3200, 1.42 + idx * 0.06);
+      });
+      playTone(sfxGain, midiToFreq(86), 0.16, 'triangle', 0.11, midiToFreq(88), 2600, 1.68);
     }
   };
 
