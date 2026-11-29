@@ -325,7 +325,7 @@
           }
           return;
         }
-        if (code === 'Enter' || code === 'Space' || code === 'Escape') {
+        if (code === 'Enter' || code === 'Space' || code === 'KeyJ' || code === 'KeyZ' || code === 'Escape') {
           this.advanceWorldMap();
         }
         return;
@@ -334,7 +334,7 @@
       if (this.screenMode === 'cutscene') {
         if (code === 'Escape') {
           this.skipCutscene();
-        } else if (code === 'Enter' || code === 'Space') {
+        } else if (code === 'Enter' || code === 'Space' || code === 'KeyJ' || code === 'KeyZ') {
           this.advanceCutscene();
         }
         return;
@@ -928,7 +928,7 @@
         this.completedLevels.clear();
         const optWep = this.options.weapon || 'fist';
         this.unlockedWeapons = optWep !== 'fist' ? [optWep] : [];
-        this.player = null;
+        if (this.player) this.player.weapon = optWep;
       }
       const afterPre = () => {
         if (!jumpToBoss && !skipStartMap) {
@@ -967,7 +967,7 @@
       }
       this.render();
       if (this.ui && this.ui.syncTouchUI) {
-        this.ui.syncTouchUI(this.screenMode, this.player.smiteCharge, this.paused, this.inTraining);
+        this.ui.syncTouchUI(this.screenMode, this.player ? this.player.smiteCharge : 0, this.paused, this.inTraining);
       }
       this.rafId = requestAnimationFrame((nextTs) => this.loop(nextTs));
     }
@@ -1179,12 +1179,15 @@
 
       const crossPressed = edge(0);   // PS Cross (✕)
       const circlePressed = edge(1);  // PS Circle (○)
+      const squarePressed = edge(2);  // PS Square (□)
       const trianglePressed = edge(3); // PS Triangle (△)
       const l1Pressed = edge(4);      // PS L1
       const r1Pressed = edge(5);      // PS R1
       const l2Pressed = edge(6);      // PS L2
+      const r2Pressed = edge(7);      // PS R2
       const sharePressed = edge(8);   // PS Share / Create
       const optionsPressed = edge(9); // PS Options / Start
+      const padConfirm = crossPressed || squarePressed || r2Pressed;
 
       // Menu, Cutscene, Map, Pause & Prompt navigation
       if (this.screenMode === 'title') {
@@ -1205,11 +1208,11 @@
         return res;
       }
       if (this.screenMode === 'map') {
-        if (crossPressed || optionsPressed) this.advanceWorldMap();
+        if (padConfirm || optionsPressed) this.advanceWorldMap();
         return res;
       }
       if (this.screenMode === 'cutscene') {
-        if (crossPressed) this.advanceCutscene();
+        if (padConfirm) this.advanceCutscene();
         else if (circlePressed || optionsPressed) this.skipCutscene();
         return res;
       }
@@ -1966,12 +1969,12 @@
       ctx.font = 'bold 12px "Crimson Pro", Georgia, serif';
       ctx.textBaseline = 'middle';
       ctx.textAlign = 'left';
-      const tag = cs.type === 'pre' ? `Stage ${lvl.roman} Prologue` : `Stage ${lvl.roman} Epilogue`;
-      ctx.fillText(`${tag} — ${lvl.title}`, 18, 17);
+      const headerTitle = cs.type === 'boss' ? `Stage ${lvl.roman} — ${lvl.boss.name}` : `Stage ${lvl.roman} — ${lvl.title}`;
+      ctx.fillText(headerTitle, 18, 17);
       ctx.textAlign = 'right';
       ctx.fillStyle = '#94a3b8';
       ctx.font = '600 11px "Crimson Pro", Georgia, serif';
-      ctx.fillText(`Panel ${cs.beatIndex + 1}/${beats.length}  •  [Space / Click] Next  •  [Esc] Skip`, W - 18, 17);
+      ctx.fillText(`Panel ${cs.beatIndex + 1}/${beats.length}  •  [Space / Fire / Click] Next  •  [Esc] Skip`, W - 18, 17);
 
       // Comic Panel Geometry (2-panel, 3-panel, or 4-panel 2x2 strip)
       const panels =
@@ -2004,11 +2007,32 @@
           ctx.strokeStyle = '#1e293b';
           ctx.lineWidth = 3;
           ctx.strokeRect(pan.x, pan.y, pan.w, pan.h);
-          ctx.fillStyle = '#334155';
-          ctx.font = 'bold 14px "Crimson Pro", Georgia, serif';
+          ctx.save();
+          ctx.imageSmoothingEnabled = true;
+          const cx = pan.x + pan.w / 2;
+          const cy = pan.y + pan.h / 2;
+          // Subtle gothic cross crest
+          ctx.fillStyle = 'rgba(251, 191, 36, 0.2)';
+          ctx.fillRect(cx - 2, cy - 42, 4, 20);
+          ctx.fillRect(cx - 8, cy - 36, 16, 4);
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
-          ctx.fillText(`PANEL ${idx + 1}`, pan.x + pan.w / 2, pan.y + pan.h / 2);
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = 'bold 13px "Crimson Pro", Georgia, serif';
+          ctx.fillText(lvl.subtitle || lvl.title, cx, cy - 6, pan.w - 36);
+          const teaser =
+            cs.type === 'boss'
+              ? 'A lord of the risen horde stirs in the shadows ahead…'
+              : cs.type === 'post'
+                ? 'The bells of Northumbria echo as the pilgrimage presses north…'
+                : `The road through ${lvl.location} awaits in the mist…`;
+          ctx.fillStyle = '#64748b';
+          ctx.font = 'italic 12px "Crimson Pro", Georgia, serif';
+          ctx.fillText(teaser, cx, cy + 16, pan.w - 36);
+          ctx.fillStyle = 'rgba(253, 224, 71, 0.55)';
+          ctx.font = '600 10.5px "Crimson Pro", Georgia, serif';
+          ctx.fillText('[Space / Fire / Click] Continue', cx, cy + 40);
+          ctx.restore();
           return;
         }
 
