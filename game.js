@@ -1177,6 +1177,8 @@
         this.spawnBurst(p.x, p.y + 20, '#fde047', 16);
       } else {
         this.lives -= 1;
+        this.unlockedWeapons = [];
+        p.weapon = 'fist';
         SFX.armorBreak();
         SFX.bellToll();
         p.y = Math.min(p.y, GROUND_Y - 40);
@@ -1402,8 +1404,8 @@
 
       if (this.dyingTimer > 0) {
         this.dyingTimer -= dt;
-        p.y -= 185 * dt;
-        p.x += Math.sin(this.elapsed * 5) * 16 * dt;
+        p.y -= 165 * dt;
+        p.x += Math.cos(this.elapsed * 6.5) * 95 * dt;
         if (Math.random() < 0.35) {
           this.particles.push({
             x: p.x + (Math.random() - 0.5) * 24,
@@ -1422,9 +1424,9 @@
             this.gameOver = true;
           } else {
             const respawnX = p.x >= lvl.checkpointX ? lvl.checkpointX : 90;
-            const keptWeapon = p.weapon;
+            this.unlockedWeapons = [];
             this.player = this.makeFreshPlayer(this.options.armor || 'iron');
-            this.player.weapon = keptWeapon;
+            this.player.weapon = 'fist';
             this.player.x = respawnX;
             this.player.invulnTimer = 2.0;
             this.cameraX = Math.max(0, respawnX - 200);
@@ -3080,7 +3082,7 @@
       }
 
       if (this.dyingTimer > 0) {
-        // Heavenly Light Beam & Flapping Angel Wings as Father Johnathan ascends
+        // Heavenly Light Beam & Comical Swaying Ascent with Shoulder-Attached Angel Wings
         ctx.save();
         const beamGrad = ctx.createLinearGradient(this.player.x, 0, this.player.x, H);
         beamGrad.addColorStop(0, 'rgba(254, 249, 195, 0.34)');
@@ -3088,18 +3090,33 @@
         ctx.fillStyle = beamGrad;
         ctx.fillRect(this.player.x - 36, 0, 72, H);
 
-        const flap = Math.sin(this.elapsed * 16) * 0.42;
+        const lean = Math.sin(this.elapsed * 6.5) * 0.26;
+        const flap = Math.sin(this.elapsed * 18) * 0.48;
+        ctx.save();
+        ctx.translate(this.player.x, this.player.y + 26);
+        ctx.rotate(lean);
+
+        // Attached shoulder wings (drawn behind Johnathan)
         for (const side of [-1, 1]) {
           ctx.save();
-          ctx.translate(this.player.x + side * 6, this.player.y + 20);
+          ctx.translate(side * 4, -5);
           ctx.scale(side, 1);
-          ctx.rotate(-0.35 + flap);
+          ctx.rotate(-0.28 + flap);
           ctx.fillStyle = '#ffffff';
           ctx.beginPath();
-          ctx.moveTo(0, 0);
-          ctx.quadraticCurveTo(22, -20, 38, -6);
-          ctx.quadraticCurveTo(26, 6, 18, 12);
-          ctx.quadraticCurveTo(10, 14, 0, 8);
+          ctx.moveTo(-2, 2);
+          ctx.quadraticCurveTo(18, -22, 42, -10);
+          ctx.quadraticCurveTo(35, -2, 30, 1);
+          ctx.quadraticCurveTo(33, 6, 23, 8);
+          ctx.quadraticCurveTo(22, 13, 12, 12);
+          ctx.quadraticCurveTo(5, 13, -2, 8);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#fef9c3';
+          ctx.beginPath();
+          ctx.moveTo(0, 3);
+          ctx.quadraticCurveTo(14, -10, 28, -4);
+          ctx.quadraticCurveTo(16, 4, 0, 6);
           ctx.closePath();
           ctx.fill();
           ctx.strokeStyle = '#fde047';
@@ -3107,14 +3124,24 @@
           ctx.stroke();
           ctx.restore();
         }
-        // Golden Halo
+
+        // Comically waving & leaning Johnathan centered on shoulder pivot
+        const wavePose = Math.floor(this.elapsed * 7) % 2 === 0 ? 'jump' : 'throw';
+        window.SpriteRenderer.drawJohnathan(
+          ctx,
+          { ...this.player, x: 0, y: -26, state: wavePose, onGround: false },
+          this.elapsed
+        );
+
+        // Floating Golden Halo above tilted head
+        const haloBob = Math.sin(this.elapsed * 10) * 1.5;
         ctx.strokeStyle = '#fde047';
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.ellipse(this.player.x, this.player.y - 6, 11, 3.5, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, -33 + haloBob, 11, 3.5, 0, 0, Math.PI * 2);
         ctx.stroke();
         ctx.restore();
-        window.SpriteRenderer.drawJohnathan(ctx, { ...this.player, state: 'jump', onGround: false }, this.elapsed);
+        ctx.restore();
       } else {
         window.SpriteRenderer.drawJohnathan(ctx, this.player, this.elapsed);
       }

@@ -1591,7 +1591,7 @@ window.PixelBackgrounds = (() => {
     return STAGE_LAYER_CACHE.get(levelId);
   }
 
-  /** Render one contiguous bridge segment styled for the given stage. */
+  /** Render one contiguous bridge segment styled for the given stage using bridge-local coordinates (no scroll flicker). */
   function drawBridgeSpan(ctx, x1, x2, side, levelId, h, accent) {
     const spanW = x2 - x1;
     if (spanW <= 0) return;
@@ -1602,14 +1602,15 @@ window.PixelBackgrounds = (() => {
       ctx.fillRect(x1, GROUND_Y + 2, spanW, 6);
       ctx.fillStyle = '#451a03';
       ctx.fillRect(x1, GROUND_Y + 4, spanW, 4);
-      for (let px = x1; px < x2; px += 10) {
-        const j = ((px / 10) | 0) % 2;
-        const pw = Math.min(9, x2 - px);
+      for (let lx = 0; lx < spanW; lx += 10) {
+        const px = x1 + lx;
+        const j = ((lx / 10) | 0) % 2;
+        const pw = Math.min(9, spanW - lx);
         ctx.fillStyle = '#78350f';
         ctx.fillRect(px, GROUND_Y - 1 + j, pw, 5);
         ctx.fillStyle = '#92400e';
         ctx.fillRect(px, GROUND_Y - 1 + j, pw, 1);
-        if (px % 30 === 0) {
+        if (lx % 30 === 0) {
           ctx.fillStyle = '#a8a29e';
           ctx.fillRect(px + 3, GROUND_Y, 2, 8);
         }
@@ -1637,16 +1638,17 @@ window.PixelBackgrounds = (() => {
       // Crossmoor timber village footbridge with wooden handrails & lanterns
       ctx.fillStyle = '#290d05';
       ctx.fillRect(x1, GROUND_Y + 2, spanW, 7);
-      for (let px = x1; px < x2; px += 10) {
+      for (let lx = 0; lx < spanW; lx += 10) {
         ctx.fillStyle = '#9a3412';
-        ctx.fillRect(px, GROUND_Y - 1, Math.min(9, x2 - px), 4);
+        ctx.fillRect(x1 + lx, GROUND_Y - 1, Math.min(9, spanW - lx), 4);
       }
       ctx.fillStyle = '#d97706';
       ctx.fillRect(x1, GROUND_Y - 15, spanW, 2);
-      for (let px = x1 + 4; px < x2 - 2; px += 28) {
+      for (let lx = 4; lx < spanW - 2; lx += 28) {
+        const px = x1 + lx;
         ctx.fillStyle = '#431407';
         ctx.fillRect(px, GROUND_Y - 15, 3, 19);
-        if (px % 56 === 4) {
+        if (lx % 56 === 4) {
           ctx.fillStyle = '#fbbf24';
           ctx.fillRect(px, GROUND_Y - 11, 3, 4);
         }
@@ -1665,21 +1667,21 @@ window.PixelBackgrounds = (() => {
       ctx.fillRect(x1, GROUND_Y + 2, spanW, 5);
       ctx.fillStyle = '#3f2e18';
       ctx.fillRect(x1, GROUND_Y + 3, spanW, 3);
-      for (let px = x1; px < x2; px += 8) {
-        const n = (px - x1) / Math.max(1, spanW);
+      for (let lx = 0; lx < spanW; lx += 8) {
+        const n = lx / Math.max(1, spanW);
         const sag = side === 'full' ? Math.round(Math.sin(n * Math.PI) * 2) : Math.round((side === 'left' ? n : 1 - n) * 2);
-        const pw = Math.min(7, x2 - px);
+        const pw = Math.min(7, spanW - lx);
         ctx.fillStyle = '#57534e';
-        ctx.fillRect(px, GROUND_Y - 1 + sag, pw, 5);
+        ctx.fillRect(x1 + lx, GROUND_Y - 1 + sag, pw, 5);
         ctx.fillStyle = '#65a30d';
-        ctx.fillRect(px, GROUND_Y - 2 + sag, pw, 2);
+        ctx.fillRect(x1 + lx, GROUND_Y - 2 + sag, pw, 2);
       }
       // Handrail rope + vertical rope stanchions connecting rail to deck
       ctx.fillStyle = '#a16207';
       ctx.fillRect(x1, GROUND_Y - 13, spanW, 2);
       ctx.fillStyle = '#78350f';
-      for (let rx = x1 + 14; rx < x2 - 8; rx += 26) {
-        ctx.fillRect(rx, GROUND_Y - 11, 2, 12);
+      for (let lx = 14; lx < spanW - 8; lx += 26) {
+        ctx.fillRect(x1 + lx, GROUND_Y - 11, 2, 12);
       }
       if (side !== 'right') {
         ctx.fillStyle = '#78350f';
@@ -1701,11 +1703,12 @@ window.PixelBackgrounds = (() => {
       ctx.fillRect(x1, GROUND_Y, spanW, 4);
       ctx.fillStyle = '#94a3b8';
       ctx.fillRect(x1, GROUND_Y - 9, spanW, 2);
-      for (let px = x1 + 6; px < x2 - 4; px += 16) {
+      for (let lx = 6; lx < spanW - 4; lx += 16) {
         ctx.fillStyle = '#334155';
-        ctx.fillRect(px, GROUND_Y - 7, 3, 8);
+        ctx.fillRect(x1 + lx, GROUND_Y - 7, 3, 8);
       }
-      for (let ax = x1 + 14; ax < x2 - 14; ax += 48) {
+      for (let lx = 14; lx < spanW - 14; lx += 48) {
+        const ax = x1 + lx;
         ctx.fillStyle = '#1e293b';
         ctx.fillRect(ax, GROUND_Y + 12, 12, h - GROUND_Y - 12);
         ctx.fillStyle = '#334155';
@@ -1727,9 +1730,9 @@ window.PixelBackgrounds = (() => {
       ctx.fillRect(x1, GROUND_Y, spanW, 4);
       ctx.fillStyle = '#94a3b8';
       ctx.fillRect(x1, GROUND_Y - 13, spanW, 2);
-      for (let px = x1 + 4; px < x2 - 3; px += 10) {
+      for (let lx = 4; lx < spanW - 3; lx += 10) {
         ctx.fillStyle = '#475569';
-        ctx.fillRect(px, GROUND_Y - 11, 2, 11);
+        ctx.fillRect(x1 + lx, GROUND_Y - 11, 2, 11);
       }
       if (spanW > 46) {
         ctx.fillStyle = '#1e293b';
@@ -1751,11 +1754,11 @@ window.PixelBackgrounds = (() => {
       ctx.fillRect(x1, GROUND_Y + 2, spanW, 7);
       ctx.fillStyle = '#2e1065';
       ctx.fillRect(x1, GROUND_Y, spanW, 6);
-      for (let px = x1 + 1; px < x2 - 2; px += 10) {
+      for (let lx = 1; lx < spanW - 2; lx += 10) {
         ctx.fillStyle = '#cbd5e1';
-        ctx.fillRect(px, GROUND_Y - 2, Math.min(8, x2 - px), 4);
+        ctx.fillRect(x1 + lx, GROUND_Y - 2, Math.min(8, spanW - lx), 4);
         ctx.fillStyle = '#475569';
-        ctx.fillRect(px + 2, GROUND_Y + 8, 3, 12);
+        ctx.fillRect(x1 + lx + 2, GROUND_Y + 8, 3, 12);
       }
       if (side !== 'right') {
         ctx.fillStyle = '#334155';
