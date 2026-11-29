@@ -432,8 +432,8 @@ canvas {
   position: absolute;
   left: max(8px, env(safe-area-inset-left));
   bottom: max(10px, env(safe-area-inset-bottom));
-  width: 152px;
-  height: 152px;
+  width: 182px;
+  height: 182px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -449,8 +449,8 @@ canvas {
 
 .touch-stick-base {
   position: relative;
-  width: 124px;
-  height: 124px;
+  width: 149px;
+  height: 149px;
   border-radius: 50%;
   background: rgba(6, 10, 22, 0.48);
   border: 2px solid rgba(251, 191, 36, 0.42);
@@ -469,23 +469,23 @@ canvas {
 }
 
 .dpad-v {
-  width: 34px;
-  height: 102px;
+  width: 40px;
+  height: 122px;
 }
 
 .dpad-h {
-  width: 102px;
-  height: 34px;
+  width: 122px;
+  height: 40px;
 }
 
 .touch-stick-knob {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 38px;
-  height: 38px;
-  margin-left: -19px;
-  margin-top: -19px;
+  width: 46px;
+  height: 46px;
+  margin-left: -23px;
+  margin-top: -23px;
   border-radius: 50%;
   background: radial-gradient(circle at 35% 35%, rgba(253, 224, 71, 0.88), rgba(180, 83, 9, 0.8));
   border: 2px solid rgba(254, 240, 138, 0.9);
@@ -495,12 +495,13 @@ canvas {
 
 .touch-actions {
   position: absolute;
-  right: max(14px, env(safe-area-inset-right));
+  top: max(12px, env(safe-area-inset-top));
   bottom: max(12px, env(safe-area-inset-bottom));
+  right: max(14px, env(safe-area-inset-right));
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: clamp(13px, 3.2vh, 22px);
+  justify-content: space-between;
   pointer-events: none;
 }
 
@@ -530,38 +531,21 @@ canvas {
 }
 
 .touch-btn-xl {
-  width: clamp(73px, 18.2vmin, 95px);
-  height: clamp(73px, 18.2vmin, 95px);
-  font-size: 0.92rem;
-}
-
-.touch-btn-lg {
-  width: clamp(66px, 16vmin, 84px);
-  height: clamp(66px, 16vmin, 84px);
+  width: clamp(68px, min(18.2vmin, 19.5vh), 95px);
+  height: clamp(68px, min(18.2vmin, 19.5vh), 95px);
   font-size: 0.86rem;
-}
-
-.touch-btn-md {
-  width: clamp(52px, 12.2vmin, 64px);
-  height: clamp(52px, 12.2vmin, 64px);
-  font-size: 0.7rem;
-}
-
-.touch-btn-sm {
-  width: clamp(48px, 11vmin, 60px);
-  height: clamp(48px, 11vmin, 60px);
-  font-size: 0.65rem;
 }
 
 @media (max-height: 460px) and (pointer: coarse) {
   .touch-actions {
-    gap: 10px;
+    top: max(8px, env(safe-area-inset-top));
     bottom: max(8px, env(safe-area-inset-bottom));
   }
-  .touch-btn-xl { width: 68px; height: 68px; font-size: 0.86rem; }
-  .touch-btn-lg { width: 62px; height: 62px; font-size: 0.8rem; }
-  .touch-btn-md { width: 46px; height: 46px; font-size: 0.64rem; }
-  .touch-btn-sm { width: 42px; height: 42px; font-size: 0.6rem; }
+  .touch-btn-xl {
+    width: clamp(60px, 18.5vh, 68px);
+    height: clamp(60px, 18.5vh, 68px);
+    font-size: 0.8rem;
+  }
 }
 
 .touch-btn-atk {
@@ -620,7 +604,12 @@ canvas {
     bottom: max(22px, env(safe-area-inset-bottom));
   }
   .cabinet-stage.touch-active .touch-actions {
+    top: 12px;
     bottom: max(22px, env(safe-area-inset-bottom));
+  }
+  .cabinet-stage.touch-active .touch-btn-xl {
+    width: clamp(58px, min(18.2vmin, 9.2dvh), 95px);
+    height: clamp(58px, min(18.2vmin, 9.2dvh), 95px);
   }
 }
 
