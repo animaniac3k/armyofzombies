@@ -1901,20 +1901,14 @@
               en.leapCooldown = 2.0;
               SFX.jump();
             } else if (act === 'sword_slash') {
-              en.attackPoseTimer = 0.24;
+              en.attackPoseTimer = 0.26;
               if (SFX.throwSword) SFX.throwSword();
-              moveGround(en, en.dir * 12);
-              this.projectiles.push({
-                friendly: false,
-                weapon: 'enemy_slash',
-                x: en.x + en.dir * 18,
-                y: en.y + 18,
-                vx: en.dir * 210,
-                vy: 0,
-                dir: en.dir,
-                melee: true,
-                life: 0.18
-              });
+              moveGround(en, en.dir * 8);
+              const hb = this.getPlayerHurtbox();
+              const dx = (p.x - en.x) * en.dir;
+              if (dx >= -6 && dx <= 52 && hb.bottom > en.y + 4 && hb.top < en.y + en.height) {
+                this.hurtPlayer();
+              }
             } else if (act === 'musket_shot' && countEnemyProj() < maxEnemyProj) {
               this.projectiles.push({
                 friendly: false,
@@ -2068,13 +2062,18 @@
           } else if (en.behavior === 'shield_march') {
             if (
               en.onGround &&
-              Math.abs(dist) < 92 &&
-              Math.abs((en.y + en.height * 0.5) - (p.y + 24)) < 54 &&
+              Math.abs(dist) < 62 &&
+              Math.abs((en.y + en.height * 0.5) - (p.y + 24)) < 50 &&
               en.fireTimer <= 0
             ) {
-              en.fireTimer = 1.9;
-              en.telegraphTimer = 0.28;
-              en.pendingAction = 'sword_slash';
+              if (Math.random() < 0.5) {
+                en.fireTimer = 1.9;
+                en.telegraphTimer = 0.28;
+                en.pendingAction = 'sword_slash';
+              } else {
+                en.fireTimer = 1.1;
+                moveGround(en, en.dir * en.speed * dt);
+              }
             } else {
               moveGround(en, en.dir * en.speed * dt);
             }

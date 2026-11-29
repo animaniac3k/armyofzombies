@@ -529,6 +529,24 @@ window.SpriteRenderer = (() => {
         ctx.stroke();
         ctx.restore();
       }
+      if (e.attackPoseTimer > 0 && e.behavior === 'shield_march') {
+        const dir = e.dir || -1;
+        ctx.save();
+        ctx.translate(e.x + dir * 20, e.y + 20);
+        ctx.scale(dir, 1);
+        ctx.globalAlpha = Math.min(1, e.attackPoseTimer * 4.2);
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.arc(-4, 0, 15, -0.95, 0.95);
+        ctx.stroke();
+        ctx.strokeStyle = '#69f0ae';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(-2, 0, 16, -0.75, 0.75);
+        ctx.stroke();
+        ctx.restore();
+      }
       if (e.telegraphTimer > 0) {
         ctx.save();
         ctx.fillStyle = e.behavior === 'musket_shot' ? '#fde047' : e.behavior === 'summon' ? '#00e676' : '#fb7185';
