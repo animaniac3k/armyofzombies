@@ -1185,7 +1185,7 @@
         p.vx = 0;
         p.vy = 0;
         p.invulnTimer = 0;
-        this.dyingTimer = 1.9;
+        this.dyingTimer = 2.15;
         this.dyingFinal = this.lives <= 0;
         this.spawnBurst(p.x, p.y + 16, '#fef08a', 26);
       }
