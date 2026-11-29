@@ -3583,7 +3583,7 @@
       }, { passive: true });
 
       let stickTouchId = null;
-      const maxStickRadius = 40;
+      const maxStickRadius = 48;
       let stickCenter = null;
 
       const refreshStickCenter = () => {
