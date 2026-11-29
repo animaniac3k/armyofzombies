@@ -503,7 +503,7 @@ window.PixelBackgrounds = (() => {
     }
     drawMossTufts(ctx, 0, 0, LAYER_W, 77);
 
-    // Muted Sub-Surface Crypt Arches (dark slate, subtle low-key skull silhouettes)
+    // Muted Sub-Surface Crypt Arches (dark slate, skulls & buried rib/femur relics)
     ctx.fillStyle = '#0a101d';
     ctx.fillRect(0, 18, LAYER_W, h - 18);
     for (let nx = 52; nx < LAYER_W; nx += 140) {
@@ -511,7 +511,7 @@ window.PixelBackgrounds = (() => {
       ctx.fillRect(nx, 28, 46, 38);
       ctx.fillStyle = '#142036';
       ctx.fillRect(nx - 2, 26, 50, 3);
-      // Very subtle muted skulls inside crypt niche
+      // Subtle muted skulls inside crypt niche
       ctx.fillStyle = '#334155';
       ctx.fillRect(nx + 10, 46, 10, 10);
       ctx.fillRect(nx + 26, 46, 10, 10);
@@ -520,6 +520,13 @@ window.PixelBackgrounds = (() => {
       ctx.fillRect(nx + 16, 50, 2, 2);
       ctx.fillRect(nx + 28, 50, 2, 2);
       ctx.fillRect(nx + 32, 50, 2, 2);
+      // Buried rib/femur relics in adjacent earth bay
+      const bx = nx + 74;
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(bx, 42, 16, 3);
+      ctx.fillRect(bx + 2, 47, 12, 2);
+      ctx.fillRect(bx + 4, 51, 10, 2);
+      ctx.fillRect(bx - 12, 58, 14, 3);
     }
 
     return c;
@@ -753,6 +760,99 @@ window.PixelBackgrounds = (() => {
   const makeLayerCanvas = (w, h) => makeCanvas(w, h).c;
   const STAGE_LAYER_CACHE = new Map();
 
+  /** Populate the subterranean strip (y = 22..84 below GROUND_Y) with low-key stage-themed relics & skeletons. */
+  function drawSubsurfaceGroundDecor(gg, levelId, w, h) {
+    const palettes = {
+      2: { voidCol: '#0f0706', archRim: '#2e1612', bone: '#4b3730', boneShade: '#2d201c', iron: '#3a241d' },
+      3: { voidCol: '#06100c', archRim: '#193529', bone: '#2f4c3f', boneShade: '#1c2f27', iron: '#284034' },
+      4: { voidCol: '#070e1c', archRim: '#1e2e46', bone: '#33465e', boneShade: '#1c293a', iron: '#2d3f56' },
+      5: { voidCol: '#0c0408', archRim: '#2c111d', bone: '#452836', boneShade: '#291520', iron: '#3b1c2a' },
+      6: { voidCol: '#040a07', archRim: '#123024', bone: '#264d3c', boneShade: '#163024', iron: '#1c4031' }
+    };
+    const p = palettes[levelId] || palettes[2];
+
+    for (let nx = 34; nx < w; nx += 140) {
+      // Recessed cellar/crypt niche or soil pocket
+      gg.fillStyle = p.voidCol;
+      gg.fillRect(nx, 28, 48, 40);
+      gg.fillStyle = p.archRim;
+      gg.fillRect(nx - 2, 26, 52, 3);
+
+      if (levelId === 2) {
+        // Crossmoor: charred cellar timbers, iron grates & buried skulls
+        gg.fillStyle = p.iron;
+        for (let gx = nx + 8; gx < nx + 42; gx += 9) gg.fillRect(gx, 31, 2, 34);
+        gg.fillStyle = p.bone;
+        gg.fillRect(nx + 12, 54, 9, 9);
+        gg.fillRect(nx + 27, 56, 8, 8);
+        gg.fillStyle = p.voidCol;
+        gg.fillRect(nx + 14, 57, 2, 2);
+        gg.fillRect(nx + 18, 57, 2, 2);
+        gg.fillRect(nx + 72, 46, 18, 3);
+        gg.fillRect(nx + 76, 52, 12, 2);
+      } else if (levelId === 3) {
+        // Blackwood: gnarled peat roots & ancient buried Pictish skeleton
+        gg.fillStyle = p.archRim;
+        gg.fillRect(nx - 14, 24, 24, 3);
+        gg.fillRect(nx + 2, 27, 8, 10);
+        gg.fillStyle = p.bone;
+        gg.fillRect(nx + 8, 44, 10, 10); // skull
+        gg.fillStyle = p.voidCol;
+        gg.fillRect(nx + 10, 48, 2, 2);
+        gg.fillRect(nx + 14, 48, 2, 2);
+        gg.fillStyle = p.bone;
+        gg.fillRect(nx + 22, 47, 16, 3); // spine/ribs
+        gg.fillRect(nx + 24, 52, 12, 2);
+        gg.fillRect(nx + 26, 56, 10, 2);
+        gg.fillStyle = p.boneShade;
+        gg.fillRect(nx + 70, 50, 22, 3);
+        gg.fillRect(nx + 76, 57, 14, 3);
+      } else if (levelId === 4) {
+        // Firth Viaduct: submerged sea-wall culvert grate, anchor links & drowned skulls
+        gg.fillStyle = p.iron;
+        for (let gx = nx + 7; gx < nx + 44; gx += 9) gg.fillRect(gx, 30, 3, 36);
+        gg.fillStyle = p.bone;
+        gg.fillRect(nx + 16, 54, 9, 9);
+        gg.fillStyle = p.voidCol;
+        gg.fillRect(nx + 18, 57, 2, 2);
+        gg.fillRect(nx + 22, 57, 2, 2);
+        gg.fillStyle = p.iron;
+        gg.fillRect(nx + 72, 38, 8, 5);
+        gg.fillRect(nx + 77, 43, 8, 5);
+        gg.fillRect(nx + 72, 48, 8, 5);
+      } else if (levelId === 5) {
+        // Old Town: Edinburgh vaulted brick wynds & iron cellar grille + skull alcove
+        gg.fillStyle = p.archRim;
+        gg.fillRect(nx + 4, 32, 40, 2);
+        gg.fillStyle = p.iron;
+        for (let gx = nx + 10; gx < nx + 40; gx += 8) gg.fillRect(gx, 34, 2, 30);
+        gg.fillStyle = p.bone;
+        gg.fillRect(nx + 72, 44, 9, 9);
+        gg.fillStyle = p.voidCol;
+        gg.fillRect(nx + 74, 47, 2, 2);
+        gg.fillRect(nx + 78, 47, 2, 2);
+        gg.fillStyle = p.boneShade;
+        gg.fillRect(nx + 68, 56, 18, 3);
+      } else {
+        // Catacombs: dense ossuary rows of skulls & stacked femurs
+        for (let row = 0; row < 2; row++) {
+          const sy = 36 + row * 15;
+          for (let sx = nx + 6; sx < nx + 42; sx += 12) {
+            gg.fillStyle = p.bone;
+            gg.fillRect(sx, sy, 9, 9);
+            gg.fillStyle = p.voidCol;
+            gg.fillRect(sx + 2, sy + 4, 2, 2);
+            gg.fillRect(sx + 5, sy + 4, 2, 2);
+          }
+        }
+        gg.fillStyle = p.boneShade;
+        gg.fillRect(nx + 68, 38, 22, 3);
+        gg.fillRect(nx + 70, 44, 18, 3);
+        gg.fillRect(nx + 68, 50, 22, 3);
+      }
+    }
+  }
+
   function fillDitherSky(c, stops, celFn) {
     const g = c.getContext('2d');
     for (let y = 0; y < GROUND_Y; y++) {
@@ -976,6 +1076,7 @@ window.PixelBackgrounds = (() => {
       gg.fillStyle = '#291513';
       gg.fillRect((x + 12) % LAYER_W, 14, 21, 10);
     }
+    drawSubsurfaceGroundDecor(gg, 2, LAYER_W, H - GROUND_Y);
 
     const cloudsFar = buildCloudLayer('rgba(38, 14, 12, 0.45)', 'rgba(87, 30, 22, 0.36)', 'rgba(251, 146, 60, 0.22)', 0);
     const cloudsNear = buildCloudLayer('rgba(28, 10, 10, 0.35)', 'rgba(110, 36, 26, 0.28)', 'rgba(253, 186, 116, 0.24)', 1);
@@ -1088,6 +1189,7 @@ window.PixelBackgrounds = (() => {
       gg.fillStyle = '#2d6a52';
       gg.fillRect(x + 2, 0, 10, 3);
     }
+    drawSubsurfaceGroundDecor(gg, 3, LAYER_W, H - GROUND_Y);
 
     const cloudsFar = buildCloudLayer('rgba(7, 24, 20, 0.44)', 'rgba(16, 52, 42, 0.34)', 'rgba(105, 240, 174, 0.18)', 0);
     const cloudsNear = buildCloudLayer('rgba(6, 20, 16, 0.34)', 'rgba(22, 68, 54, 0.26)', 'rgba(167, 243, 208, 0.20)', 1);
@@ -1201,6 +1303,7 @@ window.PixelBackgrounds = (() => {
       gg.fillStyle = '#1e293b';
       gg.fillRect((x + 13) % LAYER_W, 14, 23, 10);
     }
+    drawSubsurfaceGroundDecor(gg, 4, LAYER_W, H - GROUND_Y);
 
     const cloudsFar = buildCloudLayer('rgba(11, 22, 44, 0.55)', 'rgba(24, 48, 82, 0.44)', 'rgba(125, 211, 252, 0.24)', 0);
     const cloudsNear = buildCloudLayer('rgba(8, 16, 34, 0.42)', 'rgba(32, 62, 102, 0.36)', 'rgba(186, 230, 253, 0.26)', 1);
@@ -1336,6 +1439,7 @@ window.PixelBackgrounds = (() => {
       gg.fillStyle = '#240f19';
       gg.fillRect((x + 11) % LAYER_W, 14, 19, 10);
     }
+    drawSubsurfaceGroundDecor(gg, 5, LAYER_W, H - GROUND_Y);
 
     const cloudsFar = buildCloudLayer('rgba(32, 8, 18, 0.52)', 'rgba(64, 16, 32, 0.40)', 'rgba(244, 63, 94, 0.24)', 0);
     const cloudsNear = buildCloudLayer('rgba(24, 6, 14, 0.38)', 'rgba(84, 22, 42, 0.32)', 'rgba(251, 113, 133, 0.24)', 1);
@@ -1449,6 +1553,7 @@ window.PixelBackgrounds = (() => {
       gg.fillStyle = '#0d241b';
       gg.fillRect((x + 14) % LAYER_W, 15, 25, 10);
     }
+    drawSubsurfaceGroundDecor(gg, 6, LAYER_W, H - GROUND_Y);
 
     return { sky, far, mid, near, ground, accent: '#00e676', platCache: new Map() };
   }
@@ -1471,30 +1576,32 @@ window.PixelBackgrounds = (() => {
     if (spanW <= 0) return;
 
     if (levelId === 1) {
-      // Cemetery weathered oak planks + rope ties + stone lantern abutment posts
+      // Cemetery weathered oak planks + continuous beam + rope ties + stone lantern abutment posts
+      ctx.fillStyle = '#29150b';
+      ctx.fillRect(x1, GROUND_Y + 2, spanW, 6);
       ctx.fillStyle = '#451a03';
-      ctx.fillRect(x1, GROUND_Y + 4, spanW, 5);
-      for (let px = x1; px < x2 - 2; px += 12) {
-        const j = ((px / 12) | 0) % 2;
-        const pw = Math.min(10, x2 - px);
+      ctx.fillRect(x1, GROUND_Y + 4, spanW, 4);
+      for (let px = x1; px < x2; px += 10) {
+        const j = ((px / 10) | 0) % 2;
+        const pw = Math.min(9, x2 - px);
         ctx.fillStyle = '#78350f';
         ctx.fillRect(px, GROUND_Y - 1 + j, pw, 5);
         ctx.fillStyle = '#92400e';
         ctx.fillRect(px, GROUND_Y - 1 + j, pw, 1);
-        if (px % 24 === 0) {
+        if (px % 30 === 0) {
           ctx.fillStyle = '#a8a29e';
           ctx.fillRect(px + 3, GROUND_Y, 2, 8);
         }
       }
       if (side !== 'right') {
         ctx.fillStyle = '#475569';
-        ctx.fillRect(x1 - 5, GROUND_Y - 18, 8, 24);
+        ctx.fillRect(x1 - 5, GROUND_Y - 18, 8, 26);
         ctx.fillStyle = accent;
         ctx.fillRect(x1 - 3, GROUND_Y - 24, 4, 5);
       }
       if (side !== 'left') {
         ctx.fillStyle = '#475569';
-        ctx.fillRect(x2 - 3, GROUND_Y - 18, 8, 24);
+        ctx.fillRect(x2 - 3, GROUND_Y - 18, 8, 26);
         ctx.fillStyle = accent;
         ctx.fillRect(x2 - 1, GROUND_Y - 24, 4, 5);
       }
@@ -1507,44 +1614,70 @@ window.PixelBackgrounds = (() => {
       }
     } else if (levelId === 2) {
       // Crossmoor timber village footbridge with wooden handrails & lanterns
-      ctx.fillStyle = '#431407';
+      ctx.fillStyle = '#290d05';
       ctx.fillRect(x1, GROUND_Y + 2, spanW, 7);
-      for (let px = x1; px < x2 - 2; px += 11) {
+      for (let px = x1; px < x2; px += 10) {
         ctx.fillStyle = '#9a3412';
         ctx.fillRect(px, GROUND_Y - 1, Math.min(9, x2 - px), 4);
       }
       ctx.fillStyle = '#d97706';
       ctx.fillRect(x1, GROUND_Y - 15, spanW, 2);
-      for (let px = x1 + 6; px < x2 - 4; px += 30) {
+      for (let px = x1 + 4; px < x2 - 2; px += 28) {
         ctx.fillStyle = '#431407';
-        ctx.fillRect(px, GROUND_Y - 15, 3, 18);
-        if (px % 60 === 6) {
+        ctx.fillRect(px, GROUND_Y - 15, 3, 19);
+        if (px % 56 === 4) {
           ctx.fillStyle = '#fbbf24';
           ctx.fillRect(px, GROUND_Y - 11, 3, 4);
         }
       }
+      if (side !== 'right') {
+        ctx.fillStyle = '#431407';
+        ctx.fillRect(x1 - 4, GROUND_Y - 17, 6, 25);
+      }
+      if (side !== 'left') {
+        ctx.fillStyle = '#431407';
+        ctx.fillRect(x2 - 2, GROUND_Y - 17, 6, 25);
+      }
     } else if (levelId === 3) {
-      // Blackwood mossy log-and-rope suspension bridge + rune totems
-      for (let px = x1; px < x2 - 1; px += 9) {
+      // Blackwood mossy log-and-rope suspension bridge: solid beam + stanchions + BOTH end totems
+      ctx.fillStyle = '#2c1e12';
+      ctx.fillRect(x1, GROUND_Y + 2, spanW, 5);
+      ctx.fillStyle = '#3f2e18';
+      ctx.fillRect(x1, GROUND_Y + 3, spanW, 3);
+      for (let px = x1; px < x2; px += 8) {
         const n = (px - x1) / Math.max(1, spanW);
-        const sag = side === 'full' ? Math.round(Math.sin(n * Math.PI) * 3) : Math.round((side === 'left' ? n : 1 - n) * 2);
+        const sag = side === 'full' ? Math.round(Math.sin(n * Math.PI) * 2) : Math.round((side === 'left' ? n : 1 - n) * 2);
         const pw = Math.min(7, x2 - px);
         ctx.fillStyle = '#57534e';
         ctx.fillRect(px, GROUND_Y - 1 + sag, pw, 5);
         ctx.fillStyle = '#65a30d';
         ctx.fillRect(px, GROUND_Y - 2 + sag, pw, 2);
       }
+      // Handrail rope + vertical rope stanchions connecting rail to deck
       ctx.fillStyle = '#a16207';
-      ctx.fillRect(x1, GROUND_Y - 12, spanW, 2);
-      const postX = side === 'right' ? x2 - 4 : x1 - 3;
+      ctx.fillRect(x1, GROUND_Y - 13, spanW, 2);
       ctx.fillStyle = '#78350f';
-      ctx.fillRect(postX, GROUND_Y - 20, 6, 26);
-      ctx.fillStyle = accent;
-      ctx.fillRect(postX + 2, GROUND_Y - 17, 2, 4);
+      for (let rx = x1 + 14; rx < x2 - 8; rx += 26) {
+        ctx.fillRect(rx, GROUND_Y - 11, 2, 12);
+      }
+      if (side !== 'right') {
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(x1 - 4, GROUND_Y - 20, 6, 27);
+        ctx.fillStyle = accent;
+        ctx.fillRect(x1 - 2, GROUND_Y - 17, 2, 4);
+      }
+      if (side !== 'left') {
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(x2 - 2, GROUND_Y - 20, 6, 27);
+        ctx.fillStyle = accent;
+        ctx.fillRect(x2, GROUND_Y - 17, 2, 4);
+      }
     } else if (levelId === 4) {
       // Firth coastal arched cut-stone bridge with piers descending into chasm
-      ctx.fillStyle = '#475569';
+      ctx.fillStyle = '#334155';
       ctx.fillRect(x1, GROUND_Y, spanW, 12);
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(x1, GROUND_Y, spanW, 4);
       ctx.fillStyle = '#94a3b8';
       ctx.fillRect(x1, GROUND_Y - 9, spanW, 2);
       for (let px = x1 + 6; px < x2 - 4; px += 16) {
@@ -1557,10 +1690,20 @@ window.PixelBackgrounds = (() => {
         ctx.fillStyle = '#334155';
         ctx.fillRect(ax - 12, GROUND_Y + 12, 12, 5);
       }
+      if (side !== 'right') {
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(x1 - 4, GROUND_Y - 12, 6, 24);
+      }
+      if (side !== 'left') {
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(x2 - 2, GROUND_Y - 12, 6, 24);
+      }
     } else if (levelId === 5) {
-      // Edinburgh Royal Mile cobbled overpass with wrought-iron balustrade & lamp
+      // Edinburgh Royal Mile cobbled overpass with wrought-iron balustrade & lamps
+      ctx.fillStyle = '#4c1d3d';
+      ctx.fillRect(x1, GROUND_Y, spanW, 12);
       ctx.fillStyle = '#6b214f';
-      ctx.fillRect(x1, GROUND_Y, spanW, 11);
+      ctx.fillRect(x1, GROUND_Y, spanW, 4);
       ctx.fillStyle = '#94a3b8';
       ctx.fillRect(x1, GROUND_Y - 13, spanW, 2);
       for (let px = x1 + 4; px < x2 - 3; px += 10) {
@@ -1573,21 +1716,38 @@ window.PixelBackgrounds = (() => {
         ctx.fillStyle = '#ff4081';
         ctx.fillRect(x1 + 24, GROUND_Y - 39, 7, 5);
       }
-    } else {
-      // Stage VI ossuary bone-rib causeway & green soul braziers
-      ctx.fillStyle = '#2e1065';
-      ctx.fillRect(x1, GROUND_Y, spanW, 8);
-      for (let px = x1 + 2; px < x2 - 4; px += 12) {
-        ctx.fillStyle = '#cbd5e1';
-        ctx.fillRect(px, GROUND_Y - 2, 7, 4);
-        ctx.fillStyle = '#475569';
-        ctx.fillRect(px + 2, GROUND_Y + 8, 3, 14);
+      if (side !== 'right') {
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(x1 - 4, GROUND_Y - 15, 6, 27);
       }
-      const postX = side === 'right' ? x2 - 8 : x1 + 4;
-      ctx.fillStyle = '#334155';
-      ctx.fillRect(postX, GROUND_Y - 12, 4, 12);
-      ctx.fillStyle = accent;
-      ctx.fillRect(postX - 1, GROUND_Y - 17, 6, 5);
+      if (side !== 'left') {
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(x2 - 2, GROUND_Y - 15, 6, 27);
+      }
+    } else {
+      // Stage VI ossuary bone-rib causeway & emerald soul braziers on both ends
+      ctx.fillStyle = '#1e1b4b';
+      ctx.fillRect(x1, GROUND_Y + 2, spanW, 7);
+      ctx.fillStyle = '#2e1065';
+      ctx.fillRect(x1, GROUND_Y, spanW, 6);
+      for (let px = x1 + 1; px < x2 - 2; px += 10) {
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(px, GROUND_Y - 2, Math.min(8, x2 - px), 4);
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(px + 2, GROUND_Y + 8, 3, 12);
+      }
+      if (side !== 'right') {
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(x1 - 3, GROUND_Y - 12, 5, 16);
+        ctx.fillStyle = accent;
+        ctx.fillRect(x1 - 4, GROUND_Y - 17, 7, 5);
+      }
+      if (side !== 'left') {
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(x2 - 2, GROUND_Y - 12, 5, 16);
+        ctx.fillStyle = accent;
+        ctx.fillRect(x2 - 3, GROUND_Y - 17, 7, 5);
+      }
     }
   }
 
@@ -1609,118 +1769,89 @@ window.PixelBackgrounds = (() => {
 
   const FG_SIL_CACHE = new Map();
 
+  /** Build a sparse (~65% less busy), low-contrast environment-shadow silhouette strip for 1.35x foreground parallax. */
   function buildForegroundSilhouetteTile(level) {
-    const tileW = 240;
-    const tileH = 44;
+    const tileW = 560;
+    const tileH = 38;
     const { c, ctx } = makeCanvas(tileW, tileH);
     const id = level.id || 1;
-    const rimColors = {
-      1: '#1e3a5f',
-      2: '#7c2d12',
-      3: '#14532d',
-      4: '#1e40af',
-      5: '#831843',
-      6: '#047857'
+    // Deep muted environment-matched shadows (no high-contrast accent outlines)
+    const palettes = {
+      1: { shadow: '#03060d', soft: '#08101e' },
+      2: { shadow: '#0a0403', soft: '#170a08' },
+      3: { shadow: '#020906', soft: '#071711' },
+      4: { shadow: '#030712', soft: '#091426' },
+      5: { shadow: '#090306', soft: '#16070e' },
+      6: { shadow: '#030107', soft: '#0a0414' }
     };
-    const bodyColors = {
-      1: '#03060f',
-      2: '#080302',
-      3: '#020806',
-      4: '#02050e',
-      5: '#080206',
-      6: '#040108'
-    };
-    const rim = rimColors[id] || '#1e3a5f';
-    const body = bodyColors[id] || '#03060f';
+    const pal = palettes[id] || palettes[1];
 
-    // Thin dark anchor base so silhouettes feel grounded along the bottom viewport edge
-    ctx.fillStyle = body;
-    ctx.fillRect(0, tileH - 6, tileW, 6);
+    // Subtle soft anchor base along the very bottom frame
+    ctx.fillStyle = pal.shadow;
+    ctx.fillRect(0, tileH - 4, tileW, 4);
 
-    for (let x = 8; x < tileW - 12; x += 48) {
+    // Only 3 sparse clusters across 560px (~65% cleaner than previous dense 48px tiles)
+    const anchors = [42, 238, 412];
+    anchors.forEach((x, idx) => {
+      ctx.fillStyle = pal.shadow;
       if (id === 1) {
-        // Tombstones + Celtic crosses
-        const th = 22 + ((x / 48) % 2) * 10;
-        ctx.fillStyle = body;
-        ctx.fillRect(x, tileH - th, 16, th);
-        ctx.fillRect(x + 3, tileH - th - 4, 10, 4);
-        ctx.fillStyle = rim;
-        ctx.fillRect(x, tileH - th, 16, 1);
-        ctx.fillRect(x + 3, tileH - th - 4, 10, 1);
-        if (((x / 48) | 0) % 2 === 0) {
-          ctx.fillStyle = body;
-          ctx.fillRect(x + 25, tileH - 36, 4, 36);
-          ctx.fillRect(x + 20, tileH - 30, 14, 4);
-          ctx.fillStyle = rim;
-          ctx.fillRect(x + 20, tileH - 30, 14, 1);
+        // Sparse leaning headstones & crooked cemetery cross
+        ctx.fillRect(x, tileH - 22, 16, 22);
+        ctx.fillRect(x + 3, tileH - 26, 10, 4);
+        ctx.fillStyle = pal.soft;
+        ctx.fillRect(x + 3, tileH - 26, 10, 1);
+        if (idx === 1) {
+          ctx.fillStyle = pal.shadow;
+          ctx.fillRect(x + 28, tileH - 32, 4, 32);
+          ctx.fillRect(x + 22, tileH - 26, 16, 4);
         }
       } else if (id === 2) {
-        // Wagon wheels, barrels & village fence posts
-        if (((x / 48) | 0) % 2 === 0) {
-          ctx.strokeStyle = rim;
-          ctx.lineWidth = 2;
-          ctx.strokeRect(x + 2, tileH - 26, 22, 22);
-          ctx.fillStyle = body;
-          ctx.fillRect(x + 4, tileH - 24, 18, 20);
-          ctx.fillStyle = rim;
-          ctx.fillRect(x + 12, tileH - 24, 2, 20);
-          ctx.fillRect(x + 4, tileH - 15, 18, 2);
+        // Sparse barrel / wagon wheel shadow silhouette
+        if (idx % 2 === 0) {
+          ctx.fillRect(x, tileH - 20, 18, 20);
+          ctx.fillStyle = pal.soft;
+          ctx.fillRect(x + 2, tileH - 20, 14, 1);
         } else {
-          ctx.fillStyle = body;
-          ctx.fillRect(x + 4, tileH - 24, 18, 24);
-          ctx.fillStyle = rim;
-          ctx.fillRect(x + 4, tileH - 24, 18, 2);
+          ctx.fillRect(x, tileH - 24, 24, 24);
+          ctx.fillStyle = pal.soft;
+          ctx.fillRect(x + 11, tileH - 22, 2, 20);
+          ctx.fillRect(x + 2, tileH - 13, 20, 2);
         }
       } else if (id === 3) {
-        // Pine brambles & standing stones
-        ctx.fillStyle = body;
+        // Soft fern cluster & weathered standing stone shadow
         ctx.beginPath();
         ctx.moveTo(x, tileH);
-        ctx.lineTo(x + 10, tileH - 34);
-        ctx.lineTo(x + 20, tileH);
+        ctx.lineTo(x + 11, tileH - 28);
+        ctx.lineTo(x + 22, tileH);
         ctx.fill();
-        ctx.fillRect(x + 25, tileH - 24, 12, 24);
-        ctx.fillStyle = rim;
-        ctx.fillRect(x + 25, tileH - 24, 12, 1);
+        if (idx === 1) {
+          ctx.fillRect(x + 28, tileH - 24, 12, 24);
+        }
       } else if (id === 4) {
-        // Coastal crag rocks & iron mooring chains
-        ctx.fillStyle = body;
+        // Low coastal crag rock & bollard shadow
         ctx.beginPath();
         ctx.moveTo(x, tileH);
-        ctx.lineTo(x + 8, tileH - 26);
-        ctx.lineTo(x + 22, tileH - 18);
-        ctx.lineTo(x + 30, tileH);
+        ctx.lineTo(x + 9, tileH - 22);
+        ctx.lineTo(x + 24, tileH - 14);
+        ctx.lineTo(x + 34, tileH);
         ctx.fill();
-        ctx.fillStyle = rim;
-        ctx.fillRect(x + 32, tileH - 14, 14, 2);
       } else if (id === 5) {
-        // Old Town wrought-iron balustrade pickets
-        ctx.fillStyle = body;
-        ctx.fillRect(x, tileH - 20, 38, 20);
-        for (let sp = x + 3; sp < x + 36; sp += 8) {
-          ctx.fillRect(sp, tileH - 30, 3, 10);
-          ctx.fillStyle = rim;
-          ctx.fillRect(sp, tileH - 30, 3, 1);
-          ctx.fillStyle = body;
+        // Subtle Old Town wrought-iron railing section
+        ctx.fillRect(x, tileH - 15, 36, 15);
+        for (let sp = x + 4; sp < x + 34; sp += 10) {
+          ctx.fillRect(sp, tileH - 23, 3, 8);
         }
       } else {
-        // Catacombs skull mounds & iron portcullis bars
-        ctx.fillStyle = body;
-        ctx.fillRect(x, tileH - 16, 12, 16);
-        ctx.fillRect(x + 10, tileH - 20, 12, 20);
-        ctx.fillStyle = rim;
-        ctx.fillRect(x, tileH - 16, 12, 1);
-        ctx.fillRect(x + 10, tileH - 20, 12, 1);
-        ctx.fillStyle = body;
-        ctx.fillRect(x + 28, tileH - 36, 4, 36);
-        ctx.fillStyle = rim;
-        ctx.fillRect(x + 28, tileH - 36, 4, 2);
+        // Quiet ossuary mound & dark crypt pillar silhouette
+        ctx.fillRect(x, tileH - 14, 14, 14);
+        ctx.fillRect(x + 12, tileH - 18, 14, 18);
+        if (idx === 0) ctx.fillRect(x + 32, tileH - 30, 5, 30);
       }
-    }
+    });
     return c;
   }
 
-  /** Blit 1.35x dark silhouette foreground strip safely below GROUND_Y. */
+  /** Blit 1.35x muted shadow silhouette foreground strip below action plane. */
   function drawBottomForegroundLayer(ctx, w, h, camX, level) {
     if (!FG_SIL_CACHE.has(level.id)) {
       FG_SIL_CACHE.set(level.id, buildForegroundSilhouetteTile(level));
@@ -1730,7 +1861,7 @@ window.PixelBackgrounds = (() => {
     const fy = h - tile.height;
     ctx.save();
     ctx.imageSmoothingEnabled = false;
-    ctx.globalAlpha = 0.88;
+    ctx.globalAlpha = 0.7;
     for (let x = ox; x < w; x += tile.width) {
       ctx.drawImage(tile, x, fy);
     }

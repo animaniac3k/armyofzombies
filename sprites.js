@@ -481,6 +481,19 @@ window.SpriteRenderer = (() => {
       ctx.beginPath();
       ctx.arc(0, 0, 3, 0, Math.PI * 2);
       ctx.fill();
+    } else if (proj.weapon === 'enemy_slash') {
+      const dir = proj.dir || (proj.vx >= 0 ? 1 : -1);
+      ctx.scale(dir, 1);
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(-4, 0, 14, -0.95, 0.95);
+      ctx.stroke();
+      ctx.strokeStyle = '#69f0ae';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(-2, 0, 15, -0.75, 0.75);
+      ctx.stroke();
     } else if (proj.weapon === 'enemy_shockwave') {
       ctx.fillStyle = '#a855f7';
       ctx.beginPath();

@@ -1228,10 +1228,16 @@ window.PixelSprites = (() => {
     px(ctx, hx + 3, hy + 10, P.steelLight);
     px(ctx, hx + 5, hy + 10, P.steelLight);
 
-    // Raised Broadsword behind/above front shoulder
-    rect(ctx, ox + 4, oy + 2 + pose.slash, 3, 18, P.steelLight);
-    rect(ctx, ox + 5, oy + 2 + pose.slash, 1, 16, '#ffffff');
-    rect(ctx, ox + 1, oy + 18 + pose.slash, 9, 2, P.trim);
+    // Raised Broadsword (swings horizontally forward on attack frame 5)
+    if (frameIdx === 5) {
+      rect(ctx, ox + 7, oy + 17, 17, 3, P.steelLight);
+      rect(ctx, ox + 8, oy + 17, 15, 1, '#ffffff');
+      rect(ctx, ox + 5, oy + 14, 2, 9, P.trim);
+    } else {
+      rect(ctx, ox + 4, oy + 2 + pose.slash, 3, 18, P.steelLight);
+      rect(ctx, ox + 5, oy + 2 + pose.slash, 1, 16, '#ffffff');
+      rect(ctx, ox + 1, oy + 18 + pose.slash, 9, 2, P.trim);
+    }
 
     // Front Steel-Rimmed Heraldic Heater Shield (facing RIGHT)
     rect(ctx, ox + 6, oy + 18, 9, 14, P.steelRim);
@@ -1306,6 +1312,17 @@ window.PixelSprites = (() => {
     rect(ctx, hx + 1, hy + 5, 5, 3, '#060911');
     rect(ctx, hx + 2, hy + 6, 2, 2, '#69f0ae');
     px(ctx, hx + 2, hy + 6, '#ffffff');
+
+    // Highland Broadsword / Claymore (raised on walk frames, thrust forward on attack frame 5)
+    if (frameIdx === 5) {
+      rect(ctx, ox + 11, oy + 19, 16, 3, '#cbd5e1');
+      rect(ctx, ox + 12, oy + 19, 14, 1, '#ffffff');
+      rect(ctx, ox + 9, oy + 16, 2, 9, '#b45309');
+    } else {
+      rect(ctx, ox + 4, oy + 3 + pose.arm, 3, 17, '#cbd5e1');
+      rect(ctx, ox + 5, oy + 3 + pose.arm, 1, 15, '#ffffff');
+      rect(ctx, ox + 1, oy + 19 + pose.arm, 8, 2, '#b45309');
+    }
 
     // Front Studded Highland Wooden & Bronze Targe Shield (facing RIGHT)
     const sx = ox + 10;
@@ -1657,7 +1674,9 @@ window.PixelSprites = (() => {
     if (!bank) return false;
     const tt = Number.isFinite(t) ? t : 0;
     let idx = 0;
-    if (e.type === 'night_crow' || e.type === 'sea_harpy' || e.type === 'roof_gargoyle') {
+    if ((e.telegraphTimer > 0 || e.attackPoseTimer > 0) && bank[5]) {
+      idx = 5;
+    } else if (e.type === 'night_crow' || e.type === 'sea_harpy' || e.type === 'roof_gargoyle') {
       const seq = [1, 2, 3, 2];
       idx = seq[Math.abs(Math.floor(tt * 9 + (e.frame || 0) * 6)) % seq.length];
     } else if (e.type === 'crypt_skeleton' || e.type === 'skeletal_prelate') {
