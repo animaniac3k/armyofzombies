@@ -420,7 +420,9 @@
             this.firePlayerWeapon();
             return;
           } else if (step.id === 'aim_up' && (code === 'KeyJ' || code === 'KeyZ')) {
-            const upHeld = this.keys['ArrowUp'] || this.keys['KeyW'] || (this.latestPad && this.latestPad.up) || (this.touchInput && this.touchInput.up);
+            const tch = this.touchInput;
+            const touchAimUp = tch && (tch.up || (tch.aimAngle !== null && Math.sin(tch.aimAngle) < -0.25));
+            const upHeld = this.keys['ArrowUp'] || this.keys['KeyW'] || (this.latestPad && this.latestPad.up) || touchAimUp;
             if (upHeld) {
               this.player.aim = 'up';
               this.player.aimAngle = -Math.PI / 2;
@@ -3581,7 +3583,7 @@
       }, { passive: true });
 
       let stickTouchId = null;
-      const maxStickRadius = 34;
+      const maxStickRadius = 40;
       let stickCenter = null;
 
       const refreshStickCenter = () => {
@@ -3614,8 +3616,8 @@
         const normY = ky / maxStickRadius;
         game.touchInput.left = normX < -0.28;
         game.touchInput.right = normX > 0.28;
-        game.touchInput.up = normY < -0.35;
-        game.touchInput.down = normY > 0.42;
+        game.touchInput.up = normY < -0.28;
+        game.touchInput.down = normY > 0.28;
         game.touchInput.aimAngle = dist > 10 ? ang : null;
       };
 
@@ -3699,6 +3701,7 @@
           return;
         }
         game.touchInput.fire = true;
+        game.onKeyDown('KeyJ');
       }, () => { game.touchInput.fire = false; });
       bindTouchBtn(touchBtnWeapon, () => game.onKeyDown('KeyQ'));
       bindTouchBtn(touchBtnSmite, () => game.onKeyDown('KeyE'));
