@@ -610,22 +610,54 @@
           });
         });
       } else {
-        // Stage-scaled encounter spacing + "Solo First" intro for each stage's signature enemy
+        // Opening screen mayhem wave (fair reaction margin from x=90, active aerial + ground threat)
+        // followed by stage-scaled encounter spacing
+        const isAirArch = (a) =>
+          a.behavior === 'swoop' || a.behavior === 'homing_wisp' || a.behavior === 'diagonal_ring';
+        const isRangedArch = (a) =>
+          ['throw_arc', 'lob_fire', 'cult_bolt', 'musket_shot', 'summon'].includes(a.behavior);
+        const fastGround = archetypes.filter(
+          (a) => !isAirArch(a) && !isRangedArch(a) && a.behavior !== 'golem_smash'
+        );
+        const allGroundMelee = archetypes.filter((a) => !isAirArch(a) && !isRangedArch(a));
+        const airArches = archetypes.filter(isAirArch);
+        const rangedArches = archetypes.filter(isRangedArch);
+
+        const frontWalker = fastGround[0] || allGroundMelee[0] || archetypes[0];
+        const secondWalker = fastGround[1] || fastGround[0] || allGroundMelee[0] || archetypes[0];
+        const openingFlyer = airArches[0] || archetypes[archetypes.length - 1];
+        const backlineThreat = rangedArches[0] || allGroundMelee[1] || archetypes[1 % archetypes.length];
+
+        const spawnEntries = [
+          { x: 345, arch: frontWalker },
+          { x: 470, arch: secondWalker },
+          { x: 615, arch: openingFlyer, airY: 220 },
+          { x: 675, arch: backlineThreat }
+        ];
+
         const spawnStep = lvl.id === 1 ? 148 : lvl.id === 2 ? 145 : 138;
-        const spawnPositions = [380];
-        for (let sx = 610; sx < lvl.bossArenaX - 180; sx += spawnStep) {
-          spawnPositions.push(sx);
+        for (let sx = 830, waveIdx = 0; sx < lvl.bossArenaX - 180; sx += spawnStep, waveIdx++) {
+          spawnEntries.push({
+            x: sx,
+            arch: archetypes[waveIdx % archetypes.length]
+          });
         }
-        spawnPositions.forEach((x, idx) => {
-          const arch = idx === 0 ? archetypes[0] : archetypes[idx % archetypes.length];
-          const isAir = arch.behavior === 'swoop' || arch.behavior === 'homing_wisp' || arch.behavior === 'diagonal_ring';
-          let spawnX = x;
+
+        spawnEntries.forEach((entry, idx) => {
+          const arch = entry.arch;
+          const isAir = isAirArch(arch);
+          let spawnX = entry.x;
           if (!isAir) {
             const hitPit = lvl.pits.find((pit) => spawnX >= pit.x - 14 && spawnX <= pit.x + pit.w + 14);
             if (hitPit) spawnX = hitPit.x + hitPit.w + 20;
             if (spawnX >= lvl.bossArenaX - 180) return;
           }
-          const airY = arch.behavior === 'diagonal_ring' ? 128 + ((idx % 2) * 24) : 155 + ((idx % 3) * 32);
+          const airY =
+            entry.airY !== undefined
+              ? entry.airY
+              : arch.behavior === 'diagonal_ring'
+                ? 135 + ((idx % 2) * 28)
+                : 175 + ((idx % 3) * 28);
           this.enemies.push({
             ...arch,
             x: spawnX,
@@ -1794,7 +1826,8 @@
       for (const en of this.enemies) {
         if (en.hp <= 0) continue;
         const dist = p.x - en.x;
-        if (Math.abs(dist) > 540) continue;
+        const onScreen = en.x >= this.cameraX - 60 && en.x <= this.cameraX + 860;
+        if (Math.abs(dist) > 640 && !onScreen) continue;
 
         if (en.shieldFlash > 0) en.shieldFlash = Math.max(0, en.shieldFlash - dt);
         if (en.leapCooldown > 0) en.leapCooldown = Math.max(0, en.leapCooldown - dt);
