@@ -611,9 +611,9 @@
         });
       } else {
         // Stage-scaled encounter spacing + "Solo First" intro for each stage's signature enemy
-        const spawnStep = lvl.id === 1 ? 215 : lvl.id <= 3 ? 185 : 168;
+        const spawnStep = lvl.id === 1 ? 148 : lvl.id === 2 ? 145 : 138;
         const spawnPositions = [380];
-        for (let sx = 640; sx < lvl.bossArenaX - 180; sx += spawnStep) {
+        for (let sx = 610; sx < lvl.bossArenaX - 180; sx += spawnStep) {
           spawnPositions.push(sx);
         }
         spawnPositions.forEach((x, idx) => {
@@ -1658,7 +1658,8 @@
               vy: 0,
               damage: 1.5,
               life: 1.4,
-              pierce: true
+              pierce: true,
+              hitTimers: new Map()
             });
             continue;
           }
@@ -1701,13 +1702,16 @@
           let hitSomething = false;
           const hitPad = pr.melee ? 16 : 0;
           for (const en of this.enemies) {
+            const onHitCooldown = pr.hitTimers && this.elapsed < (pr.hitTimers.get(en) || 0);
             if (
               en.hp > 0 &&
+              !onHitCooldown &&
               (!pr.hitIds || !pr.hitIds.has(en)) &&
               Math.abs(pr.x - en.x) < en.width * 0.7 + hitPad &&
               Math.abs(pr.y - (en.y + en.height * 0.5)) < en.height * 0.65 + hitPad
             ) {
               if (pr.hitIds) pr.hitIds.add(en);
+              if (pr.hitTimers) pr.hitTimers.set(en, this.elapsed + 0.28);
               const hitFromFront = (en.dir < 0 && pr.x < en.x + 6) || (en.dir > 0 && pr.x > en.x - 6);
               const blockedByShield =
                 en.behavior === 'shield_march' &&
@@ -1732,12 +1736,15 @@
             }
           }
           if (!hitSomething && this.bossActive && this.boss && this.boss.hp > 0) {
+            const onBossCooldown = pr.hitTimers && this.elapsed < (pr.hitTimers.get('boss') || 0);
             if (
+              !onBossCooldown &&
               (!pr.hitIds || !pr.hitIds.has('boss')) &&
               Math.abs(pr.x - this.boss.x) < this.boss.width * 0.55 + hitPad &&
               Math.abs(pr.y - (this.boss.y + this.boss.height * 0.5)) < this.boss.height * 0.58 + hitPad
             ) {
               if (pr.hitIds) pr.hitIds.add('boss');
+              if (pr.hitTimers) pr.hitTimers.set('boss', this.elapsed + 0.28);
               this.damageBoss(pr.damage);
               SFX.hit();
               if (!pr.pierce) hitSomething = true;
@@ -1759,7 +1766,7 @@
     updateEnemies(dt) {
       const p = this.player;
       const lvl = this.getActiveLevel();
-      const maxEnemyProj = Math.min(4, 1 + Math.floor(lvl.id / 2));
+      const maxEnemyProj = lvl.id <= 2 ? 3 : lvl.id <= 4 ? 4 : 5;
       const countEnemyProj = () => {
         let c = 0;
         for (let i = 0; i < this.projectiles.length; i++) {
@@ -1912,7 +1919,7 @@
           if (en.behavior === 'throw_arc' || en.behavior === 'lob_fire' || en.behavior === 'cult_bolt') {
             moveGround(en, en.dir * en.speed * 0.35 * dt);
             if (en.fireTimer <= 0 && Math.abs(dist) < 400 && countEnemyProj() < maxEnemyProj) {
-              en.fireTimer = 1.85;
+              en.fireTimer = 1.45;
               const projType =
                 en.behavior === 'throw_arc'
                   ? 'enemy_bone'
@@ -2039,12 +2046,12 @@
       b.x = Math.max(lvl.bossArenaX - 130, Math.min(lvl.bossArenaX + 530, b.x));
 
       if (b.attackTimer <= 0) {
-        b.attackTimer = b.phase === 2 ? 0.78 : 1.12;
+        b.attackTimer = b.phase === 2 ? 0.78 : (lvl.id === 1 ? 0.88 : 1.05);
         b.patternIdx = (b.patternIdx + 1) % 3;
 
         if (b.patternIdx === 0) {
           // Charge / swoop toward Johnathan
-          b.vx = b.dir * (lvl.id >= 4 ? 360 : 275);
+          b.vx = b.dir * (lvl.id >= 4 ? 360 : lvl.id === 1 ? 310 : 275);
           SFX.bossSlam();
         } else if (b.patternIdx === 1) {
           // Signature ranged fan

@@ -505,17 +505,15 @@ window.SpriteRenderer = (() => {
   function drawEnemy(ctx, e, levelId, t) {
     const drewPixel = window.PixelSprites && window.PixelSprites.drawAnimatedEnemy(ctx, e, t);
     if (drewPixel) {
-      // Visual tells: front shield crest for shield_march & telegraph glint before pounce/shot/slam
-      if (e.behavior === 'shield_march') {
+      // Visual tells: metallic spark on shield block & telegraph glint before pounce/shot/slam
+      if (e.shieldFlash > 0) {
         const sx = e.x + (e.dir || -1) * 14;
         const sy = e.y + (e.height || 48) * 0.48;
         ctx.save();
-        ctx.fillStyle = e.shieldFlash > 0 ? '#fde047' : 'rgba(148, 163, 184, 0.85)';
-        ctx.strokeStyle = '#0f172a';
-        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.ellipse(sx, sy, 4, 11, 0, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.arc(sx, sy, 9, -0.9, 0.9);
         ctx.stroke();
         ctx.restore();
       }

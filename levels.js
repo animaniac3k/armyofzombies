@@ -136,7 +136,7 @@ window.GAME_LEVELS = [
     boss: {
       name: 'Angus the Risen Sexton',
       title: 'The Gravedigger Goliath',
-      maxHp: 32,
+      maxHp: 38,
       width: 78,
       height: 106,
       colorPrimary: '#475569',
@@ -225,24 +225,14 @@ window.GAME_LEVELS = [
         score: 160
       },
       {
-        type: 'village_woman',
-        name: 'Zombified Village Woman',
+        type: 'frenzied_villager',
+        name: 'Zombified Townsman',
         hp: 2,
-        speed: 82,
+        speed: 86,
         width: 28,
         height: 46,
         behavior: 'sprint',
-        score: 140
-      },
-      {
-        type: 'crypt_skeleton',
-        name: 'Crypt Bone-Thrower',
-        hp: 2,
-        speed: 45,
-        width: 28,
-        height: 48,
-        behavior: 'throw_arc',
-        score: 180
+        score: 150
       },
       {
         type: 'apothecary_bomber',
@@ -253,6 +243,16 @@ window.GAME_LEVELS = [
         height: 48,
         behavior: 'lob_fire',
         score: 210
+      },
+      {
+        type: 'night_crow',
+        name: 'Plague Ash-Crow',
+        hp: 1,
+        speed: 128,
+        width: 32,
+        height: 24,
+        behavior: 'swoop',
+        score: 140
       }
     ],
     boss: {
