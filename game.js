@@ -89,11 +89,9 @@
       this.levelIndex = 0;
       this.inTraining = false;
       this.trainingStepIdx = 0;
-      this.trainingPhase = 'action'; // 'action' | 'confirmed' | 'gap' | 'story' | 'gap_next' | 'done'
-      this.trainingPhaseTimer = 0;
+      this.trainingPhase = 'active'; // 'active' | 'waiting_trigger' | 'done'
+      this.trainingPaused = false;
       this.trainingComplete = false;
-      this.trainingDoneSet = new Set();
-      this.trainingSwitchedWeapon = false;
       this.score = 0;
       this.lives = 3;
       this.unlockedWeapons = [];
@@ -377,6 +375,42 @@
         return;
       }
 
+      if (this.inTraining && this.trainingPaused) {
+        const lvl = this.getActiveLevel();
+        const step = lvl.trainingSteps && lvl.trainingSteps[this.trainingStepIdx];
+        if (step) {
+          if ((step.id === 'jump' || step.id === 'doublejump') && code === 'Space') {
+            this.advanceTrainingStep();
+          } else if (step.id === 'shoot_holywater' && (code === 'KeyJ' || code === 'KeyZ')) {
+            this.advanceTrainingStep();
+            this.firePlayerWeapon();
+            return;
+          } else if (step.id === 'aim_up' && (code === 'KeyJ' || code === 'KeyZ')) {
+            const upHeld = this.keys['ArrowUp'] || this.keys['KeyW'] || (this.latestPad && this.latestPad.up) || (this.touchInput && this.touchInput.up);
+            if (upHeld) {
+              this.player.aim = 'up';
+              this.player.aimAngle = -Math.PI / 2;
+              this.advanceTrainingStep();
+              this.firePlayerWeapon();
+            }
+            return;
+          } else if ((step.id === 'equip_holywater' || step.id === 'equip_crucifix') && (code === 'KeyQ' || code === 'KeyL')) {
+            this.cycleWeapon();
+            const target = step.id === 'equip_holywater' ? 'holywater' : 'crucifix';
+            if (this.player.weapon === target) {
+              this.advanceTrainingStep();
+            }
+            return;
+          } else if (step.id === 'smite' && code === 'KeyE') {
+            this.advanceTrainingStep();
+            this.triggerRosarySmite();
+            return;
+          } else {
+            return;
+          }
+        }
+      }
+
       if (code === 'Space') {
         const holdingDown = this.keys['ArrowDown'] || this.keys['KeyS'] || this.padDown;
         if (holdingDown && this.player.onGround && this.player.y + this.player.h < GROUND_Y - 2) {
@@ -420,16 +454,10 @@
       }
       if (this.unlockedWeapons.length === 1) {
         this.player.weapon = this.unlockedWeapons[0];
-        if (this.inTraining) {
-          this.trainingSwitchedWeapon = true;
-        }
         return;
       }
       const idx = this.unlockedWeapons.indexOf(this.player.weapon);
       this.player.weapon = this.unlockedWeapons[(idx + 1) % this.unlockedWeapons.length];
-      if (this.inTraining) {
-        this.trainingSwitchedWeapon = true;
-      }
     }
 
     setWeapon(weaponId) {
@@ -535,21 +563,23 @@
 
       // Populate stage enemies
       const archetypes = lvl.enemies;
-      if (this.inTraining) {
-        [680].forEach((tx, idx) => {
-          const arch = archetypes[idx % archetypes.length];
+      if (this.inTraining && lvl.trainingSpawns) {
+        lvl.trainingSpawns.forEach((sp, idx) => {
+          const arch = archetypes[sp.archIdx % archetypes.length];
+          const isAir = arch.behavior === 'swoop' || arch.behavior === 'homing_wisp';
+          const spawnY = sp.y !== undefined ? sp.y : isAir ? 175 : GROUND_Y - arch.height;
           this.enemies.push({
             ...arch,
-            x: tx,
-            y: GROUND_Y - arch.height,
-            baseY: GROUND_Y - arch.height,
+            x: sp.x,
+            y: spawnY,
+            baseY: spawnY,
             dir: -1,
             vx: 0,
             vy: 0,
-            onGround: true,
+            onGround: !isAir,
             canJumpGaps: false,
             fireTimer: 1.5,
-            frame: 0.2
+            frame: (idx * 0.25) % 1
           });
         });
       } else {
@@ -753,22 +783,115 @@
       }
       this.inTraining = true;
       this.trainingStepIdx = 0;
-      this.trainingPhase = 'action';
-      this.trainingPhaseTimer = 0;
+      this.trainingPhase = 'active';
+      this.trainingPaused = false;
       this.trainingComplete = false;
       this.trainingGateX = null;
-      this.trainingDoneSet = new Set();
-      this.trainingSwitchedWeapon = false;
       this.completedLevels.clear();
-      const optWep = this.options.weapon || 'fist';
-      this.unlockedWeapons = optWep !== 'fist' ? [optWep] : [];
       this.screenMode = 'playing';
       if (this.ui && this.ui.onScreenChange) this.ui.onScreenChange('playing');
       this.loadLevel(0, false, this.options.armor || 'iron');
       this.waitingForStart = false;
       this.bannerTimer = 0;
-      this.setWeapon(optWep);
+      // Start with both Holy Water and Crucifix equipped, but holding Fists only
+      this.unlockedWeapons = ['holywater', 'crucifix'];
+      this.player.weapon = 'fist';
       this.ensureLoop();
+    }
+
+    checkPausedTrainingInput() {
+      const lvl = this.getActiveLevel();
+      const step = lvl.trainingSteps && lvl.trainingSteps[this.trainingStepIdx];
+      if (!step) {
+        this.trainingPaused = false;
+        return;
+      }
+      const pad = this.latestPad || {};
+      const tch = this.touchInput || {};
+      const up = this.keys['ArrowUp'] || this.keys['KeyW'] || pad.up || tch.up;
+      const down = this.keys['ArrowDown'] || this.keys['KeyS'] || pad.down || tch.down;
+      const fire = this.keys['KeyJ'] || this.keys['KeyZ'] || pad.fire || tch.fire;
+
+      if (step.id === 'shoot_holywater' && fire) {
+        this.advanceTrainingStep();
+        this.firePlayerWeapon();
+      } else if (step.id === 'aim_up' && up && fire) {
+        this.player.aim = 'up';
+        this.player.aimAngle = -Math.PI / 2;
+        this.advanceTrainingStep();
+        this.firePlayerWeapon();
+      } else if (step.id === 'kneel' && down) {
+        this.player.crouching = true;
+        this.advanceTrainingStep();
+      }
+    }
+
+    advanceTrainingStep() {
+      const lvl = this.getActiveLevel();
+      const p = this.player;
+      SFX.chest();
+      this.trainingPaused = false;
+      this.trainingStepIdx += 1;
+
+      if (!lvl.trainingSteps || this.trainingStepIdx >= lvl.trainingSteps.length) {
+        this.trainingComplete = true;
+        this.trainingPhase = 'done';
+        this.trainingGateX = lvl.bossArenaX;
+        this.floatingTexts.push({
+          x: p.x,
+          y: p.y - 18,
+          text: 'NORTH GATE OPEN →',
+          color: '#fde047',
+          life: 2.2
+        });
+        return;
+      }
+
+      const nextStep = lvl.trainingSteps[this.trainingStepIdx];
+      if (nextStep.triggerX === null || p.x >= nextStep.triggerX) {
+        this.trainingPhase = 'active';
+        if (nextStep.id === 'smite') p.smiteCharge = 1.0;
+        if (
+          (nextStep.id === 'equip_holywater' && p.weapon === 'holywater') ||
+          (nextStep.id === 'equip_crucifix' && p.weapon === 'crucifix')
+        ) {
+          this.advanceTrainingStep();
+          return;
+        }
+        this.trainingPaused = Boolean(nextStep.pause);
+      } else {
+        this.trainingPhase = 'waiting_trigger';
+        this.trainingPaused = false;
+      }
+    }
+
+    updateTrainingProgress() {
+      const lvl = this.getActiveLevel();
+      const p = this.player;
+      if (!lvl.trainingSteps || this.trainingStepIdx >= lvl.trainingSteps.length) return;
+      const step = lvl.trainingSteps[this.trainingStepIdx];
+
+      if (this.trainingPhase === 'waiting_trigger') {
+        if (step.triggerX === null || p.x >= step.triggerX) {
+          this.trainingPhase = 'active';
+          if (step.id === 'smite') p.smiteCharge = 1.0;
+          if (
+            (step.id === 'equip_holywater' && p.weapon === 'holywater') ||
+            (step.id === 'equip_crucifix' && p.weapon === 'crucifix')
+          ) {
+            this.advanceTrainingStep();
+            return;
+          }
+          this.trainingPaused = Boolean(step.pause);
+        }
+        return;
+      }
+
+      if (this.trainingPhase === 'active' && step.id === 'move') {
+        if (p.x >= 260) {
+          this.advanceTrainingStep();
+        }
+      }
     }
 
     start(levelIdx = 0, jumpToBoss = false, skipPreCutscene = false, skipStartMap = false) {
@@ -1065,8 +1188,8 @@
 
       // Gameplay edge-triggered actions (Cross=Jump, Triangle=Smite, R1/Share=Weapon)
       if (crossPressed) this.onKeyDown('Space');
-      if (trianglePressed) this.triggerRosarySmite();
-      if (r1Pressed || sharePressed) this.cycleWeapon();
+      if (trianglePressed) this.onKeyDown('KeyE');
+      if (r1Pressed || sharePressed) this.onKeyDown('KeyQ');
 
       return res;
     }
@@ -1163,11 +1286,19 @@
         return;
       }
 
-      this.timeLeft = Math.max(0, this.timeLeft - dt);
-      if (this.timeLeft <= 0) {
-        p.invulnTimer = 0;
-        this.hurtPlayer();
-        this.timeLeft = 60;
+      if (this.inTraining && this.trainingPaused) {
+        this.updateParticles(dt);
+        this.checkPausedTrainingInput();
+        return;
+      }
+
+      if (!this.inTraining) {
+        this.timeLeft = Math.max(0, this.timeLeft - dt);
+        if (this.timeLeft <= 0) {
+          p.invulnTimer = 0;
+          this.hurtPlayer();
+          this.timeLeft = 60;
+        }
       }
 
       p.fireCooldown = Math.max(0, p.fireCooldown - dt);
@@ -1328,94 +1459,9 @@
         return true;
       });
 
-      // Training Step Progression:
-      // Track any actions the player figures out on their own so those instructions are skipped
+      // Story-driven Training Progression
       if (this.inTraining && lvl.trainingSteps) {
-        if (p.x >= 220) this.trainingDoneSet.add('move');
-        if (!p.onGround) this.trainingDoneSet.add('jump');
-        if (p.doubleJumped) this.trainingDoneSet.add('doublejump');
-        if (p.fireCooldown > 0) this.trainingDoneSet.add('attack');
-        if (p.aim === 'up' && p.fireCooldown > 0) this.trainingDoneSet.add('aim_up');
-        if (this.chests.some((c) => c.opened)) this.trainingDoneSet.add('chest');
-        if (this.trainingSwitchedWeapon) this.trainingDoneSet.add('weapon');
-        if (p.crouching) this.trainingDoneSet.add('kneel');
-        if (p.smiteTimer > 0) this.trainingDoneSet.add('smite');
-
-        if (!this.trainingComplete && lvl.trainingSteps.every((s) => this.trainingDoneSet.has(s.id))) {
-          this.trainingComplete = true;
-          this.trainingPhase = 'done';
-          this.trainingGateX = lvl.bossArenaX;
-          SFX.chest();
-          this.floatingTexts.push({
-            x: p.x,
-            y: p.y - 18,
-            text: 'NORTH GATE OPEN →',
-            color: '#fde047',
-            life: 2.0
-          });
-        }
-      }
-
-      // instruction ('action') -> 'confirmed' (2.2s) -> 'gap' (1.0s) -> 'story' (6.0s) -> 'gap_next' (1.0s) -> next uncompleted instruction -> eventual exit
-      if (this.inTraining && lvl.trainingSteps && this.trainingStepIdx < lvl.trainingSteps.length) {
-        const step = lvl.trainingSteps[this.trainingStepIdx];
-
-        if (this.trainingPhase === 'action') {
-          if (this.trainingDoneSet.has(step.id)) {
-            SFX.chest();
-            this.trainingPhase = 'confirmed';
-            this.trainingPhaseTimer = 2.2;
-          }
-        } else if (this.trainingPhase === 'confirmed') {
-          this.trainingPhaseTimer -= dt;
-          if (this.trainingPhaseTimer <= 0) {
-            this.trainingPhase = 'gap';
-            this.trainingPhaseTimer = 1.0;
-          }
-        } else if (this.trainingPhase === 'gap') {
-          this.trainingPhaseTimer -= dt;
-          if (this.trainingPhaseTimer <= 0) {
-            this.trainingPhase = 'story';
-            this.trainingPhaseTimer = 6.0;
-          }
-        } else if (this.trainingPhase === 'story') {
-          this.trainingPhaseTimer -= dt;
-          if (this.trainingPhaseTimer <= 0) {
-            let nextIdx = this.trainingStepIdx + 1;
-            while (nextIdx < lvl.trainingSteps.length && this.trainingDoneSet.has(lvl.trainingSteps[nextIdx].id)) {
-              nextIdx += 1;
-            }
-            if (nextIdx < lvl.trainingSteps.length) {
-              this.trainingStepIdx = nextIdx - 1;
-              this.trainingPhase = 'gap_next';
-              this.trainingPhaseTimer = 1.0;
-            } else {
-              this.trainingComplete = true;
-              this.trainingPhase = 'done';
-              this.trainingGateX = lvl.bossArenaX;
-            }
-          }
-        } else if (this.trainingPhase === 'gap_next') {
-          this.trainingPhaseTimer -= dt;
-          if (this.trainingPhaseTimer <= 0) {
-            let nextIdx = this.trainingStepIdx + 1;
-            while (nextIdx < lvl.trainingSteps.length && this.trainingDoneSet.has(lvl.trainingSteps[nextIdx].id)) {
-              nextIdx += 1;
-            }
-            if (nextIdx < lvl.trainingSteps.length) {
-              this.trainingStepIdx = nextIdx;
-              this.trainingPhase = 'action';
-              const nextStep = lvl.trainingSteps[this.trainingStepIdx];
-              if (nextStep && nextStep.id === 'smite') {
-                p.smiteCharge = 1.0;
-              }
-            } else {
-              this.trainingComplete = true;
-              this.trainingPhase = 'done';
-              this.trainingGateX = lvl.bossArenaX;
-            }
-          }
-        }
+        this.updateTrainingProgress();
       }
 
       // Trigger Boss Fight (or complete Training Forest once all actions are done and player reaches the revealed gate)
@@ -1469,12 +1515,10 @@
         }
       }
 
-      // Smooth Camera Follow (static single-screen in Training)
-      const targetCam = this.inTraining
-        ? 0
-        : this.bossActive
-          ? Math.max(0, lvl.bossArenaX - 180)
-          : Math.max(0, Math.min(lvl.stageLength - W, p.x - W * 0.34));
+      // Smooth Camera Follow
+      const targetCam = this.bossActive
+        ? Math.max(0, lvl.bossArenaX - 180)
+        : Math.max(0, Math.min(lvl.stageLength - W, p.x - W * 0.34));
       this.cameraX += (targetCam - this.cameraX) * Math.min(1, dt * 7);
 
       // Update Projectiles
@@ -2709,42 +2753,45 @@
           ctx.restore();
         }
         const step = lvl.trainingSteps && lvl.trainingSteps[this.trainingStepIdx];
-        const showBubble =
-          this.trainingPhase === 'action' ||
-          this.trainingPhase === 'confirmed' ||
-          this.trainingPhase === 'story';
+        const showBubble = this.trainingPhase === 'active';
         if (step && showBubble && this.dyingTimer <= 0) {
-          const isStory = this.trainingPhase === 'story';
-          const isConfirmed = this.trainingPhase === 'confirmed';
-          const bSpeaker = isStory ? step.storySpeaker : isConfirmed ? '✓ CONFIRMED' : step.speaker;
-          const bText = isStory ? step.storyText : isConfirmed ? `Action complete! ${step.text}` : step.text;
+          if (this.trainingPaused) {
+            ctx.save();
+            ctx.fillStyle = 'rgba(4, 10, 18, 0.36)';
+            ctx.fillRect(0, 0, W, H);
+            ctx.restore();
+          }
+          const bSpeaker = this.trainingPaused ? `${step.speaker}  •  PAUSED` : step.speaker;
+          const bText = step.storyText ? `${step.storyText}\n${step.text}` : step.text;
           ctx.save();
           ctx.imageSmoothingEnabled = true;
           const padX = 12;
-          const maxBw = 276;
+          const maxBw = 320;
           ctx.font = 'bold 9.5px "Crimson Pro", Georgia, serif';
           const speakerW = ctx.measureText(bSpeaker).width;
           ctx.font = '600 12.5px "Crimson Pro", Georgia, serif';
           const lines = [];
-          let cur = '';
-          for (const w of bText.split(' ')) {
-            const nxt = cur ? `${cur} ${w}` : w;
-            if (ctx.measureText(nxt).width > maxBw - padX * 2) {
-              if (cur) lines.push(cur);
-              cur = w;
-            } else {
-              cur = nxt;
+          for (const para of bText.split('\n')) {
+            let cur = '';
+            for (const w of para.split(' ')) {
+              const nxt = cur ? `${cur} ${w}` : w;
+              if (ctx.measureText(nxt).width > maxBw - padX * 2) {
+                if (cur) lines.push({ text: cur, isStory: Boolean(step.storyText && para === step.storyText) });
+                cur = w;
+              } else {
+                cur = nxt;
+              }
             }
+            if (cur) lines.push({ text: cur, isStory: Boolean(step.storyText && para === step.storyText) });
           }
-          if (cur) lines.push(cur);
-          const longestLineW = lines.reduce((mx, ln) => Math.max(mx, ctx.measureText(ln).width), 0);
-          const bw = Math.min(maxBw, Math.max(96, Math.ceil(Math.max(speakerW, longestLineW) + padX * 2)));
-          const bh = 26 + lines.length * 14;
+          const longestLineW = lines.reduce((mx, ln) => Math.max(mx, ctx.measureText(ln.text).width), 0);
+          const bw = Math.min(maxBw, Math.max(110, Math.ceil(Math.max(speakerW, longestLineW) + padX * 2)));
+          const bh = 26 + lines.length * 14.5;
           const actorScreenX = this.player.x - camX;
           const bx = Math.max(12, Math.min(W - bw - 12, Math.round(actorScreenX - bw / 2)));
           const by = Math.max(48, Math.round(this.player.y - bh - 28));
 
-          ctx.fillStyle = isStory ? '#f8fafc' : isConfirmed ? '#dcfce7' : '#fef08a';
+          ctx.fillStyle = this.trainingPaused ? '#fef08a' : '#f8fafc';
           ctx.strokeStyle = '#090c14';
           ctx.lineWidth = 2.5;
           ctx.beginPath();
@@ -2767,12 +2814,14 @@
 
           ctx.textAlign = 'left';
           ctx.textBaseline = 'top';
-          ctx.fillStyle = isStory ? '#1e3a8a' : isConfirmed ? '#166534' : '#92400e';
+          ctx.fillStyle = this.trainingPaused ? '#92400e' : '#1e3a8a';
           ctx.font = 'bold 9.5px "Crimson Pro", Georgia, serif';
           ctx.fillText(bSpeaker, bx + padX, by + 7);
-          ctx.fillStyle = '#0f172a';
-          ctx.font = '600 12.5px "Crimson Pro", Georgia, serif';
-          lines.forEach((ln, li) => ctx.fillText(ln, bx + padX, by + 20 + li * 14));
+          lines.forEach((ln, li) => {
+            ctx.fillStyle = ln.isStory ? '#1e293b' : '#0f172a';
+            ctx.font = ln.isStory ? 'italic 12px "Crimson Pro", Georgia, serif' : 'bold 12.5px "Crimson Pro", Georgia, serif';
+            ctx.fillText(ln.text, bx + padX, by + 21 + li * 14.5);
+          });
           ctx.restore();
         }
       }
@@ -3093,8 +3142,8 @@
         }
         game.touchInput.fire = true;
       }, () => { game.touchInput.fire = false; });
-      bindTouchBtn(touchBtnWeapon, () => game.cycleWeapon());
-      bindTouchBtn(touchBtnSmite, () => game.triggerRosarySmite());
+      bindTouchBtn(touchBtnWeapon, () => game.onKeyDown('KeyQ'));
+      bindTouchBtn(touchBtnSmite, () => game.onKeyDown('KeyE'));
       bindTouchBtn(touchBtnPause, () => {
         if (game.screenMode === 'playing' && !game.gameOver && !game.stageCleared) {
           game.paused = !game.paused;
@@ -3284,27 +3333,6 @@
     // Register PWA Service Worker for installable fullscreen & offline play
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
-    }
-
-    const btnInstallPwa = document.getElementById('btn-install-pwa');
-    let deferredInstallPrompt = null;
-    if (btnInstallPwa) {
-      window.addEventListener('beforeinstallprompt', (e) => {
-        e.preventDefault();
-        deferredInstallPrompt = e;
-        btnInstallPwa.classList.remove('hidden');
-      });
-      btnInstallPwa.addEventListener('click', async () => {
-        if (!deferredInstallPrompt) return;
-        deferredInstallPrompt.prompt();
-        await deferredInstallPrompt.userChoice.catch(() => {});
-        deferredInstallPrompt = null;
-        btnInstallPwa.classList.add('hidden');
-      });
-      window.addEventListener('appinstalled', () => {
-        deferredInstallPrompt = null;
-        btnInstallPwa.classList.add('hidden');
-      });
     }
 
     // Boot directly onto the Title Screen
