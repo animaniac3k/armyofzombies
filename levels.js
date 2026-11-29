@@ -1272,7 +1272,7 @@ window.TRAINING_LEVEL = {
       storyText: 'Malachi raised me in Durham—then sent me north alone. St. Cuthbert\'s Kirk fell silent three nights ago.',
       text: 'Hold [D] or [→] to walk forward along the forest trail.',
       padText: 'Push Left Stick or D-Pad [→] to walk forward along the forest trail.',
-      touchText: 'Drag the stick [→] to walk forward along the forest trail.'
+      touchText: 'Hold D-Pad [→] to walk forward along the forest trail.'
     },
     {
       id: 'equip_holywater',
@@ -1321,7 +1321,7 @@ window.TRAINING_LEVEL = {
       storyText: 'Keep low when bone and cursed fire cross the path.',
       text: 'Hold [S] or [↓] to Kneel (or +[SPACE] on a ledge to drop).',
       padText: 'Hold [↓] to Kneel (or +[✕] on a ledge to drop).',
-      touchText: 'Hold Stick [↓] to Kneel (or +[JUMP] on a ledge to drop).'
+      touchText: 'Hold D-Pad [↓] to Kneel (or +[JUMP] on a ledge to drop).'
     },
     {
       id: 'equip_crucifix',
@@ -1340,7 +1340,7 @@ window.TRAINING_LEVEL = {
       speaker: 'Training',
       text: 'Hold [W] or [↑] + [J / Z] to fire your Crucifix straight up!',
       padText: 'Hold [↑] + [□] to fire your Crucifix straight up!',
-      touchText: 'Hold Stick [↑] + [ATK] to fire your Crucifix straight up!'
+      touchText: 'Hold D-Pad [↑] + [ATK] to fire your Crucifix straight up!'
     },
     {
       id: 'smite',
