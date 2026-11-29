@@ -345,7 +345,7 @@
       if (this.inTraining && code === 'Escape') {
         this.inTraining = false;
         SFX.chest();
-        this.start(0, false);
+        this.start(0, false, false, false, true);
         return;
       }
 
@@ -795,9 +795,17 @@
       const armorToUse = keepArmor || (this.player && this.player.armor) || this.options.armor || 'iron';
       this.loadLevel(levelIdx, jumpToBoss, armorToUse);
       if (!jumpToBoss && levelIdx === 0) {
-        const optWep = this.options.weapon || 'fist';
-        this.unlockedWeapons = optWep !== 'fist' ? [optWep] : [];
-        this.setWeapon(optWep);
+        if (this._keepStartingWeapons && this.unlockedWeapons.length > 0) {
+          this._keepStartingWeapons = false;
+          if (!this.player.weapon || this.player.weapon === 'fist') {
+            this.player.weapon = this.unlockedWeapons[0];
+          }
+        } else {
+          this._keepStartingWeapons = false;
+          const optWep = this.options.weapon || 'fist';
+          this.unlockedWeapons = optWep !== 'fist' ? [optWep] : [];
+          this.setWeapon(optWep);
+        }
       }
       this.ensureLoop();
     }
@@ -919,16 +927,19 @@
       }
     }
 
-    start(levelIdx = 0, jumpToBoss = false, skipPreCutscene = false, skipStartMap = false) {
+    start(levelIdx = 0, jumpToBoss = false, skipPreCutscene = false, skipStartMap = false, keepWeapons = false) {
       this.inTraining = false;
       if (document.activeElement && document.activeElement.tagName === 'BUTTON') {
         document.activeElement.blur();
       }
       if (levelIdx === 0 && !jumpToBoss) {
         this.completedLevels.clear();
-        const optWep = this.options.weapon || 'fist';
-        this.unlockedWeapons = optWep !== 'fist' ? [optWep] : [];
-        if (this.player) this.player.weapon = optWep;
+        this._keepStartingWeapons = Boolean(keepWeapons);
+        if (!keepWeapons) {
+          const optWep = this.options.weapon || 'fist';
+          this.unlockedWeapons = optWep !== 'fist' ? [optWep] : [];
+          if (this.player) this.player.weapon = optWep;
+        }
       }
       const afterPre = () => {
         if (!jumpToBoss && !skipStartMap) {
@@ -1073,6 +1084,11 @@
         p.invulnTimer = 1.6;
         SFX.armorBreak();
         this.spawnBurst(p.x, p.y + 20, '#94a3b8', 22);
+        if (this.unlockedWeapons.length > 0 || p.weapon !== 'fist') {
+          this.unlockedWeapons = [];
+          p.weapon = 'fist';
+          this.floatingTexts.push({ x: p.x, y: p.y - 16, text: 'RELICS LOST!', color: '#fb7185', life: 1.2 });
+        }
       } else if (this.inTraining) {
         p.armor = 'iron';
         p.invulnTimer = 1.6;
@@ -1459,6 +1475,8 @@
 
       if (p.y > H + 40) {
         p.armor = 'drawers';
+        this.unlockedWeapons = [];
+        p.weapon = 'fist';
         this.hurtPlayer();
       }
 
@@ -1477,12 +1495,16 @@
             this.spawnBurst(ch.x, ch.y - 14, '#fbbf24', 16);
             if (Math.random() < 0.05) {
               this.equipPickedWeapon('crucifix');
-            } else if (Math.random() < 0.06) {
+            } else if (lvl.id >= 5 && Math.random() < 0.06) {
               this.equipPickedWeapon('daggers');
+            } else if (lvl.id >= 3 && Math.random() < 0.06) {
+              this.equipPickedWeapon('sword');
             } else if (ch.reward === 'armor') {
               p.armor = p.armor === 'drawers' ? 'iron' : 'golden';
             } else {
-              const reward = ch.reward === 'daggers' ? (Math.random() < 0.5 ? 'holywater' : 'sword') : ch.reward;
+              let reward = ch.reward;
+              if (reward === 'daggers' && lvl.id < 5) reward = lvl.id >= 3 ? 'sword' : 'holywater';
+              else if (reward === 'sword' && lvl.id < 3) reward = 'crucifix';
               this.equipPickedWeapon(reward);
             }
           }
@@ -1523,7 +1545,7 @@
       if (this.inTraining && this.trainingComplete && p.x >= gateX) {
         this.inTraining = false;
         SFX.chest();
-        this.start(0, false);
+        this.start(0, false, false, false, true);
         return;
       }
       if (!this.inTraining && !this.bossActive && p.x >= lvl.bossArenaX) {
@@ -1668,7 +1690,7 @@
               Math.abs(pr.y - (en.y + en.height * 0.5)) < en.height * 0.65 + hitPad
             ) {
               if (pr.hitIds) pr.hitIds.add(en);
-              en.hp -= pr.damage;
+              en.hp -= pr.weapon === 'sword' ? Math.max(pr.damage, en.hp) : pr.damage;
               SFX.hit();
               this.spawnBurst(pr.x, pr.y, '#90e0ef', 5);
               if (!pr.pierce) {
@@ -1815,11 +1837,11 @@
             const roll = Math.random();
             if (roll < 0.09) {
               this.pickups.push({ x: en.x, y: GROUND_Y - 22, kind: 'crucifix', life: 12 });
-            } else if (roll < 0.16) {
+            } else if (lvl.id >= 5 && roll < 0.16) {
               this.pickups.push({ x: en.x, y: GROUND_Y - 22, kind: 'daggers', life: 12 });
             } else if (roll < 0.22) {
               this.pickups.push({ x: en.x, y: GROUND_Y - 22, kind: 'holywater', life: 12 });
-            } else if (roll < 0.28) {
+            } else if (lvl.id >= 3 && roll < 0.28) {
               this.pickups.push({ x: en.x, y: GROUND_Y - 22, kind: 'sword', life: 12 });
             }
           }
@@ -2283,12 +2305,12 @@
 
     getWorldMapNodes() {
       return [
-        { x: 565, y: 368, label: "St. Cuthbert's Kirk" },
-        { x: 525, y: 298, label: 'Crossmoor' },
-        { x: 370, y: 266, label: 'Blackwood' },
-        { x: 405, y: 162, label: 'Firth Viaduct' },
-        { x: 496, y: 224, label: 'Old Town' },
-        { x: 584, y: 218, label: 'Cathedral' }
+        { x: 548, y: 336, label: "St. Cuthbert's Kirk" },
+        { x: 496, y: 282, label: 'Crossmoor' },
+        { x: 386, y: 232, label: 'Blackwood' },
+        { x: 444, y: 152, label: 'Firth Viaduct' },
+        { x: 506, y: 198, label: 'Old Town' },
+        { x: 568, y: 202, label: 'Cathedral' }
       ];
     }
 
@@ -2342,7 +2364,7 @@
         // Subtle Sea Wave Lines & Hebridean/Firth Islets
         bctx.strokeStyle = 'rgba(56, 189, 248, 0.09)';
         bctx.lineWidth = 1.2;
-        for (let wy = 70; wy < H - 30; wy += 28) {
+        for (let wy = 72; wy < H - 50; wy += 28) {
           bctx.beginPath();
           for (let wx = 30; wx < W - 30; wx += 24) {
             bctx.moveTo(wx, wy);
@@ -2351,87 +2373,106 @@
           }
           bctx.stroke();
         }
-        bctx.fillStyle = '#182436';
-        bctx.strokeStyle = 'rgba(251, 191, 36, 0.32)';
-        bctx.lineWidth = 1;
-        [[112, 165, 11, 5], [104, 202, 8, 4], [526, 174, 8, 3], [708, 178, 9, 4]].forEach(([ix, iy, rx, ry]) => {
-          bctx.beginPath(); bctx.ellipse(ix, iy, rx, ry, 0, 0, Math.PI * 2); bctx.fill(); bctx.stroke();
-        });
 
-        // Northern England & Scotland Coastline with Outer Coastal Halo + Antique Gold Rim
-        const traceCoast = (c) => {
+        // Detailed Northern England & Southern Scotland Coastline (y: 58..382)
+        const coastPts = [
+          [294, 382], [304, 368], [292, 358], [278, 366], [268, 348],
+          [254, 326], [266, 306], [294, 294], [326, 286], [296, 282],
+          [274, 292], [252, 288], [242, 302], [226, 290], [216, 298],
+          [196, 294], [184, 308], [174, 296], [182, 272], [192, 266],
+          [196, 248], [208, 232], [204, 212], [222, 188], [244, 186],
+          [222, 174], [206, 182], [190, 214], [178, 216], [180, 184],
+          [194, 152], [186, 128], [198, 98],  [216, 62],  [594, 58],
+          [580, 84],  [562, 98],  [516, 106], [552, 112], [596, 122],
+          [568, 144], [524, 152], [470, 156], [430, 152], [466, 166],
+          [516, 172], [566, 166], [592, 180], [612, 198], [598, 220],
+          [610, 236], [616, 254], [612, 280], [616, 310], [618, 334],
+          [622, 356], [604, 382]
+        ];
+        const tracePoly = (c, pts) => {
           c.beginPath();
-          c.moveTo(270, 416);
-          c.lineTo(246, 368);
-          c.quadraticCurveTo(285, 344, 240, 332); // Solway Firth
-          c.lineTo(158, 326); // Galloway
-          c.quadraticCurveTo(148, 278, 188, 232); // Firth of Clyde
-          c.lineTo(156, 170);
-          c.quadraticCurveTo(158, 96, 224, 80); // Highlands
-          c.lineTo(445, 76);
-          c.quadraticCurveTo(506, 98, 566, 146); // Fife Peninsula
-          c.quadraticCurveTo(492, 164, 418, 174); // North shore of Firth of Forth
-          c.quadraticCurveTo(486, 196, 594, 202); // South shore (Edinburgh -> East Lothian)
-          c.lineTo(618, 254); // Berwick-upon-Tweed
-          c.lineTo(656, 330); // Northumberland coast
-          c.lineTo(676, 416); // Tynemouth / Northern England
+          pts.forEach(([x, y], idx) => (idx === 0 ? c.moveTo(x, y) : c.lineTo(x, y)));
           c.closePath();
         };
 
         bctx.save();
-        traceCoast(bctx);
+        tracePoly(bctx, coastPts);
         bctx.strokeStyle = 'rgba(56, 189, 248, 0.14)';
         bctx.lineWidth = 10;
         bctx.stroke();
 
-        const landGrad = bctx.createLinearGradient(160, 415, 660, 80);
+        const landGrad = bctx.createLinearGradient(180, 382, 620, 62);
         landGrad.addColorStop(0, '#191714');
         landGrad.addColorStop(0.55, '#26201a');
         landGrad.addColorStop(1, '#18202c');
         bctx.fillStyle = landGrad;
-        bctx.strokeStyle = 'rgba(251, 191, 36, 0.52)';
-        bctx.lineWidth = 2.5;
-        traceCoast(bctx);
+        bctx.strokeStyle = 'rgba(251, 191, 36, 0.54)';
+        bctx.lineWidth = 2.4;
+        tracePoly(bctx, coastPts);
         bctx.fill();
         bctx.stroke();
-        bctx.restore();
 
-        // River Tweed (Scottish Borders) with Soft Water Glow
-        bctx.strokeStyle = 'rgba(56, 189, 248, 0.34)';
-        bctx.lineWidth = 2.6;
-        bctx.beginPath();
-        bctx.moveTo(352, 286);
-        bctx.bezierCurveTo(420, 294, 515, 272, 616, 254);
-        bctx.stroke();
-
-        // Cheviot Hills & Highland Peaks
-        bctx.strokeStyle = 'rgba(217, 119, 6, 0.28)';
-        bctx.lineWidth = 1.6;
-        [[438, 314], [472, 306], [506, 314], [542, 322], [308, 212], [344, 198]].forEach(([hx, hy]) => {
-          bctx.beginPath();
-          bctx.moveTo(hx - 18, hy);
-          bctx.quadraticCurveTo(hx, hy - 16, hx + 18, hy);
+        // British Isles off Northern England & Western/Eastern Scotland
+        const islands = [
+          [[176, 344], [186, 340], [190, 352], [180, 364], [170, 358]], // Isle of Man
+          [[184, 214], [192, 212], [194, 232], [186, 236], [180, 226]], // Arran
+          [[200, 194], [206, 196], [204, 206], [198, 202]],             // Bute
+          [[142, 174], [156, 166], [158, 186], [144, 190]],             // Islay
+          [[158, 148], [168, 142], [166, 164], [158, 162]],             // Jura
+          [[618, 228], [625, 229], [623, 235], [617, 233]],             // Holy Island (Lindisfarne)
+          [[596, 140], [604, 140], [602, 145], [595, 144]]              // Isle of May
+        ];
+        bctx.fillStyle = '#241e19';
+        bctx.strokeStyle = 'rgba(251, 191, 36, 0.42)';
+        bctx.lineWidth = 1.4;
+        islands.forEach((isl) => {
+          tracePoly(bctx, isl);
+          bctx.fill();
           bctx.stroke();
         });
-        // Caledonian Blackwood Pine Clusters
-        bctx.fillStyle = 'rgba(16, 185, 129, 0.28)';
-        [[338, 254], [352, 246], [366, 258], [412, 242], [426, 236], [438, 248]].forEach(([px, py]) => {
+        bctx.restore();
+
+        // Scottish-English Border (Solway Firth -> Cheviots -> Tweed -> Berwick)
+        bctx.strokeStyle = 'rgba(56, 189, 248, 0.32)';
+        bctx.lineWidth = 2;
+        bctx.beginPath();
+        [[326, 286], [378, 274], [432, 266], [484, 252], [538, 234], [598, 220]].forEach(([bx, by], i) =>
+          i === 0 ? bctx.moveTo(bx, by) : bctx.lineTo(bx, by)
+        );
+        bctx.stroke();
+
+        // River Tyne
+        bctx.strokeStyle = 'rgba(56, 189, 248, 0.22)';
+        bctx.lineWidth = 1.6;
+        bctx.beginPath();
+        bctx.moveTo(470, 312);
+        bctx.lineTo(536, 310);
+        bctx.lineTo(616, 310);
+        bctx.stroke();
+
+        // Cheviot Hills, Pennines & Highland Peaks
+        bctx.strokeStyle = 'rgba(217, 119, 6, 0.28)';
+        bctx.lineWidth = 1.6;
+        [[472, 260], [506, 250], [438, 326], [464, 344], [358, 252], [330, 264], [296, 200], [334, 186]].forEach(([hx, hy]) => {
           bctx.beginPath();
-          bctx.moveTo(px, py - 12);
-          bctx.lineTo(px - 6, py);
-          bctx.lineTo(px + 6, py);
-          bctx.closePath();
-          bctx.fill();
+          bctx.moveTo(hx - 14, hy);
+          bctx.quadraticCurveTo(hx, hy - 12, hx + 14, hy);
+          bctx.stroke();
         });
 
         // Subtle Geographic Cartography Labels
-        bctx.fillStyle = 'rgba(148, 163, 184, 0.32)';
-        bctx.font = 'italic 10.5px "Crimson Pro", Georgia, serif';
         bctx.textAlign = 'center';
-        bctx.fillText('Northumberland', 450, 392);
-        bctx.fillText('Scottish Borders', 295, 292);
-        bctx.fillText('Firth of Forth', 634, 170);
-        bctx.fillText('North Sea', 724, 248);
+        bctx.font = 'italic 10.5px "Crimson Pro", Georgia, serif';
+        bctx.fillStyle = 'rgba(148, 163, 184, 0.45)';
+        bctx.fillText('Northumberland', 416, 306);
+        bctx.fillText('Cumbria', 345, 348);
+        bctx.fillText('Scottish Borders', 442, 212);
+        bctx.fillText('Fife', 536, 132);
+        bctx.fillStyle = 'rgba(125, 211, 252, 0.5)';
+        bctx.fillText('Solway Firth', 268, 314);
+        bctx.fillText('Firth of Forth', 654, 152);
+        bctx.fillText('North Sea', 706, 238);
+        bctx.fillText('Irish Sea', 124, 346);
 
         // Ornate 8-Point Compass Rose (Top-Left)
         bctx.save();
@@ -2467,9 +2508,9 @@
       }
       ctx.drawImage(this._mapStaticCanvas, 0, 0);
 
-      // Clean Frameless 2-Line Header Typography
+      // Clean Frameless Header Typography (Larger Title, No Subtitle)
       ctx.save();
-      ctx.font = 'bold 15px "Crimson Pro", Georgia, serif';
+      ctx.font = 'bold 22px "Crimson Pro", Georgia, serif';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
       const curLvl = levels[wm.levelIndex];
@@ -2478,24 +2519,17 @@
       const isDebug = wm.mode === 'debug';
       const mapTitle = isDebug ? 'Debug Map — Select Any Stage' : 'Pilgrimage Map';
       ctx.fillStyle = '#020617';
-      ctx.fillText(mapTitle, 29, 27);
+      ctx.fillText(mapTitle, 29, 29);
       ctx.fillStyle = '#fde047';
-      ctx.fillText(mapTitle, 28, 26);
+      ctx.fillText(mapTitle, 28, 28);
 
-      const mapSub = `${focusLvl.title} — ${focusLvl.location}`;
-      ctx.font = 'bold 11.5px "Crimson Pro", Georgia, serif';
-      ctx.fillStyle = '#020617';
-      ctx.fillText(mapSub, 29, 49);
-      ctx.fillStyle = '#93c5fd';
-      ctx.fillText(mapSub, 28, 48);
-
-      const mapHint = isDebug ? '[←/→, 1–6, or Click Node] Launch  •  [Esc] Title' : '[Space / Enter / Click] Continue';
+      const mapHint = isDebug ? '[←/→, 1–6, or Click Node] Launch  •  [Esc] Title' : '[Space / Fire / Click] Continue';
       ctx.textAlign = 'right';
-      ctx.font = '600 11px "Crimson Pro", Georgia, serif';
+      ctx.font = '600 11.5px "Crimson Pro", Georgia, serif';
       ctx.fillStyle = '#020617';
-      ctx.fillText(mapHint, W - 27, 27);
+      ctx.fillText(mapHint, W - 27, 29);
       ctx.fillStyle = '#94a3b8';
-      ctx.fillText(mapHint, W - 28, 26);
+      ctx.fillText(mapHint, W - 28, 28);
       ctx.restore();
 
       // Curved Winding Pilgrimage Trail
@@ -2630,15 +2664,18 @@
         ctx.fillText(nd.label, nd.x, nd.y + 22);
 
         if (isCurrent) {
+          const targetNode = nodes[Math.min(i + 1, nodes.length - 1)];
+          const lookDir = i === nodes.length - 1 ? -1 : (targetNode.x >= nd.x ? 1 : -1);
+          const jx = lookDir > 0 ? nd.x - 40 : nd.x + 42;
           window.SpriteRenderer.drawJohnathan(
             ctx,
             {
-              x: nd.x - 24,
-              y: nd.y - 36,
-              dir: 1,
+              x: jx,
+              y: nd.y - 34,
+              dir: lookDir,
               armor: (this.player && this.player.armor) || this.options.armor || 'iron',
               state: 'idle',
-              aim: 'right',
+              aim: lookDir > 0 ? 'right' : 'left',
               moving: false
             },
             0
@@ -2646,22 +2683,35 @@
         }
       });
 
-      // Concise Story Information for Current Location
+      // Complete Story Sentence Cleanly in Lower Sea Margin (below y=382 landmass)
       ctx.save();
       ctx.textAlign = 'left';
-      ctx.textBaseline = 'top';
+      ctx.textBaseline = 'middle';
       const firstSentence = (focusLvl.story || '').split('. ')[0].trim();
-      let loreLine = firstSentence.endsWith('.') ? firstSentence : `${firstSentence}.`;
-      if (loreLine.length > 92) {
-        const cut = loreLine.slice(0, 89);
-        const lastSpace = cut.lastIndexOf(' ');
-        loreLine = `${lastSpace > 48 ? cut.slice(0, lastSpace) : cut}…`;
+      const loreLine = firstSentence.endsWith('.') ? firstSentence : `${firstSentence}.`;
+      ctx.font = 'italic 500 13.5px "Crimson Pro", Georgia, serif';
+      const maxLoreW = W - 56;
+      if (ctx.measureText(loreLine).width <= maxLoreW) {
+        ctx.fillStyle = '#020617';
+        ctx.fillText(loreLine, 29, 419);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillText(loreLine, 28, 418);
+      } else {
+        const words = loreLine.split(' ');
+        let line1 = '';
+        let line2 = '';
+        for (const w of words) {
+          const cand = line1 ? `${line1} ${w}` : w;
+          if (!line2 && ctx.measureText(cand).width <= maxLoreW) line1 = cand;
+          else line2 = line2 ? `${line2} ${w}` : w;
+        }
+        ctx.fillStyle = '#020617';
+        ctx.fillText(line1, 29, 409);
+        if (line2) ctx.fillText(line2, 29, 427);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillText(line1, 28, 408);
+        if (line2) ctx.fillText(line2, 28, 426);
       }
-      ctx.font = 'italic 500 14px "Crimson Pro", Georgia, serif';
-      ctx.fillStyle = '#020617';
-      ctx.fillText(loreLine, 29, 405, W - 56);
-      ctx.fillStyle = '#cbd5e1';
-      ctx.fillText(loreLine, 28, 404, W - 56);
       ctx.restore();
     }
 
@@ -3293,7 +3343,7 @@
         else if (game.screenMode === 'playing' && game.inTraining) {
           game.inTraining = false;
           SFX.chest();
-          game.start(0, false);
+          game.start(0, false, false, false, true);
         }
       });
     }
