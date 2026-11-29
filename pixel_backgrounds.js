@@ -629,22 +629,28 @@ window.PixelBackgrounds = (() => {
     return c;
   }
 
-  const LAYERS = {
-    sky: buildLayer1Sky(),
-    cloudsFar: buildCloudLayer('rgba(15, 23, 42, 0.42)', 'rgba(30, 41, 59, 0.36)', 'rgba(186, 230, 253, 0.24)', 0),
-    cloudsNear: buildCloudLayer('rgba(15, 23, 42, 0.35)', 'rgba(51, 65, 85, 0.30)', 'rgba(224, 242, 254, 0.28)', 1),
-    kirk: buildLayer2Kirk(),
-    abbey: buildLayer3AbbeyAndYews(),
-    cemetery: buildLayer4Cemetery(),
-    ground: buildLayer5GroundTile(),
-    platCache: new Map()
-  };
+  let LAYERS = null;
+  function getStage1Layers() {
+    if (!LAYERS) {
+      LAYERS = {
+        sky: buildLayer1Sky(),
+        cloudsFar: buildCloudLayer('rgba(15, 23, 42, 0.42)', 'rgba(30, 41, 59, 0.36)', 'rgba(186, 230, 253, 0.24)', 0),
+        cloudsNear: buildCloudLayer('rgba(15, 23, 42, 0.35)', 'rgba(51, 65, 85, 0.30)', 'rgba(224, 242, 254, 0.28)', 1),
+        kirk: buildLayer2Kirk(),
+        abbey: buildLayer3AbbeyAndYews(),
+        cemetery: buildLayer4Cemetery(),
+        ground: buildLayer5GroundTile(),
+        platCache: new Map()
+      };
+    }
+    return LAYERS;
+  }
 
   function blitTiledLayer(ctx, layerCanvas, scrollX, yDest = 0) {
     ctx.imageSmoothingEnabled = false;
     const tileW = layerCanvas.width;
     const startX = -mod(Math.round(scrollX), tileW);
-    for (let x = startX; x < 1280; x += tileW) {
+    for (let x = startX; x < LAYER_W; x += tileW) {
       ctx.drawImage(layerCanvas, x, yDest);
     }
   }
@@ -653,28 +659,30 @@ window.PixelBackgrounds = (() => {
   // PUBLIC IN-GAME RENDERERS FOR STAGE I
   // ==========================================================================
   function drawStage1Background(ctx, w, h, camX, level, t, platformsOverride, pitsOverride) {
+    const S1 = getStage1Layers();
     ctx.save();
     ctx.imageSmoothingEnabled = false;
 
-    blitTiledLayer(ctx, LAYERS.sky, camX * 0.02);
-    blitTiledLayer(ctx, LAYERS.cloudsFar, camX * 0.022 + t * 2.4);
-    blitTiledLayer(ctx, LAYERS.cloudsNear, camX * 0.044 + t * 6.2);
-    blitTiledLayer(ctx, LAYERS.kirk, camX * 0.05);
-    blitTiledLayer(ctx, LAYERS.abbey, camX * 0.11);
-    blitTiledLayer(ctx, LAYERS.cemetery, camX * 0.21);
+    blitTiledLayer(ctx, S1.sky, camX * 0.02);
+    blitTiledLayer(ctx, S1.cloudsFar, camX * 0.022 + t * 2.4);
+    blitTiledLayer(ctx, S1.cloudsNear, camX * 0.044 + t * 6.2);
+    blitTiledLayer(ctx, S1.kirk, camX * 0.05);
+    blitTiledLayer(ctx, S1.abbey, camX * 0.11);
+    blitTiledLayer(ctx, S1.cemetery, camX * 0.21);
 
     // Subtle soft rose-window glow pulse
-    const shimmer = 0.16 + 0.12 * Math.sin(t * 2.5);
-    ctx.fillStyle = `rgba(34, 211, 238, ${shimmer})`;
+    ctx.globalAlpha = 0.16 + 0.12 * Math.sin(t * 2.5);
+    ctx.fillStyle = '#22d3ee';
     const kirkOffset = -mod(Math.round(camX * 0.05), LAYER_W);
     for (let kx = kirkOffset + 350; kx < w + 80; kx += LAYER_W) {
       ctx.beginPath();
       ctx.arc(kx, 284, 34, 0, Math.PI * 2);
       ctx.fill();
     }
+    ctx.globalAlpha = 1;
 
     // Ground Floor (locked 1.0x to match pits, platforms, and player footing)
-    blitTiledLayer(ctx, LAYERS.ground, camX, GROUND_Y);
+    blitTiledLayer(ctx, S1.ground, camX, GROUND_Y);
 
     // Pits
     const pits = pitsOverride || level.pits || [];
@@ -692,10 +700,10 @@ window.PixelBackgrounds = (() => {
     for (const plat of platforms) {
       const sx = Math.round(plat.x - camX);
       if (sx + plat.w < -20 || sx > w + 20) continue;
-      if (!LAYERS.platCache.has(plat.w)) {
-        LAYERS.platCache.set(plat.w, buildPlatformTile(plat.w, 1));
+      if (!S1.platCache.has(plat.w)) {
+        S1.platCache.set(plat.w, buildPlatformTile(plat.w, 1));
       }
-      ctx.drawImage(LAYERS.platCache.get(plat.w), sx, Math.round(plat.y));
+      ctx.drawImage(S1.platCache.get(plat.w), sx, Math.round(plat.y));
     }
 
     ctx.restore();
@@ -1445,6 +1453,7 @@ window.PixelBackgrounds = (() => {
 
   function getStageLayers(levelId) {
     if (!STAGE_LAYER_CACHE.has(levelId)) {
+      STAGE_LAYER_CACHE.clear();
       if (levelId === 2) STAGE_LAYER_CACHE.set(2, buildStage2Layers());
       else if (levelId === 3) STAGE_LAYER_CACHE.set(3, buildStage3Layers());
       else if (levelId === 4) STAGE_LAYER_CACHE.set(4, buildStage4Layers());

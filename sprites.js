@@ -6,10 +6,6 @@
 window.SpriteRenderer = (() => {
   const GROUND_Y = 366;
 
-  function mod(n, m) {
-    return ((n % m) + m) % m;
-  }
-
   const GRAD_CACHE = new WeakMap();
   function getCachedGrad(ctx, key, factory) {
     let map = GRAD_CACHE.get(ctx);
@@ -25,754 +21,9 @@ window.SpriteRenderer = (() => {
     return grad;
   }
 
-  function drawSkyAndCelestial(ctx, w, h, camX, level, t) {
-    const p = level.palette;
-    const grad = getCachedGrad(ctx, `sky:${p.skyTop}:${p.skyBottom}`, (c) => {
-      const g = c.createLinearGradient(0, 0, 0, GROUND_Y);
-      g.addColorStop(0, p.skyTop);
-      g.addColorStop(1, p.skyBottom);
-      return g;
-    });
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, w, h);
-
-    // Subtle stars (not in deep catacombs)
-    if (level.id !== 6) {
-      ctx.fillStyle = 'rgba(255,255,255,0.45)';
-      for (let i = 0; i < 36; i++) {
-        const sx = mod(i * 97 - camX * 0.03, w);
-        const sy = 22 + ((i * 53) % 165);
-        const twinkle = 0.4 + 0.6 * Math.abs(Math.sin(t * 2 + i));
-        ctx.globalAlpha = twinkle * (level.id === 2 ? 0.35 : 0.7);
-        ctx.fillRect(sx, sy, (i % 3 === 0 ? 2 : 1), (i % 3 === 0 ? 2 : 1));
-      }
-      ctx.globalAlpha = 1;
-    }
-
-    const celX = mod(w * 0.74 - camX * 0.05, w + 160) - 80;
-    const celY = 92;
-
-    if (p.moonType === 'full_pale') {
-      const glow = getCachedGrad(ctx, 'moon:full_pale', (c) => {
-        const g = c.createRadialGradient(0, 0, 12, 0, 0, 95);
-        g.addColorStop(0, 'rgba(219, 234, 254, 0.95)');
-        g.addColorStop(0.4, 'rgba(77, 208, 225, 0.25)');
-        g.addColorStop(1, 'rgba(77, 208, 225, 0)');
-        return g;
-      });
-      ctx.save();
-      ctx.translate(celX, celY);
-      ctx.fillStyle = glow;
-      ctx.beginPath();
-      ctx.arc(0, 0, 95, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-
-      ctx.fillStyle = '#e2e8f0';
-      ctx.beginPath();
-      ctx.arc(celX, celY, 34, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = 'rgba(148, 163, 184, 0.35)';
-      ctx.beginPath();
-      ctx.arc(celX - 10, celY - 6, 8, 0, Math.PI * 2);
-      ctx.arc(celX + 12, celY + 8, 6, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (p.moonType === 'smoke_sun') {
-      const glow = getCachedGrad(ctx, 'moon:smoke_sun', (c) => {
-        const g = c.createRadialGradient(0, 0, 10, 0, 0, 125);
-        g.addColorStop(0, 'rgba(255, 143, 0, 0.65)');
-        g.addColorStop(0.5, 'rgba(239, 68, 68, 0.28)');
-        g.addColorStop(1, 'rgba(0,0,0,0)');
-        return g;
-      });
-      ctx.save();
-      ctx.translate(celX, celY + 25);
-      ctx.fillStyle = glow;
-      ctx.beginPath();
-      ctx.arc(0, 0, 125, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-
-      // Smoke bands
-      ctx.fillStyle = 'rgba(20, 6, 6, 0.48)';
-      for (let i = 0; i < 4; i++) {
-        const rx = mod(i * 260 - camX * 0.08 + t * 14, w + 260) - 130;
-        ctx.beginPath();
-        ctx.ellipse(rx, 80 + i * 28, 130, 22, 0, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    } else if (p.moonType === 'aurora') {
-      for (let band = 0; band < 3; band++) {
-        ctx.beginPath();
-        ctx.moveTo(0, 70 + band * 24);
-        for (let x = 0; x <= w; x += 40) {
-          const y = 65 + band * 25 + Math.sin(x * 0.012 + t * 1.4 + band) * 20;
-          ctx.lineTo(x, y);
-        }
-        ctx.lineTo(w, 0);
-        ctx.lineTo(0, 0);
-        ctx.closePath();
-        ctx.fillStyle = band === 0 ? 'rgba(105, 240, 174, 0.14)' : 'rgba(52, 211, 153, 0.09)';
-        ctx.fill();
-      }
-      ctx.fillStyle = '#d1fae5';
-      ctx.beginPath();
-      ctx.arc(celX, 78, 22, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (p.moonType === 'storm_lightning') {
-      // Storm clouds
-      ctx.fillStyle = 'rgba(10, 20, 42, 0.72)';
-      for (let i = 0; i < 6; i++) {
-        const cx = mod(i * 180 - camX * 0.06 + t * 10, w + 180) - 90;
-        ctx.beginPath();
-        ctx.arc(cx, 54 + (i % 2) * 18, 62, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      // Periodic forked lightning bolt
-      const flashCycle = mod(t, 4.2);
-      if (flashCycle < 0.35 || (flashCycle > 1.8 && flashCycle < 1.98)) {
-        ctx.fillStyle = 'rgba(186, 230, 253, 0.22)';
-        ctx.fillRect(0, 0, w, GROUND_Y);
-        ctx.strokeStyle = '#e0f2fe';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        const lx = mod(w * 0.62 - camX * 0.05, w);
-        ctx.moveTo(lx, 18);
-        ctx.lineTo(lx - 18, 72);
-        ctx.lineTo(lx + 10, 108);
-        ctx.lineTo(lx - 14, 178);
-        ctx.stroke();
-      }
-    } else if (p.moonType === 'blood_moon') {
-      const glow = getCachedGrad(ctx, 'moon:blood_moon', (c) => {
-        const g = c.createRadialGradient(0, 0, 24, 0, 0, 130);
-        g.addColorStop(0, 'rgba(255, 64, 129, 0.92)');
-        g.addColorStop(0.5, 'rgba(190, 18, 60, 0.32)');
-        g.addColorStop(1, 'rgba(0,0,0,0)');
-        return g;
-      });
-      ctx.save();
-      ctx.translate(celX, celY + 12);
-      ctx.fillStyle = glow;
-      ctx.beginPath();
-      ctx.arc(0, 0, 130, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-
-      ctx.fillStyle = '#fb7185';
-      ctx.beginPath();
-      ctx.arc(celX, celY + 12, 52, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#9f1239';
-      ctx.beginPath();
-      ctx.arc(celX - 14, celY + 4, 14, 0, Math.PI * 2);
-      ctx.arc(celX + 18, celY + 24, 10, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (p.moonType === 'catacomb_rift') {
-      // Ribbed underground cavern vault + emerald necromantic rift
-      ctx.fillStyle = '#05020a';
-      ctx.fillRect(0, 0, w, 58);
-      for (let i = 0; i < 6; i++) {
-        const rx = mod(i * 180 - camX * 0.06, w + 180) - 90;
-        ctx.strokeStyle = '#2d1254';
-        ctx.lineWidth = 10;
-        ctx.beginPath();
-        ctx.arc(rx, 88, 92, Math.PI, 0);
-        ctx.stroke();
-      }
-      // Eldritch vertical rift glow
-      const beamX = w * 0.72;
-      const beamGrad = getCachedGrad(ctx, 'rift:beam45', (c) => {
-        const g = c.createLinearGradient(-45, 0, 45, 0);
-        g.addColorStop(0, 'rgba(0, 230, 118, 0)');
-        g.addColorStop(0.5, 'rgba(0, 230, 118, 0.34)');
-        g.addColorStop(1, 'rgba(0, 230, 118, 0)');
-        return g;
-      });
-      ctx.save();
-      ctx.translate(beamX, 0);
-      ctx.fillStyle = beamGrad;
-      ctx.fillRect(-45, 0, 90, GROUND_Y);
-      ctx.restore();
-    }
-  }
-
-  function drawFarLayer(ctx, w, h, camX, level, t) {
-    const p = level.palette;
-    const parallax = camX * 0.15;
-    ctx.fillStyle = p.farColor;
-
-    if (level.id === 1) {
-      // Rolling Cheviot hills + Old Kirk with glowing rose window
-      ctx.beginPath();
-      ctx.moveTo(0, GROUND_Y);
-      for (let x = 0; x <= w; x += 20) {
-        const y = 260 - Math.sin((x + parallax) * 0.008) * 32 - Math.cos((x + parallax) * 0.02) * 14;
-        ctx.lineTo(x, y);
-      }
-      ctx.lineTo(w, GROUND_Y);
-      ctx.closePath();
-      ctx.fill();
-
-      // Big old border Kirk silhouette
-      const kirkX = mod(540 - parallax, w + 320) - 160;
-      ctx.fillStyle = '#0d182b';
-      ctx.fillRect(kirkX - 70, 165, 140, 165);
-      ctx.fillRect(kirkX - 28, 102, 56, 70); // Belfry tower
-      // Spire
-      ctx.beginPath();
-      ctx.moveTo(kirkX - 32, 104);
-      ctx.lineTo(kirkX, 52);
-      ctx.lineTo(kirkX + 32, 104);
-      ctx.closePath();
-      ctx.fill();
-      // Glowing stained glass rose window
-      ctx.fillStyle = 'rgba(77, 208, 225, 0.65)';
-      ctx.beginPath();
-      ctx.arc(kirkX, 200, 20, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#0d182b';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(kirkX - 20, 200);
-      ctx.lineTo(kirkX + 20, 200);
-      ctx.moveTo(kirkX, 180);
-      ctx.lineTo(kirkX, 220);
-      ctx.stroke();
-    } else if (level.id === 2) {
-      // Distant blazing ridge + burning windmill + village belltower
-      ctx.beginPath();
-      ctx.moveTo(0, GROUND_Y);
-      for (let x = 0; x <= w; x += 24) {
-        ctx.lineTo(x, 265 - Math.sin((x + parallax) * 0.01) * 20);
-      }
-      ctx.lineTo(w, GROUND_Y);
-      ctx.closePath();
-      ctx.fill();
-
-      const millX = mod(420 - parallax, w + 280) - 140;
-      ctx.fillStyle = '#290c06';
-      ctx.beginPath();
-      ctx.moveTo(millX - 28, 290);
-      ctx.lineTo(millX - 16, 155);
-      ctx.lineTo(millX + 16, 155);
-      ctx.lineTo(millX + 28, 290);
-      ctx.closePath();
-      ctx.fill();
-      // Spinning burning windmill blades
-      ctx.save();
-      ctx.translate(millX, 170);
-      ctx.rotate(t * 0.45);
-      ctx.strokeStyle = '#fb923c';
-      ctx.lineWidth = 4;
-      for (let b = 0; b < 4; b++) {
-        ctx.rotate(Math.PI / 2);
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.lineTo(0, -54);
-        ctx.stroke();
-      }
-      ctx.restore();
-    } else if (level.id === 3) {
-      // Jagged Highland mountains & distant loch glow
-      ctx.beginPath();
-      ctx.moveTo(0, GROUND_Y);
-      for (let x = 0; x <= w; x += 30) {
-        const y = 215 - Math.abs(Math.sin((x + parallax) * 0.009)) * 75;
-        ctx.lineTo(x, y);
-      }
-      ctx.lineTo(w, GROUND_Y);
-      ctx.closePath();
-      ctx.fill();
-    } else if (level.id === 4) {
-      // Crashing North Sea waves + wrecked galleon silhouette + Arthur's Seat
-      ctx.beginPath();
-      ctx.moveTo(0, GROUND_Y);
-      for (let x = 0; x <= w; x += 28) {
-        ctx.lineTo(x, 240 - Math.sin((x + parallax) * 0.007) * 42);
-      }
-      ctx.lineTo(w, GROUND_Y);
-      ctx.closePath();
-      ctx.fill();
-
-      // Wrecked galleon masts tilting in the Firth
-      const shipX = mod(250 - parallax, w + 320) - 120;
-      ctx.save();
-      ctx.translate(shipX, 278);
-      ctx.rotate(-0.22);
-      ctx.fillStyle = '#081529';
-      ctx.fillRect(-48, 0, 96, 26);
-      ctx.fillRect(-6, -86, 6, 86);
-      ctx.fillRect(-32, -62, 58, 4);
-      ctx.restore();
-
-      // Animated crashing waves
-      ctx.fillStyle = '#0e294a';
-      ctx.beginPath();
-      ctx.moveTo(0, GROUND_Y);
-      for (let x = 0; x <= w; x += 20) {
-        const wy = 294 + Math.sin(x * 0.05 + t * 3.5) * 10;
-        ctx.lineTo(x, wy);
-      }
-      ctx.lineTo(w, GROUND_Y);
-      ctx.closePath();
-      ctx.fill();
-    } else if (level.id === 5) {
-      // Edinburgh Castle Rock & St. Giles Crown Spire shooting emerald necromantic beam
-      const castleX = mod(240 - parallax, w + 420) - 180;
-      ctx.fillStyle = '#220612';
-      ctx.beginPath();
-      ctx.moveTo(castleX - 110, GROUND_Y);
-      ctx.lineTo(castleX - 80, 192);
-      ctx.lineTo(castleX + 70, 182);
-      ctx.lineTo(castleX + 115, GROUND_Y);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillRect(castleX - 55, 138, 110, 50);
-      ctx.fillRect(castleX - 42, 112, 22, 28);
-      ctx.fillRect(castleX + 18, 116, 24, 28);
-
-      // St. Giles Cathedral Crown Spire shooting beam into Blood Moon sky
-      const spireX = mod(560 - parallax, w + 420) - 120;
-      ctx.fillStyle = '#2a0716';
-      ctx.fillRect(spireX - 36, 175, 72, 160);
-      ctx.beginPath();
-      ctx.moveTo(spireX - 24, 175);
-      ctx.lineTo(spireX, 98);
-      ctx.lineTo(spireX + 24, 175);
-      ctx.closePath();
-      ctx.fill();
-
-      const beamGrad = getCachedGrad(ctx, 'spire:beam18', (c) => {
-        const g = c.createLinearGradient(-18, 0, 18, 0);
-        g.addColorStop(0, 'rgba(0, 230, 118, 0)');
-        g.addColorStop(0.5, 'rgba(0, 230, 118, 0.55)');
-        g.addColorStop(1, 'rgba(0, 230, 118, 0)');
-        return g;
-      });
-      ctx.save();
-      ctx.translate(spireX, 0);
-      ctx.fillStyle = beamGrad;
-      ctx.fillRect(-18, 0, 36, 110);
-      ctx.restore();
-    } else if (level.id === 6) {
-      // Subterranean catacomb colonnade + glowing green river of souls
-      for (let i = 0; i < 7; i++) {
-        const ax = mod(i * 155 - parallax, w + 155) - 75;
-        ctx.fillStyle = p.farColor;
-        ctx.fillRect(ax - 16, 65, 32, 260);
-        ctx.beginPath();
-        ctx.arc(ax + 77, 130, 62, Math.PI, 0);
-        ctx.strokeStyle = p.farColor;
-        ctx.lineWidth = 18;
-        ctx.stroke();
-      }
-      // Glowing soul river
-      const riverGrad = getCachedGrad(ctx, 'catacomb:river', (c) => {
-        const g = c.createLinearGradient(0, 310, 0, GROUND_Y);
-        g.addColorStop(0, 'rgba(0, 230, 118, 0.08)');
-        g.addColorStop(1, 'rgba(0, 230, 118, 0.42)');
-        return g;
-      });
-      ctx.fillStyle = riverGrad;
-      ctx.fillRect(0, 310, w, GROUND_Y - 310);
-    }
-  }
-
-  function drawMidLayer(ctx, w, h, camX, level, t) {
-    const p = level.palette;
-    const parallax = camX * 0.35;
-
-    if (level.id === 1) {
-      // Ruined abbey walls, gothic lancet arches & twisted yew trees
-      for (let i = 0; i < 5; i++) {
-        const rx = mod(i * 220 - parallax, w + 220) - 110;
-        ctx.fillStyle = p.midColor;
-        ctx.fillRect(rx, 210, 72, 156);
-        ctx.fillStyle = p.skyBottom;
-        ctx.beginPath();
-        ctx.arc(rx + 36, 250, 20, Math.PI, 0);
-        ctx.fill();
-        ctx.fillRect(rx + 16, 250, 40, 65);
-        // Gnarled yew tree beside ruin
-        ctx.fillStyle = '#0f1c30';
-        ctx.fillRect(rx + 115, 228, 16, 138);
-        ctx.beginPath();
-        ctx.arc(rx + 123, 216, 36, 0, Math.PI * 2);
-        ctx.arc(rx + 102, 228, 24, 0, Math.PI * 2);
-        ctx.arc(rx + 144, 228, 24, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    } else if (level.id === 2) {
-      // Flaming Tudor / stone village cottages
-      for (let i = 0; i < 5; i++) {
-        const cx = mod(i * 210 - parallax, w + 210) - 105;
-        ctx.fillStyle = p.midColor;
-        ctx.fillRect(cx, 222, 118, 144);
-        // Gable roof
-        ctx.beginPath();
-        ctx.moveTo(cx - 10, 222);
-        ctx.lineTo(cx + 59, 162);
-        ctx.lineTo(cx + 128, 222);
-        ctx.closePath();
-        ctx.fill();
-        // Glowing burning windows
-        ctx.fillStyle = `rgba(255, ${140 + Math.floor(Math.sin(t * 8 + i) * 40)}, 20, 0.9)`;
-        ctx.fillRect(cx + 22, 248, 24, 28);
-        ctx.fillRect(cx + 72, 248, 24, 28);
-        // Flickering roof flames
-        for (let f = 0; f < 3; f++) {
-          const fh = 18 + Math.sin(t * 9 + i + f * 2) * 8;
-          ctx.fillStyle = f % 2 === 0 ? '#f97316' : '#facc15';
-          ctx.beginPath();
-          ctx.moveTo(cx + 24 + f * 30, 195);
-          ctx.lineTo(cx + 34 + f * 30, 195 - fh);
-          ctx.lineTo(cx + 44 + f * 30, 195);
-          ctx.fill();
-        }
-      }
-    } else if (level.id === 3) {
-      // Towering Caledonian pines & glowing Pictish rune stones
-      for (let i = 0; i < 6; i++) {
-        const px = mod(i * 170 - parallax, w + 170) - 85;
-        // Pine trunk & tiered canopy
-        ctx.fillStyle = p.midColor;
-        ctx.fillRect(px + 20, 150, 16, 216);
-        for (let tier = 0; tier < 3; tier++) {
-          ctx.beginPath();
-          ctx.moveTo(px - 22 + tier * 6, 225 - tier * 42);
-          ctx.lineTo(px + 28, 140 - tier * 40);
-          ctx.lineTo(px + 78 - tier * 6, 225 - tier * 42);
-          ctx.closePath();
-          ctx.fill();
-        }
-        // Glowing Pictish standing stone every 2nd tree
-        if (i % 2 === 0) {
-          const sx = px + 95;
-          ctx.fillStyle = '#1b4338';
-          ctx.beginPath();
-          ctx.moveTo(sx, 366);
-          ctx.lineTo(sx + 6, 248);
-          ctx.lineTo(sx + 28, 242);
-          ctx.lineTo(sx + 34, 366);
-          ctx.closePath();
-          ctx.fill();
-          ctx.strokeStyle = '#69f0ae';
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.arc(sx + 18, 282, 7, 0, Math.PI * 2);
-          ctx.moveTo(sx + 18, 289);
-          ctx.lineTo(sx + 18, 316);
-          ctx.stroke();
-        }
-      }
-    } else if (level.id === 4) {
-      // Towering stone viaduct arches
-      for (let i = 0; i < 6; i++) {
-        const vx = mod(i * 180 - parallax, w + 180) - 90;
-        ctx.fillStyle = p.midColor;
-        ctx.fillRect(vx, 162, 180, 32);
-        ctx.fillRect(vx, 194, 34, 172);
-        ctx.beginPath();
-        ctx.arc(vx + 107, 232, 56, Math.PI, 0);
-        ctx.lineWidth = 22;
-        ctx.strokeStyle = p.midColor;
-        ctx.stroke();
-      }
-    } else if (level.id === 5) {
-      // Tall 7-story Edinburgh Old Town tenements & crow-stepped gables
-      for (let i = 0; i < 6; i++) {
-        const tx = mod(i * 168 - parallax, w + 168) - 84;
-        const th = 215 + (i % 2) * 35;
-        ctx.fillStyle = p.midColor;
-        ctx.fillRect(tx, GROUND_Y - th, 144, th);
-        // Crow-stepped gable roof
-        ctx.fillRect(tx + 18, GROUND_Y - th - 20, 108, 20);
-        ctx.fillRect(tx + 44, GROUND_Y - th - 36, 56, 16);
-        // Lit sinister tenement windows
-        ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 64, 129, 0.6)' : 'rgba(251, 146, 60, 0.5)';
-        for (let row = 0; row < 3; row++) {
-          ctx.fillRect(tx + 24, GROUND_Y - th + 28 + row * 46, 18, 24);
-          ctx.fillRect(tx + 64, GROUND_Y - th + 28 + row * 46, 18, 24);
-          ctx.fillRect(tx + 104, GROUND_Y - th + 28 + row * 46, 18, 24);
-        }
-      }
-    } else if (level.id === 6) {
-      // Floor-to-ceiling skull-packed ossuary walls with carved gothic ribs
-      for (let i = 0; i < 6; i++) {
-        const ox = mod(i * 170 - parallax, w + 170) - 85;
-        ctx.fillStyle = p.midColor;
-        ctx.fillRect(ox, 86, 148, 280);
-        // Carved gothic stone pilaster borders
-        ctx.fillStyle = '#2d1254';
-        ctx.fillRect(ox, 86, 10, 280);
-        ctx.fillRect(ox + 138, 86, 10, 280);
-        ctx.fillStyle = '#140826';
-        ctx.fillRect(ox + 12, 92, 124, 270);
-
-        // Detailed anatomical skull niches (4x5)
-        for (let row = 0; row < 5; row++) {
-          for (let col = 0; col < 4; col++) {
-            const sx = ox + 28 + col * 30;
-            const sy = 118 + row * 48;
-            // Arched dark recess
-            ctx.fillStyle = '#070310';
-            ctx.beginPath();
-            ctx.arc(sx, sy - 2, 11, Math.PI, 0);
-            ctx.lineTo(sx + 11, sy + 14);
-            ctx.lineTo(sx - 11, sy + 14);
-            ctx.closePath();
-            ctx.fill();
-
-            // Cranium dome + cheekbones
-            ctx.fillStyle = '#e7e5e4';
-            ctx.beginPath();
-            ctx.arc(sx, sy - 2, 8.5, 0, Math.PI * 2);
-            ctx.fill();
-            // Brow shading
-            ctx.fillStyle = '#a8a29e';
-            ctx.fillRect(sx - 7, sy - 3, 14, 2);
-            // Jaw & teeth block
-            ctx.fillStyle = '#d6d3d1';
-            ctx.fillRect(sx - 5, sy + 4, 10, 7);
-            // Deep eye sockets
-            ctx.fillStyle = '#090414';
-            ctx.fillRect(sx - 5, sy - 1, 3.5, 3.5);
-            ctx.fillRect(sx + 1.5, sy - 1, 3.5, 3.5);
-            // Nasal cavity
-            ctx.fillRect(sx - 1, sy + 2.5, 2, 2.5);
-            // Teeth separations
-            ctx.fillRect(sx - 3, sy + 7, 1.2, 4);
-            ctx.fillRect(sx - 0.5, sy + 7, 1.2, 4);
-            ctx.fillRect(sx + 2, sy + 7, 1.2, 4);
-          }
-        }
-      }
-    }
-  }
-
-  function drawFlickeringFlame(ctx, x, y, t, scale = 1, outerColor = '#f97316', innerColor = '#fde047', seed = 0) {
-    const frame = Math.floor(t * 10 + seed * 1.7) % 4;
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.scale(scale, scale);
-
-    // Soft ambient glow
-    const isGreenFlame = innerColor === '#b9f6ca';
-    const glow = getCachedGrad(ctx, `flame:${isGreenFlame ? 'g' : 'o'}`, (c) => {
-      const g = c.createRadialGradient(0, -10, 2, 0, -10, 24);
-      g.addColorStop(0, isGreenFlame ? 'rgba(0, 230, 118, 0.36)' : 'rgba(251, 146, 60, 0.34)');
-      g.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      return g;
-    });
-    ctx.fillStyle = glow;
-    ctx.beginPath();
-    ctx.arc(0, -10, 24, 0, Math.PI * 2);
-    ctx.fill();
-
-    // 4 stepped pixel-art flame frames
-    ctx.fillStyle = outerColor;
-    if (frame === 0) {
-      ctx.fillRect(-6, -6, 12, 6);
-      ctx.fillRect(-5, -13, 10, 7);
-      ctx.fillRect(-3, -19, 5, 6);
-      ctx.fillRect(-2, -23, 2, 4);
-    } else if (frame === 1) {
-      ctx.fillRect(-7, -6, 14, 6);
-      ctx.fillRect(-4, -14, 9, 8);
-      ctx.fillRect(-1, -21, 5, 7);
-      ctx.fillRect(1, -25, 2, 4);
-    } else if (frame === 2) {
-      ctx.fillRect(-6, -6, 12, 6);
-      ctx.fillRect(-6, -13, 10, 7);
-      ctx.fillRect(-4, -20, 4, 7);
-      ctx.fillRect(-5, -24, 2, 4);
-    } else {
-      ctx.fillRect(-7, -6, 13, 6);
-      ctx.fillRect(-5, -15, 10, 9);
-      ctx.fillRect(-2, -22, 4, 7);
-      ctx.fillRect(3, -18, 2, 5);
-    }
-
-    // Bright inner core
-    ctx.fillStyle = innerColor;
-    ctx.fillRect(-3 + (frame === 1 ? 1 : frame === 2 ? -1 : 0), -8, 6, 7);
-    ctx.fillRect(-1, -13, 3, 5);
-
-    // Rising ember spark
-    const sparkY = -24 - ((frame * 3 + seed) % 7);
-    ctx.fillRect((frame % 2 === 0 ? -2 : 2), sparkY, 2, 2);
-    ctx.restore();
-  }
-
-  function drawNearLayer(ctx, w, h, camX, level, t) {
-    const p = level.palette;
-    const parallax = camX * 0.65;
-
-    for (let i = 0; i < 6; i++) {
-      const nx = mod(i * 195 - parallax, w + 195) - 95;
-      if (level.id === 1) {
-        // Tilted Celtic Crosses & flickering iron torch sconces
-        ctx.save();
-        ctx.translate(nx + 40, GROUND_Y);
-        ctx.rotate((i % 2 === 0 ? 1 : -1) * 0.08);
-        ctx.fillStyle = p.nearColor;
-        ctx.fillRect(-7, -72, 14, 72);
-        ctx.fillRect(-24, -54, 48, 12);
-        ctx.beginPath();
-        ctx.arc(0, -48, 16, 0, Math.PI * 2);
-        ctx.strokeStyle = p.nearColor;
-        ctx.lineWidth = 4;
-        ctx.stroke();
-        ctx.restore();
-        if (i % 2 === 0) {
-          ctx.fillStyle = '#1e293b';
-          ctx.fillRect(nx + 108, GROUND_Y - 52, 6, 52);
-          ctx.fillRect(nx + 104, GROUND_Y - 56, 14, 5);
-          drawFlickeringFlame(ctx, nx + 111, GROUND_Y - 56, t, 0.9, '#ea580c', '#fde047', i);
-        }
-      } else if (level.id === 2) {
-        // Overturned plague carts & burning village torches
-        ctx.fillStyle = p.nearColor;
-        ctx.fillRect(nx + 20, GROUND_Y - 38, 68, 26);
-        ctx.strokeStyle = '#9a3412';
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.arc(nx + 36, GROUND_Y - 14, 14, 0, Math.PI * 2);
-        ctx.arc(nx + 72, GROUND_Y - 14, 14, 0, Math.PI * 2);
-        ctx.stroke();
-        drawFlickeringFlame(ctx, nx + 54, GROUND_Y - 38, t, 1.05, '#dc2626', '#fef08a', i + 2);
-      } else if (level.id === 3) {
-        // Mossy boulders & gnarled bramble arches
-        ctx.fillStyle = p.nearColor;
-        ctx.beginPath();
-        ctx.arc(nx + 40, GROUND_Y, 34, Math.PI, 0);
-        ctx.fill();
-        ctx.fillStyle = '#064e3b';
-        ctx.fillRect(nx + 18, GROUND_Y - 38, 44, 6);
-      } else if (level.id === 4) {
-        // Stone sea bollards, mooring iron chains & storm signal braziers
-        ctx.fillStyle = p.nearColor;
-        ctx.fillRect(nx + 30, GROUND_Y - 48, 22, 48);
-        ctx.strokeStyle = '#64748b';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.moveTo(nx + 41, GROUND_Y - 38);
-        ctx.quadraticCurveTo(nx + 135, GROUND_Y - 14, nx + 225, GROUND_Y - 38);
-        ctx.stroke();
-        if (i % 2 === 1) {
-          drawFlickeringFlame(ctx, nx + 41, GROUND_Y - 48, t, 0.95, '#f59e0b', '#e0f2fe', i + 4);
-        }
-      } else if (level.id === 5) {
-        // Gothic wrought-iron gaslamps with 4-frame flickering flame
-        ctx.fillStyle = '#1f0815';
-        ctx.fillRect(nx + 40, GROUND_Y - 96, 6, 96);
-        ctx.fillRect(nx + 32, GROUND_Y - 98, 22, 12);
-        drawFlickeringFlame(ctx, nx + 43, GROUND_Y - 88, t, 0.78, '#fb7185', '#fef08a', i + 1);
-      } else if (level.id === 6) {
-        // Ornate stone pedestals with 4-frame necromantic emerald flames
-        ctx.fillStyle = p.nearColor;
-        ctx.fillRect(nx + 28, GROUND_Y - 62, 24, 62);
-        ctx.fillStyle = '#334155';
-        ctx.fillRect(nx + 24, GROUND_Y - 66, 32, 6);
-        drawFlickeringFlame(ctx, nx + 40, GROUND_Y - 66, t, 1.15, '#00e676', '#b9f6ca', i + 3);
-      }
-    }
-  }
-
-  function drawGroundAndPlatforms(ctx, w, h, camX, level, t, platformsOverride, pitsOverride) {
-    const p = level.palette;
-    const pits = pitsOverride || level.pits || [];
-    const platforms = platformsOverride || level.platforms || [];
-
-    // Ground blocks skipping pits
-    ctx.fillStyle = p.groundFill;
-    ctx.fillRect(0, GROUND_Y, w, h - GROUND_Y);
-
-    ctx.fillStyle = p.groundTop;
-    ctx.fillRect(0, GROUND_Y, w, 14);
-
-    // Cobblestone / brick mortar details
-    ctx.fillStyle = 'rgba(0,0,0,0.28)';
-    for (let sx = mod(-camX, 36) - 36; sx < w; sx += 36) {
-      ctx.fillRect(sx, GROUND_Y + 2, 2, 12);
-      ctx.fillRect(sx + 16, GROUND_Y + 18, 2, 22);
-    }
-
-    // Draw pits as abyssal drops
-    for (const pit of pits) {
-      const px = pit.x - camX;
-      if (px + pit.w < -20 || px > w + 20) continue;
-      ctx.fillStyle = '#02040a';
-      ctx.fillRect(px, GROUND_Y, pit.w, h - GROUND_Y);
-      ctx.fillStyle = p.accentColor;
-      ctx.globalAlpha = 0.25;
-      ctx.fillRect(px, GROUND_Y + 56, pit.w, 28);
-      ctx.globalAlpha = 1;
-    }
-
-    // Elevated Gothic Platforms
-    for (const plat of platforms) {
-      const sx = plat.x - camX;
-      if (sx + plat.w < -20 || sx > w + 20) continue;
-      ctx.fillStyle = p.groundFill;
-      ctx.fillRect(sx, plat.y, plat.w, plat.h);
-      ctx.fillStyle = p.groundTop;
-      ctx.fillRect(sx, plat.y, plat.w, 6);
-      ctx.strokeStyle = p.accentColor;
-      ctx.globalAlpha = 0.35;
-      ctx.strokeRect(sx + 0.5, plat.y + 0.5, plat.w - 1, plat.h - 1);
-      ctx.globalAlpha = 1;
-    }
-  }
-
   function drawForegroundWeather(ctx, w, h, camX, level, t) {
     if (window.PixelBackgrounds && window.PixelBackgrounds.drawStageForeground) {
       window.PixelBackgrounds.drawStageForeground(ctx, w, h, camX, level, t);
-      return;
-    }
-
-    const p = level.palette;
-    // Rolling ground mist
-    ctx.fillStyle = p.fogColor;
-    for (let i = 0; i < 6; i++) {
-      const fx = mod(i * 190 - camX * 1.2 + t * 24, w + 220) - 110;
-      ctx.beginPath();
-      ctx.ellipse(fx, GROUND_Y - 4, 130, 18, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    if (p.weatherType === 'embers' || p.weatherType === 'ash') {
-      for (let i = 0; i < 24; i++) {
-        const px = mod(i * 73 - camX * 1.15 + Math.sin(t * 2 + i) * 18, w);
-        const py = mod(GROUND_Y - (t * (38 + (i % 4) * 12) + i * 41), GROUND_Y);
-        ctx.fillStyle = p.weatherType === 'embers' ? '#fb923c' : '#fb7185';
-        ctx.globalAlpha = 0.75;
-        ctx.fillRect(px, py, 3, 3);
-      }
-      ctx.globalAlpha = 1;
-    } else if (p.weatherType === 'fireflies' || p.weatherType === 'wisps') {
-      for (let i = 0; i < 18; i++) {
-        const px = mod(i * 91 - camX * 1.1 + Math.sin(t * 1.8 + i) * 24, w);
-        const py = 120 + ((i * 37) % 230) + Math.cos(t * 2.2 + i) * 12;
-        ctx.fillStyle = p.accentColor;
-        ctx.globalAlpha = 0.4 + 0.5 * Math.abs(Math.sin(t * 3 + i));
-        ctx.beginPath();
-        ctx.arc(px, py, 2.8, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.globalAlpha = 1;
-    } else if (p.weatherType === 'rain') {
-      ctx.strokeStyle = 'rgba(186, 230, 253, 0.35)';
-      ctx.lineWidth = 1.5;
-      for (let i = 0; i < 36; i++) {
-        const rx = mod(i * 53 - camX * 1.1 - t * 180, w);
-        const ry = mod(i * 67 + t * 440, GROUND_Y);
-        ctx.beginPath();
-        ctx.moveTo(rx, ry);
-        ctx.lineTo(rx - 8, ry + 18);
-        ctx.stroke();
-      }
     }
   }
 
@@ -781,12 +32,11 @@ window.SpriteRenderer = (() => {
       window.PixelBackgrounds.drawStageBackground(ctx, w, h, camX, level, t, platformsOverride, pitsOverride);
       return;
     }
-
-    drawSkyAndCelestial(ctx, w, h, camX, level, t);
-    drawFarLayer(ctx, w, h, camX, level, t);
-    drawMidLayer(ctx, w, h, camX, level, t);
-    drawNearLayer(ctx, w, h, camX, level, t);
-    drawGroundAndPlatforms(ctx, w, h, camX, level, t, platformsOverride, pitsOverride);
+    const p = level.palette;
+    ctx.fillStyle = p.skyBottom || '#0f172a';
+    ctx.fillRect(0, 0, w, GROUND_Y);
+    ctx.fillStyle = p.groundFill || '#020617';
+    ctx.fillRect(0, GROUND_Y, w, h - GROUND_Y);
   }
 
   function drawChest(ctx, x, y, opened, t) {
@@ -1541,10 +791,6 @@ window.SpriteRenderer = (() => {
     ctx.save();
     ctx.imageSmoothingEnabled = false;
     ctx.textBaseline = 'top';
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.9)';
-    ctx.shadowBlur = 4;
-    ctx.shadowOffsetX = 0;
-    ctx.shadowOffsetY = 1;
 
     // Top-Left: 2 Carried Weapon Slots + Vestment Shield Pips + Compact Smite Gauge
     const wKey = hud.weapon || 'fist';
@@ -1569,9 +815,11 @@ window.SpriteRenderer = (() => {
     }
     if (slots.length > 1) {
       ctx.imageSmoothingEnabled = true;
-      ctx.fillStyle = 'rgba(226, 232, 240, 0.72)';
       ctx.font = 'bold 8px "Crimson Pro", Georgia, serif';
       ctx.textAlign = 'center';
+      ctx.fillStyle = '#020617';
+      ctx.fillText('[Q]', 41, 38);
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.72)';
       ctx.fillText('[Q]', 40, 37);
       ctx.textAlign = 'left';
       ctx.imageSmoothingEnabled = false;
@@ -1585,9 +833,12 @@ window.SpriteRenderer = (() => {
 
     // Remaining Lives Counter
     ctx.imageSmoothingEnabled = true;
-    ctx.fillStyle = '#fde047';
+    const livesTxt = `×${hud.lives ?? 3}`;
     ctx.font = 'bold 12px "Crimson Pro", Georgia, serif';
-    ctx.fillText(`×${hud.lives ?? 3}`, 130, 13);
+    ctx.fillStyle = '#020617';
+    ctx.fillText(livesTxt, 131, 14);
+    ctx.fillStyle = '#fde047';
+    ctx.fillText(livesTxt, 130, 13);
     ctx.imageSmoothingEnabled = false;
 
     // Compact Rosary Smite Bar with Cross Emblem
@@ -1602,11 +853,14 @@ window.SpriteRenderer = (() => {
     // Top-Center: Compact Stage Title & Progress Line
     if (hud.showProgress !== false) {
       const cx = Math.round(w / 2);
+      const stageTxt = `Stage ${level.roman}: ${level.title}`;
       ctx.imageSmoothingEnabled = true;
-      ctx.fillStyle = level.palette.accentColor;
       ctx.font = 'bold 10.5px "Crimson Pro", Georgia, serif';
       ctx.textAlign = 'center';
-      ctx.fillText(`Stage ${level.roman}: ${level.title}`, cx, 11, 410);
+      ctx.fillStyle = '#020617';
+      ctx.fillText(stageTxt, cx + 1, 12, 410);
+      ctx.fillStyle = level.palette.accentColor;
+      ctx.fillText(stageTxt, cx, 11, 410);
       ctx.textAlign = 'left';
 
       const barX = cx - 76;
@@ -1626,9 +880,12 @@ window.SpriteRenderer = (() => {
 
     // Top-Right: Boxless Numeric Score & Hourglass Timer
     ctx.imageSmoothingEnabled = true;
-    ctx.fillStyle = '#f8fafc';
+    const scoreTxt = String(hud.score || 0).padStart(6, '0');
     ctx.font = 'bold 15px "Crimson Pro", Georgia, serif';
-    ctx.fillText(String(hud.score || 0).padStart(6, '0'), w - 138, 13);
+    ctx.fillStyle = '#020617';
+    ctx.fillText(scoreTxt, w - 137, 14);
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillText(scoreTxt, w - 138, 13);
 
     // Small Pixel Hourglass + Time Digits
     const tx = w - 66;
@@ -1638,8 +895,11 @@ window.SpriteRenderer = (() => {
     ctx.fillRect(tx + 3, 19, 1, 2);
     ctx.fillRect(tx + 1, 21, 5, 2);
     ctx.fillRect(tx, 23, 7, 2);
+    const timeTxt = String(hud.timeLeft ?? 180).padStart(3, '0');
+    ctx.fillStyle = '#020617';
+    ctx.fillText(timeTxt, w - 51, 15);
     ctx.fillStyle = '#93c5fd';
-    ctx.fillText(String(hud.timeLeft ?? 180).padStart(3, '0'), w - 52, 14);
+    ctx.fillText(timeTxt, w - 52, 14);
 
     // Bottom-Right: Sleek Compact Boss Health Bar
     if (hud.bossHpRatio !== undefined && hud.bossHpRatio !== null) {
@@ -1652,8 +912,10 @@ window.SpriteRenderer = (() => {
 
       ctx.imageSmoothingEnabled = true;
       const bossLabel = level.boss.name;
-      ctx.fillStyle = '#fca5a5';
       ctx.font = 'bold 10px "Crimson Pro", Georgia, serif';
+      ctx.fillStyle = '#020617';
+      ctx.fillText(bossLabel, bx + 1, by - 10, 216);
+      ctx.fillStyle = '#fca5a5';
       ctx.fillText(bossLabel, bx, by - 11, 216);
 
       ctx.fillStyle = '#1e293b';

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'army-of-zombies-v0.42';
+const CACHE_NAME = 'army-of-zombies-v0.45';
 const ASSETS = [
   './',
   './index.html',
@@ -42,6 +42,6 @@ self.addEventListener('fetch', (event) => {
         }
         return res;
       })
-      .catch(() => caches.match(event.request))
+      .catch(() => caches.match(event.request, { ignoreSearch: true }))
   );
 });

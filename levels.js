@@ -1138,9 +1138,9 @@ window.TRAINING_LEVEL = {
   title: 'Cheviot Blackwood Trail',
   subtitle: 'The Dark Forest Approach',
   location: 'Cheviot Forest, Borderland',
-  stageLength: 800,
+  stageLength: 3800,
   checkpointX: 90,
-  bossArenaX: 740,
+  bossArenaX: 3650,
   palette: {
     skyTop: '#041210',
     skyBottom: '#144439',
@@ -1160,12 +1160,29 @@ window.TRAINING_LEVEL = {
       type: 'grave_zombie',
       name: 'Forest-Risen Thrall',
       hp: 2,
-      speed: 26,
+      speed: 24,
       width: 30,
       height: 46,
       behavior: 'lurch',
       score: 100
+    },
+    {
+      type: 'night_crow',
+      name: 'Plague Crow',
+      hp: 2,
+      speed: 36,
+      width: 32,
+      height: 24,
+      behavior: 'swoop',
+      score: 150
     }
+  ],
+  trainingSpawns: [
+    { archIdx: 0, x: 960 },
+    { archIdx: 1, x: 2660, y: 175 },
+    { archIdx: 0, x: 3260 },
+    { archIdx: 0, x: 3320 },
+    { archIdx: 0, x: 3380 }
   ],
   boss: {
     name: 'Forest Gate',
@@ -1175,85 +1192,101 @@ window.TRAINING_LEVEL = {
     height: 90
   },
   platforms: [
-    { x: 420, y: 336, w: 160, h: 16 },
-    { x: 545, y: 286, w: 165, h: 16 }
+    { x: 1560, y: 336, w: 170, h: 16 },
+    { x: 1750, y: 274, w: 180, h: 16 }
   ],
   pits: [],
   chests: [
-    { x: 635, y: 286, reward: 'holywater' }
+    { x: 1840, y: 274, reward: 'armor' }
   ],
   trainingSteps: [
     {
       id: 'move',
-      kind: 'action',
+      triggerX: 0,
+      pause: false,
+      speaker: 'Father Johnathan',
+      storyText: 'Malachi raised me in Durham—then sent me north alone. St. Cuthbert\'s Kirk fell silent three nights ago.',
+      text: 'Hold [D] or [→] to walk forward along the forest trail.',
+      padText: 'Push Left Stick or D-Pad [→] to walk forward along the forest trail.',
+      touchText: 'Drag the stick [→] to walk forward along the forest trail.'
+    },
+    {
+      id: 'equip_holywater',
+      triggerX: 760,
+      pause: true,
+      speaker: 'Father Johnathan',
+      storyText: 'A risen corpse shambles from the mist! My hands are bare, though my relics hang at my belt.',
+      text: 'Press [Q] to equip your Holy Water!',
+      padText: 'Press [R1] to equip your Holy Water!',
+      touchText: 'Tap [RELIC] to equip your Holy Water!'
+    },
+    {
+      id: 'shoot_holywater',
+      triggerX: null,
+      pause: true,
       speaker: 'Training',
-      text: 'Hold [A / D] or [← / →] to walk forward.',
-      storySpeaker: 'Father Johnathan',
-      storyText: 'Malachi raised me in Durham—then sent me north alone.'
+      text: 'Press [J] or [Z] to hurl Holy Water at the zombie!',
+      padText: 'Press [□] (or R2) to hurl Holy Water at the zombie!',
+      touchText: 'Tap [ATK] to hurl Holy Water at the zombie!'
     },
     {
       id: 'jump',
-      kind: 'action',
-      speaker: 'Training',
-      text: 'Press [SPACE] (or ✕) to Jump.',
-      storySpeaker: 'Father Johnathan',
-      storyText: 'St. Cuthbert\'s Kirk fell silent three nights ago.'
+      triggerX: 1450,
+      pause: true,
+      speaker: 'Father Johnathan',
+      storyText: 'A fallen woodland ridge bars the trail ahead.',
+      text: 'Press [SPACE] to Jump onto the platform!',
+      padText: 'Press [✕] to Jump onto the platform!',
+      touchText: 'Tap [JUMP] to Jump onto the platform!'
     },
     {
       id: 'doublejump',
-      kind: 'action',
+      triggerX: 1650,
+      pause: true,
       speaker: 'Training',
+      storyText: 'The upper cliff holds a consecrated chest—too high for one leap.',
       text: 'Tap [SPACE] twice midair to Double Jump!',
-      storySpeaker: 'Father Johnathan',
-      storyText: 'No cliff or ruin will bar my pilgrimage.'
-    },
-    {
-      id: 'attack',
-      kind: 'action',
-      speaker: 'Training',
-      text: 'Press [J / Z] (or □) to strike with your Fists!',
-      storySpeaker: 'Father Johnathan',
-      storyText: 'Even the woodland dead stir in this cursed mist.'
-    },
-    {
-      id: 'aim_up',
-      kind: 'action',
-      speaker: 'Training',
-      text: 'Hold [W / ↑] + Attack to fire straight up!',
-      storySpeaker: 'Father Johnathan',
-      storyText: 'Crows and harpies strike from above—watch the skies.'
-    },
-    {
-      id: 'chest',
-      kind: 'action',
-      speaker: 'Training',
-      text: 'Leap onto the ridge and open the Relic Chest!',
-      storySpeaker: 'Father Johnathan',
-      storyText: 'Beware wild chests—some hide cursed traps.'
-    },
-    {
-      id: 'weapon',
-      kind: 'action',
-      speaker: 'Training',
-      text: 'Press [Q] (or R1) to switch Relic Weapons!',
-      storySpeaker: 'Father Johnathan',
-      storyText: 'A consecrated relic is a priest\'s true shield.'
+      padText: 'Tap [✕] twice midair to Double Jump!',
+      touchText: 'Tap [JUMP] twice midair to Double Jump!'
     },
     {
       id: 'kneel',
-      kind: 'action',
+      triggerX: 2040,
+      pause: true,
+      speaker: 'Father Johnathan',
+      storyText: 'Keep low when bone and cursed fire cross the path.',
+      text: 'Hold [S] or [↓] to Kneel (or +[SPACE] on a ledge to drop).',
+      padText: 'Hold [↓] to Kneel (or +[✕] on a ledge to drop).',
+      touchText: 'Hold Stick [↓] to Kneel (or +[JUMP] on a ledge to drop).'
+    },
+    {
+      id: 'equip_crucifix',
+      triggerX: 2480,
+      pause: true,
+      speaker: 'Father Johnathan',
+      storyText: 'A Plague Crow circles above! Holy Water arcs low—I need a straighter strike.',
+      text: 'Press [Q] to switch to your Iron Crucifix!',
+      padText: 'Press [R1] to switch to your Iron Crucifix!',
+      touchText: 'Tap [RELIC] to switch to your Iron Crucifix!'
+    },
+    {
+      id: 'aim_up',
+      triggerX: null,
+      pause: true,
       speaker: 'Training',
-      text: 'Hold [S / ↓] to Kneel (or +[Space] to drop).',
-      storySpeaker: 'Father Johnathan',
-      storyText: 'Keep low when bone and fire cross the path.'
+      text: 'Hold [W] or [↑] + [J / Z] to fire your Crucifix straight up!',
+      padText: 'Hold [↑] + [□] to fire your Crucifix straight up!',
+      touchText: 'Hold Stick [↑] + [ATK] to fire your Crucifix straight up!'
     },
     {
       id: 'smite',
-      kind: 'action',
-      speaker: 'Training',
-      text: 'Press [E] (or △) to unleash Rosary Smite!',
-      storySpeaker: 'Father Johnathan',
-      storyText: 'Beyond the North Gate lies the Kirk. God guide my hand!'
+      triggerX: 3100,
+      pause: true,
+      speaker: 'Father Johnathan',
+      storyText: 'Three more undead guard the North Gate! My Rosary burns with light.',
+      text: 'Press [E] to unleash Rosary Smite!',
+      padText: 'Press [△] to unleash Rosary Smite!',
+      touchText: 'Tap [SMITE] to unleash Rosary Smite!'
     }
   ]
 };
