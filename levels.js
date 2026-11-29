@@ -50,7 +50,7 @@ window.GAME_WEAPONS = {
     speed: 0,
     damage: 2.5,
     maxOnScreen: 1,
-    description: 'Close-range consecrated broadsword slash that cleaves undead lines and shatters enemy projectiles.'
+    description: 'Close-range consecrated broadsword slash that fells regular undead in one strike and shatters enemy projectiles.'
   },
   daggers: {
     id: 'daggers',
@@ -183,8 +183,8 @@ window.GAME_LEVELS = [
     chests: [
 { x: 600, y: 245, reward: 'holywater' },
 { x: 1810, y: 235, reward: 'armor' },
-{ x: 2400, y: 250, reward: 'sword' },
-{ x: 3740, y: 240, reward: 'daggers' },
+{ x: 2400, y: 250, reward: 'crucifix' },
+{ x: 3740, y: 240, reward: 'holywater' },
 { x: 4420, y: 235, reward: 'armor' }
     ]
   },
@@ -304,8 +304,8 @@ window.GAME_LEVELS = [
     ],
     chests: [
 { x: 640, y: 235, reward: 'armor' },
-{ x: 1250, y: 245, reward: 'sword' },
-{ x: 2210, y: 280, reward: 'daggers' },
+{ x: 1250, y: 245, reward: 'crucifix' },
+{ x: 2210, y: 280, reward: 'holywater' },
 { x: 3850, y: 240, reward: 'holywater' },
 { x: 4560, y: 235, reward: 'armor' }
     ]
@@ -427,7 +427,7 @@ window.GAME_LEVELS = [
     ],
     chests: [
 { x: 680, y: 235, reward: 'armor' },
-{ x: 1270, y: 225, reward: 'daggers' },
+{ x: 1270, y: 225, reward: 'crucifix' },
 { x: 2260, y: 275, reward: 'holywater' },
 { x: 4050, y: 230, reward: 'sword' },
 { x: 4780, y: 235, reward: 'armor' }
@@ -549,7 +549,7 @@ window.GAME_LEVELS = [
 { x: 5540, w: 72 }
     ],
     chests: [
-{ x: 680, y: 235, reward: 'daggers' },
+{ x: 680, y: 235, reward: 'crucifix' },
 { x: 1310, y: 230, reward: 'armor' },
 { x: 2310, y: 275, reward: 'sword' },
 { x: 4210, y: 230, reward: 'holywater' },
@@ -802,7 +802,7 @@ window.GAME_LEVELS = [
 { x: 670, y: 240, reward: 'armor' },
 { x: 1310, y: 230, reward: 'daggers' },
 { x: 2320, y: 275, reward: 'armor' },
-{ x: 4500, y: 230, reward: 'holywater' },
+{ x: 4500, y: 230, reward: 'sword' },
 { x: 5330, y: 230, reward: 'armor' }
     ]
   }
