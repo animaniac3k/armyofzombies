@@ -3601,24 +3601,32 @@
       const updateStickFromTouch = (touch) => {
         if (!touchStickBase || !touchStickKnob) return;
         if (!stickCenter) refreshStickCenter();
-        const cx = stickCenter.cx;
-        const cy = stickCenter.cy;
-        const dx = touch.clientX - cx;
-        const dy = touch.clientY - cy;
+        const dx = touch.clientX - stickCenter.cx;
+        const dy = touch.clientY - stickCenter.cy;
         const dist = Math.hypot(dx, dy);
-        const clamped = Math.min(maxStickRadius, dist);
-        const ang = Math.atan2(dy, dx);
-        const kx = Math.cos(ang) * clamped;
-        const ky = Math.sin(ang) * clamped;
+        if (dist < 11) {
+          touchStickKnob.style.transform = 'translate(0px, 0px)';
+          game.touchInput.left = false;
+          game.touchInput.right = false;
+          game.touchInput.up = false;
+          game.touchInput.down = false;
+          game.touchInput.aimAngle = null;
+          return;
+        }
+        // Quantize on-screen pad into 8 crisp digital D-pad directions (45° sectors)
+        const sector = Math.round(Math.atan2(dy, dx) / (Math.PI / 4));
+        const snappedAng = sector * (Math.PI / 4);
+        const ux = Math.round(Math.cos(snappedAng));
+        const uy = Math.round(Math.sin(snappedAng));
+        const kx = Math.cos(snappedAng) * maxStickRadius;
+        const ky = Math.sin(snappedAng) * maxStickRadius;
         touchStickKnob.style.transform = `translate(${kx}px, ${ky}px)`;
 
-        const normX = kx / maxStickRadius;
-        const normY = ky / maxStickRadius;
-        game.touchInput.left = normX < -0.28;
-        game.touchInput.right = normX > 0.28;
-        game.touchInput.up = normY < -0.28;
-        game.touchInput.down = normY > 0.28;
-        game.touchInput.aimAngle = dist > 10 ? ang : null;
+        game.touchInput.left = ux < 0;
+        game.touchInput.right = ux > 0;
+        game.touchInput.up = uy < 0;
+        game.touchInput.down = uy > 0;
+        game.touchInput.aimAngle = snappedAng;
       };
 
       const resetStick = () => {
