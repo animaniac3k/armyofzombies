@@ -312,36 +312,68 @@ window.GameAudio = (() => {
     deathMelody() {
       if (sfxMuted) return;
       ensureContext();
-      // 1) Brief solemn D-minor lament sigh (sad)
-      [
-        [74, 0.0, 0.14],
-        [73, 0.14, 0.14],
-        [72, 0.28, 0.14],
-        [70, 0.42, 0.22]
-      ].forEach(([m, del, dur]) => {
-        playTone(sfxGain, midiToFreq(m), dur, 'triangle', 0.16, null, 1400, del);
-      });
-      playTone(sfxGain, midiToFreq(50), 0.5, 'triangle', 0.14, null, 450, 0.0);
-
-      // 2) Playful bouncy angel-wing waltz ascending up to heaven (funny)
-      [
-        [69, 0.64, 0.12],
-        [70, 0.76, 0.12],
-        [74, 0.88, 0.12],
-        [76, 1.0, 0.12],
-        [77, 1.12, 0.12],
-        [81, 1.24, 0.16]
-      ].forEach(([m, del, dur], idx) => {
-        const f = midiToFreq(m);
-        playTone(sfxGain, f, dur, 'square', 0.09, null, 2100, del);
-        playTone(sfxGain, midiToFreq(idx % 2 === 0 ? 50 : 57), 0.1, 'triangle', 0.11, null, 600, del);
-      });
-
-      // 3) Cheeky harp-gliss + winged whistle finale
-      [74, 77, 81, 86].forEach((m, idx) => {
-        playTone(sfxGain, midiToFreq(m), 0.14, 'sine', 0.12, null, 3200, 1.42 + idx * 0.06);
-      });
-      playTone(sfxGain, midiToFreq(86), 0.16, 'triangle', 0.11, midiToFreq(88), 2600, 1.68);
+      // Randomly play 1 of 3 mournful medieval requiems on each death
+      const requiems = [
+        // 1) "Miserere of St. Cuthbert": Phrygian pipe organ drone & weeping flute
+        () => {
+          playTone(sfxGain, midiToFreq(50), 1.95, 'sawtooth', 0.095, null, 420, 0.0);
+          playTone(sfxGain, midiToFreq(57), 1.95, 'triangle', 0.085, null, 620, 0.0);
+          [
+            [74, 0.04, 0.24],
+            [75, 0.28, 0.26],
+            [74, 0.54, 0.24],
+            [72, 0.78, 0.28],
+            [70, 1.06, 0.30],
+            [69, 1.36, 0.72]
+          ].forEach(([m, del, dur]) => {
+            playTone(sfxGain, midiToFreq(m), dur, 'triangle', 0.14, null, 1350, del);
+            playTone(sfxGain, midiToFreq(m - 12), dur, 'sawtooth', 0.055, null, 750, del);
+          });
+          playTone(sfxGain, midiToFreq(81), 0.45, 'sine', 0.065, null, 2200, 1.5);
+        },
+        // 2) "Broken Rosary": Plucked D-minor medieval lute & weeping recorder
+        () => {
+          [
+            [50, 0.0, 0.7], [57, 0.1, 0.6], [62, 0.2, 0.55], [65, 0.3, 0.55],
+            [46, 0.75, 0.65], [53, 0.85, 0.55], [58, 0.95, 0.55],
+            [45, 1.35, 0.75], [52, 1.45, 0.7], [57, 1.55, 0.7]
+          ].forEach(([m, del, dur]) => {
+            playTone(sfxGain, midiToFreq(m), dur, 'sawtooth', 0.085, null, 1100, del);
+          });
+          [
+            [77, 0.36, 0.32],
+            [76, 0.68, 0.22],
+            [74, 0.9, 0.32],
+            [72, 1.22, 0.18],
+            [70, 1.4, 0.24],
+            [69, 1.64, 0.62]
+          ].forEach(([m, del, dur]) => {
+            playTone(sfxGain, midiToFreq(m), dur, 'triangle', 0.145, null, 1600, del);
+          });
+          playTone(sfxGain, 146.83, 0.9, 'sine', 0.11, null, 900, 1.38);
+        },
+        // 3) "Chant of the Fallen Borderland": Funeral kirk chime & Scottish elegy
+        () => {
+          [0.0, 0.95].forEach((del) => {
+            playTone(sfxGain, 146.83, 0.9, 'triangle', 0.13, null, 1100, del);
+            playTone(sfxGain, 293.66, 0.65, 'sine', 0.07, null, 1600, del);
+          });
+          playTone(sfxGain, midiToFreq(50), 2.1, 'sawtooth', 0.07, null, 380, 0.05);
+          playTone(sfxGain, midiToFreq(53), 2.0, 'triangle', 0.07, null, 520, 0.12);
+          [
+            [81, 0.12, 0.3, null],
+            [79, 0.42, 0.24, null],
+            [77, 0.66, 0.34, null],
+            [76, 1.0, 0.24, null],
+            [74, 1.24, 0.28, 73],
+            [74, 1.54, 0.68, null]
+          ].forEach(([m, del, dur, sl]) => {
+            playTone(sfxGain, midiToFreq(m), dur, 'triangle', 0.14, sl ? midiToFreq(sl) : null, 1450, del);
+            playTone(sfxGain, midiToFreq(m - 12), dur, 'sine', 0.06, sl ? midiToFreq(sl - 12) : null, 900, del);
+          });
+        }
+      ];
+      requiems[Math.floor(Math.random() * requiems.length)]();
     }
   };
 

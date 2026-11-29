@@ -696,25 +696,29 @@ window.SpriteRenderer = (() => {
   }
 
   function drawArcadeHUD(ctx, w, h, hud, level) {
+    const sc = Math.max(1, Math.min(3, (ctx.getTransform && ctx.getTransform().a) || 1));
     const slots = Array.isArray(hud.weapons) && hud.weapons.length > 0 ? hud.weapons.slice(0, 2) : ['fist'];
     const smitePx = Math.round(108 * Math.min(1, hud.smiteCharge ?? 1));
     const progPx = Math.round(152 * Math.max(0, Math.min(1, hud.progress ?? 0.5)));
-    const key = `${w}|${level.id}|${hud.weapon || 'fist'}|${slots.join(',')}|${hud.armor || 'iron'}|${hud.lives ?? 3}|${smitePx}|${hud.showProgress !== false}|${progPx}|${hud.score || 0}|${hud.timeLeft ?? 180}`;
-    if (!HUD_CACHE.canvas || HUD_CACHE.canvas.width !== w) {
+    const key = `${w}|${sc}|${level.roman}:${level.id}|${hud.weapon || 'fist'}|${slots.join(',')}|${hud.armor || 'iron'}|${hud.lives ?? 3}|${smitePx}|${hud.showProgress !== false}|${progPx}|${hud.score || 0}|${hud.timeLeft ?? 180}`;
+    const cw = Math.round(w * sc);
+    const ch = Math.round(50 * sc);
+    if (!HUD_CACHE.canvas || HUD_CACHE.canvas.width !== cw || HUD_CACHE.canvas.height !== ch) {
       HUD_CACHE.canvas = document.createElement('canvas');
-      HUD_CACHE.canvas.width = w;
-      HUD_CACHE.canvas.height = 50;
+      HUD_CACHE.canvas.width = cw;
+      HUD_CACHE.canvas.height = ch;
       HUD_CACHE.key = '';
     }
     if (HUD_CACHE.key !== key) {
       HUD_CACHE.key = key;
       const hctx = HUD_CACHE.canvas.getContext('2d');
+      hctx.setTransform(sc, 0, 0, sc, 0, 0);
       hctx.clearRect(0, 0, w, 50);
       renderHudTopBar(hctx, w, hud, level);
     }
     ctx.save();
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(HUD_CACHE.canvas, 0, 0);
+    ctx.drawImage(HUD_CACHE.canvas, 0, 0, w, 50);
 
     // Bottom-Right: Sleek Compact Boss Health Bar
     if (hud.bossHpRatio !== undefined && hud.bossHpRatio !== null) {
