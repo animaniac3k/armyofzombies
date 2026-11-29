@@ -1206,7 +1206,9 @@ window.TRAINING_LEVEL = {
       pause: false,
       speaker: 'Father Johnathan',
       storyText: 'Malachi raised me in Durham—then sent me north alone. St. Cuthbert\'s Kirk fell silent three nights ago.',
-      text: 'Hold [D / →] to walk forward along the forest trail.'
+      text: 'Hold [D] or [→] to walk forward along the forest trail.',
+      padText: 'Push Left Stick or D-Pad [→] to walk forward along the forest trail.',
+      touchText: 'Drag the stick [→] to walk forward along the forest trail.'
     },
     {
       id: 'equip_holywater',
@@ -1214,14 +1216,18 @@ window.TRAINING_LEVEL = {
       pause: true,
       speaker: 'Father Johnathan',
       storyText: 'A risen corpse shambles from the mist! My hands are bare, though my relics hang at my belt.',
-      text: 'Press [Q] (or R1) to equip your Holy Water!'
+      text: 'Press [Q] to equip your Holy Water!',
+      padText: 'Press [R1] to equip your Holy Water!',
+      touchText: 'Tap [RELIC] to equip your Holy Water!'
     },
     {
       id: 'shoot_holywater',
       triggerX: null,
       pause: true,
       speaker: 'Training',
-      text: 'Press [J / Z] (or □) to hurl Holy Water at the zombie!'
+      text: 'Press [J] or [Z] to hurl Holy Water at the zombie!',
+      padText: 'Press [□] (or R2) to hurl Holy Water at the zombie!',
+      touchText: 'Tap [ATK] to hurl Holy Water at the zombie!'
     },
     {
       id: 'jump',
@@ -1229,7 +1235,9 @@ window.TRAINING_LEVEL = {
       pause: true,
       speaker: 'Father Johnathan',
       storyText: 'A fallen woodland ridge bars the trail ahead.',
-      text: 'Press [SPACE] (or ✕) to Jump onto the platform!'
+      text: 'Press [SPACE] to Jump onto the platform!',
+      padText: 'Press [✕] to Jump onto the platform!',
+      touchText: 'Tap [JUMP] to Jump onto the platform!'
     },
     {
       id: 'doublejump',
@@ -1237,7 +1245,9 @@ window.TRAINING_LEVEL = {
       pause: true,
       speaker: 'Training',
       storyText: 'The upper cliff holds a consecrated chest—too high for one leap.',
-      text: 'Tap [SPACE] twice midair to Double Jump!'
+      text: 'Tap [SPACE] twice midair to Double Jump!',
+      padText: 'Tap [✕] twice midair to Double Jump!',
+      touchText: 'Tap [JUMP] twice midair to Double Jump!'
     },
     {
       id: 'kneel',
@@ -1245,7 +1255,9 @@ window.TRAINING_LEVEL = {
       pause: true,
       speaker: 'Father Johnathan',
       storyText: 'Keep low when bone and cursed fire cross the path.',
-      text: 'Hold [S / ↓] to Kneel (or +[SPACE] on a ledge to drop).'
+      text: 'Hold [S] or [↓] to Kneel (or +[SPACE] on a ledge to drop).',
+      padText: 'Hold [↓] to Kneel (or +[✕] on a ledge to drop).',
+      touchText: 'Hold Stick [↓] to Kneel (or +[JUMP] on a ledge to drop).'
     },
     {
       id: 'equip_crucifix',
@@ -1253,14 +1265,18 @@ window.TRAINING_LEVEL = {
       pause: true,
       speaker: 'Father Johnathan',
       storyText: 'A Plague Crow circles above! Holy Water arcs low—I need a straighter strike.',
-      text: 'Press [Q] (or R1) to switch to your Iron Crucifix!'
+      text: 'Press [Q] to switch to your Iron Crucifix!',
+      padText: 'Press [R1] to switch to your Iron Crucifix!',
+      touchText: 'Tap [RELIC] to switch to your Iron Crucifix!'
     },
     {
       id: 'aim_up',
       triggerX: null,
       pause: true,
       speaker: 'Training',
-      text: 'Hold [W / ↑] + [J / Z] (or □) to fire your Crucifix straight up!'
+      text: 'Hold [W] or [↑] + [J / Z] to fire your Crucifix straight up!',
+      padText: 'Hold [↑] + [□] to fire your Crucifix straight up!',
+      touchText: 'Hold Stick [↑] + [ATK] to fire your Crucifix straight up!'
     },
     {
       id: 'smite',
@@ -1268,7 +1284,9 @@ window.TRAINING_LEVEL = {
       pause: true,
       speaker: 'Father Johnathan',
       storyText: 'Three more undead guard the North Gate! My Rosary burns with light.',
-      text: 'Press [E] (or △) to unleash Rosary Smite!'
+      text: 'Press [E] to unleash Rosary Smite!',
+      padText: 'Press [△] to unleash Rosary Smite!',
+      touchText: 'Tap [SMITE] to unleash Rosary Smite!'
     }
   ]
 };

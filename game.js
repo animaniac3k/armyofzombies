@@ -116,6 +116,10 @@
       this.prevPadButtons = {};
       this.prevPadMenuDir = 0;
       this.latestPad = { left: false, right: false, up: false, down: false, fire: false, aimAngle: null };
+      this.inputMode = 'keyboard'; // 'keyboard' | 'gamepad' | 'touch'
+      window.addEventListener('gamepadconnected', () => {
+        this.inputMode = 'gamepad';
+      });
       this.touchInput = { left: false, right: false, up: false, down: false, fire: false, aimAngle: null };
       this.player = this.makeFreshPlayer('iron');
       this.bindInputs();
@@ -180,6 +184,7 @@
       window.addEventListener('pointerdown', wakeTitleMusic);
       window.addEventListener('keydown', (e) => {
         wakeTitleMusic();
+        this.inputMode = 'keyboard';
         if (!this.running) return;
         const code = e.code;
         if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(code)) {
@@ -1117,6 +1122,18 @@
         res.aimAngle = Math.atan2(ry, rx);
       } else if (Math.hypot(lx, ly) > 0.35) {
         res.aimAngle = Math.atan2(ly, lx);
+      }
+
+      if (
+        res.left ||
+        res.right ||
+        res.up ||
+        res.down ||
+        res.fire ||
+        res.aimAngle !== null ||
+        gp.buttons.some((_, i) => btn(i))
+      ) {
+        this.inputMode = 'gamepad';
       }
 
       const edge = (idx) => {
@@ -2762,7 +2779,12 @@
             ctx.restore();
           }
           const bSpeaker = this.trainingPaused ? `${step.speaker}  •  PAUSED` : step.speaker;
-          const bText = step.storyText ? `${step.storyText}\n${step.text}` : step.text;
+          const instrText =
+            this.inputMode === 'gamepad'
+              ? step.padText || step.text
+              : this.inputMode === 'touch'
+                ? step.touchText || step.text
+                : step.text;
           ctx.save();
           ctx.imageSmoothingEnabled = true;
           const padX = 12;
@@ -2770,23 +2792,29 @@
           ctx.font = 'bold 9.5px "Crimson Pro", Georgia, serif';
           const speakerW = ctx.measureText(bSpeaker).width;
           ctx.font = '600 12.5px "Crimson Pro", Georgia, serif';
-          const lines = [];
-          for (const para of bText.split('\n')) {
+          const wrapText = (txt, isStory) => {
+            const out = [];
+            if (!txt) return out;
             let cur = '';
-            for (const w of para.split(' ')) {
+            for (const w of txt.split(' ')) {
               const nxt = cur ? `${cur} ${w}` : w;
               if (ctx.measureText(nxt).width > maxBw - padX * 2) {
-                if (cur) lines.push({ text: cur, isStory: Boolean(step.storyText && para === step.storyText) });
+                if (cur) out.push({ text: cur, isStory });
                 cur = w;
               } else {
                 cur = nxt;
               }
             }
-            if (cur) lines.push({ text: cur, isStory: Boolean(step.storyText && para === step.storyText) });
-          }
-          const longestLineW = lines.reduce((mx, ln) => Math.max(mx, ctx.measureText(ln.text).width), 0);
+            if (cur) out.push({ text: cur, isStory });
+            return out;
+          };
+          const storyLines = wrapText(step.storyText, true);
+          const instrLines = wrapText(instrText, false);
+          const paraGap = storyLines.length > 0 && instrLines.length > 0 ? 7 : 0;
+          const allLines = [...storyLines, ...instrLines];
+          const longestLineW = allLines.reduce((mx, ln) => Math.max(mx, ctx.measureText(ln.text).width), 0);
           const bw = Math.min(maxBw, Math.max(110, Math.ceil(Math.max(speakerW, longestLineW) + padX * 2)));
-          const bh = 26 + lines.length * 14.5;
+          const bh = 26 + allLines.length * 14.5 + paraGap;
           const actorScreenX = this.player.x - camX;
           const bx = Math.max(12, Math.min(W - bw - 12, Math.round(actorScreenX - bw / 2)));
           const by = Math.max(48, Math.round(this.player.y - bh - 28));
@@ -2817,10 +2845,19 @@
           ctx.fillStyle = this.trainingPaused ? '#92400e' : '#1e3a8a';
           ctx.font = 'bold 9.5px "Crimson Pro", Georgia, serif';
           ctx.fillText(bSpeaker, bx + padX, by + 7);
-          lines.forEach((ln, li) => {
-            ctx.fillStyle = ln.isStory ? '#1e293b' : '#0f172a';
-            ctx.font = ln.isStory ? 'italic 12px "Crimson Pro", Georgia, serif' : 'bold 12.5px "Crimson Pro", Georgia, serif';
-            ctx.fillText(ln.text, bx + padX, by + 21 + li * 14.5);
+          let curY = by + 21;
+          storyLines.forEach((ln) => {
+            ctx.fillStyle = '#1e293b';
+            ctx.font = 'italic 12px "Crimson Pro", Georgia, serif';
+            ctx.fillText(ln.text, bx + padX, curY);
+            curY += 14.5;
+          });
+          curY += paraGap;
+          instrLines.forEach((ln) => {
+            ctx.fillStyle = '#0f172a';
+            ctx.font = 'bold 12.5px "Crimson Pro", Georgia, serif';
+            ctx.fillText(ln.text, bx + padX, curY);
+            curY += 14.5;
           });
           ctx.restore();
         }
@@ -3035,7 +3072,10 @@
 
     // Multi-Touch Virtual Stick & Action Buttons
     if (touchControls) {
-      window.addEventListener('touchstart', () => { touchUsed = true; }, { passive: true, once: true });
+      window.addEventListener('touchstart', () => {
+        touchUsed = true;
+        game.inputMode = 'touch';
+      }, { passive: true });
 
       let stickTouchId = null;
       const maxStickRadius = 34;
