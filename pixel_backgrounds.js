@@ -684,7 +684,7 @@ window.PixelBackgrounds = (() => {
     // Ground Floor (locked 1.0x to match pits, platforms, and player footing)
     blitTiledLayer(ctx, S1.ground, camX, GROUND_Y);
 
-    // Pits
+    // Pits & Chasm Bridges
     const pits = pitsOverride || level.pits || [];
     for (const pit of pits) {
       const pxX = Math.round(pit.x - camX);
@@ -694,6 +694,7 @@ window.PixelBackgrounds = (() => {
       ctx.fillStyle = 'rgba(34, 211, 238, 0.16)';
       ctx.fillRect(pxX, h - 18, pit.w, 18);
     }
+    drawStageBridges(ctx, w, h, camX, level);
 
     // Elevated Platforms
     const platforms = platformsOverride || level.platforms || [];
@@ -742,6 +743,7 @@ window.PixelBackgrounds = (() => {
       ctx.fillRect(pxX, pyY, 2, 2);
     }
     ctx.restore();
+    drawBottomForegroundLayer(ctx, w, h, camX, level);
   }
 
   // ==========================================================================
@@ -1463,6 +1465,278 @@ window.PixelBackgrounds = (() => {
     return STAGE_LAYER_CACHE.get(levelId);
   }
 
+  /** Render one contiguous bridge segment styled for the given stage. */
+  function drawBridgeSpan(ctx, x1, x2, side, levelId, h, accent) {
+    const spanW = x2 - x1;
+    if (spanW <= 0) return;
+
+    if (levelId === 1) {
+      // Cemetery weathered oak planks + rope ties + stone lantern abutment posts
+      ctx.fillStyle = '#451a03';
+      ctx.fillRect(x1, GROUND_Y + 4, spanW, 5);
+      for (let px = x1; px < x2 - 2; px += 12) {
+        const j = ((px / 12) | 0) % 2;
+        const pw = Math.min(10, x2 - px);
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(px, GROUND_Y - 1 + j, pw, 5);
+        ctx.fillStyle = '#92400e';
+        ctx.fillRect(px, GROUND_Y - 1 + j, pw, 1);
+        if (px % 24 === 0) {
+          ctx.fillStyle = '#a8a29e';
+          ctx.fillRect(px + 3, GROUND_Y, 2, 8);
+        }
+      }
+      if (side !== 'right') {
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(x1 - 5, GROUND_Y - 18, 8, 24);
+        ctx.fillStyle = accent;
+        ctx.fillRect(x1 - 3, GROUND_Y - 24, 4, 5);
+      }
+      if (side !== 'left') {
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(x2 - 3, GROUND_Y - 18, 8, 24);
+        ctx.fillStyle = accent;
+        ctx.fillRect(x2 - 1, GROUND_Y - 24, 4, 5);
+      }
+      if (side === 'left' || side === 'right') {
+        const tipX = side === 'left' ? x2 : x1;
+        const dirTip = side === 'left' ? 1 : -1;
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(tipX, GROUND_Y, 5 * dirTip, 3);
+        ctx.fillRect(tipX, GROUND_Y + 4, 3 * dirTip, 2);
+      }
+    } else if (levelId === 2) {
+      // Crossmoor timber village footbridge with wooden handrails & lanterns
+      ctx.fillStyle = '#431407';
+      ctx.fillRect(x1, GROUND_Y + 2, spanW, 7);
+      for (let px = x1; px < x2 - 2; px += 11) {
+        ctx.fillStyle = '#9a3412';
+        ctx.fillRect(px, GROUND_Y - 1, Math.min(9, x2 - px), 4);
+      }
+      ctx.fillStyle = '#d97706';
+      ctx.fillRect(x1, GROUND_Y - 15, spanW, 2);
+      for (let px = x1 + 6; px < x2 - 4; px += 30) {
+        ctx.fillStyle = '#431407';
+        ctx.fillRect(px, GROUND_Y - 15, 3, 18);
+        if (px % 60 === 6) {
+          ctx.fillStyle = '#fbbf24';
+          ctx.fillRect(px, GROUND_Y - 11, 3, 4);
+        }
+      }
+    } else if (levelId === 3) {
+      // Blackwood mossy log-and-rope suspension bridge + rune totems
+      for (let px = x1; px < x2 - 1; px += 9) {
+        const n = (px - x1) / Math.max(1, spanW);
+        const sag = side === 'full' ? Math.round(Math.sin(n * Math.PI) * 3) : Math.round((side === 'left' ? n : 1 - n) * 2);
+        const pw = Math.min(7, x2 - px);
+        ctx.fillStyle = '#57534e';
+        ctx.fillRect(px, GROUND_Y - 1 + sag, pw, 5);
+        ctx.fillStyle = '#65a30d';
+        ctx.fillRect(px, GROUND_Y - 2 + sag, pw, 2);
+      }
+      ctx.fillStyle = '#a16207';
+      ctx.fillRect(x1, GROUND_Y - 12, spanW, 2);
+      const postX = side === 'right' ? x2 - 4 : x1 - 3;
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(postX, GROUND_Y - 20, 6, 26);
+      ctx.fillStyle = accent;
+      ctx.fillRect(postX + 2, GROUND_Y - 17, 2, 4);
+    } else if (levelId === 4) {
+      // Firth coastal arched cut-stone bridge with piers descending into chasm
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(x1, GROUND_Y, spanW, 12);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(x1, GROUND_Y - 9, spanW, 2);
+      for (let px = x1 + 6; px < x2 - 4; px += 16) {
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(px, GROUND_Y - 7, 3, 8);
+      }
+      for (let ax = x1 + 14; ax < x2 - 14; ax += 48) {
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(ax, GROUND_Y + 12, 12, h - GROUND_Y - 12);
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(ax - 12, GROUND_Y + 12, 12, 5);
+      }
+    } else if (levelId === 5) {
+      // Edinburgh Royal Mile cobbled overpass with wrought-iron balustrade & lamp
+      ctx.fillStyle = '#6b214f';
+      ctx.fillRect(x1, GROUND_Y, spanW, 11);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(x1, GROUND_Y - 13, spanW, 2);
+      for (let px = x1 + 4; px < x2 - 3; px += 10) {
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(px, GROUND_Y - 11, 2, 11);
+      }
+      if (spanW > 46) {
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(x1 + 26, GROUND_Y - 34, 3, 34);
+        ctx.fillStyle = '#ff4081';
+        ctx.fillRect(x1 + 24, GROUND_Y - 39, 7, 5);
+      }
+    } else {
+      // Stage VI ossuary bone-rib causeway & green soul braziers
+      ctx.fillStyle = '#2e1065';
+      ctx.fillRect(x1, GROUND_Y, spanW, 8);
+      for (let px = x1 + 2; px < x2 - 4; px += 12) {
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(px, GROUND_Y - 2, 7, 4);
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(px + 2, GROUND_Y + 8, 3, 14);
+      }
+      const postX = side === 'right' ? x2 - 8 : x1 + 4;
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(postX, GROUND_Y - 12, 4, 12);
+      ctx.fillStyle = accent;
+      ctx.fillRect(postX - 1, GROUND_Y - 17, 6, 5);
+    }
+  }
+
+  /** Render stage-themed intact and broken chasm bridges from level.bridges. */
+  function drawStageBridges(ctx, w, h, camX, level) {
+    const bridges = level.bridges || [];
+    const accent = (level.palette && level.palette.accentColor) || '#4dd0e1';
+    for (const br of bridges) {
+      const bx = Math.round(br.x - camX);
+      if (bx + br.w < -40 || bx > w + 40) continue;
+      if (br.brokenGap) {
+        drawBridgeSpan(ctx, bx, bx + br.brokenGap.offset, 'left', level.id, h, accent);
+        drawBridgeSpan(ctx, bx + br.brokenGap.offset + br.brokenGap.w, bx + br.w, 'right', level.id, h, accent);
+      } else {
+        drawBridgeSpan(ctx, bx, bx + br.w, 'full', level.id, h, accent);
+      }
+    }
+  }
+
+  const FG_SIL_CACHE = new Map();
+
+  function buildForegroundSilhouetteTile(level) {
+    const tileW = 240;
+    const tileH = 44;
+    const { c, ctx } = makeCanvas(tileW, tileH);
+    const id = level.id || 1;
+    const rimColors = {
+      1: '#1e3a5f',
+      2: '#7c2d12',
+      3: '#14532d',
+      4: '#1e40af',
+      5: '#831843',
+      6: '#047857'
+    };
+    const bodyColors = {
+      1: '#03060f',
+      2: '#080302',
+      3: '#020806',
+      4: '#02050e',
+      5: '#080206',
+      6: '#040108'
+    };
+    const rim = rimColors[id] || '#1e3a5f';
+    const body = bodyColors[id] || '#03060f';
+
+    // Thin dark anchor base so silhouettes feel grounded along the bottom viewport edge
+    ctx.fillStyle = body;
+    ctx.fillRect(0, tileH - 6, tileW, 6);
+
+    for (let x = 8; x < tileW - 12; x += 48) {
+      if (id === 1) {
+        // Tombstones + Celtic crosses
+        const th = 22 + ((x / 48) % 2) * 10;
+        ctx.fillStyle = body;
+        ctx.fillRect(x, tileH - th, 16, th);
+        ctx.fillRect(x + 3, tileH - th - 4, 10, 4);
+        ctx.fillStyle = rim;
+        ctx.fillRect(x, tileH - th, 16, 1);
+        ctx.fillRect(x + 3, tileH - th - 4, 10, 1);
+        if (((x / 48) | 0) % 2 === 0) {
+          ctx.fillStyle = body;
+          ctx.fillRect(x + 25, tileH - 36, 4, 36);
+          ctx.fillRect(x + 20, tileH - 30, 14, 4);
+          ctx.fillStyle = rim;
+          ctx.fillRect(x + 20, tileH - 30, 14, 1);
+        }
+      } else if (id === 2) {
+        // Wagon wheels, barrels & village fence posts
+        if (((x / 48) | 0) % 2 === 0) {
+          ctx.strokeStyle = rim;
+          ctx.lineWidth = 2;
+          ctx.strokeRect(x + 2, tileH - 26, 22, 22);
+          ctx.fillStyle = body;
+          ctx.fillRect(x + 4, tileH - 24, 18, 20);
+          ctx.fillStyle = rim;
+          ctx.fillRect(x + 12, tileH - 24, 2, 20);
+          ctx.fillRect(x + 4, tileH - 15, 18, 2);
+        } else {
+          ctx.fillStyle = body;
+          ctx.fillRect(x + 4, tileH - 24, 18, 24);
+          ctx.fillStyle = rim;
+          ctx.fillRect(x + 4, tileH - 24, 18, 2);
+        }
+      } else if (id === 3) {
+        // Pine brambles & standing stones
+        ctx.fillStyle = body;
+        ctx.beginPath();
+        ctx.moveTo(x, tileH);
+        ctx.lineTo(x + 10, tileH - 34);
+        ctx.lineTo(x + 20, tileH);
+        ctx.fill();
+        ctx.fillRect(x + 25, tileH - 24, 12, 24);
+        ctx.fillStyle = rim;
+        ctx.fillRect(x + 25, tileH - 24, 12, 1);
+      } else if (id === 4) {
+        // Coastal crag rocks & iron mooring chains
+        ctx.fillStyle = body;
+        ctx.beginPath();
+        ctx.moveTo(x, tileH);
+        ctx.lineTo(x + 8, tileH - 26);
+        ctx.lineTo(x + 22, tileH - 18);
+        ctx.lineTo(x + 30, tileH);
+        ctx.fill();
+        ctx.fillStyle = rim;
+        ctx.fillRect(x + 32, tileH - 14, 14, 2);
+      } else if (id === 5) {
+        // Old Town wrought-iron balustrade pickets
+        ctx.fillStyle = body;
+        ctx.fillRect(x, tileH - 20, 38, 20);
+        for (let sp = x + 3; sp < x + 36; sp += 8) {
+          ctx.fillRect(sp, tileH - 30, 3, 10);
+          ctx.fillStyle = rim;
+          ctx.fillRect(sp, tileH - 30, 3, 1);
+          ctx.fillStyle = body;
+        }
+      } else {
+        // Catacombs skull mounds & iron portcullis bars
+        ctx.fillStyle = body;
+        ctx.fillRect(x, tileH - 16, 12, 16);
+        ctx.fillRect(x + 10, tileH - 20, 12, 20);
+        ctx.fillStyle = rim;
+        ctx.fillRect(x, tileH - 16, 12, 1);
+        ctx.fillRect(x + 10, tileH - 20, 12, 1);
+        ctx.fillStyle = body;
+        ctx.fillRect(x + 28, tileH - 36, 4, 36);
+        ctx.fillStyle = rim;
+        ctx.fillRect(x + 28, tileH - 36, 4, 2);
+      }
+    }
+    return c;
+  }
+
+  /** Blit 1.35x dark silhouette foreground strip safely below GROUND_Y. */
+  function drawBottomForegroundLayer(ctx, w, h, camX, level) {
+    if (!FG_SIL_CACHE.has(level.id)) {
+      FG_SIL_CACHE.set(level.id, buildForegroundSilhouetteTile(level));
+    }
+    const tile = FG_SIL_CACHE.get(level.id);
+    const ox = -mod(Math.round(camX * 1.35), tile.width);
+    const fy = h - tile.height;
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.globalAlpha = 0.88;
+    for (let x = ox; x < w; x += tile.width) {
+      ctx.drawImage(tile, x, fy);
+    }
+    ctx.restore();
+  }
+
   function drawStageBackground(ctx, w, h, camX, level, t, platformsOverride, pitsOverride) {
     if (level.id === 1) {
       drawStage1Background(ctx, w, h, camX, level, t, platformsOverride, pitsOverride);
@@ -1498,6 +1772,7 @@ window.PixelBackgrounds = (() => {
       ctx.fillRect(pxX, h - 16, pit.w, 16);
       ctx.globalAlpha = 1;
     }
+    drawStageBridges(ctx, w, h, camX, level);
 
     const platforms = platformsOverride || level.platforms || [];
     for (const plat of platforms) {
@@ -1561,6 +1836,7 @@ window.PixelBackgrounds = (() => {
       }
     }
     ctx.restore();
+    drawBottomForegroundLayer(ctx, w, h, camX, level);
   }
 
   return {

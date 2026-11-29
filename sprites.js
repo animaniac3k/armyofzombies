@@ -56,10 +56,9 @@ window.SpriteRenderer = (() => {
       ctx.fillStyle = '#fde047';
       ctx.fillRect(-3, -24, 6, 12);
       ctx.fillRect(-6, -20, 12, 4);
-      // Subtle shimmer (cursed chests occasionally pulse faint crimson)
-      const cursedPulse = trapped && Math.sin(t * 4.2) > 0.78;
-      ctx.globalAlpha = cursedPulse ? 0.42 : 0.32 + 0.28 * Math.sin(t * 5);
-      ctx.fillStyle = cursedPulse ? '#ef4444' : '#fef08a';
+      // Uniform golden shimmer so trap chests look identical until opened
+      ctx.globalAlpha = 0.32 + 0.28 * Math.sin(t * 5);
+      ctx.fillStyle = '#fef08a';
       ctx.beginPath();
       ctx.arc(0, -16, 22, 0, Math.PI * 2);
       ctx.fill();

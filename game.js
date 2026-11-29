@@ -8,6 +8,23 @@
   const H = 450;
   const GROUND_Y = window.SpriteRenderer.GROUND_Y;
 
+  /** Return the open chasm rect { x, w } beneath x, accounting for intact/broken bridges, or false if solid. */
+  function isOverOpenChasm(lvl, x, pad = 0) {
+    if (!lvl || !lvl.pits) return false;
+    const hitPit = lvl.pits.find((pit) => x > pit.x + pad && x < pit.x + pit.w - pad);
+    if (!hitPit) return false;
+    const bridges = lvl.bridges || [];
+    const br = bridges.find((b) => x >= b.x - 4 && x <= b.x + b.w + 4);
+    if (!br) return hitPit;
+    if (br.brokenGap) {
+      const gx = br.x + br.brokenGap.offset;
+      if (x > gx + pad && x < gx + br.brokenGap.w - pad) {
+        return { x: gx, w: br.brokenGap.w };
+      }
+    }
+    return false;
+  }
+
   // --------------------------------------------------------------------------
   // Donation Configuration ("Light a Candle for the Dead")
   // Replace YOUR_HANDLE with your Ko-fi handle (or per-tier Stripe Payment Links)
@@ -610,8 +627,12 @@
           });
         });
       } else {
-        // Opening screen mayhem wave (fair reaction margin from x=90, active aerial + ground threat)
-        // followed by stage-scaled encounter spacing
+        // Seeded organic encounter clusters + staggered 2-enemy opener (with follow-ups entering right offscreen)
+        let seed = (lvl.id * 9173 + 1337) >>> 0;
+        const nextRand = () => {
+          seed = (seed * 1664525 + 1013904223) >>> 0;
+          return seed / 4294967296;
+        };
         const isAirArch = (a) =>
           a.behavior === 'swoop' || a.behavior === 'homing_wisp' || a.behavior === 'diagonal_ring';
         const isRangedArch = (a) =>
@@ -628,19 +649,30 @@
         const openingFlyer = airArches[0] || archetypes[archetypes.length - 1];
         const backlineThreat = rangedArches[0] || allGroundMelee[1] || archetypes[1 % archetypes.length];
 
+        // Opening screen shows front walker + crow swooping from right edge; second wave rushes in from offscreen
         const spawnEntries = [
-          { x: 345, arch: frontWalker },
-          { x: 470, arch: secondWalker },
-          { x: 615, arch: openingFlyer, airY: 220 },
-          { x: 675, arch: backlineThreat }
+          { x: 435, arch: frontWalker },
+          { x: 765, arch: openingFlyer, airY: 215 },
+          { x: 890, arch: secondWalker },
+          { x: 985, arch: backlineThreat }
         ];
 
-        const spawnStep = lvl.id === 1 ? 148 : lvl.id === 2 ? 145 : 138;
-        for (let sx = 830, waveIdx = 0; sx < lvl.bossArenaX - 180; sx += spawnStep, waveIdx++) {
-          spawnEntries.push({
-            x: sx,
-            arch: archetypes[waveIdx % archetypes.length]
-          });
+        // Organic clusters of 2-3 foes separated by variable breathing gaps
+        let cursorX = 1135;
+        let lastType = null;
+        while (cursorX < lvl.bossArenaX - 180) {
+          const packSize = nextRand() < 0.35 ? 3 : 2;
+          for (let k = 0; k < packSize && cursorX < lvl.bossArenaX - 180; k++) {
+            let pick = archetypes[Math.floor(nextRand() * archetypes.length)];
+            if (pick.type === lastType && archetypes.length > 1) {
+              pick = archetypes[(archetypes.indexOf(pick) + 1 + Math.floor(nextRand() * (archetypes.length - 1))) % archetypes.length];
+            }
+            lastType = pick.type;
+            spawnEntries.push({ x: Math.round(cursorX), arch: pick });
+            cursorX += 70 + nextRand() * 44;
+          }
+          const gapBase = lvl.id === 1 ? 185 : lvl.id === 2 ? 172 : 160;
+          cursorX += gapBase + nextRand() * 80;
         }
 
         spawnEntries.forEach((entry, idx) => {
@@ -648,18 +680,20 @@
           const isAir = isAirArch(arch);
           let spawnX = entry.x;
           if (!isAir) {
-            const hitPit = lvl.pits.find((pit) => spawnX >= pit.x - 14 && spawnX <= pit.x + pit.w + 14);
-            if (hitPit) spawnX = hitPit.x + hitPit.w + 20;
+            const openGap = isOverOpenChasm(lvl, spawnX, -14);
+            if (openGap) spawnX = openGap.x + openGap.w + 20;
             if (spawnX >= lvl.bossArenaX - 180) return;
           }
           const airY =
             entry.airY !== undefined
               ? entry.airY
               : arch.behavior === 'diagonal_ring'
-                ? 135 + ((idx % 2) * 28)
-                : 175 + ((idx % 3) * 28);
+                ? 135 + Math.round(nextRand() * 40)
+                : 170 + Math.round(nextRand() * 68);
+          const speedJitter = Math.round(arch.speed * (0.93 + nextRand() * 0.18));
           this.enemies.push({
             ...arch,
+            speed: speedJitter,
             x: spawnX,
             y: isAir ? airY : GROUND_Y - arch.height,
             baseY: isAir ? airY : GROUND_Y - arch.height,
@@ -667,9 +701,10 @@
             vx: 0,
             vy: 0,
             onGround: !isAir,
-            canJumpGaps: !isAir && arch.behavior !== 'golem_smash' && arch.behavior !== 'summon' && Math.random() < 0.45,
-            fireTimer: 1.2 + (idx % 3) * 0.45,
-            leapCooldown: 0.8,
+            canJumpGaps: !isAir && arch.behavior !== 'golem_smash' && arch.behavior !== 'summon' && nextRand() < 0.68,
+            fireTimer: 1.0 + nextRand() * 0.9,
+            leapCooldown: 0.7 + nextRand() * 0.4,
+            patrolTimer: 0,
             telegraphTimer: 0,
             pendingAction: null,
             shieldFlash: 0,
@@ -1487,8 +1522,8 @@
           : lvl.stageLength;
       p.x = Math.max(minX, Math.min(maxX, p.x));
 
-      // Check pits
-      const overPit = lvl.pits.some((pit) => p.x > pit.x + 8 && p.x < pit.x + pit.w - 8);
+      // Check pits & chasm bridges
+      const overPit = Boolean(isOverOpenChasm(lvl, p.x, 8));
       p.onGround = false;
 
       // One-way platform landing
@@ -1664,6 +1699,7 @@
 
     updateProjectiles(dt) {
       const prs = this.projectiles;
+      const lvl = this.getActiveLevel();
       const hb = this.getPlayerHurtbox();
       // Pass 1: integrate motion, spawn holy fire, and apply sword deflection
       for (let i = 0; i < prs.length; i++) {
@@ -1678,7 +1714,7 @@
           pr.vy += 900 * dt;
           pr.x += pr.vx * dt;
           pr.y += pr.vy * dt;
-          if (pr.y >= GROUND_Y - 6) {
+          if (pr.y >= GROUND_Y - 6 && !isOverOpenChasm(lvl, pr.x, 0)) {
             SFX.holyWaterShatter();
             pr.destroyed = true;
             prs.push({
@@ -1812,14 +1848,17 @@
           return;
         }
         const nx = en.x + dx;
-        const hitPit = lvl.pits.find((pit) => nx >= pit.x - 6 && nx <= pit.x + pit.w + 6);
-        if (!hitPit) {
+        const gap = isOverOpenChasm(lvl, nx, -6);
+        if (!gap) {
           en.x = nx;
-        } else if (en.canJumpGaps && Math.abs(p.x - en.x) < 420 && hitPit.w <= en.speed * 1.1) {
-          en.vy = -445;
-          en.vx = en.dir * en.speed * 1.3;
+        } else if (en.canJumpGaps && Math.abs(p.x - en.x) < 420 && gap.w <= 96) {
+          en.vy = -465;
+          en.vx = en.dir * Math.max(en.speed * 1.45, 145);
           en.onGround = false;
           en.x += en.dir * 8;
+        } else {
+          en.patrolTimer = 0.85;
+          en.dir = -en.dir;
         }
       };
       const spawnedMinions = [];
@@ -1832,7 +1871,9 @@
         if (en.shieldFlash > 0) en.shieldFlash = Math.max(0, en.shieldFlash - dt);
         if (en.leapCooldown > 0) en.leapCooldown = Math.max(0, en.leapCooldown - dt);
 
-        if (Math.abs(dist) > 20 && en.onGround !== false && !(en.telegraphTimer > 0)) {
+        if (en.patrolTimer > 0) {
+          en.patrolTimer = Math.max(0, en.patrolTimer - dt);
+        } else if (Math.abs(dist) > 20 && en.onGround !== false && !(en.telegraphTimer > 0)) {
           en.dir = dist > 0 ? 1 : -1;
         }
         en.fireTimer -= dt;
@@ -1939,7 +1980,7 @@
             en.vy += 1280 * dt;
             en.y += en.vy * dt;
             const groundTop = GROUND_Y - en.height;
-            const overPit = lvl.pits.some((pit) => en.x >= pit.x + 4 && en.x <= pit.x + pit.w - 4);
+            const overPit = Boolean(isOverOpenChasm(lvl, en.x, -4));
             if (!overPit && en.y >= groundTop) {
               en.y = groundTop;
               en.vy = 0;

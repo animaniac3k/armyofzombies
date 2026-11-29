@@ -106,7 +106,7 @@ window.GAME_LEVELS = [
         type: 'grave_zombie',
         name: 'Mud-Risen Corpse',
         hp: 2,
-        speed: 55,
+        speed: 68,
         width: 30,
         height: 46,
         behavior: 'lurch',
@@ -116,7 +116,7 @@ window.GAME_LEVELS = [
         type: 'crypt_skeleton',
         name: 'Crypt Bone-Thrower',
         hp: 2,
-        speed: 45,
+        speed: 52,
         width: 28,
         height: 48,
         behavior: 'throw_arc',
@@ -126,7 +126,7 @@ window.GAME_LEVELS = [
         type: 'night_crow',
         name: 'Carrion Night-Crow',
         hp: 1,
-        speed: 125,
+        speed: 132,
         width: 32,
         height: 24,
         behavior: 'swoop',
@@ -165,10 +165,14 @@ window.GAME_LEVELS = [
     ],
     pits: [
 { x: 730, w: 72 },
-{ x: 1620, w: 80 },
-{ x: 2870, w: 75 },
+{ x: 1590, w: 120 },
+{ x: 2810, w: 170 },
 { x: 3890, w: 82 },
 { x: 4590, w: 78 }
+    ],
+    bridges: [
+{ x: 1590, w: 120 },
+{ x: 2810, w: 170, brokenGap: { offset: 56, w: 58 } }
     ],
     chests: [
 { x: 600, y: 245, reward: 'holywater' },
@@ -218,7 +222,7 @@ window.GAME_LEVELS = [
         type: 'plague_hound',
         name: 'Rabid Plague-Hound',
         hp: 2,
-        speed: 115,
+        speed: 122,
         width: 38,
         height: 28,
         behavior: 'leap',
@@ -228,7 +232,7 @@ window.GAME_LEVELS = [
         type: 'frenzied_villager',
         name: 'Zombified Townsman',
         hp: 2,
-        speed: 86,
+        speed: 92,
         width: 28,
         height: 46,
         behavior: 'sprint',
@@ -238,7 +242,7 @@ window.GAME_LEVELS = [
         type: 'apothecary_bomber',
         name: 'Mad Apothecary',
         hp: 2,
-        speed: 40,
+        speed: 48,
         width: 30,
         height: 48,
         behavior: 'lob_fire',
@@ -248,7 +252,7 @@ window.GAME_LEVELS = [
         type: 'night_crow',
         name: 'Plague Ash-Crow',
         hp: 1,
-        speed: 128,
+        speed: 134,
         width: 32,
         height: 24,
         behavior: 'swoop',
@@ -287,10 +291,14 @@ window.GAME_LEVELS = [
     ],
     pits: [
 { x: 780, w: 65 },
-{ x: 1690, w: 75 },
+{ x: 1640, w: 145 },
 { x: 2980, w: 72 },
-{ x: 4000, w: 78 },
+{ x: 3960, w: 155 },
 { x: 4720, w: 75 }
+    ],
+    bridges: [
+{ x: 1640, w: 145 },
+{ x: 3960, w: 155, brokenGap: { offset: 50, w: 55 } }
     ],
     chests: [
 { x: 640, y: 235, reward: 'armor' },
@@ -419,11 +427,15 @@ window.GAME_LEVELS = [
     ],
     pits: [
 { x: 820, w: 68 },
-{ x: 1400, w: 65 },
+{ x: 1370, w: 115 },
 { x: 2390, w: 68 },
 { x: 3150, w: 70 },
-{ x: 4240, w: 72 },
+{ x: 4160, w: 185 },
 { x: 5330, w: 70 }
+    ],
+    bridges: [
+{ x: 1370, w: 115 },
+{ x: 4160, w: 185, brokenGap: { offset: 60, w: 62 } }
     ],
     chests: [
 { x: 680, y: 235, reward: 'armor' },
@@ -552,11 +564,15 @@ window.GAME_LEVELS = [
     ],
     pits: [
 { x: 810, w: 70 },
-{ x: 1440, w: 72 },
+{ x: 1410, w: 120 },
 { x: 2450, w: 70 },
-{ x: 3280, w: 72 },
+{ x: 3145, w: 205 },
 { x: 4410, w: 74 },
 { x: 5540, w: 72 }
+    ],
+    bridges: [
+{ x: 1410, w: 120 },
+{ x: 3145, w: 205, brokenGap: { offset: 70, w: 64 } }
     ],
     chests: [
 { x: 680, y: 235, reward: 'crucifix' },
@@ -685,11 +701,15 @@ window.GAME_LEVELS = [
     ],
     pits: [
 { x: 830, w: 66 },
-{ x: 1480, w: 70 },
+{ x: 1440, w: 115 },
 { x: 2520, w: 72 },
 { x: 3410, w: 72 },
-{ x: 4580, w: 74 },
+{ x: 4475, w: 195 },
 { x: 5760, w: 74 }
+    ],
+    bridges: [
+{ x: 1440, w: 115 },
+{ x: 4475, w: 195, brokenGap: { offset: 68, w: 58 } }
     ],
     chests: [
 { x: 680, y: 235, reward: 'armor' },
@@ -833,10 +853,14 @@ window.GAME_LEVELS = [
     pits: [
 { x: 820, w: 68 },
 { x: 1440, w: 72 },
-{ x: 2470, w: 78 },
+{ x: 2425, w: 135 },
 { x: 3500, w: 76 },
-{ x: 4720, w: 78 },
+{ x: 4605, w: 215 },
 { x: 5970, w: 78 }
+    ],
+    bridges: [
+{ x: 2425, w: 135 },
+{ x: 4605, w: 215, brokenGap: { offset: 75, w: 64 } }
     ],
     chests: [
 { x: 670, y: 240, reward: 'armor' },
