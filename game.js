@@ -8,6 +8,23 @@
   const H = 450;
   const GROUND_Y = window.SpriteRenderer.GROUND_Y;
 
+  /** Return the open chasm rect { x, w } beneath x, accounting for intact/broken bridges, or false if solid. */
+  function isOverOpenChasm(lvl, x, pad = 0) {
+    if (!lvl || !lvl.pits) return false;
+    const hitPit = lvl.pits.find((pit) => x > pit.x + pad && x < pit.x + pit.w - pad);
+    if (!hitPit) return false;
+    const bridges = lvl.bridges || [];
+    const br = bridges.find((b) => x >= b.x - 4 && x <= b.x + b.w + 4);
+    if (!br) return hitPit;
+    if (br.brokenGap) {
+      const gx = br.x + br.brokenGap.offset;
+      if (x > gx + pad && x < gx + br.brokenGap.w - pad) {
+        return { x: gx, w: br.brokenGap.w };
+      }
+    }
+    return false;
+  }
+
   // --------------------------------------------------------------------------
   // Donation Configuration ("Light a Candle for the Dead")
   // Replace YOUR_HANDLE with your Ko-fi handle (or per-tier Stripe Payment Links)
@@ -44,6 +61,7 @@
         bossSlam: () => {},
         bossDefeat: () => {},
         bellToll: () => {},
+        deathMelody: () => {},
         footstep: () => {},
         throwCrucifix: () => {},
         throwHolyWater: () => {},
@@ -107,6 +125,8 @@
       this.dyingFinal = false;
       this.bannerTimer = 0;
       this.bannerTitle = '';
+      this.screenShakeTimer = 0;
+      this.trapFlashTimer = 0;
       this.timeLeft = 300;
       this.elapsed = 0;
       this.lastTs = 0;
@@ -130,10 +150,8 @@
       const isMobileLike = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') || Math.min(vw, vh) < 768;
       if (quality === 'perf') return 1;
       if (quality === 'standard') return 2;
-      if (quality === 'high') return Math.max(3, Math.ceil(dpr));
-      if (isMobileLike) {
-        return Math.max(vw, vh) >= 640 && dpr >= 2 ? 2 : 1;
-      }
+      if (quality === 'high') return Math.min(3, Math.max(2, Math.ceil(dpr)));
+      if (isMobileLike) return 1;
       return Math.min(3, Math.max(2, Math.ceil(dpr)));
     }
 
@@ -144,6 +162,7 @@
         this.renderScale = nextScale;
         this.canvas.width = W * this.renderScale;
         this.canvas.height = H * this.renderScale;
+        this._deathBeamGrad = null;
       }
     }
 
@@ -371,20 +390,15 @@
 
       if (this.gameOver || this.stageCleared) {
         if (code === 'Enter' || code === 'Space') {
+          this.score = 0;
+          this.lives = 3;
           if (this.stageCleared) {
-            if (this.levelIndex < window.GAME_LEVELS.length - 1) {
-              this.start(this.levelIndex + 1, false);
-            } else {
-              this.score = 0;
-              this.lives = 3;
-              this.showScreen('title');
-            }
+            this.showScreen('title');
           } else {
-            this.score = 0;
-            this.lives = 3;
             const optWep = this.options.weapon || 'fist';
             this.unlockedWeapons = optWep !== 'fist' ? [optWep] : [];
             this.beginStage(this.levelIndex, false, this.options.armor);
+            this.player.weapon = this.unlockedWeapons[0] || 'fist';
           }
         }
         return;
@@ -565,6 +579,9 @@
     loadLevel(idx, jumpToBoss = false, keepArmor = 'iron') {
       this.levelIndex = idx;
       const lvl = this.getActiveLevel();
+      if (window.PixelSprites && window.PixelSprites.preloadStage) {
+        window.PixelSprites.preloadStage(lvl);
+      }
       const prevWeapon = this.player ? this.player.weapon : 'crucifix';
       this.player = this.makeFreshPlayer(keepArmor);
       this.player.weapon = prevWeapon;
@@ -574,6 +591,8 @@
       this.gameOver = false;
       this.dyingTimer = 0;
       this.dyingFinal = false;
+      this.screenShakeTimer = 0;
+      this.trapFlashTimer = 0;
       this.bossActive = false;
       this.bossCutsceneDelay = 0;
       this.projectiles = [];
@@ -606,29 +625,90 @@
           });
         });
       } else {
-        for (let x = 350; x < lvl.bossArenaX - 180; x += 135) {
-          const arch = archetypes[Math.floor((x / 135) % archetypes.length)];
-          const isAir = arch.behavior === 'swoop' || arch.behavior === 'homing_wisp';
-          let spawnX = x;
-          if (!isAir) {
-            const hitPit = lvl.pits.find((pit) => spawnX >= pit.x - 14 && spawnX <= pit.x + pit.w + 14);
-            if (hitPit) spawnX = hitPit.x + hitPit.w + 20;
-            if (spawnX >= lvl.bossArenaX - 180) continue;
+        // Seeded organic encounter clusters + staggered 2-enemy opener (with follow-ups entering right offscreen)
+        let seed = (lvl.id * 9173 + 1337) >>> 0;
+        const nextRand = () => {
+          seed = (seed * 1664525 + 1013904223) >>> 0;
+          return seed / 4294967296;
+        };
+        const isAirArch = (a) =>
+          a.behavior === 'swoop' || a.behavior === 'homing_wisp' || a.behavior === 'diagonal_ring';
+        const isRangedArch = (a) =>
+          ['throw_arc', 'lob_fire', 'cult_bolt', 'musket_shot', 'summon'].includes(a.behavior);
+        const fastGround = archetypes.filter(
+          (a) => !isAirArch(a) && !isRangedArch(a) && a.behavior !== 'golem_smash'
+        );
+        const allGroundMelee = archetypes.filter((a) => !isAirArch(a) && !isRangedArch(a));
+        const airArches = archetypes.filter(isAirArch);
+        const rangedArches = archetypes.filter(isRangedArch);
+
+        const frontWalker = fastGround[0] || allGroundMelee[0] || archetypes[0];
+        const secondWalker = fastGround[1] || fastGround[0] || allGroundMelee[0] || archetypes[0];
+        const openingFlyer = airArches[0] || archetypes[archetypes.length - 1];
+        const backlineThreat = rangedArches[0] || allGroundMelee[1] || archetypes[1 % archetypes.length];
+
+        // Opening screen shows front walker + crow swooping from right edge; second wave rushes in from offscreen
+        const spawnEntries = [
+          { x: 435, arch: frontWalker },
+          { x: 765, arch: openingFlyer, airY: 215 },
+          { x: 890, arch: secondWalker },
+          { x: 985, arch: backlineThreat }
+        ];
+
+        // Organic clusters of 2-3 foes separated by variable breathing gaps
+        let cursorX = 1135;
+        let lastType = null;
+        while (cursorX < lvl.bossArenaX - 180) {
+          const packSize = nextRand() < 0.35 ? 3 : 2;
+          for (let k = 0; k < packSize && cursorX < lvl.bossArenaX - 180; k++) {
+            let pick = archetypes[Math.floor(nextRand() * archetypes.length)];
+            if (pick.type === lastType && archetypes.length > 1) {
+              pick = archetypes[(archetypes.indexOf(pick) + 1 + Math.floor(nextRand() * (archetypes.length - 1))) % archetypes.length];
+            }
+            lastType = pick.type;
+            spawnEntries.push({ x: Math.round(cursorX), arch: pick });
+            cursorX += 70 + nextRand() * 44;
           }
+          const gapBase = lvl.id === 1 ? 185 : lvl.id === 2 ? 172 : 160;
+          cursorX += gapBase + nextRand() * 80;
+        }
+
+        spawnEntries.forEach((entry, idx) => {
+          const arch = entry.arch;
+          const isAir = isAirArch(arch);
+          let spawnX = entry.x;
+          if (!isAir) {
+            const openGap = isOverOpenChasm(lvl, spawnX, -14);
+            if (openGap) spawnX = openGap.x + openGap.w + 20;
+            if (spawnX >= lvl.bossArenaX - 180) return;
+          }
+          const airY =
+            entry.airY !== undefined
+              ? entry.airY
+              : arch.behavior === 'diagonal_ring'
+                ? 135 + Math.round(nextRand() * 40)
+                : 170 + Math.round(nextRand() * 68);
+          const speedJitter = Math.round(arch.speed * (0.93 + nextRand() * 0.18));
           this.enemies.push({
             ...arch,
+            speed: speedJitter,
             x: spawnX,
-            y: isAir ? 155 + ((x % 3) * 35) : GROUND_Y - arch.height,
-            baseY: isAir ? 155 + ((x % 3) * 35) : GROUND_Y - arch.height,
+            y: isAir ? airY : GROUND_Y - arch.height,
+            baseY: isAir ? airY : GROUND_Y - arch.height,
             dir: -1,
             vx: 0,
             vy: 0,
             onGround: !isAir,
-            canJumpGaps: !isAir && Math.random() < 0.5,
-            fireTimer: 1.0 + (x % 3) * 0.4,
-            frame: (x % 10) / 10
+            canJumpGaps: !isAir && arch.behavior !== 'golem_smash' && arch.behavior !== 'summon' && nextRand() < 0.68,
+            fireTimer: 1.0 + nextRand() * 0.9,
+            leapCooldown: 0.7 + nextRand() * 0.4,
+            patrolTimer: 0,
+            telegraphTimer: 0,
+            pendingAction: null,
+            shieldFlash: 0,
+            frame: (idx * 0.25) % 1
           });
-        }
+        });
       }
 
       // Initialize Boss at Boss Arena (none in Training stage)
@@ -1087,18 +1167,20 @@
         if (this.unlockedWeapons.length > 0 || p.weapon !== 'fist') {
           this.unlockedWeapons = [];
           p.weapon = 'fist';
-          this.floatingTexts.push({ x: p.x, y: p.y - 16, text: 'RELICS LOST!', color: '#fb7185', life: 1.2 });
         }
       } else if (this.inTraining) {
         p.armor = 'iron';
         p.invulnTimer = 1.6;
         SFX.armorBreak();
         this.spawnBurst(p.x, p.y + 20, '#fde047', 16);
-        this.floatingTexts.push({ x: p.x, y: p.y - 14, text: 'STAY SHARP!', color: '#fde047', life: 1.2 });
       } else {
         this.lives -= 1;
+        this.unlockedWeapons = [];
+        p.weapon = 'fist';
+        if (window.GameAudio) window.GameAudio.stopMusic();
         SFX.armorBreak();
-        SFX.bellToll();
+        if (SFX.deathMelody) SFX.deathMelody();
+        else SFX.bellToll();
         p.y = Math.min(p.y, GROUND_Y - 40);
         p.vx = 0;
         p.vy = 0;
@@ -1133,7 +1215,15 @@
       const res = { left: false, right: false, up: false, down: false, fire: false, aimAngle: null };
       if (!navigator.getGamepads) return res;
       const pads = navigator.getGamepads();
-      const gp = pads && (pads[0] || Array.from(pads).find(Boolean));
+      let gp = pads && pads[0];
+      if (!gp && pads) {
+        for (let i = 1; i < pads.length; i++) {
+          if (pads[i]) {
+            gp = pads[i];
+            break;
+          }
+        }
+      }
       if (!gp) return res;
 
       const lx = gp.axes[0] || 0;
@@ -1317,11 +1407,13 @@
       const p = this.player;
 
       if (this.bannerTimer > 0) this.bannerTimer -= dt;
+      if (this.screenShakeTimer > 0) this.screenShakeTimer = Math.max(0, this.screenShakeTimer - dt);
+      if (this.trapFlashTimer > 0) this.trapFlashTimer = Math.max(0, this.trapFlashTimer - dt);
 
       if (this.dyingTimer > 0) {
         this.dyingTimer -= dt;
-        p.y -= 185 * dt;
-        p.x += Math.sin(this.elapsed * 5) * 16 * dt;
+        p.y -= 165 * dt;
+        p.x += Math.cos(this.elapsed * 6.5) * 95 * dt;
         if (Math.random() < 0.35) {
           this.particles.push({
             x: p.x + (Math.random() - 0.5) * 24,
@@ -1340,12 +1432,25 @@
             this.gameOver = true;
           } else {
             const respawnX = p.x >= lvl.checkpointX ? lvl.checkpointX : 90;
-            const keptWeapon = p.weapon;
+            this.unlockedWeapons = [];
             this.player = this.makeFreshPlayer(this.options.armor || 'iron');
-            this.player.weapon = keptWeapon;
+            this.player.weapon = 'fist';
             this.player.x = respawnX;
             this.player.invulnTimer = 2.0;
             this.cameraX = Math.max(0, respawnX - 200);
+            this.bossActive = false;
+            this.bossCutsceneDelay = 0;
+            if (this.boss && !this.inTraining) {
+              this.boss.hp = this.boss.maxHp;
+              this.boss.phase = 1;
+              this.boss.x = lvl.bossArenaX + 420;
+              this.boss.y = GROUND_Y - this.boss.height;
+              this.boss.vx = 0;
+              this.boss.attackTimer = 1.4;
+            }
+            if (window.GameAudio) {
+              window.GameAudio.startMusic(this.inTraining ? 'stage3' : `stage${lvl.id}`);
+            }
           }
         }
         return;
@@ -1440,8 +1545,8 @@
           : lvl.stageLength;
       p.x = Math.max(minX, Math.min(maxX, p.x));
 
-      // Check pits
-      const overPit = lvl.pits.some((pit) => p.x > pit.x + 8 && p.x < pit.x + pit.w - 8);
+      // Check pits & chasm bridges
+      const overPit = Boolean(isOverOpenChasm(lvl, p.x, 8));
       p.onGround = false;
 
       // One-way platform landing
@@ -1475,6 +1580,7 @@
 
       if (p.y > H + 40) {
         p.armor = 'drawers';
+        p.invulnTimer = 0;
         this.unlockedWeapons = [];
         p.weapon = 'fist';
         this.hurtPlayer();
@@ -1485,9 +1591,12 @@
         if (!ch.opened && Math.abs(p.x - ch.x) < 34 && Math.abs(p.y + p.h - ch.y) < 42) {
           ch.opened = true;
           if (ch.trapped) {
-            SFX.zombieGroan();
-            this.spawnBurst(ch.x, ch.y - 14, '#ef4444', 18);
-            this.floatingTexts.push({ x: ch.x, y: ch.y - 28, text: 'CURSED TRAP!', color: '#ef4444', life: 1.25 });
+            if (SFX.chestTrap) SFX.chestTrap();
+            else SFX.zombieGroan();
+            this.screenShakeTimer = 0.24;
+            this.trapFlashTimer = 0.28;
+            this.spawnBurst(ch.x, ch.y - 16, '#ef4444', 16);
+            this.spawnBurst(ch.x, ch.y - 20, '#a855f7', 12);
             this.hurtPlayer();
           } else {
             SFX.chest();
@@ -1614,6 +1723,7 @@
 
     updateProjectiles(dt) {
       const prs = this.projectiles;
+      const lvl = this.getActiveLevel();
       const hb = this.getPlayerHurtbox();
       // Pass 1: integrate motion, spawn holy fire, and apply sword deflection
       for (let i = 0; i < prs.length; i++) {
@@ -1628,7 +1738,7 @@
           pr.vy += 900 * dt;
           pr.x += pr.vx * dt;
           pr.y += pr.vy * dt;
-          if (pr.y >= GROUND_Y - 6) {
+          if (pr.y >= GROUND_Y - 6 && !isOverOpenChasm(lvl, pr.x, 0)) {
             SFX.holyWaterShatter();
             pr.destroyed = true;
             prs.push({
@@ -1640,7 +1750,8 @@
               vy: 0,
               damage: 1.5,
               life: 1.4,
-              pierce: true
+              pierce: true,
+              hitTimers: new Map()
             });
             continue;
           }
@@ -1683,13 +1794,30 @@
           let hitSomething = false;
           const hitPad = pr.melee ? 16 : 0;
           for (const en of this.enemies) {
+            const onHitCooldown = pr.hitTimers && this.elapsed < (pr.hitTimers.get(en) || 0);
             if (
               en.hp > 0 &&
+              !onHitCooldown &&
               (!pr.hitIds || !pr.hitIds.has(en)) &&
               Math.abs(pr.x - en.x) < en.width * 0.7 + hitPad &&
               Math.abs(pr.y - (en.y + en.height * 0.5)) < en.height * 0.65 + hitPad
             ) {
               if (pr.hitIds) pr.hitIds.add(en);
+              if (pr.hitTimers) pr.hitTimers.set(en, this.elapsed + 0.28);
+              const hitFromFront = (en.dir < 0 && pr.x < en.x + 6) || (en.dir > 0 && pr.x > en.x - 6);
+              const blockedByShield =
+                en.behavior === 'shield_march' &&
+                hitFromFront &&
+                !pr.melee &&
+                pr.weapon !== 'holywater' &&
+                pr.weapon !== 'holyfire';
+              if (blockedByShield) {
+                en.shieldFlash = 0.22;
+                SFX.hit();
+                this.spawnBurst(pr.x, pr.y, '#fde047', 6);
+                hitSomething = true;
+                break;
+              }
               en.hp -= pr.weapon === 'sword' ? Math.max(pr.damage, en.hp) : pr.damage;
               SFX.hit();
               this.spawnBurst(pr.x, pr.y, '#90e0ef', 5);
@@ -1700,12 +1828,15 @@
             }
           }
           if (!hitSomething && this.bossActive && this.boss && this.boss.hp > 0) {
+            const onBossCooldown = pr.hitTimers && this.elapsed < (pr.hitTimers.get('boss') || 0);
             if (
+              !onBossCooldown &&
               (!pr.hitIds || !pr.hitIds.has('boss')) &&
               Math.abs(pr.x - this.boss.x) < this.boss.width * 0.55 + hitPad &&
               Math.abs(pr.y - (this.boss.y + this.boss.height * 0.5)) < this.boss.height * 0.58 + hitPad
             ) {
               if (pr.hitIds) pr.hitIds.add('boss');
+              if (pr.hitTimers) pr.hitTimers.set('boss', this.elapsed + 0.28);
               this.damageBoss(pr.damage);
               SFX.hit();
               if (!pr.pierce) hitSomething = true;
@@ -1727,76 +1858,247 @@
     updateEnemies(dt) {
       const p = this.player;
       const lvl = this.getActiveLevel();
+      const maxEnemyProj = lvl.id <= 2 ? 3 : lvl.id <= 4 ? 4 : 5;
+      const countEnemyProj = () => {
+        let c = 0;
+        for (let i = 0; i < this.projectiles.length; i++) {
+          if (!this.projectiles[i].friendly && !this.projectiles[i].destroyed) c++;
+        }
+        return c;
+      };
       const moveGround = (en, dx) => {
         if (!en.onGround) {
-          en.x += dx * 1.35;
+          en.x += (en.vx ? en.vx * dt : dx * 1.35);
           return;
         }
         const nx = en.x + dx;
-        const hitPit = lvl.pits.find((pit) => nx >= pit.x - 6 && nx <= pit.x + pit.w + 6);
-        if (!hitPit) {
+        const gap = isOverOpenChasm(lvl, nx, -6);
+        if (!gap) {
           en.x = nx;
-        } else if (en.canJumpGaps && Math.abs(p.x - en.x) < 420 && hitPit.w <= en.speed * 1.1) {
-          en.vy = -445;
+        } else if (en.canJumpGaps && Math.abs(p.x - en.x) < 420 && gap.w <= 96) {
+          en.vy = -465;
+          en.vx = en.dir * Math.max(en.speed * 1.45, 145);
           en.onGround = false;
           en.x += en.dir * 8;
+        } else {
+          en.patrolTimer = 0.85;
+          en.dir = -en.dir;
         }
       };
+      const spawnedMinions = [];
       for (const en of this.enemies) {
         if (en.hp <= 0) continue;
         const dist = p.x - en.x;
-        if (Math.abs(dist) > 540) continue;
+        const onScreen = en.x >= this.cameraX - 60 && en.x <= this.cameraX + 860;
+        if (Math.abs(dist) > 640 && !onScreen) continue;
 
-        if (Math.abs(dist) > 20 && en.onGround !== false) {
+        if (en.shieldFlash > 0) en.shieldFlash = Math.max(0, en.shieldFlash - dt);
+        if (en.attackPoseTimer > 0) en.attackPoseTimer = Math.max(0, en.attackPoseTimer - dt);
+        if (en.leapCooldown > 0) en.leapCooldown = Math.max(0, en.leapCooldown - dt);
+
+        if (en.patrolTimer > 0) {
+          en.patrolTimer = Math.max(0, en.patrolTimer - dt);
+        } else if (Math.abs(dist) > 20 && en.onGround !== false && !(en.telegraphTimer > 0)) {
           en.dir = dist > 0 ? 1 : -1;
         }
         en.fireTimer -= dt;
 
-        if (en.behavior === 'swoop' || en.behavior === 'homing_wisp') {
-          en.x += en.dir * en.speed * 0.65 * dt;
-          en.y = en.baseY + Math.sin(this.elapsed * 3.5 + en.frame * 8) * 32;
+        // Handle active wind-up telegraph before executing signature move
+        if (en.telegraphTimer > 0) {
+          en.telegraphTimer -= dt;
+          if (en.telegraphTimer <= 0) {
+            en.telegraphTimer = 0;
+            const act = en.pendingAction;
+            en.pendingAction = null;
+            if (act === 'leap') {
+              en.vy = -360;
+              en.vx = en.dir * 225;
+              en.onGround = false;
+              en.leapCooldown = 2.0;
+              SFX.jump();
+            } else if (act === 'sword_slash') {
+              en.attackPoseTimer = 0.26;
+              if (SFX.throwSword) SFX.throwSword();
+              moveGround(en, en.dir * 8);
+              const hb = this.getPlayerHurtbox();
+              const dx = (p.x - en.x) * en.dir;
+              if (dx >= -6 && dx <= 52 && hb.bottom > en.y + 4 && hb.top < en.y + en.height) {
+                this.hurtPlayer();
+              }
+            } else if (act === 'musket_shot' && countEnemyProj() < maxEnemyProj) {
+              this.projectiles.push({
+                friendly: false,
+                weapon: 'enemy_musket',
+                x: en.x + en.dir * 12,
+                y: en.y + 16,
+                vx: en.dir * 310,
+                vy: 0,
+                life: 2.0
+              });
+            } else if (act === 'golem_smash') {
+              SFX.bossSlam();
+              this.screenShakeTimer = Math.max(this.screenShakeTimer, 0.14);
+              for (const sDir of [-1, 1]) {
+                this.projectiles.push({
+                  friendly: false,
+                  weapon: 'enemy_shockwave',
+                  x: en.x + sDir * 18,
+                  y: GROUND_Y - 8,
+                  vx: sDir * 185,
+                  vy: 0,
+                  life: 1.35
+                });
+              }
+            } else if (act === 'summon') {
+              const activeThralls = this.enemies.filter((o) => o.isSummoned && o.hp > 0).length + spawnedMinions.length;
+              if (activeThralls < 2) {
+                let sx = Math.max(40, Math.min(lvl.bossArenaX - 60, en.x + en.dir * 48));
+                if (isOverOpenChasm(lvl, sx, -14)) sx = en.x;
+                if (!isOverOpenChasm(lvl, sx, -14)) {
+                  SFX.zombieGroan();
+                  this.spawnBurst(sx, GROUND_Y - 24, '#00e676', 12);
+                  spawnedMinions.push({
+                    type: 'grave_zombie',
+                    name: 'Risen Thrall',
+                    hp: 1,
+                    speed: 62,
+                    width: 30,
+                    height: 46,
+                    behavior: 'lurch',
+                    score: 50,
+                    x: sx,
+                    y: GROUND_Y - 46,
+                    baseY: GROUND_Y - 46,
+                    dir: en.dir,
+                    vx: 0,
+                    vy: 0,
+                    onGround: true,
+                    canJumpGaps: false,
+                    fireTimer: 2,
+                    isSummoned: true,
+                    noDrop: true,
+                    frame: 0
+                  });
+                }
+              }
+            }
+          }
+          // Skip normal movement during wind-up telegraph
+          const hb = this.getPlayerHurtbox();
+          if (Math.abs(en.x - p.x) < 22 && en.y + en.height > hb.top && en.y < hb.bottom) {
+            this.hurtPlayer();
+          }
+          continue;
+        }
+
+        if (en.behavior === 'swoop' || en.behavior === 'homing_wisp' || en.behavior === 'diagonal_ring') {
+          const flyMult = en.behavior === 'diagonal_ring' ? 0.45 : 0.65;
+          en.x += en.dir * en.speed * flyMult * dt;
+          en.y = en.baseY + Math.sin(this.elapsed * 3.5 + en.frame * 8) * (en.behavior === 'diagonal_ring' ? 18 : 32);
           if (en.behavior === 'swoop' && en.fireTimer <= 0 && Math.abs(dist) < 380) {
             en.fireTimer = 2.4;
             SFX.crowCaw();
+          } else if (en.behavior === 'diagonal_ring' && en.fireTimer <= 0 && Math.abs(dist) < 380 && countEnemyProj() < maxEnemyProj) {
+            en.fireTimer = 2.25;
+            const aimAng = Math.atan2((p.y + 20) - (en.y + 18), p.x - en.x);
+            this.projectiles.push({
+              friendly: false,
+              weapon: 'enemy_lantern',
+              x: en.x,
+              y: en.y + 18,
+              vx: Math.cos(aimAng) * 195,
+              vy: Math.sin(aimAng) * 195,
+              life: 2.3
+            });
           }
         } else {
-          // Vertical gravity for gap-jumping ground enemies
+          // Vertical gravity for gap-jumping / leaping ground enemies
           if (!en.onGround) {
             en.vy += 1280 * dt;
             en.y += en.vy * dt;
             const groundTop = GROUND_Y - en.height;
-            const overPit = lvl.pits.some((pit) => en.x >= pit.x + 4 && en.x <= pit.x + pit.w - 4);
+            const overPit = Boolean(isOverOpenChasm(lvl, en.x, -4));
             if (!overPit && en.y >= groundTop) {
               en.y = groundTop;
               en.vy = 0;
+              en.vx = 0;
               en.onGround = true;
             } else if (en.y > 460) {
               en.fellInPit = true;
             }
           }
-          if (en.behavior === 'throw_arc' || en.behavior === 'lob_fire' || en.behavior === 'musket_shot' || en.behavior === 'cult_bolt') {
+          if (en.behavior === 'throw_arc' || en.behavior === 'lob_fire' || en.behavior === 'cult_bolt') {
             moveGround(en, en.dir * en.speed * 0.35 * dt);
-            if (en.fireTimer <= 0 && Math.abs(dist) < 400) {
-              en.fireTimer = 1.55;
+            if (en.fireTimer <= 0 && Math.abs(dist) < 400 && countEnemyProj() < maxEnemyProj) {
+              en.fireTimer = 1.45;
               const projType =
                 en.behavior === 'throw_arc'
                   ? 'enemy_bone'
                   : en.behavior === 'lob_fire'
                     ? 'enemy_cleaver'
-                    : en.behavior === 'musket_shot'
-                      ? 'enemy_musket'
-                      : 'enemy_wisp';
+                    : 'enemy_wisp';
               if (en.behavior === 'throw_arc') SFX.skeletonRattle();
               this.projectiles.push({
                 friendly: false,
                 weapon: projType,
                 x: en.x,
                 y: en.y + 14,
-                vx: en.dir * (en.behavior === 'musket_shot' ? 320 : 210),
+                vx: en.dir * 205,
                 vy: en.behavior === 'throw_arc' || en.behavior === 'lob_fire' ? -240 : 0,
                 life: 2.2
               });
             }
+          } else if (en.behavior === 'musket_shot') {
+            moveGround(en, en.dir * en.speed * 0.35 * dt);
+            if (en.fireTimer <= 0 && Math.abs(dist) < 410 && countEnemyProj() < maxEnemyProj) {
+              en.fireTimer = 2.3;
+              en.telegraphTimer = 0.42;
+              en.pendingAction = 'musket_shot';
+            }
+          } else if (en.behavior === 'leap') {
+            if (en.onGround && Math.abs(dist) < 235 && en.leapCooldown <= 0) {
+              en.telegraphTimer = 0.32;
+              en.pendingAction = 'leap';
+            } else {
+              moveGround(en, en.dir * en.speed * dt);
+            }
+          } else if (en.behavior === 'golem_smash') {
+            if (en.onGround && Math.abs(dist) < 195 && en.fireTimer <= 0 && countEnemyProj() < maxEnemyProj) {
+              en.fireTimer = 2.8;
+              en.telegraphTimer = 0.48;
+              en.pendingAction = 'golem_smash';
+            } else {
+              moveGround(en, en.dir * en.speed * dt);
+            }
+          } else if (en.behavior === 'summon') {
+            if (Math.abs(dist) > 250) {
+              moveGround(en, en.dir * en.speed * dt);
+            } else if (en.fireTimer <= 0 && Math.abs(dist) < 380) {
+              en.fireTimer = 5.5;
+              en.telegraphTimer = 0.55;
+              en.pendingAction = 'summon';
+            }
+          } else if (en.behavior === 'shield_march') {
+            if (
+              en.onGround &&
+              Math.abs(dist) < 62 &&
+              Math.abs((en.y + en.height * 0.5) - (p.y + 24)) < 50 &&
+              en.fireTimer <= 0
+            ) {
+              if (Math.random() < 0.5) {
+                en.fireTimer = 1.9;
+                en.telegraphTimer = 0.28;
+                en.pendingAction = 'sword_slash';
+              } else {
+                en.fireTimer = 1.1;
+                moveGround(en, en.dir * en.speed * dt);
+              }
+            } else {
+              moveGround(en, en.dir * en.speed * dt);
+            }
+          } else if (en.behavior === 'sprint') {
+            const sprintMult = Math.abs(dist) < 250 ? 1.25 : 0.9;
+            moveGround(en, en.dir * en.speed * sprintMult * dt);
           } else {
             moveGround(en, en.dir * en.speed * dt);
           }
@@ -1812,6 +2114,9 @@
           this.hurtPlayer();
         }
       }
+      if (spawnedMinions.length > 0) {
+        this.enemies.push(...spawnedMinions);
+      }
 
       // Score dead enemies & 30% bird health drops
       this.enemies = this.enemies.filter((en) => {
@@ -1826,23 +2131,31 @@
             en.type === 'crypt_bat' ||
             en.type === 'sea_harpy' ||
             en.type === 'roof_gargoyle';
+          const isFlyingEnemy =
+            isBirdOrBat ||
+            en.behavior === 'swoop' ||
+            en.behavior === 'homing_wisp' ||
+            en.behavior === 'diagonal_ring';
+          const dropY = isFlyingEnemy
+            ? Math.min(GROUND_Y - 56, Math.max(195, en.y + 8))
+            : GROUND_Y - 22;
           if (isBirdOrBat && Math.random() < 0.3) {
             this.pickups.push({
               x: en.x,
-              y: Math.min(GROUND_Y - 22, en.y + 8),
+              y: dropY,
               kind: 'health',
               life: 12
             });
-          } else if (!isBirdOrBat) {
+          } else if (!isBirdOrBat && !en.noDrop) {
             const roll = Math.random();
             if (roll < 0.09) {
-              this.pickups.push({ x: en.x, y: GROUND_Y - 22, kind: 'crucifix', life: 12 });
+              this.pickups.push({ x: en.x, y: dropY, kind: 'crucifix', life: 12 });
             } else if (lvl.id >= 5 && roll < 0.16) {
-              this.pickups.push({ x: en.x, y: GROUND_Y - 22, kind: 'daggers', life: 12 });
+              this.pickups.push({ x: en.x, y: dropY, kind: 'daggers', life: 12 });
             } else if (roll < 0.22) {
-              this.pickups.push({ x: en.x, y: GROUND_Y - 22, kind: 'holywater', life: 12 });
+              this.pickups.push({ x: en.x, y: dropY, kind: 'holywater', life: 12 });
             } else if (lvl.id >= 3 && roll < 0.28) {
-              this.pickups.push({ x: en.x, y: GROUND_Y - 22, kind: 'sword', life: 12 });
+              this.pickups.push({ x: en.x, y: dropY, kind: 'sword', life: 12 });
             }
           }
           return false;
@@ -1870,12 +2183,12 @@
       b.x = Math.max(lvl.bossArenaX - 130, Math.min(lvl.bossArenaX + 530, b.x));
 
       if (b.attackTimer <= 0) {
-        b.attackTimer = b.phase === 2 ? 0.78 : 1.12;
+        b.attackTimer = b.phase === 2 ? 0.78 : (lvl.id === 1 ? 0.88 : 1.05);
         b.patternIdx = (b.patternIdx + 1) % 3;
 
         if (b.patternIdx === 0) {
           // Charge / swoop toward Johnathan
-          b.vx = b.dir * (lvl.id >= 4 ? 360 : 275);
+          b.vx = b.dir * (lvl.id >= 4 ? 360 : lvl.id === 1 ? 310 : 275);
           SFX.bossSlam();
         } else if (b.patternIdx === 1) {
           // Signature ranged fan
@@ -2739,6 +3052,10 @@
       }
       const lvl = this.getActiveLevel();
       const camX = this.cameraX || 0;
+      const shakeX = this.screenShakeTimer > 0 ? Math.round((Math.random() - 0.5) * 7) : 0;
+      const shakeY = this.screenShakeTimer > 0 ? Math.round((Math.random() - 0.5) * 5) : 0;
+      ctx.save();
+      if (shakeX || shakeY) ctx.translate(shakeX, shakeY);
 
       window.SpriteRenderer.drawParallaxBackground(ctx, W, H, camX, lvl, this.elapsed, this.platforms || lvl.platforms);
 
@@ -2746,7 +3063,7 @@
       ctx.translate(-camX, 0);
 
       for (const ch of this.chests) {
-        window.SpriteRenderer.drawChest(ctx, ch.x, ch.y, ch.opened, this.elapsed);
+        window.SpriteRenderer.drawChest(ctx, ch.x, ch.y, ch.opened, this.elapsed, ch.trapped);
       }
 
       for (const pk of this.pickups) {
@@ -2797,26 +3114,44 @@
       }
 
       if (this.dyingTimer > 0) {
-        // Heavenly Light Beam & Flapping Angel Wings as Father Johnathan ascends
+        // Heavenly Light Beam & Comical Swaying Ascent with Shoulder-Attached Angel Wings
         ctx.save();
-        const beamGrad = ctx.createLinearGradient(this.player.x, 0, this.player.x, H);
-        beamGrad.addColorStop(0, 'rgba(254, 249, 195, 0.34)');
-        beamGrad.addColorStop(1, 'rgba(253, 224, 71, 0.04)');
-        ctx.fillStyle = beamGrad;
+        if (!this._deathBeamGrad) {
+          const g = ctx.createLinearGradient(0, 0, 0, H);
+          g.addColorStop(0, 'rgba(254, 249, 195, 0.34)');
+          g.addColorStop(1, 'rgba(253, 224, 71, 0.04)');
+          this._deathBeamGrad = g;
+        }
+        ctx.fillStyle = this._deathBeamGrad;
         ctx.fillRect(this.player.x - 36, 0, 72, H);
 
-        const flap = Math.sin(this.elapsed * 16) * 0.42;
+        const lean = Math.sin(this.elapsed * 6.5) * 0.26;
+        const flap = Math.sin(this.elapsed * 18) * 0.48;
+        ctx.save();
+        ctx.translate(this.player.x, this.player.y + 26);
+        ctx.rotate(lean);
+
+        // Attached shoulder wings (drawn behind Johnathan)
         for (const side of [-1, 1]) {
           ctx.save();
-          ctx.translate(this.player.x + side * 6, this.player.y + 20);
+          ctx.translate(side * 4, -5);
           ctx.scale(side, 1);
-          ctx.rotate(-0.35 + flap);
+          ctx.rotate(-0.28 + flap);
           ctx.fillStyle = '#ffffff';
           ctx.beginPath();
-          ctx.moveTo(0, 0);
-          ctx.quadraticCurveTo(22, -20, 38, -6);
-          ctx.quadraticCurveTo(26, 6, 18, 12);
-          ctx.quadraticCurveTo(10, 14, 0, 8);
+          ctx.moveTo(-2, 2);
+          ctx.quadraticCurveTo(18, -22, 42, -10);
+          ctx.quadraticCurveTo(35, -2, 30, 1);
+          ctx.quadraticCurveTo(33, 6, 23, 8);
+          ctx.quadraticCurveTo(22, 13, 12, 12);
+          ctx.quadraticCurveTo(5, 13, -2, 8);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#fef9c3';
+          ctx.beginPath();
+          ctx.moveTo(0, 3);
+          ctx.quadraticCurveTo(14, -10, 28, -4);
+          ctx.quadraticCurveTo(16, 4, 0, 6);
           ctx.closePath();
           ctx.fill();
           ctx.strokeStyle = '#fde047';
@@ -2824,14 +3159,24 @@
           ctx.stroke();
           ctx.restore();
         }
-        // Golden Halo
+
+        // Comically waving & leaning Johnathan centered on shoulder pivot
+        const wavePose = Math.floor(this.elapsed * 7) % 2 === 0 ? 'jump' : 'throw';
+        window.SpriteRenderer.drawJohnathan(
+          ctx,
+          { ...this.player, x: 0, y: -26, state: wavePose, onGround: false },
+          this.elapsed
+        );
+
+        // Floating Golden Halo above tilted head
+        const haloBob = Math.sin(this.elapsed * 10) * 1.5;
         ctx.strokeStyle = '#fde047';
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.ellipse(this.player.x, this.player.y - 6, 11, 3.5, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, -33 + haloBob, 11, 3.5, 0, 0, Math.PI * 2);
         ctx.stroke();
         ctx.restore();
-        window.SpriteRenderer.drawJohnathan(ctx, { ...this.player, state: 'jump', onGround: false }, this.elapsed);
+        ctx.restore();
       } else {
         window.SpriteRenderer.drawJohnathan(ctx, this.player, this.elapsed);
       }
@@ -2864,6 +3209,14 @@
       ctx.restore();
 
       window.SpriteRenderer.drawForegroundWeather(ctx, W, H, camX, lvl, this.elapsed);
+      ctx.restore();
+
+      if (this.trapFlashTimer > 0) {
+        ctx.save();
+        ctx.fillStyle = `rgba(220, 38, 38, ${Math.min(0.4, this.trapFlashTimer * 1.4)})`;
+        ctx.fillRect(0, 0, W, H);
+        ctx.restore();
+      }
 
       const progress = Math.min(1, this.player.x / lvl.bossArenaX);
       window.SpriteRenderer.drawArcadeHUD(
@@ -3228,12 +3581,25 @@
 
       let stickTouchId = null;
       const maxStickRadius = 34;
+      let stickCenter = null;
+
+      const refreshStickCenter = () => {
+        if (!touchStickBase) return;
+        const rect = touchStickBase.getBoundingClientRect();
+        stickCenter = { cx: rect.left + rect.width / 2, cy: rect.top + rect.height / 2 };
+      };
+      window.addEventListener('resize', () => {
+        stickCenter = null;
+        if (game.options.quality === 'auto' || game.options.quality === 'high') {
+          game.setGraphicsQuality(game.options.quality);
+        }
+      });
 
       const updateStickFromTouch = (touch) => {
         if (!touchStickBase || !touchStickKnob) return;
-        const rect = touchStickBase.getBoundingClientRect();
-        const cx = rect.left + rect.width / 2;
-        const cy = rect.top + rect.height / 2;
+        if (!stickCenter) refreshStickCenter();
+        const cx = stickCenter.cx;
+        const cy = stickCenter.cy;
         const dx = touch.clientX - cx;
         const dy = touch.clientY - cy;
         const dist = Math.hypot(dx, dy);
@@ -3254,6 +3620,7 @@
 
       const resetStick = () => {
         stickTouchId = null;
+        stickCenter = null;
         if (touchStickKnob) touchStickKnob.style.transform = 'translate(0px, 0px)';
         game.touchInput.left = false;
         game.touchInput.right = false;
@@ -3268,6 +3635,7 @@
           if (stickTouchId === null && e.changedTouches.length > 0) {
             const t = e.changedTouches[0];
             stickTouchId = t.identifier;
+            refreshStickCenter();
             updateStickFromTouch(t);
           }
         }, { passive: false });

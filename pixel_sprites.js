@@ -1140,32 +1140,209 @@ window.PixelSprites = (() => {
     return addOutline(c);
   }
 
-  function buildRisenKnightFrame(frameIdx) {
-    const { c, ctx: g } = makeCanvas(48, 56);
-    const bob = frameIdx % 2 === 0 ? 0 : 1;
-    const stride = [0, -3, -4, 0, 3, 4][frameIdx];
-    // Iron plate torso & crimson tabard
-    rect(g, 14, 18 + bob, 20, 22, '#334155');
-    rect(g, 16, 20 + bob, 16, 18, '#64748b');
-    rect(g, 19, 22 + bob, 10, 18, '#7f1d1d');
-    rect(g, 21, 24 + bob, 6, 14, '#b91c1c');
-    // Pauldrons
-    rect(g, 10, 17 + bob, 7, 7, '#94a3b8');
-    rect(g, 31, 17 + bob, 7, 7, '#94a3b8');
-    // Greathelm with visor slit & glowing red eyes
-    rect(g, 17, 5 + bob, 14, 13, '#475569');
-    rect(g, 19, 6 + bob, 10, 11, '#94a3b8');
-    rect(g, 18, 10 + bob, 12, 3, '#0f172a');
-    rect(g, 20, 11 + bob, 3, 2, '#ef4444');
-    rect(g, 25, 11 + bob, 3, 2, '#ef4444');
-    // Heavy Broadsword held forward
-    const slash = frameIdx === 2 || frameIdx === 3 ? -3 : 0;
-    rect(g, 2, 22 + bob + slash, 14, 3, '#e2e8f0');
-    rect(g, 2, 23 + bob + slash, 12, 1, '#f8fafc');
-    rect(g, 14, 19 + bob + slash, 3, 9, '#fbbf24');
-    // Armored Greaves
-    rect(g, 16 + stride, 40, 6, 13, '#475569');
-    rect(g, 26 - stride, 40, 6, 13, '#475569');
+  function buildRisenKnightFrame(frameIdx, palOverride = null) {
+    const P = {
+      steelDark: '#1e293b',
+      steelMid: '#475569',
+      steelLight: '#94a3b8',
+      steelRim: '#e2e8f0',
+      surcoatDark: '#450a0a',
+      surcoatMid: '#991b1b',
+      surcoatLight: '#dc2626',
+      trim: '#fbbf24',
+      plume: '#ef4444',
+      eye: '#ef4444',
+      ...(palOverride || {})
+    };
+    const { c, ctx } = makeCanvas(48, 68);
+    const pose = [
+      { dy: 1, lean: 0, lLeg: -3, rLeg: 3, slash: 0 },
+      { dy: 0, lean: 1, lLeg: -6, rLeg: 5, slash: -1 },
+      { dy: 2, lean: 2, lLeg: 5, rLeg: -6, slash: -3 },
+      { dy: 1, lean: 1, lLeg: -4, rLeg: 4, slash: 1 },
+      { dy: 0, lean: 2, lLeg: 4, rLeg: -4, slash: 2 },
+      { dy: -1, lean: -2, lLeg: 2, rLeg: -2, slash: 0 }
+    ][frameIdx];
+
+    const ox = 21 + pose.lean;
+    const oy = 9 + pose.dy;
+
+    // Flowing Tattered Heraldic Cloak behind
+    for (let sy = 0; sy < 26; sy++) {
+      const flare = Math.round(sy * 0.28);
+      rect(ctx, ox - 12 - flare, oy + 16 + sy, 7, 1, P.surcoatDark);
+      rect(ctx, ox - 10 - flare, oy + 17 + sy, 4, 1, sy % 3 === 0 ? P.surcoatLight : P.surcoatMid);
+    }
+
+    // Articulated Armored Legs (Cuisses, Knee Poleyns, Greaves, Sabatons)
+    // Back leg
+    linePx(ctx, ox - 4, oy + 36, ox - 5 + pose.rLeg, oy + 44, P.steelDark, 4);
+    rect(ctx, ox - 7 + pose.rLeg, oy + 42, 5, 4, P.steelMid); // knee poleyn
+    linePx(ctx, ox - 5 + pose.rLeg, oy + 46, ox - 3 + pose.rLeg, oy + 54, P.steelDark, 4);
+    rect(ctx, ox - 5 + pose.rLeg, oy + 53, 8, 4, P.steelMid);
+    // Front leg
+    linePx(ctx, ox + 2, oy + 36, ox + 3 + pose.lLeg, oy + 44, P.steelMid, 4);
+    rect(ctx, ox + 1 + pose.lLeg, oy + 42, 5, 4, P.steelLight);
+    px(ctx, ox + 3 + pose.lLeg, oy + 43, P.steelRim);
+    linePx(ctx, ox + 3 + pose.lLeg, oy + 46, ox + 2 + pose.lLeg, oy + 54, P.steelMid, 4);
+    rect(ctx, ox + 2 + pose.lLeg, oy + 47, 2, 6, P.steelLight);
+    rect(ctx, ox + 1 + pose.lLeg, oy + 53, 9, 4, P.steelLight);
+    px(ctx, ox + 7 + pose.lLeg, oy + 54, P.steelRim);
+
+    // Steel Breastplate + Heraldic Surcoat & Gold Trim
+    rect(ctx, ox - 7, oy + 16, 15, 21, P.steelDark);
+    rect(ctx, ox - 6, oy + 17, 13, 12, P.steelMid);
+    rect(ctx, ox - 3, oy + 18, 9, 8, P.steelLight);
+    px(ctx, ox + 3, oy + 19, P.steelRim);
+    // Torn surcoat skirt & chest tabard
+    rect(ctx, ox - 5, oy + 26, 12, 12, P.surcoatDark);
+    rect(ctx, ox - 3, oy + 27, 9, 10, P.surcoatMid);
+    rect(ctx, ox, oy + 20, 3, 15, P.trim); // gold cross vertical
+    rect(ctx, ox - 3, oy + 24, 9, 2, P.trim); // gold cross bar
+    // Belt & brass buckle
+    rect(ctx, ox - 7, oy + 31, 15, 3, '#451a03');
+    rect(ctx, ox + 1, oy + 31, 4, 3, P.trim);
+
+    // Fluted Riveted Shoulder Pauldron
+    ellipsePx(ctx, ox - 4, oy + 16, 6, 5, P.steelDark);
+    rect(ctx, ox - 8, oy + 13, 9, 4, P.steelMid);
+    rect(ctx, ox - 6, oy + 13, 6, 2, P.steelRim);
+    px(ctx, ox - 7, oy + 17, P.trim);
+
+    // Greathelm / Sallet with Horsehair Plume & Glowing Visor Slit
+    const hx = ox + (frameIdx === 5 ? -2 : 1);
+    const hy = oy;
+    // Plume crest
+    rect(ctx, hx - 7, hy - 3, 8, 4, P.surcoatDark);
+    rect(ctx, hx - 5, hy - 4, 7, 3, P.plume);
+    px(ctx, hx - 2, hy - 4, '#fecdd3');
+    // Helm dome
+    ellipsePx(ctx, hx, hy + 7, 7, 7, P.steelMid);
+    rect(ctx, hx - 6, hy + 2, 10, 4, P.steelLight);
+    rect(ctx, hx - 2, hy + 1, 6, 2, P.steelRim);
+    // Dark visor slit + glowing eye + breathing vents
+    rect(ctx, hx, hy + 5, 7, 3, '#060911');
+    rect(ctx, hx + 2, hy + 6, 3, 2, P.eye);
+    px(ctx, hx + 3, hy + 6, '#ffffff');
+    rect(ctx, hx + 2, hy + 9, 5, 4, P.steelDark);
+    px(ctx, hx + 3, hy + 10, P.steelLight);
+    px(ctx, hx + 5, hy + 10, P.steelLight);
+
+    // Raised Broadsword (swings horizontally forward on attack frame 5)
+    if (frameIdx === 5) {
+      rect(ctx, ox + 7, oy + 17, 17, 3, P.steelLight);
+      rect(ctx, ox + 8, oy + 17, 15, 1, '#ffffff');
+      rect(ctx, ox + 5, oy + 14, 2, 9, P.trim);
+    } else {
+      rect(ctx, ox + 4, oy + 2 + pose.slash, 3, 18, P.steelLight);
+      rect(ctx, ox + 5, oy + 2 + pose.slash, 1, 16, '#ffffff');
+      rect(ctx, ox + 1, oy + 18 + pose.slash, 9, 2, P.trim);
+    }
+
+    // Front Steel-Rimmed Heraldic Heater Shield (facing RIGHT)
+    rect(ctx, ox + 6, oy + 18, 9, 14, P.steelRim);
+    rect(ctx, ox + 7, oy + 19, 7, 12, P.surcoatMid);
+    rect(ctx, ox + 8, oy + 31, 5, 3, P.steelLight);
+    rect(ctx, ox + 9, oy + 34, 3, 2, P.steelDark);
+    rect(ctx, ox + 9, oy + 21, 3, 8, P.trim);
+    rect(ctx, ox + 8, oy + 24, 5, 2, P.trim);
+
+    return addOutline(c);
+  }
+
+  function buildClansmanFrame(frameIdx) {
+    const { c, ctx } = makeCanvas(48, 68);
+    const pose = [
+      { dy: 1, lean: 0, lLeg: -3, rLeg: 3, arm: 0 },
+      { dy: 0, lean: 1, lLeg: -5, rLeg: 5, arm: -1 },
+      { dy: 2, lean: 2, lLeg: 5, rLeg: -5, arm: 1 },
+      { dy: 0, lean: 1, lLeg: -4, rLeg: 4, arm: 0 },
+      { dy: 1, lean: 2, lLeg: 4, rLeg: -4, arm: -1 },
+      { dy: -1, lean: -2, lLeg: 2, rLeg: -2, arm: 1 }
+    ][frameIdx];
+
+    const ox = 21 + pose.lean;
+    const oy = 9 + pose.dy;
+
+    // Flowing Moss-Draped Tartan Plaid Sash Behind
+    for (let sy = 0; sy < 23; sy++) {
+      const flare = Math.round(sy * 0.22);
+      const col = sy % 4 === 0 ? '#15803d' : sy % 2 === 0 ? '#78350f' : '#14532d';
+      rect(ctx, ox - 11 - flare, oy + 16 + sy, 6, 1, col);
+    }
+
+    // Sinewy Legs & Fur-Wrapped Clan Boots
+    linePx(ctx, ox - 3, oy + 37, ox - 5 + pose.rLeg, oy + 46, '#14532d', 3);
+    linePx(ctx, ox - 5 + pose.rLeg, oy + 46, ox - 3 + pose.rLeg, oy + 53, '#3f2e18', 3);
+    rect(ctx, ox - 5 + pose.rLeg, oy + 53, 7, 4, '#292524');
+
+    linePx(ctx, ox + 2, oy + 37, ox + 3 + pose.lLeg, oy + 46, '#15803d', 3);
+    linePx(ctx, ox + 3 + pose.lLeg, oy + 46, ox + 2 + pose.lLeg, oy + 53, '#78350f', 3);
+    rect(ctx, ox + 1 + pose.lLeg, oy + 53, 8, 4, '#451a03');
+
+    // Tartan Kilt + Leather Sporran Pouch & Moss-Crusted Leather Tunic
+    rect(ctx, ox - 7, oy + 16, 15, 16, '#3f2e18');
+    rect(ctx, ox - 5, oy + 17, 11, 14, '#78350f');
+    // Diagonal green tartan sash across chest
+    linePx(ctx, ox - 6, oy + 17, ox + 6, oy + 29, '#166534', 3);
+    linePx(ctx, ox - 5, oy + 18, ox + 5, oy + 28, '#22c55e', 1);
+    // Kilt & sporran
+    rect(ctx, ox - 7, oy + 31, 16, 8, '#14532d');
+    rect(ctx, ox - 4, oy + 32, 3, 6, '#b45309');
+    rect(ctx, ox + 2, oy + 32, 3, 6, '#b45309');
+    rect(ctx, ox + 1, oy + 33, 5, 5, '#451a03'); // sporran
+    px(ctx, ox + 3, oy + 34, '#fbbf24');
+
+    // Broken Stag-Antler Bone Trophy on Back Shoulder
+    linePx(ctx, ox - 5, oy + 16, ox - 9, oy + 8, '#d6d3d1', 2);
+    linePx(ctx, ox - 8, oy + 11, ox - 12, oy + 9, '#f5f5f4', 1);
+    // Moss tufts on shoulder
+    ellipsePx(ctx, ox - 4, oy + 17, 4, 2, '#10b981');
+
+    // Wild Bearded Clansman Skull/Head + Glowing Emerald Eyes
+    const hx = ox + (frameIdx === 5 ? -2 : 1);
+    const hy = oy + 1;
+    ellipsePx(ctx, hx, hy + 7, 7, 7, '#15803d');
+    rect(ctx, hx - 7, hy + 2, 5, 9, '#14532d');
+    // Wild matted hair & moss beard
+    rect(ctx, hx - 7, hy, 12, 3, '#3f2e18');
+    rect(ctx, hx + 1, hy + 11, 6, 5, '#451a03'); // shaggy beard
+    rect(ctx, hx + 2, hy + 12, 3, 3, '#10b981'); // moss in beard
+    // Glowing eye
+    rect(ctx, hx + 1, hy + 5, 5, 3, '#060911');
+    rect(ctx, hx + 2, hy + 6, 2, 2, '#69f0ae');
+    px(ctx, hx + 2, hy + 6, '#ffffff');
+
+    // Highland Broadsword / Claymore (raised on walk frames, thrust forward on attack frame 5)
+    if (frameIdx === 5) {
+      rect(ctx, ox + 11, oy + 19, 16, 3, '#cbd5e1');
+      rect(ctx, ox + 12, oy + 19, 14, 1, '#ffffff');
+      rect(ctx, ox + 9, oy + 16, 2, 9, '#b45309');
+    } else {
+      rect(ctx, ox + 4, oy + 3 + pose.arm, 3, 17, '#cbd5e1');
+      rect(ctx, ox + 5, oy + 3 + pose.arm, 1, 15, '#ffffff');
+      rect(ctx, ox + 1, oy + 19 + pose.arm, 8, 2, '#b45309');
+    }
+
+    // Front Studded Highland Wooden & Bronze Targe Shield (facing RIGHT)
+    const sx = ox + 10;
+    const sy = oy + 27 + pose.arm;
+    ellipsePx(ctx, sx, sy, 8, 10, '#64748b');       // iron rim
+    ellipsePx(ctx, sx, sy, 6, 8, '#78350f');        // oak wood body
+    ellipsePx(ctx, sx + 1, sy, 5, 7, '#92400e');    // wood highlight
+    // Iron rivets around rim
+    px(ctx, sx, sy - 7, '#e2e8f0');
+    px(ctx, sx, sy + 7, '#e2e8f0');
+    px(ctx, sx + 5, sy - 4, '#e2e8f0');
+    px(ctx, sx + 5, sy + 4, '#e2e8f0');
+    px(ctx, sx - 5, sy - 4, '#e2e8f0');
+    // Raised Bronze Central Boss
+    ellipsePx(ctx, sx + 1, sy, 3, 3, '#d97706');
+    rect(ctx, sx + 1, sy - 1, 2, 2, '#fde047');
+    px(ctx, sx + 2, sy - 1, '#ffffff');
+    // Moss smudge on lower edge
+    rect(ctx, sx - 3, sy + 5, 4, 2, '#10b981');
+
     return addOutline(c);
   }
 
@@ -1219,21 +1396,89 @@ window.PixelSprites = (() => {
     return addOutline(c);
   }
 
-  // ==========================================================================
-  // PRE-BAKE HD FRAME BANKS
-  // ==========================================================================
-  const BANKS = {
-    grave_zombie: [0, 1, 2, 3, 4, 5].map((i) => buildZombieFrame(i)),
-    crypt_skeleton: [0, 1, 2, 3, 4, 5].map((i) => buildSkeletonFrame(i)),
-    night_crow: [0, 1, 2, 3, 4, 5].map((i) => buildCrowFrame(i)),
-    fallen_priest: [0, 1, 2, 3, 4, 5].map((i) => buildFallenPriestFrame(i)),
-    risen_knight: [0, 1, 2, 3, 4, 5].map((i) => buildRisenKnightFrame(i)),
-    crypt_bat: [0, 1, 2, 3, 4, 5].map((i) => buildCryptBatFrame(i)),
-    village_woman: [0, 1, 2, 3, 4, 5].map((i) => buildVillageWomanFrame(i)),
-    angus_boss: [0, 1, 2, 3].map((i) => buildAngusBossFrame(i)),
+  function buildKelpieCrawlerFrame(frameIdx) {
+    const { c, ctx: g } = makeCanvas(40, 28);
+    const bob = frameIdx % 2 === 0 ? 0 : 1;
+    const scuttle = [0, -2, 2, 0, -2, 2][frameIdx];
+    // Low-slung barnacle-crusted amphibious mire-crawler (facing RIGHT)
+    rect(g, 8, 10 + bob, 22, 10, '#0f766e');
+    rect(g, 10, 11 + bob, 18, 7, '#14b8a6');
+    rect(g, 6, 13 + bob, 4, 6, '#115e59'); // tail fin
+    // Barnacle dorsal spines
+    rect(g, 11, 7 + bob, 4, 3, '#cbd5e1');
+    rect(g, 18, 6 + bob, 4, 4, '#94a3b8');
+    rect(g, 24, 8 + bob, 3, 3, '#cbd5e1');
+    px(g, 19, 6 + bob, '#f8fafc');
+    // Snout, glowing cyan eye & fangs (facing RIGHT)
+    rect(g, 28, 12 + bob, 7, 7, '#0d9488');
+    rect(g, 31, 13 + bob, 2, 2, '#67e8f9');
+    px(g, 31, 13 + bob, '#ffffff');
+    rect(g, 30, 18 + bob, 5, 2, '#f8fafc');
+    // Scuttling clawed limbs
+    rect(g, 10 + scuttle, 19, 4, 5, '#115e59');
+    rect(g, 19 - scuttle, 19, 4, 5, '#115e59');
+    rect(g, 27 + scuttle, 19, 4, 5, '#115e59');
+    return addOutline(c);
+  }
 
-    // Palette-shifted HD pixel art for matching Stages II–VI archetypes
-    frenzied_villager: [0, 1, 2, 3, 4, 5].map((i) =>
+  function buildLanternWraithFrame(frameIdx) {
+    const { c, ctx: g } = makeCanvas(38, 46);
+    const floatY = [0, -1, -2, -1, 0, 1][frameIdx];
+    // Tattered hooded spectre cloak (facing RIGHT)
+    rect(g, 10, 13 + floatY, 14, 21, '#3b0764');
+    rect(g, 12, 15 + floatY, 10, 17, '#581c87');
+    rect(g, 9, 32 + floatY, 4, 6, '#3b0764');
+    rect(g, 15, 33 + floatY, 4, 7, '#581c87');
+    rect(g, 21, 32 + floatY, 4, 5, '#3b0764');
+    // Hood & glowing crimson eyes
+    rect(g, 11, 4 + floatY, 12, 10, '#1e1b4b');
+    rect(g, 14, 7 + floatY, 8, 6, '#090414');
+    rect(g, 16, 9 + floatY, 2, 2, '#fb7185');
+    rect(g, 20, 9 + floatY, 2, 2, '#fb7185');
+    // Extended arm holding glowing crimson lantern (RIGHT side)
+    rect(g, 23, 17 + floatY, 6, 3, '#581c87');
+    rect(g, 27, 19 + floatY, 6, 8, '#1e293b');
+    rect(g, 28, 21 + floatY, 4, 4, '#fb7185');
+    px(g, 29, 22 + floatY, '#fef08a');
+    return addOutline(c);
+  }
+
+  function buildNecroAcolyteFrame(frameIdx) {
+    const { c, ctx: g } = makeCanvas(44, 54);
+    const bob = frameIdx % 2 === 0 ? 0 : 1;
+    const stride = [0, -2, -3, 0, 2, 3][frameIdx];
+    // Deep violet ossuary robe with emerald trim (facing RIGHT)
+    rect(g, 14, 17 + bob, 14, 26, '#2e1065');
+    rect(g, 16, 19 + bob, 10, 22, '#4c1d95');
+    rect(g, 20, 20 + bob, 4, 20, '#00e676');
+    // Cowled skull head
+    rect(g, 14, 5 + bob, 14, 12, '#1e1b4b');
+    rect(g, 17, 8 + bob, 9, 8, '#e7e5e4');
+    rect(g, 19, 10 + bob, 2, 2, '#00e676');
+    rect(g, 23, 10 + bob, 2, 2, '#00e676');
+    // Bone-skull summoning staff held forward (RIGHT side)
+    rect(g, 33, 11 + bob, 3, 35, '#78350f');
+    rect(g, 31, 7 + bob, 7, 6, '#e7e5e4');
+    rect(g, 33, 4 + bob, 3, 4, '#00e676');
+    px(g, 34, 5 + bob, '#ecfdf5');
+    // Boots
+    rect(g, 15 + stride, 43, 5, 6, '#0f172a');
+    rect(g, 23 - stride, 43, 5, 6, '#0f172a');
+    return addOutline(c);
+  }
+
+  // ==========================================================================
+  // LAZY-BAKED HD FRAME BANKS (built per-stage on demand for fast mobile boot)
+  // ==========================================================================
+  const ENEMY_FACTORIES = {
+    grave_zombie: () => [0, 1, 2, 3, 4, 5].map((i) => buildZombieFrame(i)),
+    crypt_skeleton: () => [0, 1, 2, 3, 4, 5].map((i) => buildSkeletonFrame(i)),
+    night_crow: () => [0, 1, 2, 3, 4, 5].map((i) => buildCrowFrame(i)),
+    fallen_priest: () => [0, 1, 2, 3, 4, 5].map((i) => buildFallenPriestFrame(i)),
+    risen_knight: () => [0, 1, 2, 3, 4, 5].map((i) => buildRisenKnightFrame(i)),
+    crypt_bat: () => [0, 1, 2, 3, 4, 5].map((i) => buildCryptBatFrame(i)),
+    village_woman: () => [0, 1, 2, 3, 4, 5].map((i) => buildVillageWomanFrame(i)),
+    frenzied_villager: () => [0, 1, 2, 3, 4, 5].map((i) =>
       buildZombieFrame(i, {
         skinDark: '#451a03',
         skinMid: '#9a3412',
@@ -1243,7 +1488,7 @@ window.PixelSprites = (() => {
         coatLight: '#d97706'
       })
     ),
-    drowned_pikeman: [0, 1, 2, 3, 4, 5].map((i) =>
+    drowned_pikeman: () => [0, 1, 2, 3, 4, 5].map((i) =>
       buildZombieFrame(i, {
         skinDark: '#0e7490',
         skinMid: '#06b6d4',
@@ -1253,7 +1498,7 @@ window.PixelSprites = (() => {
         coatLight: '#3b82f6'
       })
     ),
-    skeletal_prelate: [0, 1, 2, 3, 4, 5].map((i) =>
+    skeletal_prelate: () => [0, 1, 2, 3, 4, 5].map((i) =>
       buildSkeletonFrame(i, {
         eye: '#00e676',
         shroudDark: '#3b0764',
@@ -1264,7 +1509,7 @@ window.PixelSprites = (() => {
         ironLight: '#fde047'
       })
     ),
-    sea_harpy: [0, 1, 2, 3, 4, 5].map((i) =>
+    sea_harpy: () => [0, 1, 2, 3, 4, 5].map((i) =>
       buildCrowFrame(i, {
         featherDark: '#0c4a6e',
         featherMid: '#0284c7',
@@ -1273,7 +1518,7 @@ window.PixelSprites = (() => {
         rotPurple: '#1e3a8a'
       })
     ),
-    roof_gargoyle: [0, 1, 2, 3, 4, 5].map((i) =>
+    roof_gargoyle: () => [0, 1, 2, 3, 4, 5].map((i) =>
       buildCrowFrame(i, {
         featherDark: '#3b0764',
         featherMid: '#581c87',
@@ -1282,8 +1527,8 @@ window.PixelSprites = (() => {
         eye: '#fde047'
       })
     ),
-    plague_hound: [0, 1, 2, 3, 4, 5].map((i) => buildHoundFrame(i)),
-    apothecary_bomber: [0, 1, 2, 3, 4, 5].map((i) =>
+    plague_hound: () => [0, 1, 2, 3, 4, 5].map((i) => buildHoundFrame(i)),
+    apothecary_bomber: () => [0, 1, 2, 3, 4, 5].map((i) =>
       buildZombieFrame(i, {
         skinDark: '#365314',
         skinMid: '#65a30d',
@@ -1293,17 +1538,8 @@ window.PixelSprites = (() => {
         coatLight: '#6366f1'
       })
     ),
-    moss_clansman: [0, 1, 2, 3, 4, 5].map((i) =>
-      buildZombieFrame(i, {
-        skinDark: '#14532d',
-        skinMid: '#15803d',
-        skinLight: '#86efac',
-        coatShadow: '#3f2e18',
-        coatMid: '#78350f',
-        coatLight: '#b45309'
-      })
-    ),
-    briar_stalker: [0, 1, 2, 3, 4, 5].map((i) =>
+    moss_clansman: () => [0, 1, 2, 3, 4, 5].map((i) => buildClansmanFrame(i)),
+    briar_stalker: () => [0, 1, 2, 3, 4, 5].map((i) =>
       buildSkeletonFrame(i, {
         eye: '#69f0ae',
         shroudDark: '#064e3b',
@@ -1314,8 +1550,8 @@ window.PixelSprites = (() => {
         ironLight: '#a16207'
       })
     ),
-    bog_wisp: [0, 1, 2, 3, 4, 5].map((i) => buildWispFrame(i, { core: '#69f0ae', mid: '#10b981', dark: '#064e3b' })),
-    dragoon_musketeer: [0, 1, 2, 3, 4, 5].map((i) =>
+    bog_wisp: () => [0, 1, 2, 3, 4, 5].map((i) => buildWispFrame(i, { core: '#69f0ae', mid: '#10b981', dark: '#064e3b' })),
+    dragoon_musketeer: () => [0, 1, 2, 3, 4, 5].map((i) =>
       buildSkeletonFrame(i, {
         eye: '#38bdf8',
         shroudDark: '#7f1d1d',
@@ -1326,17 +1562,17 @@ window.PixelSprites = (() => {
         ironLight: '#94a3b8'
       })
     ),
-    royal_halberdier: [0, 1, 2, 3, 4, 5].map((i) =>
-      buildZombieFrame(i, {
-        skinDark: '#4c0519',
-        skinMid: '#881337',
-        skinLight: '#fda4af',
-        coatShadow: '#1e293b',
-        coatMid: '#334155',
-        coatLight: '#64748b'
+    royal_halberdier: () => [0, 1, 2, 3, 4, 5].map((i) =>
+      buildRisenKnightFrame(i, {
+        surcoatDark: '#3b0764',
+        surcoatMid: '#7e22ce',
+        surcoatLight: '#c084fc',
+        trim: '#fde047',
+        plume: '#fde047',
+        eye: '#fb7185'
       })
     ),
-    plague_cultist: [0, 1, 2, 3, 4, 5].map((i) =>
+    plague_cultist: () => [0, 1, 2, 3, 4, 5].map((i) =>
       buildSkeletonFrame(i, {
         eye: '#f43f5e',
         shroudDark: '#4c0519',
@@ -1347,16 +1583,24 @@ window.PixelSprites = (() => {
         ironLight: '#9ca3af'
       })
     ),
-    bone_golem: [0, 1, 2, 3, 4, 5].map((i) => buildGolemFrame(i)),
-    wraith_deacon: [0, 1, 2, 3, 4, 5].map((i) => buildWispFrame(i, { core: '#00e676', mid: '#8b5cf6', dark: '#2e1065' })),
+    bone_golem: () => [0, 1, 2, 3, 4, 5].map((i) => buildGolemFrame(i)),
+    wraith_deacon: () => [0, 1, 2, 3, 4, 5].map((i) => buildWispFrame(i, { core: '#00e676', mid: '#8b5cf6', dark: '#2e1065' })),
+    kelpie_crawler: () => [0, 1, 2, 3, 4, 5].map((i) => buildKelpieCrawlerFrame(i)),
+    lantern_wraith: () => [0, 1, 2, 3, 4, 5].map((i) => buildLanternWraithFrame(i)),
+    necro_acolyte: () => [0, 1, 2, 3, 4, 5].map((i) => buildNecroAcolyteFrame(i))
+  };
 
-    boss_2: [0, 1, 2, 3].map((i) => buildStageBossFrame(2, i, 1)),
-    boss_3: [0, 1, 2, 3].map((i) => buildStageBossFrame(3, i, 1)),
-    boss_4: [0, 1, 2, 3].map((i) => buildStageBossFrame(4, i, 1)),
-    boss_5: [0, 1, 2, 3].map((i) => buildStageBossFrame(5, i, 1)),
-    boss_6_p1: [0, 1, 2, 3].map((i) => buildStageBossFrame(6, i, 1)),
-    boss_6_p2: [0, 1, 2, 3].map((i) => buildStageBossFrame(6, i, 2)),
+  const BOSS_FACTORIES = {
+    angus_boss: () => [0, 1, 2, 3].map((i) => buildAngusBossFrame(i)),
+    boss_2: () => [0, 1, 2, 3].map((i) => buildStageBossFrame(2, i, 1)),
+    boss_3: () => [0, 1, 2, 3].map((i) => buildStageBossFrame(3, i, 1)),
+    boss_4: () => [0, 1, 2, 3].map((i) => buildStageBossFrame(4, i, 1)),
+    boss_5: () => [0, 1, 2, 3].map((i) => buildStageBossFrame(5, i, 1)),
+    boss_6_p1: () => [0, 1, 2, 3].map((i) => buildStageBossFrame(6, i, 1)),
+    boss_6_p2: () => [0, 1, 2, 3].map((i) => buildStageBossFrame(6, i, 2))
+  };
 
+  const BANKS = {
     johnathan: {
       iron: {
         idle: buildJohnathanFrame('iron', 'idle'),
@@ -1423,16 +1667,53 @@ window.PixelSprites = (() => {
     ctx.restore();
   }
 
+  function getEnemyBank(type) {
+    if (!BANKS[type] && ENEMY_FACTORIES[type]) {
+      BANKS[type] = ENEMY_FACTORIES[type]();
+    }
+    return BANKS[type] || null;
+  }
+
+  function getBossBank(levelId, phase = 1) {
+    let key = 'angus_boss';
+    if (levelId === 2) key = 'boss_2';
+    else if (levelId === 3) key = 'boss_3';
+    else if (levelId === 4) key = 'boss_4';
+    else if (levelId === 5) key = 'boss_5';
+    else if (levelId === 6) key = phase >= 2 ? 'boss_6_p2' : 'boss_6_p1';
+    if (!BANKS[key] && BOSS_FACTORIES[key]) {
+      BANKS[key] = BOSS_FACTORIES[key]();
+    }
+    return BANKS[key] || null;
+  }
+
+  /** Pre-bake only the active stage's enemy & boss sprite banks before gameplay starts. */
+  function preloadStage(level) {
+    if (!level) return;
+    if (Array.isArray(level.enemies)) {
+      for (const en of level.enemies) getEnemyBank(en.type);
+    }
+    if (level.id === 6) {
+      getEnemyBank('grave_zombie'); // summoned thralls
+      getBossBank(6, 1);
+      getBossBank(6, 2);
+    } else if (level.id) {
+      getBossBank(level.id, 1);
+    }
+  }
+
   function hasEnemyBank(type) {
-    return Boolean(BANKS[type]);
+    return Boolean(BANKS[type] || ENEMY_FACTORIES[type]);
   }
 
   function drawAnimatedEnemy(ctx, e, t = 0) {
-    const bank = BANKS[e.type];
+    const bank = getEnemyBank(e.type);
     if (!bank) return false;
     const tt = Number.isFinite(t) ? t : 0;
     let idx = 0;
-    if (e.type === 'night_crow' || e.type === 'sea_harpy' || e.type === 'roof_gargoyle') {
+    if ((e.telegraphTimer > 0 || e.attackPoseTimer > 0) && bank[5]) {
+      idx = 5;
+    } else if (e.type === 'night_crow' || e.type === 'sea_harpy' || e.type === 'roof_gargoyle') {
       const seq = [1, 2, 3, 2];
       idx = seq[Math.abs(Math.floor(tt * 9 + (e.frame || 0) * 6)) % seq.length];
     } else if (e.type === 'crypt_skeleton' || e.type === 'skeletal_prelate') {
@@ -1448,12 +1729,7 @@ window.PixelSprites = (() => {
   }
 
   function drawAnimatedBoss(ctx, boss, levelId, t = 0) {
-    let bank = BANKS.angus_boss;
-    if (levelId === 2) bank = BANKS.boss_2;
-    else if (levelId === 3) bank = BANKS.boss_3;
-    else if (levelId === 4) bank = BANKS.boss_4;
-    else if (levelId === 5) bank = BANKS.boss_5;
-    else if (levelId === 6) bank = (boss.phase >= 2 ? BANKS.boss_6_p2 : BANKS.boss_6_p1);
+    const bank = getBossBank(levelId, boss.phase || 1);
     if (!bank) return false;
     const tt = Number.isFinite(t) ? t : 0;
     const idx = Math.abs(Math.floor(tt * 2.2)) % bank.length;
@@ -1490,6 +1766,9 @@ window.PixelSprites = (() => {
   return {
     BANKS,
     hasEnemyBank,
+    getEnemyBank,
+    getBossBank,
+    preloadStage,
     drawAnimatedEnemy,
     drawAnimatedBoss,
     drawAnimatedJohnathan,

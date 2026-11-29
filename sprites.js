@@ -39,16 +39,16 @@ window.SpriteRenderer = (() => {
     ctx.fillRect(0, GROUND_Y, w, h - GROUND_Y);
   }
 
-  function drawChest(ctx, x, y, opened, t) {
+  function drawChest(ctx, x, y, opened, t, trapped = false) {
     ctx.save();
     ctx.translate(x, y);
-    // Chest base
-    ctx.fillStyle = '#78350f';
-    ctx.fillRect(-16, -22, 32, 22);
-    ctx.strokeStyle = '#fbbf24';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(-16, -22, 32, 22);
     if (!opened) {
+      // Chest base
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(-16, -22, 32, 22);
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(-16, -22, 32, 22);
       ctx.fillStyle = '#92400e';
       ctx.fillRect(-17, -28, 34, 8);
       ctx.strokeRect(-17, -28, 34, 8);
@@ -56,13 +56,49 @@ window.SpriteRenderer = (() => {
       ctx.fillStyle = '#fde047';
       ctx.fillRect(-3, -24, 6, 12);
       ctx.fillRect(-6, -20, 12, 4);
-      // Subtle shimmer
-      ctx.globalAlpha = 0.35 + 0.3 * Math.sin(t * 5);
+      // Uniform golden shimmer so trap chests look identical until opened
+      ctx.globalAlpha = 0.32 + 0.28 * Math.sin(t * 5);
       ctx.fillStyle = '#fef08a';
       ctx.beginPath();
       ctx.arc(0, -16, 22, 0, Math.PI * 2);
       ctx.fill();
+    } else if (trapped) {
+      // Sprung mimic trap: charred crimson-violet jaws + bone fangs + glowing red eyes
+      ctx.fillStyle = '#2e1065';
+      ctx.fillRect(-16, -22, 32, 22);
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(-16, -22, 32, 22);
+      // Open jaw lid tilted back
+      ctx.fillStyle = '#4c0519';
+      ctx.fillRect(-17, -34, 34, 9);
+      ctx.strokeRect(-17, -34, 34, 9);
+      // Dark maw & glowing mimic eyes
+      ctx.fillStyle = '#09040f';
+      ctx.fillRect(-13, -24, 26, 10);
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(-7, -21, 4, 4);
+      ctx.fillRect(3, -21, 4, 4);
+      // Jagged bone fangs along upper & lower jaw
+      ctx.fillStyle = '#f8fafc';
+      for (let fx = -12; fx <= 8; fx += 6) {
+        ctx.beginPath();
+        ctx.moveTo(fx, -25);
+        ctx.lineTo(fx + 2, -19);
+        ctx.lineTo(fx + 4, -25);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(fx + 1, -13);
+        ctx.lineTo(fx + 3, -18);
+        ctx.lineTo(fx + 5, -13);
+        ctx.fill();
+      }
     } else {
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(-16, -22, 32, 22);
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(-16, -22, 32, 22);
       ctx.fillStyle = '#451a03';
       ctx.fillRect(-16, -26, 32, 6);
     }
@@ -435,6 +471,26 @@ window.SpriteRenderer = (() => {
       ctx.beginPath();
       ctx.arc(-1, -1, 1.5, 0, Math.PI * 2);
       ctx.fill();
+    } else if (proj.weapon === 'enemy_lantern') {
+      ctx.strokeStyle = '#fb7185';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, 7 + Math.sin(t * 16) * 1.5, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.arc(0, 0, 3, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (proj.weapon === 'enemy_shockwave') {
+      ctx.fillStyle = '#a855f7';
+      ctx.beginPath();
+      ctx.moveTo(-10, 8);
+      ctx.lineTo(0, -10);
+      ctx.lineTo(10, 8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#00e676';
+      ctx.fillRect(-6, 3, 12, 5);
     } else {
       ctx.fillStyle = '#fde047';
       ctx.beginPath();
@@ -446,124 +502,56 @@ window.SpriteRenderer = (() => {
   }
 
   function drawEnemy(ctx, e, levelId, t) {
-    if (window.PixelSprites && window.PixelSprites.drawAnimatedEnemy(ctx, e, t)) {
+    const drewPixel = window.PixelSprites && window.PixelSprites.drawAnimatedEnemy(ctx, e, t);
+    if (drewPixel) {
+      // Visual tells: metallic spark on shield block & telegraph glint before pounce/shot/slam
+      if (e.shieldFlash > 0) {
+        const sx = e.x + (e.dir || -1) * 14;
+        const sy = e.y + (e.height || 48) * 0.48;
+        ctx.save();
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(sx, sy, 9, -0.9, 0.9);
+        ctx.stroke();
+        ctx.restore();
+      }
+      if (e.attackPoseTimer > 0 && e.behavior === 'shield_march') {
+        const dir = e.dir || -1;
+        ctx.save();
+        ctx.translate(e.x + dir * 20, e.y + 20);
+        ctx.scale(dir, 1);
+        ctx.globalAlpha = Math.min(1, e.attackPoseTimer * 4.2);
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.arc(-4, 0, 15, -0.95, 0.95);
+        ctx.stroke();
+        ctx.strokeStyle = '#69f0ae';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(-2, 0, 16, -0.75, 0.75);
+        ctx.stroke();
+        ctx.restore();
+      }
+      if (e.telegraphTimer > 0) {
+        ctx.save();
+        ctx.fillStyle = e.behavior === 'musket_shot' ? '#fde047' : e.behavior === 'summon' ? '#00e676' : '#fb7185';
+        ctx.globalAlpha = 0.55 + 0.45 * Math.sin(t * 28);
+        ctx.beginPath();
+        ctx.arc(e.x + (e.dir || -1) * 10, e.y + 8, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
       return;
     }
 
     ctx.save();
     ctx.translate(e.x, e.y);
-    ctx.scale(e.dir || -1, 1);
-
-    const bob = Math.sin(t * 8 + (e.frame || 0) * 10) * 2;
-    const type = e.type;
-
-    if (type === 'grave_zombie' || type === 'frenzied_villager' || type === 'drowned_pikeman') {
-      const coat = type === 'grave_zombie' ? '#475569' : type === 'frenzied_villager' ? '#9a3412' : '#1e3a8a';
-      const skin = type === 'drowned_pikeman' ? '#67e8f9' : '#84cc16';
-      ctx.fillStyle = coat;
-      ctx.fillRect(-11, 12 + bob, 22, 34);
-      ctx.fillStyle = skin;
-      ctx.fillRect(-8, -2 + bob, 16, 14);
-      ctx.fillStyle = '#ef4444';
-      ctx.fillRect(2, 2 + bob, 3, 3);
-      // Outstretched arms / weapon
-      ctx.fillStyle = skin;
-      ctx.fillRect(8, 14 + bob, 12, 4);
-      if (type === 'frenzied_villager') {
-        // Pitchfork
-        ctx.fillStyle = '#cbd5e1';
-        ctx.fillRect(14, 4 + bob, 16, 2);
-        ctx.fillRect(26, -2 + bob, 6, 12);
-      } else if (type === 'drowned_pikeman') {
-        ctx.fillStyle = '#94a3b8';
-        ctx.fillRect(10, 8 + bob, 24, 3);
-      }
-    } else if (type === 'crypt_skeleton' || type === 'skeletal_prelate') {
-      ctx.fillStyle = type === 'skeletal_prelate' ? '#581c87' : '#e7e5e4';
-      ctx.fillRect(-8, 14 + bob, 16, 28);
-      ctx.fillStyle = '#f5f5f4';
-      ctx.beginPath();
-      ctx.arc(0, 4 + bob, 9, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(2, 1 + bob, 4, 4);
-      if (type === 'skeletal_prelate') {
-        // Corrupt bishop miter
-        ctx.fillStyle = '#a855f7';
-        ctx.beginPath();
-        ctx.moveTo(-8, -2 + bob);
-        ctx.lineTo(0, -18 + bob);
-        ctx.lineTo(8, -2 + bob);
-        ctx.closePath();
-        ctx.fill();
-      }
-    } else if (type === 'night_crow' || type === 'sea_harpy' || type === 'roof_gargoyle') {
-      const wing = Math.sin(t * 15) * 10;
-      ctx.fillStyle = type === 'night_crow' ? '#0f172a' : type === 'sea_harpy' ? '#0284c7' : '#4c1d95';
-      ctx.beginPath();
-      ctx.moveTo(-16, 6);
-      ctx.lineTo(0, -8 + wing);
-      ctx.lineTo(16, 6);
-      ctx.lineTo(0, 14);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = '#ef4444';
-      ctx.fillRect(6, 2, 4, 3);
-    } else if (type === 'plague_hound' || type === 'briar_stalker') {
-      ctx.fillStyle = type === 'plague_hound' ? '#7c2d12' : '#14532d';
-      ctx.fillRect(-16, 8 + bob, 32, 14);
-      ctx.fillRect(8, 2 + bob, 12, 10);
-      ctx.fillStyle = '#fb923c';
-      ctx.fillRect(14, 4 + bob, 4, 3);
-      ctx.fillStyle = '#451a03';
-      ctx.fillRect(-14, 22, 5, 10);
-      ctx.fillRect(8, 22, 5, 10);
-    } else if (type === 'apothecary_bomber' || type === 'dragoon_musketeer' || type === 'plague_cultist') {
-      // Hooded / Plague beak silhouettes
-      ctx.fillStyle = type === 'apothecary_bomber' ? '#92400e' : type === 'dragoon_musketeer' ? '#1e40af' : '#881337';
-      ctx.fillRect(-11, 10 + bob, 22, 36);
-      ctx.fillStyle = '#1e293b';
-      ctx.beginPath();
-      ctx.arc(0, 2 + bob, 9, 0, Math.PI * 2);
-      ctx.fill();
-      // Plague doctor beak or tri-corn hat
-      ctx.fillStyle = '#e2e8f0';
-      ctx.beginPath();
-      ctx.moveTo(4, 0 + bob);
-      ctx.lineTo(18, 5 + bob);
-      ctx.lineTo(4, 7 + bob);
-      ctx.closePath();
-      ctx.fill();
-    } else if (type === 'moss_clansman' || type === 'royal_halberdier') {
-      ctx.fillStyle = type === 'moss_clansman' ? '#166534' : '#9f1239';
-      ctx.fillRect(-12, 10 + bob, 24, 38);
-      ctx.fillStyle = '#a3e635';
-      ctx.fillRect(-7, -2 + bob, 14, 12);
-      // Targe shield / Halberd
-      ctx.fillStyle = '#94a3b8';
-      ctx.beginPath();
-      ctx.arc(10, 24 + bob, 11, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (type === 'bog_wisp' || type === 'wraith_deacon') {
-      ctx.fillStyle = type === 'bog_wisp' ? '#69f0ae' : '#34d399';
-      ctx.globalAlpha = 0.85;
-      ctx.beginPath();
-      ctx.arc(0, 12 + bob * 2, 12, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.arc(0, 12 + bob * 2, 5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.globalAlpha = 1;
-    } else if (type === 'bone_golem') {
-      ctx.fillStyle = '#d6d3d1';
-      ctx.fillRect(-18, -4 + bob, 36, 64);
-      ctx.fillStyle = '#00e676';
-      ctx.fillRect(-8, 8 + bob, 16, 10);
-      ctx.fillStyle = '#a8a29e';
-      ctx.fillRect(14, 6 + bob, 12, 34);
-    }
-
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(-Math.round((e.width || 30) / 2), 0, e.width || 30, e.height || 46);
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect((e.dir || -1) * 4, 8, 4, 4);
     ctx.restore();
   }
 
@@ -571,202 +559,12 @@ window.SpriteRenderer = (() => {
     if (window.PixelSprites && window.PixelSprites.drawAnimatedBoss(ctx, boss, levelId, t)) {
       return;
     }
-
     ctx.save();
     ctx.translate(boss.x, boss.y);
-    const dir = boss.dir || -1;
-    ctx.scale(dir, 1);
-
-    const pulse = Math.sin(t * 4) * 4;
-
-    if (levelId === 1) {
-      // 1. ANGUS THE RISEN SEXTON (12-ft Gravedigger Goliath with iron gate pauldron & cracked church bell)
-      ctx.fillStyle = '#334155';
-      ctx.fillRect(-26, 22, 52, 76);
-      // Iron cemetery gate shoulder guard
-      ctx.strokeStyle = '#94a3b8';
-      ctx.lineWidth = 3;
-      ctx.strokeRect(-32, 14, 24, 34);
-      ctx.beginPath();
-      ctx.moveTo(-24, 14);
-      ctx.lineTo(-24, 48);
-      ctx.moveTo(-16, 14);
-      ctx.lineTo(-16, 48);
-      ctx.stroke();
-      // Gaunt skull head & slouch hat
-      ctx.fillStyle = '#cbd5e1';
-      ctx.fillRect(-14, -4, 28, 24);
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(-20, -10, 40, 8);
-      ctx.fillStyle = '#4dd0e1';
-      ctx.fillRect(2, 4, 6, 5);
-      // Cracked bronze church bell on chain!
-      const swing = Math.sin(t * 5) * 14;
-      ctx.strokeStyle = '#94a3b8';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(22, 34);
-      ctx.lineTo(52, 52 + swing);
-      ctx.stroke();
-      ctx.fillStyle = '#b45309';
-      ctx.beginPath();
-      ctx.moveTo(38, 44 + swing);
-      ctx.lineTo(66, 44 + swing);
-      ctx.lineTo(74, 72 + swing);
-      ctx.lineTo(30, 72 + swing);
-      ctx.closePath();
-      ctx.fill();
-    } else if (levelId === 2) {
-      // 2. MASTER HALDANE, THE BUTCHER OF CROSSMOOR
-      ctx.fillStyle = '#7f1d1d';
-      ctx.fillRect(-30, 18, 60, 78);
-      // Stained butcher apron
-      ctx.fillStyle = '#fef2f2';
-      ctx.fillRect(-22, 26, 44, 58);
-      ctx.fillStyle = '#dc2626';
-      ctx.fillRect(-14, 38, 26, 14);
-      // Monstrous horned butcher head
-      ctx.fillStyle = '#fca5a5';
-      ctx.fillRect(-16, -6, 32, 24);
-      ctx.fillStyle = '#ff8f00';
-      ctx.fillRect(4, 2, 6, 5);
-      // Giant meat cleaver
-      ctx.fillStyle = '#e2e8f0';
-      ctx.fillRect(24, 6 + pulse, 34, 20);
-      ctx.fillStyle = '#78350f';
-      ctx.fillRect(16, 18 + pulse, 10, 12);
-    } else if (levelId === 3) {
-      // 3. MORHOLT, THE ANTLERED WICKER-STAG
-      ctx.strokeStyle = '#3f6212';
-      ctx.lineWidth = 6;
-      // Wicker ribcage & root legs
-      ctx.fillStyle = '#365314';
-      ctx.beginPath();
-      ctx.ellipse(0, 48, 32, 42, 0, 0, Math.PI * 2);
-      ctx.fill();
-      // Glowing emerald ley-core inside wicker ribs
-      ctx.fillStyle = '#69f0ae';
-      ctx.beginPath();
-      ctx.arc(0, 46, 14 + Math.sin(t * 6) * 3, 0, Math.PI * 2);
-      ctx.fill();
-      // Stag skull & towering antlers
-      ctx.fillStyle = '#f5f5f4';
-      ctx.beginPath();
-      ctx.moveTo(-14, -4);
-      ctx.lineTo(20, 4);
-      ctx.lineTo(-10, 18);
-      ctx.closePath();
-      ctx.fill();
-      ctx.strokeStyle = '#e7e5e4';
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(-6, -4);
-      ctx.lineTo(-24, -36);
-      ctx.lineTo(-40, -44);
-      ctx.moveTo(-18, -24);
-      ctx.lineTo(-2, -38);
-      ctx.stroke();
-    } else if (levelId === 4) {
-      // 4. LORD HEPBURN, THE DROWNED DRAGOON (atop skeletal warhorse)
-      // Skeletal warhorse body
-      ctx.fillStyle = '#e2e8f0';
-      ctx.fillRect(-38, 48 + pulse * 0.5, 76, 26);
-      ctx.fillRect(22, 24 + pulse * 0.5, 18, 28);
-      ctx.fillRect(26, 20 + pulse * 0.5, 24, 14); // Horse skull
-      ctx.fillRect(-34, 72, 8, 30);
-      ctx.fillRect(26, 72, 8, 30);
-      // Armored Cuirassier rider
-      ctx.fillStyle = '#1e3a8a';
-      ctx.fillRect(-14, 10, 28, 40);
-      ctx.fillStyle = '#93c5fd';
-      ctx.fillRect(-10, -8, 20, 18);
-      // Storm-Lance charged with electricity
-      ctx.strokeStyle = '#80d8ff';
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(-12, 26);
-      ctx.lineTo(64, 16);
-      ctx.stroke();
-    } else if (levelId === 5) {
-      // 5. VAELGOR, THE TOLBOOTH GARGOYLE & RED BAILIFF
-      const wingFlap = Math.sin(t * 7) * 18;
-      // Stone gargoyle wings
-      ctx.fillStyle = '#581c87';
-      ctx.beginPath();
-      ctx.moveTo(-8, 28);
-      ctx.lineTo(-56, -12 + wingFlap);
-      ctx.lineTo(-42, 46);
-      ctx.closePath();
-      ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(8, 28);
-      ctx.lineTo(54, -12 + wingFlap);
-      ctx.lineTo(42, 46);
-      ctx.closePath();
-      ctx.fill();
-      // Gargoyle torso + Red Bailiff rider
-      ctx.fillStyle = '#475569';
-      ctx.fillRect(-22, 22, 44, 58);
-      ctx.fillStyle = '#be123c';
-      ctx.fillRect(-14, -4, 28, 30);
-      ctx.fillStyle = '#ff4081';
-      ctx.fillRect(4, 10, 6, 5);
-    } else if (levelId === 6) {
-      // 6. ARCHBISHOP MALACHI SINCLAIR (Phase 1 Corrupt Pontiff -> Phase 2 6-Winged Ossuary Seraph)
-      if ((boss.phase || 1) >= 2) {
-        // 6-Winged Ossuary Seraph aura
-        for (let w = 0; w < 3; w++) {
-          const ang = (w - 1) * 0.42 + Math.sin(t * 5 + w) * 0.1;
-          ctx.save();
-          ctx.rotate(ang);
-          ctx.fillStyle = 'rgba(0, 230, 118, 0.28)';
-          ctx.beginPath();
-          ctx.ellipse(-46, 18 + w * 14, 42, 12, -0.25, 0, Math.PI * 2);
-          ctx.ellipse(46, 18 + w * 14, 42, 12, 0.25, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-        }
-      }
-      // Floating skull halo
-      for (let s = 0; s < 5; s++) {
-        const a = t * 2 + (s * Math.PI * 2) / 5;
-        ctx.fillStyle = '#e7e5e4';
-        ctx.beginPath();
-        ctx.arc(Math.cos(a) * 44, 18 + Math.sin(a) * 26, 6, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      // Archbishop crimson-violet robes
-      ctx.fillStyle = '#581c87';
-      ctx.beginPath();
-      ctx.moveTo(-26, 104 + pulse);
-      ctx.lineTo(-18, 12 + pulse);
-      ctx.lineTo(18, 12 + pulse);
-      ctx.lineTo(26, 104 + pulse);
-      ctx.closePath();
-      ctx.fill();
-      // Gold corrupted stole & Bishop Miter
-      ctx.fillStyle = '#fbbf24';
-      ctx.fillRect(-5, 16 + pulse, 10, 76);
-      ctx.beginPath();
-      ctx.moveTo(-14, 4 + pulse);
-      ctx.lineTo(0, -24 + pulse);
-      ctx.lineTo(14, 4 + pulse);
-      ctx.closePath();
-      ctx.fill();
-      // Eldritch Crozier Staff
-      ctx.strokeStyle = '#fde047';
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(26, 98 + pulse);
-      ctx.lineTo(26, -8 + pulse);
-      ctx.arc(34, -8 + pulse, 8, Math.PI, 0);
-      ctx.stroke();
-      ctx.fillStyle = '#00e676';
-      ctx.beginPath();
-      ctx.arc(34, -8 + pulse, 6, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
+    ctx.fillStyle = boss.colorPrimary || '#334155';
+    ctx.fillRect(-Math.round((boss.width || 80) / 2), 0, boss.width || 80, boss.height || 100);
+    ctx.fillStyle = boss.colorSecondary || '#4dd0e1';
+    ctx.fillRect((boss.dir || -1) * 12, 16, 8, 6);
     ctx.restore();
   }
 
@@ -787,12 +585,13 @@ window.SpriteRenderer = (() => {
     ctx.restore();
   }
 
-  function drawArcadeHUD(ctx, w, h, hud, level) {
+  const HUD_CACHE = { key: '', canvas: null };
+
+  function renderHudTopBar(ctx, w, hud, level) {
     ctx.save();
     ctx.imageSmoothingEnabled = false;
     ctx.textBaseline = 'top';
 
-    // Top-Left: 2 Carried Weapon Slots + Vestment Shield Pips + Compact Smite Gauge
     const wKey = hud.weapon || 'fist';
     const slots = Array.isArray(hud.weapons) && hud.weapons.length > 0 ? hud.weapons.slice(0, 2) : ['fist'];
     const weaponBanks = window.PixelSprites && window.PixelSprites.BANKS.weapons;
@@ -825,13 +624,11 @@ window.SpriteRenderer = (() => {
       ctx.imageSmoothingEnabled = false;
     }
 
-    // 3 Vestment Crest Pips (Heart/Drawers, Iron Templar, Golden Archangel)
     const armor = hud.armor || 'iron';
-    drawShieldIcon(ctx, 76, 12, '#fb7185', '#fecdd3', true); // Base vitality
+    drawShieldIcon(ctx, 76, 12, '#fb7185', '#fecdd3', true);
     drawShieldIcon(ctx, 93, 12, '#60a5fa', '#dbeafe', armor === 'iron' || armor === 'golden');
     drawShieldIcon(ctx, 110, 12, '#fbbf24', '#fef08a', armor === 'golden');
 
-    // Remaining Lives Counter
     ctx.imageSmoothingEnabled = true;
     const livesTxt = `×${hud.lives ?? 3}`;
     ctx.font = 'bold 12px "Crimson Pro", Georgia, serif';
@@ -841,7 +638,6 @@ window.SpriteRenderer = (() => {
     ctx.fillText(livesTxt, 130, 13);
     ctx.imageSmoothingEnabled = false;
 
-    // Compact Rosary Smite Bar with Cross Emblem
     ctx.fillStyle = '#fde047';
     ctx.fillRect(77, 31, 2, 8);
     ctx.fillRect(75, 33, 6, 2);
@@ -850,7 +646,6 @@ window.SpriteRenderer = (() => {
     ctx.fillStyle = '#fde047';
     ctx.fillRect(86, 33, Math.round(108 * Math.min(1, hud.smiteCharge ?? 1)), 4);
 
-    // Top-Center: Compact Stage Title & Progress Line
     if (hud.showProgress !== false) {
       const cx = Math.round(w / 2);
       const stageTxt = `Stage ${level.roman}: ${level.title}`;
@@ -873,12 +668,10 @@ window.SpriteRenderer = (() => {
       ctx.fillRect(barX, barY, Math.round(barW * pct), 3);
       ctx.fillStyle = '#fde047';
       ctx.fillRect(barX + Math.round(barW * pct) - 2, barY - 3, 5, 9);
-      // Red Boss Skull node
       ctx.fillStyle = '#ef4444';
       ctx.fillRect(barX + barW - 3, barY - 3, 6, 6);
     }
 
-    // Top-Right: Boxless Numeric Score & Hourglass Timer
     ctx.imageSmoothingEnabled = true;
     const scoreTxt = String(hud.score || 0).padStart(6, '0');
     ctx.font = 'bold 15px "Crimson Pro", Georgia, serif';
@@ -887,7 +680,6 @@ window.SpriteRenderer = (() => {
     ctx.fillStyle = '#f8fafc';
     ctx.fillText(scoreTxt, w - 138, 13);
 
-    // Small Pixel Hourglass + Time Digits
     const tx = w - 66;
     ctx.fillStyle = '#fbbf24';
     ctx.fillRect(tx, 15, 7, 2);
@@ -900,6 +692,29 @@ window.SpriteRenderer = (() => {
     ctx.fillText(timeTxt, w - 51, 15);
     ctx.fillStyle = '#93c5fd';
     ctx.fillText(timeTxt, w - 52, 14);
+    ctx.restore();
+  }
+
+  function drawArcadeHUD(ctx, w, h, hud, level) {
+    const slots = Array.isArray(hud.weapons) && hud.weapons.length > 0 ? hud.weapons.slice(0, 2) : ['fist'];
+    const smitePx = Math.round(108 * Math.min(1, hud.smiteCharge ?? 1));
+    const progPx = Math.round(152 * Math.max(0, Math.min(1, hud.progress ?? 0.5)));
+    const key = `${w}|${level.id}|${hud.weapon || 'fist'}|${slots.join(',')}|${hud.armor || 'iron'}|${hud.lives ?? 3}|${smitePx}|${hud.showProgress !== false}|${progPx}|${hud.score || 0}|${hud.timeLeft ?? 180}`;
+    if (!HUD_CACHE.canvas || HUD_CACHE.canvas.width !== w) {
+      HUD_CACHE.canvas = document.createElement('canvas');
+      HUD_CACHE.canvas.width = w;
+      HUD_CACHE.canvas.height = 50;
+      HUD_CACHE.key = '';
+    }
+    if (HUD_CACHE.key !== key) {
+      HUD_CACHE.key = key;
+      const hctx = HUD_CACHE.canvas.getContext('2d');
+      hctx.clearRect(0, 0, w, 50);
+      renderHudTopBar(hctx, w, hud, level);
+    }
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(HUD_CACHE.canvas, 0, 0);
 
     // Bottom-Right: Sleek Compact Boss Health Bar
     if (hud.bossHpRatio !== undefined && hud.bossHpRatio !== null) {
@@ -911,6 +726,7 @@ window.SpriteRenderer = (() => {
       ctx.strokeRect(bx - 7.5, by - 13.5, 231, 31);
 
       ctx.imageSmoothingEnabled = true;
+      ctx.textBaseline = 'top';
       const bossLabel = level.boss.name;
       ctx.font = 'bold 10px "Crimson Pro", Georgia, serif';
       ctx.fillStyle = '#020617';

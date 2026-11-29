@@ -106,7 +106,7 @@ window.GAME_LEVELS = [
         type: 'grave_zombie',
         name: 'Mud-Risen Corpse',
         hp: 2,
-        speed: 55,
+        speed: 68,
         width: 30,
         height: 46,
         behavior: 'lurch',
@@ -116,7 +116,7 @@ window.GAME_LEVELS = [
         type: 'crypt_skeleton',
         name: 'Crypt Bone-Thrower',
         hp: 2,
-        speed: 45,
+        speed: 52,
         width: 28,
         height: 48,
         behavior: 'throw_arc',
@@ -126,27 +126,17 @@ window.GAME_LEVELS = [
         type: 'night_crow',
         name: 'Carrion Night-Crow',
         hp: 1,
-        speed: 130,
+        speed: 132,
         width: 32,
         height: 24,
         behavior: 'swoop',
         score: 140
-      },
-      {
-        type: 'fallen_priest',
-        name: 'Zombified Parish Priest',
-        hp: 2,
-        speed: 52,
-        width: 30,
-        height: 48,
-        behavior: 'cult_bolt',
-        score: 190
       }
     ],
     boss: {
       name: 'Angus the Risen Sexton',
       title: 'The Gravedigger Goliath',
-      maxHp: 32,
+      maxHp: 38,
       width: 78,
       height: 106,
       colorPrimary: '#475569',
@@ -175,10 +165,14 @@ window.GAME_LEVELS = [
     ],
     pits: [
 { x: 730, w: 72 },
-{ x: 1620, w: 80 },
-{ x: 2870, w: 75 },
+{ x: 1590, w: 120 },
+{ x: 2810, w: 170 },
 { x: 3890, w: 82 },
 { x: 4590, w: 78 }
+    ],
+    bridges: [
+{ x: 1590, w: 120 },
+{ x: 2810, w: 170, brokenGap: { offset: 56, w: 58 } }
     ],
     chests: [
 { x: 600, y: 245, reward: 'holywater' },
@@ -225,43 +219,43 @@ window.GAME_LEVELS = [
     ],
     enemies: [
       {
-        type: 'frenzied_villager',
-        name: 'Infected Pitchfork Villager',
-        hp: 2,
-        speed: 95,
-        width: 30,
-        height: 46,
-        behavior: 'sprint',
-        score: 130
-      },
-      {
         type: 'plague_hound',
         name: 'Rabid Plague-Hound',
         hp: 2,
-        speed: 140,
+        speed: 122,
         width: 38,
         height: 28,
         behavior: 'leap',
         score: 160
       },
       {
+        type: 'frenzied_villager',
+        name: 'Zombified Townsman',
+        hp: 2,
+        speed: 92,
+        width: 28,
+        height: 46,
+        behavior: 'sprint',
+        score: 150
+      },
+      {
         type: 'apothecary_bomber',
         name: 'Mad Apothecary',
-        hp: 3,
-        speed: 40,
+        hp: 2,
+        speed: 48,
         width: 30,
         height: 48,
         behavior: 'lob_fire',
         score: 210
       },
       {
-        type: 'village_woman',
-        name: 'Zombified Village Woman',
-        hp: 2,
-        speed: 88,
-        width: 28,
-        height: 46,
-        behavior: 'lurch',
+        type: 'night_crow',
+        name: 'Plague Ash-Crow',
+        hp: 1,
+        speed: 134,
+        width: 32,
+        height: 24,
+        behavior: 'swoop',
         score: 140
       }
     ],
@@ -297,10 +291,14 @@ window.GAME_LEVELS = [
     ],
     pits: [
 { x: 780, w: 65 },
-{ x: 1690, w: 75 },
+{ x: 1640, w: 145 },
 { x: 2980, w: 72 },
-{ x: 4000, w: 78 },
+{ x: 3960, w: 155 },
 { x: 4720, w: 75 }
+    ],
+    bridges: [
+{ x: 1640, w: 145 },
+{ x: 3960, w: 155, brokenGap: { offset: 50, w: 55 } }
     ],
     chests: [
 { x: 640, y: 235, reward: 'armor' },
@@ -350,7 +348,7 @@ window.GAME_LEVELS = [
         type: 'moss_clansman',
         name: 'Moss-Bound Clansman',
         hp: 3,
-        speed: 65,
+        speed: 62,
         width: 32,
         height: 48,
         behavior: 'shield_march',
@@ -360,7 +358,7 @@ window.GAME_LEVELS = [
         type: 'briar_stalker',
         name: 'Briar-Stalker',
         hp: 2,
-        speed: 110,
+        speed: 98,
         width: 30,
         height: 44,
         behavior: 'leap',
@@ -370,7 +368,7 @@ window.GAME_LEVELS = [
         type: 'bog_wisp',
         name: 'Bog Will-o’-Wisp',
         hp: 2,
-        speed: 85,
+        speed: 80,
         width: 24,
         height: 24,
         behavior: 'homing_wisp',
@@ -380,11 +378,21 @@ window.GAME_LEVELS = [
         type: 'crypt_bat',
         name: 'Blackwood Blood-Bat',
         hp: 2,
-        speed: 150,
+        speed: 135,
         width: 30,
         height: 24,
         behavior: 'swoop',
         score: 165
+      },
+      {
+        type: 'fallen_priest',
+        name: 'Zombified Parish Priest',
+        hp: 2,
+        speed: 52,
+        width: 30,
+        height: 48,
+        behavior: 'cult_bolt',
+        score: 190
       }
     ],
     boss: {
@@ -419,11 +427,15 @@ window.GAME_LEVELS = [
     ],
     pits: [
 { x: 820, w: 68 },
-{ x: 1400, w: 65 },
+{ x: 1370, w: 115 },
 { x: 2390, w: 68 },
 { x: 3150, w: 70 },
-{ x: 4240, w: 72 },
+{ x: 4160, w: 185 },
 { x: 5330, w: 70 }
+    ],
+    bridges: [
+{ x: 1370, w: 115 },
+{ x: 4160, w: 185, brokenGap: { offset: 60, w: 62 } }
     ],
     chests: [
 { x: 680, y: 235, reward: 'armor' },
@@ -470,10 +482,20 @@ window.GAME_LEVELS = [
     ],
     enemies: [
       {
+        type: 'kelpie_crawler',
+        name: 'Barnacle Mire-Crawler',
+        hp: 2,
+        speed: 92,
+        width: 32,
+        height: 22,
+        behavior: 'low_crawl',
+        score: 195
+      },
+      {
         type: 'drowned_pikeman',
         name: 'Drowned Sea-Pikeman',
         hp: 3,
-        speed: 75,
+        speed: 72,
         width: 32,
         height: 48,
         behavior: 'lurch',
@@ -483,31 +505,31 @@ window.GAME_LEVELS = [
         type: 'sea_harpy',
         name: 'Gargoyle Sea-Harpy',
         hp: 2,
-        speed: 145,
+        speed: 135,
         width: 36,
         height: 30,
         behavior: 'swoop',
         score: 210
       },
       {
-        type: 'dragoon_musketeer',
-        name: 'Risen Dragoon Musketeer',
-        hp: 3,
-        speed: 55,
-        width: 32,
-        height: 48,
-        behavior: 'musket_shot',
-        score: 240
-      },
-      {
         type: 'risen_knight',
         name: 'Zombified Bridge Knight',
         hp: 4,
-        speed: 72,
+        speed: 68,
         width: 34,
         height: 50,
         behavior: 'shield_march',
         score: 250
+      },
+      {
+        type: 'dragoon_musketeer',
+        name: 'Risen Dragoon Musketeer',
+        hp: 3,
+        speed: 52,
+        width: 32,
+        height: 48,
+        behavior: 'musket_shot',
+        score: 240
       }
     ],
     boss: {
@@ -542,11 +564,15 @@ window.GAME_LEVELS = [
     ],
     pits: [
 { x: 810, w: 70 },
-{ x: 1440, w: 72 },
+{ x: 1410, w: 120 },
 { x: 2450, w: 70 },
-{ x: 3280, w: 72 },
+{ x: 3145, w: 205 },
 { x: 4410, w: 74 },
 { x: 5540, w: 72 }
+    ],
+    bridges: [
+{ x: 1410, w: 120 },
+{ x: 3145, w: 205, brokenGap: { offset: 70, w: 64 } }
     ],
     chests: [
 { x: 680, y: 235, reward: 'crucifix' },
@@ -593,10 +619,30 @@ window.GAME_LEVELS = [
     ],
     enemies: [
       {
+        type: 'lantern_wraith',
+        name: 'Tolbooth Lantern-Wraith',
+        hp: 3,
+        speed: 74,
+        width: 28,
+        height: 40,
+        behavior: 'diagonal_ring',
+        score: 250
+      },
+      {
+        type: 'village_woman',
+        name: 'Plague-Stricken Townsfolk',
+        hp: 3,
+        speed: 88,
+        width: 28,
+        height: 46,
+        behavior: 'sprint',
+        score: 210
+      },
+      {
         type: 'royal_halberdier',
         name: 'Infected Royal Halberdier',
         hp: 4,
-        speed: 82,
+        speed: 72,
         width: 34,
         height: 50,
         behavior: 'shield_march',
@@ -606,7 +652,7 @@ window.GAME_LEVELS = [
         type: 'plague_cultist',
         name: 'Plague-Doctor Cultist',
         hp: 3,
-        speed: 60,
+        speed: 56,
         width: 30,
         height: 48,
         behavior: 'cult_bolt',
@@ -616,21 +662,11 @@ window.GAME_LEVELS = [
         type: 'roof_gargoyle',
         name: 'Scuttling Roof-Gargoyle',
         hp: 2,
-        speed: 150,
+        speed: 138,
         width: 36,
         height: 30,
         behavior: 'swoop',
         score: 230
-      },
-      {
-        type: 'village_woman',
-        name: 'Plague-Stricken Townsfolk',
-        hp: 3,
-        speed: 96,
-        width: 28,
-        height: 46,
-        behavior: 'sprint',
-        score: 210
       }
     ],
     boss: {
@@ -665,11 +701,15 @@ window.GAME_LEVELS = [
     ],
     pits: [
 { x: 830, w: 66 },
-{ x: 1480, w: 70 },
+{ x: 1440, w: 115 },
 { x: 2520, w: 72 },
 { x: 3410, w: 72 },
-{ x: 4580, w: 74 },
+{ x: 4475, w: 195 },
 { x: 5760, w: 74 }
+    ],
+    bridges: [
+{ x: 1440, w: 115 },
+{ x: 4475, w: 195, brokenGap: { offset: 68, w: 58 } }
     ],
     chests: [
 { x: 680, y: 235, reward: 'armor' },
@@ -716,44 +756,64 @@ window.GAME_LEVELS = [
     ],
     enemies: [
       {
-        type: 'skeletal_prelate',
-        name: 'Skeletal Prelate',
+        type: 'necro_acolyte',
+        name: 'Ossuary Bone-Weaver',
         hp: 3,
-        speed: 75,
-        width: 32,
-        height: 50,
-        behavior: 'cult_bolt',
-        score: 260
+        speed: 48,
+        width: 30,
+        height: 46,
+        behavior: 'summon',
+        score: 280
       },
       {
         type: 'bone_golem',
         name: 'Ossuary Bone-Golem',
         hp: 5,
-        speed: 50,
+        speed: 48,
         width: 44,
         height: 62,
         behavior: 'golem_smash',
         score: 340
       },
       {
+        type: 'skeletal_prelate',
+        name: 'Skeletal Prelate',
+        hp: 3,
+        speed: 68,
+        width: 32,
+        height: 50,
+        behavior: 'cult_bolt',
+        score: 260
+      },
+      {
+        type: 'risen_knight',
+        name: 'Cathedral Crypt Knight',
+        hp: 4,
+        speed: 72,
+        width: 34,
+        height: 50,
+        behavior: 'shield_march',
+        score: 300
+      },
+      {
         type: 'wraith_deacon',
         name: 'Wraith Deacon',
         hp: 2,
-        speed: 125,
+        speed: 115,
         width: 30,
         height: 36,
         behavior: 'homing_wisp',
         score: 250
       },
       {
-        type: 'risen_knight',
-        name: 'Cathedral Crypt Knight',
-        hp: 5,
-        speed: 78,
-        width: 34,
-        height: 50,
-        behavior: 'shield_march',
-        score: 300
+        type: 'roof_gargoyle',
+        name: 'Cathedral Gargoyle',
+        hp: 2,
+        speed: 138,
+        width: 36,
+        height: 30,
+        behavior: 'swoop',
+        score: 230
       }
     ],
     boss: {
@@ -793,10 +853,14 @@ window.GAME_LEVELS = [
     pits: [
 { x: 820, w: 68 },
 { x: 1440, w: 72 },
-{ x: 2470, w: 78 },
+{ x: 2425, w: 135 },
 { x: 3500, w: 76 },
-{ x: 4720, w: 78 },
+{ x: 4605, w: 215 },
 { x: 5970, w: 78 }
+    ],
+    bridges: [
+{ x: 2425, w: 135 },
+{ x: 4605, w: 215, brokenGap: { offset: 75, w: 64 } }
     ],
     chests: [
 { x: 670, y: 240, reward: 'armor' },
