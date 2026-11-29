@@ -57,6 +57,7 @@
         kill: () => {},
         armorBreak: () => {},
         chest: () => {},
+        chestTrap: () => {},
         smite: () => {},
         bossSlam: () => {},
         bossDefeat: () => {},
@@ -318,9 +319,7 @@
 
       if (this.screenMode === 'victory') {
         if (code === 'Enter' || code === 'Space' || code === 'Escape') {
-          this.score = 0;
-          this.lives = 3;
-          this.showScreen('title');
+          this.returnToTitle();
         }
         return;
       }
@@ -377,9 +376,7 @@
         if (code === 'Enter' || code === 'Space') {
           this.paused = false;
         } else if (code === 'KeyT') {
-          this.paused = false;
-          if (window.GameAudio) window.GameAudio.stopMusic();
-          this.showScreen('title');
+          this.returnToTitle();
         } else if (code === 'KeyF') {
           if (this.ui && this.ui.toggleFullscreen) {
             this.ui.toggleFullscreen();
@@ -390,11 +387,11 @@
 
       if (this.gameOver || this.stageCleared) {
         if (code === 'Enter' || code === 'Space') {
-          this.score = 0;
-          this.lives = 3;
           if (this.stageCleared) {
-            this.showScreen('title');
+            this.returnToTitle();
           } else {
+            this.score = 0;
+            this.lives = 3;
             const optWep = this.options.weapon || 'fist';
             this.unlockedWeapons = optWep !== 'fist' ? [optWep] : [];
             this.beginStage(this.levelIndex, false, this.options.armor);
@@ -764,6 +761,17 @@
         }
         this.ensureLoop();
       }
+    }
+
+    /** Reset run state cleanly when returning to the title menu. */
+    returnToTitle() {
+      this.paused = false;
+      this.score = 0;
+      this.lives = 3;
+      this.unlockedWeapons = [];
+      this.stageCleared = false;
+      this.gameOver = false;
+      this.showScreen('title');
     }
 
     showWorldMap(mode, levelIdx, onComplete) {
@@ -1331,9 +1339,7 @@
       if (this.paused) {
         if (crossPressed) this.paused = false;
         else if (trianglePressed) {
-          this.paused = false;
-          if (window.GameAudio) window.GameAudio.stopMusic();
-          this.showScreen('title');
+          this.returnToTitle();
         }
         return res;
       }
@@ -1433,6 +1439,7 @@
           } else {
             const respawnX = p.x >= lvl.checkpointX ? lvl.checkpointX : 90;
             this.unlockedWeapons = [];
+            this.timeLeft = 300;
             this.player = this.makeFreshPlayer(this.options.armor || 'iron');
             this.player.weapon = 'fist';
             this.player.x = respawnX;
@@ -2118,9 +2125,11 @@
         this.enemies.push(...spawnedMinions);
       }
 
-      // Score dead enemies & 30% bird health drops
+      // Score dead enemies, prune escaped offscreen flyers & spawn drops
       this.enemies = this.enemies.filter((en) => {
         if (en.fellInPit) return false;
+        const isFlyer = en.behavior === 'swoop' || en.behavior === 'homing_wisp' || en.behavior === 'diagonal_ring';
+        if (isFlyer && en.hp > 0 && en.x < Math.max(-80, this.cameraX - 180)) return false;
         if (en.hp <= 0) {
           this.score += en.score;
           this.player.smiteCharge = Math.min(1, this.player.smiteCharge + (0.14 / 3));
@@ -3403,26 +3412,18 @@
         ctx.textAlign = 'left';
       }
 
-      if (this.stageCleared || this.gameOver) {
+      if (this.gameOver) {
         ctx.imageSmoothingEnabled = true;
         ctx.save();
         ctx.textAlign = 'center';
-        const endTitle = this.stageCleared
-          ? this.levelIndex === 5
-            ? 'Malachi Banished — Scotland Saved!'
-            : `Stage ${lvl.roman} Purged!`
-          : 'Father Johnathan Has Fallen';
+        const endTitle = 'Father Johnathan Has Fallen';
         ctx.font = 'bold 22px "Crimson Pro", Georgia, serif';
         ctx.fillStyle = '#020617';
         ctx.fillText(endTitle, W / 2 + 1.5, 169.5);
-        ctx.fillStyle = this.stageCleared ? '#fde047' : '#fb7185';
+        ctx.fillStyle = '#fb7185';
         ctx.fillText(endTitle, W / 2, 168);
 
-        const endSub = this.stageCleared
-          ? this.levelIndex === 5
-            ? `Final Score: ${this.score} — Press ENTER to Replay`
-            : 'Press ENTER or SPACE to Advance to Next Stage'
-          : 'Press ENTER or SPACE to Retry Stage';
+        const endSub = 'Press ENTER or SPACE to Retry Stage';
         ctx.font = '600 16px "Crimson Pro", Georgia, serif';
         ctx.fillStyle = '#020617';
         ctx.fillText(endSub, W / 2 + 1, 216);
@@ -3805,9 +3806,7 @@
     }
     if (btnVictoryTitle) {
       btnVictoryTitle.addEventListener('click', () => {
-        game.score = 0;
-        game.lives = 3;
-        game.showScreen('title');
+        game.returnToTitle();
       });
     }
 
