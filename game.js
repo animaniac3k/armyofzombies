@@ -107,6 +107,8 @@
       this.dyingFinal = false;
       this.bannerTimer = 0;
       this.bannerTitle = '';
+      this.screenShakeTimer = 0;
+      this.trapFlashTimer = 0;
       this.timeLeft = 300;
       this.elapsed = 0;
       this.lastTs = 0;
@@ -574,6 +576,8 @@
       this.gameOver = false;
       this.dyingTimer = 0;
       this.dyingFinal = false;
+      this.screenShakeTimer = 0;
+      this.trapFlashTimer = 0;
       this.bossActive = false;
       this.bossCutsceneDelay = 0;
       this.projectiles = [];
@@ -606,29 +610,40 @@
           });
         });
       } else {
-        for (let x = 350; x < lvl.bossArenaX - 180; x += 135) {
-          const arch = archetypes[Math.floor((x / 135) % archetypes.length)];
-          const isAir = arch.behavior === 'swoop' || arch.behavior === 'homing_wisp';
+        // Stage-scaled encounter spacing + "Solo First" intro for each stage's signature enemy
+        const spawnStep = lvl.id === 1 ? 215 : lvl.id <= 3 ? 185 : 168;
+        const spawnPositions = [380];
+        for (let sx = 640; sx < lvl.bossArenaX - 180; sx += spawnStep) {
+          spawnPositions.push(sx);
+        }
+        spawnPositions.forEach((x, idx) => {
+          const arch = idx === 0 ? archetypes[0] : archetypes[idx % archetypes.length];
+          const isAir = arch.behavior === 'swoop' || arch.behavior === 'homing_wisp' || arch.behavior === 'diagonal_ring';
           let spawnX = x;
           if (!isAir) {
             const hitPit = lvl.pits.find((pit) => spawnX >= pit.x - 14 && spawnX <= pit.x + pit.w + 14);
             if (hitPit) spawnX = hitPit.x + hitPit.w + 20;
-            if (spawnX >= lvl.bossArenaX - 180) continue;
+            if (spawnX >= lvl.bossArenaX - 180) return;
           }
+          const airY = arch.behavior === 'diagonal_ring' ? 128 + ((idx % 2) * 24) : 155 + ((idx % 3) * 32);
           this.enemies.push({
             ...arch,
             x: spawnX,
-            y: isAir ? 155 + ((x % 3) * 35) : GROUND_Y - arch.height,
-            baseY: isAir ? 155 + ((x % 3) * 35) : GROUND_Y - arch.height,
+            y: isAir ? airY : GROUND_Y - arch.height,
+            baseY: isAir ? airY : GROUND_Y - arch.height,
             dir: -1,
             vx: 0,
             vy: 0,
             onGround: !isAir,
-            canJumpGaps: !isAir && Math.random() < 0.5,
-            fireTimer: 1.0 + (x % 3) * 0.4,
-            frame: (x % 10) / 10
+            canJumpGaps: !isAir && arch.behavior !== 'golem_smash' && arch.behavior !== 'summon' && Math.random() < 0.45,
+            fireTimer: 1.2 + (idx % 3) * 0.45,
+            leapCooldown: 0.8,
+            telegraphTimer: 0,
+            pendingAction: null,
+            shieldFlash: 0,
+            frame: (idx * 0.25) % 1
           });
-        }
+        });
       }
 
       // Initialize Boss at Boss Arena (none in Training stage)
@@ -1087,14 +1102,12 @@
         if (this.unlockedWeapons.length > 0 || p.weapon !== 'fist') {
           this.unlockedWeapons = [];
           p.weapon = 'fist';
-          this.floatingTexts.push({ x: p.x, y: p.y - 16, text: 'RELICS LOST!', color: '#fb7185', life: 1.2 });
         }
       } else if (this.inTraining) {
         p.armor = 'iron';
         p.invulnTimer = 1.6;
         SFX.armorBreak();
         this.spawnBurst(p.x, p.y + 20, '#fde047', 16);
-        this.floatingTexts.push({ x: p.x, y: p.y - 14, text: 'STAY SHARP!', color: '#fde047', life: 1.2 });
       } else {
         this.lives -= 1;
         SFX.armorBreak();
@@ -1317,6 +1330,8 @@
       const p = this.player;
 
       if (this.bannerTimer > 0) this.bannerTimer -= dt;
+      if (this.screenShakeTimer > 0) this.screenShakeTimer = Math.max(0, this.screenShakeTimer - dt);
+      if (this.trapFlashTimer > 0) this.trapFlashTimer = Math.max(0, this.trapFlashTimer - dt);
 
       if (this.dyingTimer > 0) {
         this.dyingTimer -= dt;
@@ -1485,9 +1500,12 @@
         if (!ch.opened && Math.abs(p.x - ch.x) < 34 && Math.abs(p.y + p.h - ch.y) < 42) {
           ch.opened = true;
           if (ch.trapped) {
-            SFX.zombieGroan();
-            this.spawnBurst(ch.x, ch.y - 14, '#ef4444', 18);
-            this.floatingTexts.push({ x: ch.x, y: ch.y - 28, text: 'CURSED TRAP!', color: '#ef4444', life: 1.25 });
+            if (SFX.chestTrap) SFX.chestTrap();
+            else SFX.zombieGroan();
+            this.screenShakeTimer = 0.24;
+            this.trapFlashTimer = 0.28;
+            this.spawnBurst(ch.x, ch.y - 16, '#ef4444', 16);
+            this.spawnBurst(ch.x, ch.y - 20, '#a855f7', 12);
             this.hurtPlayer();
           } else {
             SFX.chest();
@@ -1690,6 +1708,20 @@
               Math.abs(pr.y - (en.y + en.height * 0.5)) < en.height * 0.65 + hitPad
             ) {
               if (pr.hitIds) pr.hitIds.add(en);
+              const hitFromFront = (en.dir < 0 && pr.x < en.x + 6) || (en.dir > 0 && pr.x > en.x - 6);
+              const blockedByShield =
+                en.behavior === 'shield_march' &&
+                hitFromFront &&
+                !pr.melee &&
+                pr.weapon !== 'holywater' &&
+                pr.weapon !== 'holyfire';
+              if (blockedByShield) {
+                en.shieldFlash = 0.22;
+                SFX.hit();
+                this.spawnBurst(pr.x, pr.y, '#fde047', 6);
+                hitSomething = true;
+                break;
+              }
               en.hp -= pr.weapon === 'sword' ? Math.max(pr.damage, en.hp) : pr.damage;
               SFX.hit();
               this.spawnBurst(pr.x, pr.y, '#90e0ef', 5);
@@ -1727,9 +1759,17 @@
     updateEnemies(dt) {
       const p = this.player;
       const lvl = this.getActiveLevel();
+      const maxEnemyProj = Math.min(4, 1 + Math.floor(lvl.id / 2));
+      const countEnemyProj = () => {
+        let c = 0;
+        for (let i = 0; i < this.projectiles.length; i++) {
+          if (!this.projectiles[i].friendly && !this.projectiles[i].destroyed) c++;
+        }
+        return c;
+      };
       const moveGround = (en, dx) => {
         if (!en.onGround) {
-          en.x += dx * 1.35;
+          en.x += (en.vx ? en.vx * dt : dx * 1.35);
           return;
         }
         const nx = en.x + dx;
@@ -1738,29 +1778,123 @@
           en.x = nx;
         } else if (en.canJumpGaps && Math.abs(p.x - en.x) < 420 && hitPit.w <= en.speed * 1.1) {
           en.vy = -445;
+          en.vx = en.dir * en.speed * 1.3;
           en.onGround = false;
           en.x += en.dir * 8;
         }
       };
+      const spawnedMinions = [];
       for (const en of this.enemies) {
         if (en.hp <= 0) continue;
         const dist = p.x - en.x;
         if (Math.abs(dist) > 540) continue;
 
-        if (Math.abs(dist) > 20 && en.onGround !== false) {
+        if (en.shieldFlash > 0) en.shieldFlash = Math.max(0, en.shieldFlash - dt);
+        if (en.leapCooldown > 0) en.leapCooldown = Math.max(0, en.leapCooldown - dt);
+
+        if (Math.abs(dist) > 20 && en.onGround !== false && !(en.telegraphTimer > 0)) {
           en.dir = dist > 0 ? 1 : -1;
         }
         en.fireTimer -= dt;
 
-        if (en.behavior === 'swoop' || en.behavior === 'homing_wisp') {
-          en.x += en.dir * en.speed * 0.65 * dt;
-          en.y = en.baseY + Math.sin(this.elapsed * 3.5 + en.frame * 8) * 32;
+        // Handle active wind-up telegraph before executing signature move
+        if (en.telegraphTimer > 0) {
+          en.telegraphTimer -= dt;
+          if (en.telegraphTimer <= 0) {
+            en.telegraphTimer = 0;
+            const act = en.pendingAction;
+            en.pendingAction = null;
+            if (act === 'leap') {
+              en.vy = -360;
+              en.vx = en.dir * 225;
+              en.onGround = false;
+              en.leapCooldown = 2.0;
+              SFX.jump();
+            } else if (act === 'musket_shot' && countEnemyProj() < maxEnemyProj) {
+              this.projectiles.push({
+                friendly: false,
+                weapon: 'enemy_musket',
+                x: en.x + en.dir * 12,
+                y: en.y + 16,
+                vx: en.dir * 310,
+                vy: 0,
+                life: 2.0
+              });
+            } else if (act === 'golem_smash') {
+              SFX.bossSlam();
+              this.screenShakeTimer = Math.max(this.screenShakeTimer, 0.14);
+              for (const sDir of [-1, 1]) {
+                this.projectiles.push({
+                  friendly: false,
+                  weapon: 'enemy_shockwave',
+                  x: en.x + sDir * 18,
+                  y: GROUND_Y - 8,
+                  vx: sDir * 185,
+                  vy: 0,
+                  life: 1.35
+                });
+              }
+            } else if (act === 'summon') {
+              const activeThralls = this.enemies.filter((o) => o.isSummoned && o.hp > 0).length + spawnedMinions.length;
+              if (activeThralls < 2) {
+                SFX.zombieGroan();
+                const sx = Math.max(40, Math.min(lvl.bossArenaX - 60, en.x + en.dir * 48));
+                this.spawnBurst(sx, GROUND_Y - 24, '#00e676', 12);
+                spawnedMinions.push({
+                  type: 'grave_zombie',
+                  name: 'Risen Thrall',
+                  hp: 1,
+                  speed: 62,
+                  width: 30,
+                  height: 46,
+                  behavior: 'lurch',
+                  score: 50,
+                  x: sx,
+                  y: GROUND_Y - 46,
+                  baseY: GROUND_Y - 46,
+                  dir: en.dir,
+                  vx: 0,
+                  vy: 0,
+                  onGround: true,
+                  canJumpGaps: false,
+                  fireTimer: 2,
+                  isSummoned: true,
+                  noDrop: true,
+                  frame: 0
+                });
+              }
+            }
+          }
+          // Skip normal movement during wind-up telegraph
+          const hb = this.getPlayerHurtbox();
+          if (Math.abs(en.x - p.x) < 22 && en.y + en.height > hb.top && en.y < hb.bottom) {
+            this.hurtPlayer();
+          }
+          continue;
+        }
+
+        if (en.behavior === 'swoop' || en.behavior === 'homing_wisp' || en.behavior === 'diagonal_ring') {
+          const flyMult = en.behavior === 'diagonal_ring' ? 0.45 : 0.65;
+          en.x += en.dir * en.speed * flyMult * dt;
+          en.y = en.baseY + Math.sin(this.elapsed * 3.5 + en.frame * 8) * (en.behavior === 'diagonal_ring' ? 18 : 32);
           if (en.behavior === 'swoop' && en.fireTimer <= 0 && Math.abs(dist) < 380) {
             en.fireTimer = 2.4;
             SFX.crowCaw();
+          } else if (en.behavior === 'diagonal_ring' && en.fireTimer <= 0 && Math.abs(dist) < 380 && countEnemyProj() < maxEnemyProj) {
+            en.fireTimer = 2.25;
+            const aimAng = Math.atan2((p.y + 20) - (en.y + 18), p.x - en.x);
+            this.projectiles.push({
+              friendly: false,
+              weapon: 'enemy_lantern',
+              x: en.x,
+              y: en.y + 18,
+              vx: Math.cos(aimAng) * 195,
+              vy: Math.sin(aimAng) * 195,
+              life: 2.3
+            });
           }
         } else {
-          // Vertical gravity for gap-jumping ground enemies
+          // Vertical gravity for gap-jumping / leaping ground enemies
           if (!en.onGround) {
             en.vy += 1280 * dt;
             en.y += en.vy * dt;
@@ -1769,34 +1903,66 @@
             if (!overPit && en.y >= groundTop) {
               en.y = groundTop;
               en.vy = 0;
+              en.vx = 0;
               en.onGround = true;
             } else if (en.y > 460) {
               en.fellInPit = true;
             }
           }
-          if (en.behavior === 'throw_arc' || en.behavior === 'lob_fire' || en.behavior === 'musket_shot' || en.behavior === 'cult_bolt') {
+          if (en.behavior === 'throw_arc' || en.behavior === 'lob_fire' || en.behavior === 'cult_bolt') {
             moveGround(en, en.dir * en.speed * 0.35 * dt);
-            if (en.fireTimer <= 0 && Math.abs(dist) < 400) {
-              en.fireTimer = 1.55;
+            if (en.fireTimer <= 0 && Math.abs(dist) < 400 && countEnemyProj() < maxEnemyProj) {
+              en.fireTimer = 1.85;
               const projType =
                 en.behavior === 'throw_arc'
                   ? 'enemy_bone'
                   : en.behavior === 'lob_fire'
                     ? 'enemy_cleaver'
-                    : en.behavior === 'musket_shot'
-                      ? 'enemy_musket'
-                      : 'enemy_wisp';
+                    : 'enemy_wisp';
               if (en.behavior === 'throw_arc') SFX.skeletonRattle();
               this.projectiles.push({
                 friendly: false,
                 weapon: projType,
                 x: en.x,
                 y: en.y + 14,
-                vx: en.dir * (en.behavior === 'musket_shot' ? 320 : 210),
+                vx: en.dir * 205,
                 vy: en.behavior === 'throw_arc' || en.behavior === 'lob_fire' ? -240 : 0,
                 life: 2.2
               });
             }
+          } else if (en.behavior === 'musket_shot') {
+            moveGround(en, en.dir * en.speed * 0.35 * dt);
+            if (en.fireTimer <= 0 && Math.abs(dist) < 410 && countEnemyProj() < maxEnemyProj) {
+              en.fireTimer = 2.3;
+              en.telegraphTimer = 0.42;
+              en.pendingAction = 'musket_shot';
+            }
+          } else if (en.behavior === 'leap') {
+            if (en.onGround && Math.abs(dist) < 235 && en.leapCooldown <= 0) {
+              en.telegraphTimer = 0.32;
+              en.pendingAction = 'leap';
+            } else {
+              moveGround(en, en.dir * en.speed * dt);
+            }
+          } else if (en.behavior === 'golem_smash') {
+            if (en.onGround && Math.abs(dist) < 195 && en.fireTimer <= 0 && countEnemyProj() < maxEnemyProj) {
+              en.fireTimer = 2.8;
+              en.telegraphTimer = 0.48;
+              en.pendingAction = 'golem_smash';
+            } else {
+              moveGround(en, en.dir * en.speed * dt);
+            }
+          } else if (en.behavior === 'summon') {
+            if (Math.abs(dist) > 250) {
+              moveGround(en, en.dir * en.speed * dt);
+            } else if (en.fireTimer <= 0 && Math.abs(dist) < 380) {
+              en.fireTimer = 5.5;
+              en.telegraphTimer = 0.55;
+              en.pendingAction = 'summon';
+            }
+          } else if (en.behavior === 'sprint') {
+            const sprintMult = Math.abs(dist) < 250 ? 1.25 : 0.9;
+            moveGround(en, en.dir * en.speed * sprintMult * dt);
           } else {
             moveGround(en, en.dir * en.speed * dt);
           }
@@ -1811,6 +1977,9 @@
         ) {
           this.hurtPlayer();
         }
+      }
+      if (spawnedMinions.length > 0) {
+        this.enemies.push(...spawnedMinions);
       }
 
       // Score dead enemies & 30% bird health drops
@@ -1833,7 +2002,7 @@
               kind: 'health',
               life: 12
             });
-          } else if (!isBirdOrBat) {
+          } else if (!isBirdOrBat && !en.noDrop) {
             const roll = Math.random();
             if (roll < 0.09) {
               this.pickups.push({ x: en.x, y: GROUND_Y - 22, kind: 'crucifix', life: 12 });
@@ -2739,6 +2908,10 @@
       }
       const lvl = this.getActiveLevel();
       const camX = this.cameraX || 0;
+      const shakeX = this.screenShakeTimer > 0 ? Math.round((Math.random() - 0.5) * 7) : 0;
+      const shakeY = this.screenShakeTimer > 0 ? Math.round((Math.random() - 0.5) * 5) : 0;
+      ctx.save();
+      if (shakeX || shakeY) ctx.translate(shakeX, shakeY);
 
       window.SpriteRenderer.drawParallaxBackground(ctx, W, H, camX, lvl, this.elapsed, this.platforms || lvl.platforms);
 
@@ -2746,7 +2919,7 @@
       ctx.translate(-camX, 0);
 
       for (const ch of this.chests) {
-        window.SpriteRenderer.drawChest(ctx, ch.x, ch.y, ch.opened, this.elapsed);
+        window.SpriteRenderer.drawChest(ctx, ch.x, ch.y, ch.opened, this.elapsed, ch.trapped);
       }
 
       for (const pk of this.pickups) {
@@ -2864,6 +3037,14 @@
       ctx.restore();
 
       window.SpriteRenderer.drawForegroundWeather(ctx, W, H, camX, lvl, this.elapsed);
+      ctx.restore();
+
+      if (this.trapFlashTimer > 0) {
+        ctx.save();
+        ctx.fillStyle = `rgba(220, 38, 38, ${Math.min(0.4, this.trapFlashTimer * 1.4)})`;
+        ctx.fillRect(0, 0, W, H);
+        ctx.restore();
+      }
 
       const progress = Math.min(1, this.player.x / lvl.bossArenaX);
       window.SpriteRenderer.drawArcadeHUD(

@@ -39,16 +39,16 @@ window.SpriteRenderer = (() => {
     ctx.fillRect(0, GROUND_Y, w, h - GROUND_Y);
   }
 
-  function drawChest(ctx, x, y, opened, t) {
+  function drawChest(ctx, x, y, opened, t, trapped = false) {
     ctx.save();
     ctx.translate(x, y);
-    // Chest base
-    ctx.fillStyle = '#78350f';
-    ctx.fillRect(-16, -22, 32, 22);
-    ctx.strokeStyle = '#fbbf24';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(-16, -22, 32, 22);
     if (!opened) {
+      // Chest base
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(-16, -22, 32, 22);
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(-16, -22, 32, 22);
       ctx.fillStyle = '#92400e';
       ctx.fillRect(-17, -28, 34, 8);
       ctx.strokeRect(-17, -28, 34, 8);
@@ -56,13 +56,50 @@ window.SpriteRenderer = (() => {
       ctx.fillStyle = '#fde047';
       ctx.fillRect(-3, -24, 6, 12);
       ctx.fillRect(-6, -20, 12, 4);
-      // Subtle shimmer
-      ctx.globalAlpha = 0.35 + 0.3 * Math.sin(t * 5);
-      ctx.fillStyle = '#fef08a';
+      // Subtle shimmer (cursed chests occasionally pulse faint crimson)
+      const cursedPulse = trapped && Math.sin(t * 4.2) > 0.78;
+      ctx.globalAlpha = cursedPulse ? 0.42 : 0.32 + 0.28 * Math.sin(t * 5);
+      ctx.fillStyle = cursedPulse ? '#ef4444' : '#fef08a';
       ctx.beginPath();
       ctx.arc(0, -16, 22, 0, Math.PI * 2);
       ctx.fill();
+    } else if (trapped) {
+      // Sprung mimic trap: charred crimson-violet jaws + bone fangs + glowing red eyes
+      ctx.fillStyle = '#2e1065';
+      ctx.fillRect(-16, -22, 32, 22);
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(-16, -22, 32, 22);
+      // Open jaw lid tilted back
+      ctx.fillStyle = '#4c0519';
+      ctx.fillRect(-17, -34, 34, 9);
+      ctx.strokeRect(-17, -34, 34, 9);
+      // Dark maw & glowing mimic eyes
+      ctx.fillStyle = '#09040f';
+      ctx.fillRect(-13, -24, 26, 10);
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(-7, -21, 4, 4);
+      ctx.fillRect(3, -21, 4, 4);
+      // Jagged bone fangs along upper & lower jaw
+      ctx.fillStyle = '#f8fafc';
+      for (let fx = -12; fx <= 8; fx += 6) {
+        ctx.beginPath();
+        ctx.moveTo(fx, -25);
+        ctx.lineTo(fx + 2, -19);
+        ctx.lineTo(fx + 4, -25);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(fx + 1, -13);
+        ctx.lineTo(fx + 3, -18);
+        ctx.lineTo(fx + 5, -13);
+        ctx.fill();
+      }
     } else {
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(-16, -22, 32, 22);
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(-16, -22, 32, 22);
       ctx.fillStyle = '#451a03';
       ctx.fillRect(-16, -26, 32, 6);
     }
@@ -435,6 +472,26 @@ window.SpriteRenderer = (() => {
       ctx.beginPath();
       ctx.arc(-1, -1, 1.5, 0, Math.PI * 2);
       ctx.fill();
+    } else if (proj.weapon === 'enemy_lantern') {
+      ctx.strokeStyle = '#fb7185';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, 7 + Math.sin(t * 16) * 1.5, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.arc(0, 0, 3, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (proj.weapon === 'enemy_shockwave') {
+      ctx.fillStyle = '#a855f7';
+      ctx.beginPath();
+      ctx.moveTo(-10, 8);
+      ctx.lineTo(0, -10);
+      ctx.lineTo(10, 8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#00e676';
+      ctx.fillRect(-6, 3, 12, 5);
     } else {
       ctx.fillStyle = '#fde047';
       ctx.beginPath();
@@ -446,7 +503,31 @@ window.SpriteRenderer = (() => {
   }
 
   function drawEnemy(ctx, e, levelId, t) {
-    if (window.PixelSprites && window.PixelSprites.drawAnimatedEnemy(ctx, e, t)) {
+    const drewPixel = window.PixelSprites && window.PixelSprites.drawAnimatedEnemy(ctx, e, t);
+    if (drewPixel) {
+      // Visual tells: front shield crest for shield_march & telegraph glint before pounce/shot/slam
+      if (e.behavior === 'shield_march') {
+        const sx = e.x + (e.dir || -1) * 14;
+        const sy = e.y + (e.height || 48) * 0.48;
+        ctx.save();
+        ctx.fillStyle = e.shieldFlash > 0 ? '#fde047' : 'rgba(148, 163, 184, 0.85)';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.ellipse(sx, sy, 4, 11, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+      if (e.telegraphTimer > 0) {
+        ctx.save();
+        ctx.fillStyle = e.behavior === 'musket_shot' ? '#fde047' : e.behavior === 'summon' ? '#00e676' : '#fb7185';
+        ctx.globalAlpha = 0.55 + 0.45 * Math.sin(t * 28);
+        ctx.beginPath();
+        ctx.arc(e.x + (e.dir || -1) * 10, e.y + 8, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
       return;
     }
 

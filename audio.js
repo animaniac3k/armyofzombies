@@ -289,6 +289,17 @@ window.GameAudio = (() => {
       });
     },
 
+    chestTrap() {
+      if (sfxMuted) return;
+      ensureContext();
+      // Sharp iron jaw snap + descending cursed tritone + hollow thud
+      playNoise(sfxGain, 0.14, 'bandpass', 2400, 0.25);
+      playTone(sfxGain, 94, 0.22, 'triangle', 0.2, 46);
+      playTone(sfxGain, 311.13, 0.28, 'sawtooth', 0.14, 146.83, 1300, 0.02);
+      playTone(sfxGain, 220.0, 0.34, 'sawtooth', 0.13, 98.0, 950, 0.06);
+      playNoise(sfxGain, 0.28, 'highpass', 1900, 0.1, 0.08);
+    },
+
     bossDefeat() {
       if (sfxMuted) return;
       ensureContext();

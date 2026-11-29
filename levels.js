@@ -126,21 +126,11 @@ window.GAME_LEVELS = [
         type: 'night_crow',
         name: 'Carrion Night-Crow',
         hp: 1,
-        speed: 130,
+        speed: 125,
         width: 32,
         height: 24,
         behavior: 'swoop',
         score: 140
-      },
-      {
-        type: 'fallen_priest',
-        name: 'Zombified Parish Priest',
-        hp: 2,
-        speed: 52,
-        width: 30,
-        height: 48,
-        behavior: 'cult_bolt',
-        score: 190
       }
     ],
     boss: {
@@ -225,44 +215,44 @@ window.GAME_LEVELS = [
     ],
     enemies: [
       {
-        type: 'frenzied_villager',
-        name: 'Infected Pitchfork Villager',
-        hp: 2,
-        speed: 95,
-        width: 30,
-        height: 46,
-        behavior: 'sprint',
-        score: 130
-      },
-      {
         type: 'plague_hound',
         name: 'Rabid Plague-Hound',
         hp: 2,
-        speed: 140,
+        speed: 115,
         width: 38,
         height: 28,
         behavior: 'leap',
         score: 160
       },
       {
+        type: 'village_woman',
+        name: 'Zombified Village Woman',
+        hp: 2,
+        speed: 82,
+        width: 28,
+        height: 46,
+        behavior: 'sprint',
+        score: 140
+      },
+      {
+        type: 'crypt_skeleton',
+        name: 'Crypt Bone-Thrower',
+        hp: 2,
+        speed: 45,
+        width: 28,
+        height: 48,
+        behavior: 'throw_arc',
+        score: 180
+      },
+      {
         type: 'apothecary_bomber',
         name: 'Mad Apothecary',
-        hp: 3,
+        hp: 2,
         speed: 40,
         width: 30,
         height: 48,
         behavior: 'lob_fire',
         score: 210
-      },
-      {
-        type: 'village_woman',
-        name: 'Zombified Village Woman',
-        hp: 2,
-        speed: 88,
-        width: 28,
-        height: 46,
-        behavior: 'lurch',
-        score: 140
       }
     ],
     boss: {
@@ -350,7 +340,7 @@ window.GAME_LEVELS = [
         type: 'moss_clansman',
         name: 'Moss-Bound Clansman',
         hp: 3,
-        speed: 65,
+        speed: 62,
         width: 32,
         height: 48,
         behavior: 'shield_march',
@@ -360,7 +350,7 @@ window.GAME_LEVELS = [
         type: 'briar_stalker',
         name: 'Briar-Stalker',
         hp: 2,
-        speed: 110,
+        speed: 98,
         width: 30,
         height: 44,
         behavior: 'leap',
@@ -370,7 +360,7 @@ window.GAME_LEVELS = [
         type: 'bog_wisp',
         name: 'Bog Will-o’-Wisp',
         hp: 2,
-        speed: 85,
+        speed: 80,
         width: 24,
         height: 24,
         behavior: 'homing_wisp',
@@ -380,11 +370,21 @@ window.GAME_LEVELS = [
         type: 'crypt_bat',
         name: 'Blackwood Blood-Bat',
         hp: 2,
-        speed: 150,
+        speed: 135,
         width: 30,
         height: 24,
         behavior: 'swoop',
         score: 165
+      },
+      {
+        type: 'fallen_priest',
+        name: 'Zombified Parish Priest',
+        hp: 2,
+        speed: 52,
+        width: 30,
+        height: 48,
+        behavior: 'cult_bolt',
+        score: 190
       }
     ],
     boss: {
@@ -470,10 +470,20 @@ window.GAME_LEVELS = [
     ],
     enemies: [
       {
+        type: 'kelpie_crawler',
+        name: 'Barnacle Mire-Crawler',
+        hp: 2,
+        speed: 92,
+        width: 32,
+        height: 22,
+        behavior: 'low_crawl',
+        score: 195
+      },
+      {
         type: 'drowned_pikeman',
         name: 'Drowned Sea-Pikeman',
         hp: 3,
-        speed: 75,
+        speed: 72,
         width: 32,
         height: 48,
         behavior: 'lurch',
@@ -483,31 +493,31 @@ window.GAME_LEVELS = [
         type: 'sea_harpy',
         name: 'Gargoyle Sea-Harpy',
         hp: 2,
-        speed: 145,
+        speed: 135,
         width: 36,
         height: 30,
         behavior: 'swoop',
         score: 210
       },
       {
-        type: 'dragoon_musketeer',
-        name: 'Risen Dragoon Musketeer',
-        hp: 3,
-        speed: 55,
-        width: 32,
-        height: 48,
-        behavior: 'musket_shot',
-        score: 240
-      },
-      {
         type: 'risen_knight',
         name: 'Zombified Bridge Knight',
         hp: 4,
-        speed: 72,
+        speed: 68,
         width: 34,
         height: 50,
         behavior: 'shield_march',
         score: 250
+      },
+      {
+        type: 'dragoon_musketeer',
+        name: 'Risen Dragoon Musketeer',
+        hp: 3,
+        speed: 52,
+        width: 32,
+        height: 48,
+        behavior: 'musket_shot',
+        score: 240
       }
     ],
     boss: {
@@ -593,10 +603,30 @@ window.GAME_LEVELS = [
     ],
     enemies: [
       {
+        type: 'lantern_wraith',
+        name: 'Tolbooth Lantern-Wraith',
+        hp: 3,
+        speed: 74,
+        width: 28,
+        height: 40,
+        behavior: 'diagonal_ring',
+        score: 250
+      },
+      {
+        type: 'village_woman',
+        name: 'Plague-Stricken Townsfolk',
+        hp: 3,
+        speed: 88,
+        width: 28,
+        height: 46,
+        behavior: 'sprint',
+        score: 210
+      },
+      {
         type: 'royal_halberdier',
         name: 'Infected Royal Halberdier',
         hp: 4,
-        speed: 82,
+        speed: 72,
         width: 34,
         height: 50,
         behavior: 'shield_march',
@@ -606,7 +636,7 @@ window.GAME_LEVELS = [
         type: 'plague_cultist',
         name: 'Plague-Doctor Cultist',
         hp: 3,
-        speed: 60,
+        speed: 56,
         width: 30,
         height: 48,
         behavior: 'cult_bolt',
@@ -616,21 +646,11 @@ window.GAME_LEVELS = [
         type: 'roof_gargoyle',
         name: 'Scuttling Roof-Gargoyle',
         hp: 2,
-        speed: 150,
+        speed: 138,
         width: 36,
         height: 30,
         behavior: 'swoop',
         score: 230
-      },
-      {
-        type: 'village_woman',
-        name: 'Plague-Stricken Townsfolk',
-        hp: 3,
-        speed: 96,
-        width: 28,
-        height: 46,
-        behavior: 'sprint',
-        score: 210
       }
     ],
     boss: {
@@ -716,44 +736,64 @@ window.GAME_LEVELS = [
     ],
     enemies: [
       {
-        type: 'skeletal_prelate',
-        name: 'Skeletal Prelate',
+        type: 'necro_acolyte',
+        name: 'Ossuary Bone-Weaver',
         hp: 3,
-        speed: 75,
-        width: 32,
-        height: 50,
-        behavior: 'cult_bolt',
-        score: 260
+        speed: 48,
+        width: 30,
+        height: 46,
+        behavior: 'summon',
+        score: 280
       },
       {
         type: 'bone_golem',
         name: 'Ossuary Bone-Golem',
         hp: 5,
-        speed: 50,
+        speed: 48,
         width: 44,
         height: 62,
         behavior: 'golem_smash',
         score: 340
       },
       {
+        type: 'skeletal_prelate',
+        name: 'Skeletal Prelate',
+        hp: 3,
+        speed: 68,
+        width: 32,
+        height: 50,
+        behavior: 'cult_bolt',
+        score: 260
+      },
+      {
+        type: 'risen_knight',
+        name: 'Cathedral Crypt Knight',
+        hp: 4,
+        speed: 72,
+        width: 34,
+        height: 50,
+        behavior: 'shield_march',
+        score: 300
+      },
+      {
         type: 'wraith_deacon',
         name: 'Wraith Deacon',
         hp: 2,
-        speed: 125,
+        speed: 115,
         width: 30,
         height: 36,
         behavior: 'homing_wisp',
         score: 250
       },
       {
-        type: 'risen_knight',
-        name: 'Cathedral Crypt Knight',
-        hp: 5,
-        speed: 78,
-        width: 34,
-        height: 50,
-        behavior: 'shield_march',
-        score: 300
+        type: 'roof_gargoyle',
+        name: 'Cathedral Gargoyle',
+        hp: 2,
+        speed: 138,
+        width: 36,
+        height: 30,
+        behavior: 'swoop',
+        score: 230
       }
     ],
     boss: {

@@ -1219,6 +1219,74 @@ window.PixelSprites = (() => {
     return addOutline(c);
   }
 
+  function buildKelpieCrawlerFrame(frameIdx) {
+    const { c, ctx: g } = makeCanvas(38, 26);
+    const bob = frameIdx % 2 === 0 ? 0 : 1;
+    const scuttle = [0, -2, 2, 0, -2, 2][frameIdx];
+    // Low-slung barnacle-crusted amphibious mire-crawler
+    rect(g, 8, 9 + bob, 22, 10, '#0f766e');
+    rect(g, 10, 10 + bob, 18, 7, '#14b8a6');
+    // Barnacle dorsal ridges
+    rect(g, 12, 6 + bob, 4, 3, '#cbd5e1');
+    rect(g, 19, 5 + bob, 4, 4, '#94a3b8');
+    rect(g, 25, 7 + bob, 3, 3, '#cbd5e1');
+    // Snout & glowing cyan eyes (facing left)
+    rect(g, 4, 11 + bob, 7, 7, '#0d9488');
+    rect(g, 5, 13 + bob, 2, 2, '#67e8f9');
+    rect(g, 4, 17 + bob, 5, 2, '#f8fafc');
+    // Scuttling clawed limbs
+    rect(g, 7 + scuttle, 18, 4, 5, '#115e59');
+    rect(g, 17 - scuttle, 18, 4, 5, '#115e59');
+    rect(g, 25 + scuttle, 18, 4, 5, '#115e59');
+    return addOutline(c);
+  }
+
+  function buildLanternWraithFrame(frameIdx) {
+    const { c, ctx: g } = makeCanvas(36, 44);
+    const floatY = [0, -1, -2, -1, 0, 1][frameIdx];
+    // Tattered hooded spectre cloak
+    rect(g, 11, 13 + floatY, 14, 21, '#3b0764');
+    rect(g, 13, 15 + floatY, 10, 17, '#581c87');
+    // Wispy bottom tatters
+    rect(g, 10, 32 + floatY, 4, 6, '#3b0764');
+    rect(g, 16, 33 + floatY, 4, 7, '#581c87');
+    rect(g, 22, 32 + floatY, 4, 5, '#3b0764');
+    // Hood & glowing crimson eyes
+    rect(g, 12, 4 + floatY, 12, 10, '#1e1b4b');
+    rect(g, 14, 7 + floatY, 8, 6, '#090414');
+    rect(g, 14, 9 + floatY, 2, 2, '#fb7185');
+    rect(g, 18, 9 + floatY, 2, 2, '#fb7185');
+    // Extended arm holding glowing crimson lantern (left side)
+    rect(g, 6, 17 + floatY, 6, 3, '#581c87');
+    rect(g, 4, 19 + floatY, 6, 8, '#1e293b');
+    rect(g, 5, 21 + floatY, 4, 4, '#fb7185');
+    px(g, 6, 22 + floatY, '#fef08a');
+    return addOutline(c);
+  }
+
+  function buildNecroAcolyteFrame(frameIdx) {
+    const { c, ctx: g } = makeCanvas(42, 52);
+    const bob = frameIdx % 2 === 0 ? 0 : 1;
+    const stride = [0, -2, -3, 0, 2, 3][frameIdx];
+    // Deep violet ossuary robe with bone trim
+    rect(g, 14, 17 + bob, 14, 26, '#2e1065');
+    rect(g, 16, 19 + bob, 10, 22, '#4c1d95');
+    rect(g, 19, 20 + bob, 4, 20, '#00e676');
+    // Cowled skull head
+    rect(g, 14, 5 + bob, 14, 12, '#1e1b4b');
+    rect(g, 16, 8 + bob, 9, 8, '#e7e5e4');
+    rect(g, 17, 10 + bob, 2, 2, '#00e676');
+    rect(g, 21, 10 + bob, 2, 2, '#00e676');
+    // Bone-skull summoning staff held forward
+    rect(g, 7, 11 + bob, 3, 35, '#78350f');
+    rect(g, 5, 7 + bob, 7, 6, '#e7e5e4');
+    rect(g, 7, 4 + bob, 3, 4, '#00e676');
+    // Boots
+    rect(g, 14 + stride, 43, 5, 6, '#0f172a');
+    rect(g, 23 - stride, 43, 5, 6, '#0f172a');
+    return addOutline(c);
+  }
+
   // ==========================================================================
   // PRE-BAKE HD FRAME BANKS
   // ==========================================================================
@@ -1349,6 +1417,9 @@ window.PixelSprites = (() => {
     ),
     bone_golem: [0, 1, 2, 3, 4, 5].map((i) => buildGolemFrame(i)),
     wraith_deacon: [0, 1, 2, 3, 4, 5].map((i) => buildWispFrame(i, { core: '#00e676', mid: '#8b5cf6', dark: '#2e1065' })),
+    kelpie_crawler: [0, 1, 2, 3, 4, 5].map((i) => buildKelpieCrawlerFrame(i)),
+    lantern_wraith: [0, 1, 2, 3, 4, 5].map((i) => buildLanternWraithFrame(i)),
+    necro_acolyte: [0, 1, 2, 3, 4, 5].map((i) => buildNecroAcolyteFrame(i)),
 
     boss_2: [0, 1, 2, 3].map((i) => buildStageBossFrame(2, i, 1)),
     boss_3: [0, 1, 2, 3].map((i) => buildStageBossFrame(3, i, 1)),
