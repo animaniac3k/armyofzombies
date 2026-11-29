@@ -165,10 +165,12 @@ canvas {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 1.25rem;
+  padding: 1rem;
   background: radial-gradient(circle at 50% 38%, rgba(12, 18, 34, 0.58), rgba(3, 5, 12, 0.88));
   border-radius: 6px;
   z-index: 5;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .cabinet-overlay.hidden {
@@ -179,6 +181,8 @@ canvas {
   text-align: center;
   max-width: 680px;
   width: 100%;
+  max-height: calc(100dvh - 1.5rem);
+  overflow-y: auto;
   padding: 1.75rem 2.25rem;
   background: rgba(6, 10, 22, 0.88);
   border: 2px solid rgba(251, 191, 36, 0.6);
@@ -272,6 +276,8 @@ canvas {
 .panel-card {
   width: 100%;
   max-width: 600px;
+  max-height: calc(100dvh - 1.5rem);
+  overflow-y: auto;
   background: rgba(6, 10, 22, 0.94);
   border: 2px solid #475569;
   border-radius: 12px;
@@ -398,47 +404,53 @@ canvas {
 
 .touch-util-btn {
   position: absolute;
-  top: max(10px, env(safe-area-inset-top));
-  left: 50%;
-  transform: translateX(-50%);
+  top: max(42px, calc(env(safe-area-inset-top) + 34px));
+  left: max(12px, env(safe-area-inset-left));
+  transform: none;
   pointer-events: auto;
-  padding: 6px 14px;
+  padding: 5px 12px;
   border-radius: 999px;
   border: 1px solid rgba(251, 191, 36, 0.45);
   background: rgba(6, 10, 22, 0.65);
   color: #fde047;
   font-family: 'Cinzel', Georgia, serif;
-  font-size: 0.78rem;
+  font-size: 0.74rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   touch-action: none;
 }
 
 .touch-skip-btn {
-  top: max(10px, env(safe-area-inset-top));
+  top: max(42px, calc(env(safe-area-inset-top) + 34px));
   bottom: auto;
   left: auto;
-  right: max(16px, env(safe-area-inset-right));
+  right: max(14px, env(safe-area-inset-right));
   transform: none;
 }
 
 .touch-stick-zone {
   position: absolute;
-  left: max(12px, env(safe-area-inset-left));
-  bottom: max(14px, env(safe-area-inset-bottom));
-  width: 146px;
-  height: 146px;
+  left: max(8px, env(safe-area-inset-left));
+  bottom: max(10px, env(safe-area-inset-bottom));
+  width: 132px;
+  height: 132px;
   display: flex;
   align-items: center;
   justify-content: center;
   pointer-events: auto;
   touch-action: none;
+  opacity: 0.56;
+  transition: opacity 0.12s ease;
+}
+
+.touch-stick-zone:active {
+  opacity: 0.95;
 }
 
 .touch-stick-base {
   position: relative;
-  width: 112px;
-  height: 112px;
+  width: 102px;
+  height: 102px;
   border-radius: 50%;
   background: rgba(6, 10, 22, 0.45);
   border: 2px solid rgba(251, 191, 36, 0.38);
@@ -449,10 +461,10 @@ canvas {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 48px;
-  height: 48px;
-  margin-left: -24px;
-  margin-top: -24px;
+  width: 44px;
+  height: 44px;
+  margin-left: -22px;
+  margin-top: -22px;
   border-radius: 50%;
   background: radial-gradient(circle at 35% 35%, rgba(253, 224, 71, 0.82), rgba(180, 83, 9, 0.75));
   border: 2px solid rgba(254, 240, 138, 0.85);
@@ -462,12 +474,12 @@ canvas {
 
 .touch-actions {
   position: absolute;
-  right: max(14px, env(safe-area-inset-right));
-  bottom: max(14px, env(safe-area-inset-bottom));
+  right: max(10px, env(safe-area-inset-right));
+  bottom: max(10px, env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 10px;
+  gap: 8px;
   pointer-events: none;
 }
 
@@ -475,7 +487,7 @@ canvas {
 .touch-actions-main {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   pointer-events: none;
 }
 
@@ -492,10 +504,12 @@ canvas {
   align-items: center;
   justify-content: center;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+  opacity: 0.58;
   touch-action: none;
 }
 
 .touch-btn.active {
+  opacity: 0.96;
   transform: scale(0.93);
   border-color: #fde047;
   background: rgba(30, 41, 59, 0.85);
@@ -503,21 +517,21 @@ canvas {
 }
 
 .touch-btn-lg {
-  width: 76px;
-  height: 76px;
-  font-size: 0.84rem;
+  width: clamp(54px, 14vmin, 72px);
+  height: clamp(54px, 14vmin, 72px);
+  font-size: 0.78rem;
 }
 
 .touch-btn-md {
-  width: 62px;
-  height: 62px;
-  font-size: 0.72rem;
+  width: clamp(46px, 11.5vmin, 60px);
+  height: clamp(46px, 11.5vmin, 60px);
+  font-size: 0.68rem;
 }
 
 .touch-btn-sm {
-  width: 54px;
-  height: 54px;
-  font-size: 0.66rem;
+  width: clamp(42px, 10vmin, 52px);
+  height: clamp(42px, 10vmin, 52px);
+  font-size: 0.62rem;
 }
 
 .touch-btn-atk {
@@ -531,45 +545,108 @@ canvas {
 }
 
 .touch-btn-smite.smite-ready {
+  opacity: 0.92;
   border-color: #fde047;
   color: #fde047;
   box-shadow: 0 0 16px rgba(253, 224, 71, 0.55);
 }
 
-@media (max-width: 760px), (pointer: coarse) {
-  .touch-stick-zone {
-    width: 136px;
-    height: 136px;
+/* Portrait Mobile: Dual-Zone Handheld Split (Top Screen + Bottom Controller Deck) */
+@media (orientation: portrait) and (pointer: coarse) {
+  .cabinet-stage.touch-active {
+    flex-direction: column;
+    justify-content: flex-start;
+    padding-top: max(6px, env(safe-area-inset-top));
+    background: #040711;
   }
-  .touch-stick-base {
-    width: 104px;
-    height: 104px;
+  .cabinet-stage.touch-active #game-canvas {
+    width: 100%;
+    height: auto;
+    max-height: 54dvh;
+    flex: 0 0 auto;
+    border-bottom: 1px solid rgba(251, 191, 36, 0.28);
   }
-  .touch-stick-knob {
-    width: 44px;
-    height: 44px;
-    margin-left: -22px;
-    margin-top: -22px;
+  .cabinet-stage.touch-active .touch-controls {
+    position: relative;
+    inset: auto;
+    flex: 1 1 auto;
+    width: 100%;
+    background: radial-gradient(circle at 50% 25%, rgba(15, 23, 42, 0.6), rgba(2, 4, 10, 0.96));
   }
-  .touch-actions,
-  .touch-actions-top,
-  .touch-actions-main {
-    gap: 12px;
+  .cabinet-stage.touch-active .touch-util-btn {
+    top: 12px;
+    left: max(14px, env(safe-area-inset-left));
   }
-  .touch-btn-lg {
-    width: 74px;
-    height: 74px;
-    font-size: 0.84rem;
+  .cabinet-stage.touch-active .touch-skip-btn {
+    top: 12px;
+    left: auto;
+    right: max(14px, env(safe-area-inset-right));
   }
-  .touch-btn-md {
-    width: 60px;
-    height: 60px;
-    font-size: 0.7rem;
+  .cabinet-stage.touch-active .touch-stick-zone,
+  .cabinet-stage.touch-active .touch-btn {
+    opacity: 0.92;
   }
-  .touch-btn-sm {
-    width: 52px;
-    height: 52px;
-    font-size: 0.64rem;
+  .cabinet-stage.touch-active .touch-stick-zone {
+    bottom: max(22px, env(safe-area-inset-bottom));
+  }
+  .cabinet-stage.touch-active .touch-actions {
+    bottom: max(22px, env(safe-area-inset-bottom));
+  }
+}
+
+/* Compact Landscape Overlays (Phones ~360-460px tall) */
+@media (max-height: 520px) {
+  .cabinet-overlay {
+    padding: 0.55rem;
+  }
+  .title-card {
+    padding: 0.85rem 1.35rem;
+  }
+  .title-eyebrow {
+    font-size: 0.68rem;
+    margin-bottom: 0.25rem;
+  }
+  .game-main-title {
+    font-size: clamp(1.65rem, 4.4vw, 2.45rem);
+  }
+  .title-tagline {
+    margin: 0.3rem auto 0.7rem;
+    font-size: 0.96rem;
+  }
+  .title-menu {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: 440px;
+    gap: 0.42rem;
+    margin-bottom: 0.5rem;
+  }
+  .title-menu .menu-btn.primary {
+    grid-column: 1 / -1;
+  }
+  .menu-btn {
+    padding: 0.44rem 0.75rem;
+    font-size: 0.82rem;
+  }
+  .panel-card {
+    padding: 0.7rem 1rem;
+  }
+  .panel-heading {
+    font-size: 1.02rem;
+    margin-bottom: 0.4rem;
+  }
+  .option-row {
+    padding: 0.26rem 0.5rem;
+    font-size: 0.78rem;
+  }
+  .options-controls {
+    margin-top: 0.45rem;
+    padding: 0.4rem 0.55rem;
+  }
+  .options-controls-grid {
+    font-size: 0.72rem;
+  }
+  .panel-actions {
+    margin-top: 0.6rem;
   }
 }
 
@@ -726,27 +803,18 @@ canvas {
 @keyframes candleFlicker {
   0% {
     transform: scale(1) skewX(0deg);
-    text-shadow: 0 0 6px rgba(251, 191, 36, 0.75);
-    filter: brightness(1);
+    opacity: 0.85;
   }
-  25% {
+  30% {
     transform: scale(1.06, 0.96) skewX(-3deg);
-    text-shadow: 0 0 12px rgba(249, 115, 22, 0.95);
-    filter: brightness(1.18);
+    opacity: 1;
   }
-  55% {
-    transform: scale(0.97, 1.08) skewX(3deg);
-    text-shadow: 0 0 15px rgba(253, 224, 71, 1);
-    filter: brightness(1.25);
-  }
-  80% {
-    transform: scale(1.04, 0.98) skewX(-2deg);
-    text-shadow: 0 0 8px rgba(245, 158, 11, 0.8);
-    filter: brightness(1.05);
+  65% {
+    transform: scale(0.97, 1.07) skewX(3deg);
+    opacity: 0.92;
   }
   100% {
-    transform: scale(1.02, 1.05) skewX(2deg);
-    text-shadow: 0 0 14px rgba(253, 224, 71, 0.95);
-    filter: brightness(1.2);
+    transform: scale(1.03, 1.04) skewX(1.5deg);
+    opacity: 1;
   }
 }

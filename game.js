@@ -14,15 +14,13 @@
   // --------------------------------------------------------------------------
   const DONATION_CONFIG = {
     tiers: [
-      { id: 'small', icon: '🕯️', name: 'SMALL — TALLOW TAPER', price: '$2', desc: 'A humble flame in the dark.', url: 'https://ko-fi.com/animaniac3k' },
-      { id: 'medium', icon: '🕯️🕯️', name: 'MEDIUM — KIRK VIGIL', price: '$5', desc: 'Wards off the Northumbrian chill.', badge: 'POPULAR', url: 'https://ko-fi.com/animaniac3k' },
-      { id: 'large', icon: '🕯️🕯️🕯️', name: 'LARGE — CANDELABRA', price: '$10', desc: 'Lights the trail through Blackwood.', url: 'https://ko-fi.com/animaniac3k' },
-      { id: 'xl', icon: '🔥', name: 'XL — CHANDELIER', price: '$25', desc: 'A beacon against Archbishop Malachi.', url: 'https://ko-fi.com/animaniac3k' }
+      { id: 'small', icon: '🕯️', name: 'TALLOW TAPER', price: '$2', desc: 'A humble flame in the dark.', url: 'https://ko-fi.com/animaniac3k' },
+      { id: 'medium', icon: '🕯️🕯️', name: 'KIRK VIGIL', price: '$5', desc: 'Wards off the Northumbrian chill.', badge: 'POPULAR', url: 'https://ko-fi.com/animaniac3k' }
     ],
     custom: {
       id: 'custom',
       icon: '✨',
-      name: 'CUSTOM OFFERING',
+      name: 'PAY WHAT YOU WANT',
       price: 'ANY AMOUNT',
       desc: 'Give whatever your purse can spare.',
       url: 'https://ko-fi.com/animaniac3k'
@@ -127,12 +125,16 @@
 
     resolveRenderScale(quality = 'auto') {
       const dpr = window.devicePixelRatio || 1;
-      const isMobileLike =
-        /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') ||
-        Math.min(window.innerWidth || 800, window.innerHeight || 600) < 768;
+      const vw = window.innerWidth || 800;
+      const vh = window.innerHeight || 600;
+      const isMobileLike = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') || Math.min(vw, vh) < 768;
+      if (quality === 'perf') return 1;
       if (quality === 'standard') return 2;
       if (quality === 'high') return Math.max(3, Math.ceil(dpr));
-      return isMobileLike ? 2 : Math.max(3, Math.ceil(dpr));
+      if (isMobileLike) {
+        return Math.max(vw, vh) >= 640 && dpr >= 2 ? 2 : 1;
+      }
+      return Math.min(3, Math.max(2, Math.ceil(dpr)));
     }
 
     setGraphicsQuality(quality) {
@@ -214,6 +216,21 @@
         }
       });
 
+      const clearInputs = () => {
+        this.keys = {};
+        this.touchInput.left = false;
+        this.touchInput.right = false;
+        this.touchInput.up = false;
+        this.touchInput.down = false;
+        this.touchInput.fire = false;
+        this.touchInput.aimAngle = null;
+        if (this.player) this.player.jumpHeld = false;
+      };
+      window.addEventListener('blur', clearInputs);
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) clearInputs();
+      });
+
       this.canvas.addEventListener('click', (e) => {
         if (this.screenMode === 'cutscene') {
           this.advanceCutscene();
@@ -251,12 +268,13 @@
 
     onKeyDown(code) {
       if (this.screenMode === 'title') {
+        const count = (this.ui && this.ui.getTitleMenuCount ? this.ui.getTitleMenuCount() : 4) || 4;
         if (code === 'ArrowUp' || code === 'KeyW') {
-          this.titleMenuIndex = (this.titleMenuIndex + 3) % 4;
+          this.titleMenuIndex = (this.titleMenuIndex + count - 1) % count;
           if (this.ui && this.ui.syncTitleMenu) this.ui.syncTitleMenu(this.titleMenuIndex);
           SFX.hit();
         } else if (code === 'ArrowDown' || code === 'KeyS') {
-          this.titleMenuIndex = (this.titleMenuIndex + 1) % 4;
+          this.titleMenuIndex = (this.titleMenuIndex + 1) % count;
           if (this.ui && this.ui.syncTitleMenu) this.ui.syncTitleMenu(this.titleMenuIndex);
           SFX.hit();
         } else if (code === 'Enter' || code === 'Space') {
@@ -373,7 +391,7 @@
       }
 
       if (this.waitingForStart) {
-        if (code === 'KeyJ' || code === 'KeyZ') {
+        if (code === 'KeyJ' || code === 'KeyZ' || code === 'Space') {
           this.waitingForStart = false;
           this.bannerTimer = 0;
         }
@@ -776,8 +794,10 @@
       if (this.ui && this.ui.onScreenChange) this.ui.onScreenChange('playing');
       const armorToUse = keepArmor || (this.player && this.player.armor) || this.options.armor || 'iron';
       this.loadLevel(levelIdx, jumpToBoss, armorToUse);
-      if (!jumpToBoss && this.options.weapon && (!this.player.weapon || levelIdx === 0)) {
-        this.setWeapon(this.player.weapon || this.options.weapon);
+      if (!jumpToBoss && levelIdx === 0) {
+        const optWep = this.options.weapon || 'fist';
+        this.unlockedWeapons = optWep !== 'fist' ? [optWep] : [];
+        this.setWeapon(optWep);
       }
       this.ensureLoop();
     }
@@ -908,6 +928,7 @@
         this.completedLevels.clear();
         const optWep = this.options.weapon || 'fist';
         this.unlockedWeapons = optWep !== 'fist' ? [optWep] : [];
+        this.player = null;
       }
       const afterPre = () => {
         if (!jumpToBoss && !skipStartMap) {
@@ -1030,6 +1051,13 @@
       else if (wKey === 'fist') SFX.hit();
     }
 
+    getPlayerHurtbox() {
+      const p = this.player;
+      const top = p.crouching ? p.y + 22 : p.y + 4;
+      const bottom = p.y + 46;
+      return { left: p.x - 15, right: p.x + 15, top, bottom };
+    }
+
     hurtPlayer() {
       const p = this.player;
       if (p.invulnTimer > 0 || this.stageCleared || this.gameOver || this.dyingTimer > 0) return;
@@ -1045,6 +1073,12 @@
         p.invulnTimer = 1.6;
         SFX.armorBreak();
         this.spawnBurst(p.x, p.y + 20, '#94a3b8', 22);
+      } else if (this.inTraining) {
+        p.armor = 'iron';
+        p.invulnTimer = 1.6;
+        SFX.armorBreak();
+        this.spawnBurst(p.x, p.y + 20, '#fde047', 16);
+        this.floatingTexts.push({ x: p.x, y: p.y - 14, text: 'STAY SHARP!', color: '#fde047', life: 1.2 });
       } else {
         this.lives -= 1;
         SFX.armorBreak();
@@ -1195,7 +1229,7 @@
         return res;
       }
       if (this.waitingForStart) {
-        if (res.fire) this.onKeyDown('KeyJ');
+        if (res.fire || crossPressed) this.onKeyDown('KeyJ');
         return res;
       }
       if (this.gameOver || this.stageCleared) {
@@ -1554,18 +1588,25 @@
     }
 
     updateProjectiles(dt) {
-      const next = [];
-      for (const pr of this.projectiles) {
+      const prs = this.projectiles;
+      const hb = this.getPlayerHurtbox();
+      // Pass 1: integrate motion, spawn holy fire, and apply sword deflection
+      for (let i = 0; i < prs.length; i++) {
+        const pr = prs[i];
+        if (pr.destroyed) continue;
         pr.life -= dt;
-        if (pr.life <= 0) continue;
-
+        if (pr.life <= 0) {
+          pr.destroyed = true;
+          continue;
+        }
         if (pr.weapon === 'holywater') {
           pr.vy += 900 * dt;
           pr.x += pr.vx * dt;
           pr.y += pr.vy * dt;
           if (pr.y >= GROUND_Y - 6) {
             SFX.holyWaterShatter();
-            next.push({
+            pr.destroyed = true;
+            prs.push({
               friendly: true,
               weapon: 'holyfire',
               x: pr.x,
@@ -1579,17 +1620,20 @@
             continue;
           }
         } else if ((pr.weapon === 'sword' || pr.weapon === 'fist') && pr.melee) {
-          // Melee weapon stays anchored directly at Father Johnathan's shoulder/hand
           const p = this.player;
           const ang = pr.rot || 0;
           pr.x = p.x + Math.cos(ang) * 6;
           pr.y = p.y + (p.crouching ? 27 : 20) + Math.sin(ang) * 4;
           if (pr.weapon === 'sword') {
-            this.projectiles.forEach((other) => {
-              if (!other.friendly && Math.hypot(other.x - (pr.x + Math.cos(ang) * 18), other.y - (pr.y + Math.sin(ang) * 18)) < 38) {
+            const sx = pr.x + Math.cos(ang) * 18;
+            const sy = pr.y + Math.sin(ang) * 18;
+            for (let j = 0; j < prs.length; j++) {
+              const other = prs[j];
+              if (!other.friendly && !other.destroyed && Math.hypot(other.x - sx, other.y - sy) < 38) {
+                other.destroyed = true;
                 other.life = 0;
               }
-            });
+            }
           }
         } else {
           if (pr.weapon === 'enemy_bone' || pr.weapon === 'enemy_cleaver') {
@@ -1600,10 +1644,16 @@
         }
 
         if (!pr.melee && (pr.x < this.cameraX - 40 || pr.x > this.cameraX + W + 40 || pr.y < -40 || pr.y > H + 40)) {
-          continue;
+          pr.destroyed = true;
         }
+      }
 
-        // Collision checks
+      // Pass 2: collisions and in-place compaction
+      let writeIdx = 0;
+      for (let i = 0; i < prs.length; i++) {
+        const pr = prs[i];
+        if (pr.destroyed) continue;
+
         if (pr.friendly) {
           let hitSomething = false;
           const hitPad = pr.melee ? 16 : 0;
@@ -1638,16 +1688,15 @@
           }
           if (hitSomething) continue;
         } else {
-          const p = this.player;
-          if (Math.abs(pr.x - p.x) < 18 && Math.abs(pr.y - (p.y + 22)) < 24) {
+          if (pr.x >= hb.left - 3 && pr.x <= hb.right + 3 && pr.y >= hb.top - 3 && pr.y <= hb.bottom + 3) {
             this.hurtPlayer();
             continue;
           }
         }
 
-        next.push(pr);
+        prs[writeIdx++] = pr;
       }
-      this.projectiles = next;
+      prs.length = writeIdx;
     }
 
     updateEnemies(dt) {
@@ -1728,8 +1777,13 @@
           }
         }
 
-        // Player collision
-        if (Math.abs(en.x - p.x) < 22 && Math.abs(en.y + en.height * 0.5 - (p.y + 24)) < 28) {
+        // Player collision (respects crouching hurtbox)
+        const hb = this.getPlayerHurtbox();
+        if (
+          Math.abs(en.x - p.x) < 22 &&
+          en.y + en.height > hb.top &&
+          en.y < hb.bottom
+        ) {
           this.hurtPlayer();
         }
       }
@@ -1830,25 +1884,41 @@
         }
       }
 
-      // Boss body collision with Johnathan
-      if (Math.abs(b.x - p.x) < b.width * 0.45 && Math.abs(b.y + b.height * 0.5 - (p.y + 24)) < b.height * 0.48) {
+      // Boss body collision with Johnathan (respects crouching hurtbox)
+      const hb = this.getPlayerHurtbox();
+      if (
+        Math.abs(b.x - p.x) < b.width * 0.45 &&
+        b.y + b.height > hb.top &&
+        b.y < hb.bottom
+      ) {
         this.hurtPlayer();
       }
     }
 
     updateParticles(dt) {
-      this.particles = this.particles.filter((pt) => {
+      const pts = this.particles;
+      let pWrite = 0;
+      for (let i = 0; i < pts.length; i++) {
+        const pt = pts[i];
         pt.life -= dt;
+        if (pt.life <= 0) continue;
         pt.x += pt.vx * dt;
         pt.y += pt.vy * dt;
         pt.vy += 400 * dt;
-        return pt.life > 0;
-      });
-      this.floatingTexts = this.floatingTexts.filter((ft) => {
+        pts[pWrite++] = pt;
+      }
+      pts.length = pWrite;
+
+      const fts = this.floatingTexts;
+      let fWrite = 0;
+      for (let i = 0; i < fts.length; i++) {
+        const ft = fts[i];
         ft.life -= dt;
+        if (ft.life <= 0) continue;
         ft.y -= 28 * dt;
-        return ft.life > 0;
-      });
+        fts[fWrite++] = ft;
+      }
+      fts.length = fWrite;
     }
 
     renderTitleBackdrop(ctx) {
@@ -2375,10 +2445,6 @@
 
       // Clean Frameless 2-Line Header Typography
       ctx.save();
-      ctx.shadowColor = 'rgba(0, 0, 0, 0.9)';
-      ctx.shadowBlur = 4;
-      ctx.shadowOffsetY = 1;
-      ctx.fillStyle = '#fde047';
       ctx.font = 'bold 15px "Crimson Pro", Georgia, serif';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
@@ -2386,20 +2452,26 @@
       const nextIdx = wm.levelIndex + 1;
       const focusLvl = wm.mode === 'end' && levels[nextIdx] ? levels[nextIdx] : curLvl;
       const isDebug = wm.mode === 'debug';
-      ctx.fillText(isDebug ? 'Debug Map — Select Any Stage' : 'Pilgrimage Map', 28, 26);
+      const mapTitle = isDebug ? 'Debug Map — Select Any Stage' : 'Pilgrimage Map';
+      ctx.fillStyle = '#020617';
+      ctx.fillText(mapTitle, 29, 27);
+      ctx.fillStyle = '#fde047';
+      ctx.fillText(mapTitle, 28, 26);
 
-      ctx.fillStyle = '#93c5fd';
+      const mapSub = `${focusLvl.title} — ${focusLvl.location}`;
       ctx.font = 'bold 11.5px "Crimson Pro", Georgia, serif';
-      ctx.fillText(`${focusLvl.title} — ${focusLvl.location}`, 28, 48);
+      ctx.fillStyle = '#020617';
+      ctx.fillText(mapSub, 29, 49);
+      ctx.fillStyle = '#93c5fd';
+      ctx.fillText(mapSub, 28, 48);
 
+      const mapHint = isDebug ? '[←/→, 1–6, or Click Node] Launch  •  [Esc] Title' : '[Space / Enter / Click] Continue';
       ctx.textAlign = 'right';
-      ctx.fillStyle = '#94a3b8';
       ctx.font = '600 11px "Crimson Pro", Georgia, serif';
-      ctx.fillText(
-        isDebug ? '[←/→, 1–6, or Click Node] Launch  •  [Esc] Title' : '[Space / Enter / Click] Continue',
-        W - 28,
-        26
-      );
+      ctx.fillStyle = '#020617';
+      ctx.fillText(mapHint, W - 27, 27);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillText(mapHint, W - 28, 26);
       ctx.restore();
 
       // Curved Winding Pilgrimage Trail
@@ -2552,9 +2624,6 @@
 
       // Concise Story Information for Current Location
       ctx.save();
-      ctx.shadowColor = 'rgba(0, 0, 0, 0.92)';
-      ctx.shadowBlur = 4;
-      ctx.shadowOffsetY = 1;
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
       const firstSentence = (focusLvl.story || '').split('. ')[0].trim();
@@ -2564,8 +2633,10 @@
         const lastSpace = cut.lastIndexOf(' ');
         loreLine = `${lastSpace > 48 ? cut.slice(0, lastSpace) : cut}…`;
       }
-      ctx.fillStyle = '#cbd5e1';
       ctx.font = 'italic 500 14px "Crimson Pro", Georgia, serif';
+      ctx.fillStyle = '#020617';
+      ctx.fillText(loreLine, 29, 405, W - 56);
+      ctx.fillStyle = '#cbd5e1';
       ctx.fillText(loreLine, 28, 404, W - 56);
       ctx.restore();
     }
@@ -2741,15 +2812,16 @@
 
       // Training Cloister Gate, Flashing Skip Prompt & Story/Control Speech Bubble
       if (this.inTraining) {
-        if (!this.paused && Math.floor(this.elapsed * 2.2) % 2 === 0) {
+        if (!this.paused && this.inputMode !== 'touch' && Math.floor(this.elapsed * 2.2) % 2 === 0) {
           ctx.save();
           ctx.imageSmoothingEnabled = true;
           ctx.textAlign = 'center';
           ctx.font = 'bold 11px "Crimson Pro", Georgia, serif';
+          const skipLbl = this.inputMode === 'gamepad' ? '[OPTIONS / ESC] SKIP TRAINING' : '[ESC] SKIP TRAINING';
+          ctx.fillStyle = 'rgba(2, 6, 23, 0.9)';
+          ctx.fillText(skipLbl, W / 2 + 1, 45);
           ctx.fillStyle = 'rgba(253, 224, 71, 0.92)';
-          ctx.shadowColor = 'rgba(0, 0, 0, 0.95)';
-          ctx.shadowBlur = 4;
-          ctx.fillText('[ESC] SKIP TRAINING', W / 2, 44);
+          ctx.fillText(skipLbl, W / 2, 44);
           ctx.restore();
         }
         const gx = (this.trainingGateX || lvl.bossArenaX) - camX;
@@ -2883,20 +2955,22 @@
       if (this.waitingForStart || this.bannerTimer > 0) {
         ctx.imageSmoothingEnabled = true;
         ctx.save();
-        ctx.shadowColor = 'rgba(0, 0, 0, 0.94)';
-        ctx.shadowBlur = 12;
-        ctx.shadowOffsetY = 2;
         ctx.textAlign = 'center';
         if (this.bannerTimer > 0 && !this.waitingForStart && this.bannerTitle) {
-          ctx.fillStyle = '#fde047';
           ctx.font = 'bold 24px "Crimson Pro", Georgia, serif';
+          ctx.fillStyle = '#020617';
+          ctx.fillText(this.bannerTitle, W / 2 + 1.5, 175.5);
+          ctx.fillStyle = '#fde047';
           ctx.fillText(this.bannerTitle, W / 2, 174);
         }
         if (this.waitingForStart) {
           ctx.globalAlpha = 0.6 + 0.4 * Math.sin(this.elapsed * 4.5);
-          ctx.fillStyle = '#fde047';
+          const startMsg = this.bossActive ? 'Press Fire or Jump to Fight!' : 'Press Fire or Jump to Begin';
           ctx.font = 'bold 17px "Crimson Pro", Georgia, serif';
-          ctx.fillText(this.bossActive ? 'Press Fire to Fight!' : 'Press Fire to Begin', W / 2, 198);
+          ctx.fillStyle = '#020617';
+          ctx.fillText(startMsg, W / 2 + 1.5, 199.5);
+          ctx.fillStyle = '#fde047';
+          ctx.fillText(startMsg, W / 2, 198);
         }
         ctx.restore();
         ctx.textAlign = 'left';
@@ -2905,32 +2979,28 @@
       if (this.stageCleared || this.gameOver) {
         ctx.imageSmoothingEnabled = true;
         ctx.save();
-        ctx.shadowColor = 'rgba(0, 0, 0, 0.94)';
-        ctx.shadowBlur = 12;
-        ctx.shadowOffsetY = 2;
         ctx.textAlign = 'center';
-        ctx.fillStyle = this.stageCleared ? '#fde047' : '#fb7185';
+        const endTitle = this.stageCleared
+          ? this.levelIndex === 5
+            ? 'Malachi Banished — Scotland Saved!'
+            : `Stage ${lvl.roman} Purged!`
+          : 'Father Johnathan Has Fallen';
         ctx.font = 'bold 22px "Crimson Pro", Georgia, serif';
-        ctx.fillText(
-          this.stageCleared
-            ? this.levelIndex === 5
-              ? 'Malachi Banished — Scotland Saved!'
-              : `Stage ${lvl.roman} Purged!`
-            : 'Father Johnathan Has Fallen',
-          W / 2,
-          168
-        );
-        ctx.fillStyle = '#e2e8f0';
+        ctx.fillStyle = '#020617';
+        ctx.fillText(endTitle, W / 2 + 1.5, 169.5);
+        ctx.fillStyle = this.stageCleared ? '#fde047' : '#fb7185';
+        ctx.fillText(endTitle, W / 2, 168);
+
+        const endSub = this.stageCleared
+          ? this.levelIndex === 5
+            ? `Final Score: ${this.score} — Press ENTER to Replay`
+            : 'Press ENTER or SPACE to Advance to Next Stage'
+          : 'Press ENTER or SPACE to Retry Stage';
         ctx.font = '600 16px "Crimson Pro", Georgia, serif';
-        ctx.fillText(
-          this.stageCleared
-            ? this.levelIndex === 5
-              ? `Final Score: ${this.score} — Press ENTER to Replay`
-              : 'Press ENTER or SPACE to Advance to Next Stage'
-            : 'Press ENTER or SPACE to Retry Stage',
-          W / 2,
-          215
-        );
+        ctx.fillStyle = '#020617';
+        ctx.fillText(endSub, W / 2 + 1, 216);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillText(endSub, W / 2, 215);
         ctx.restore();
         ctx.textAlign = 'left';
       }
@@ -2953,7 +3023,10 @@
     const btnTitleCredits = document.getElementById('btn-title-credits');
     const btnTitleDonate = document.getElementById('btn-title-donate');
     const btnTitleDebug = document.getElementById('btn-title-debug');
-    const titleButtons = [btnTitleStart, btnTitleOptions, btnTitleCredits, btnTitleDonate].filter(Boolean);
+    const getTitleButtons = () =>
+      [btnTitleStart, btnTitleOptions, btnTitleCredits, btnTitleDonate, btnTitleDebug].filter(
+        (b) => b && !b.classList.contains('hidden')
+      );
 
     const donateTiersGrid = document.getElementById('donate-tiers-grid');
     const btnDonateCustom = document.getElementById('btn-donate-custom');
@@ -3021,8 +3094,7 @@
     const touchBtnAttack = document.getElementById('touch-btn-attack');
     const touchBtnWeapon = document.getElementById('touch-btn-weapon');
     const touchBtnSmite = document.getElementById('touch-btn-smite');
-    const isTouchCapable = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
-    let touchUsed = isTouchCapable;
+    let touchUsed = false;
     const touchActionsEl = touchControls ? touchControls.querySelector('.touch-actions') : null;
     let lastTouchUiKey = '';
 
@@ -3031,11 +3103,13 @@
       syncTouchUI: (mode, smiteCharge, paused, inTraining) => {
         if (!touchControls) return;
         const smiteReady = (smiteCharge || 0) >= 1;
-        const key = `${touchUsed ? 1 : 0}|${mode}|${paused ? 1 : 0}|${inTraining ? 1 : 0}|${smiteReady ? 1 : 0}`;
+        const showTouch = touchUsed && game.inputMode === 'touch';
+        const key = `${showTouch ? 1 : 0}|${mode}|${paused ? 1 : 0}|${inTraining ? 1 : 0}|${smiteReady ? 1 : 0}`;
         if (key === lastTouchUiKey) return;
         lastTouchUiKey = key;
-        const showGameplayControls = touchUsed && mode === 'playing' && !paused;
-        const showSkip = touchUsed && (mode === 'cutscene' || (mode === 'playing' && inTraining && !paused));
+        const showGameplayControls = showTouch && mode === 'playing' && !paused;
+        const showSkip = showTouch && (mode === 'cutscene' || (mode === 'playing' && inTraining && !paused));
+        if (cabinetStage) cabinetStage.classList.toggle('touch-active', showGameplayControls);
         touchControls.classList.toggle('hidden', !showGameplayControls && !showSkip);
         if (touchStickZone) touchStickZone.classList.toggle('hidden', !showGameplayControls);
         if (touchActionsEl) touchActionsEl.classList.toggle('hidden', !showGameplayControls);
@@ -3056,13 +3130,14 @@
         if (screenVictory) screenVictory.classList.toggle('hidden', mode !== 'victory');
         if (mode === 'donate' && donateNotice) donateNotice.classList.add('hidden');
       },
+      getTitleMenuCount: () => getTitleButtons().length,
       syncTitleMenu: (selIdx) => {
-        titleButtons.forEach((btn, i) => {
+        getTitleButtons().forEach((btn, i) => {
           btn.classList.toggle('selected', i === selIdx);
         });
       },
       activateTitleMenu: (selIdx) => {
-        const btn = titleButtons[selIdx];
+        const btn = getTitleButtons()[selIdx];
         if (btn) btn.click();
       },
       onDebugUnlocked: () => {
@@ -3294,12 +3369,18 @@
       });
     }
 
-    titleButtons.forEach((btn, i) => {
-      btn.addEventListener('mouseenter', () => {
-        game.titleMenuIndex = i;
-        titleButtons.forEach((b, j) => b.classList.toggle('selected', j === i));
+    [btnTitleStart, btnTitleOptions, btnTitleCredits, btnTitleDonate, btnTitleDebug]
+      .filter(Boolean)
+      .forEach((btn) => {
+        btn.addEventListener('mouseenter', () => {
+          const vis = getTitleButtons();
+          const idx = vis.indexOf(btn);
+          if (idx >= 0) {
+            game.titleMenuIndex = idx;
+            vis.forEach((b, j) => b.classList.toggle('selected', j === idx));
+          }
+        });
       });
-    });
 
     // Options Screen Controls
     const optMusic = document.getElementById('opt-music');
@@ -3357,8 +3438,9 @@
     if (optQuality) {
       const qualityCycle = [
         { id: 'auto', label: () => `Auto (${game.resolveRenderScale('auto')}×)` },
-        { id: 'high', label: () => `High (${game.resolveRenderScale('high')}× Crisp)` },
-        { id: 'standard', label: () => 'Standard (2×)' }
+        { id: 'perf', label: () => 'Performance (1×)' },
+        { id: 'standard', label: () => 'Standard (2×)' },
+        { id: 'high', label: () => `High (${game.resolveRenderScale('high')}× Crisp)` }
       ];
       let qIdx = 0;
       optQuality.textContent = qualityCycle[0].label();
