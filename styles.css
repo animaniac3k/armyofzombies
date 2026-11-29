@@ -423,8 +423,8 @@ canvas {
 .touch-skip-btn {
   top: max(42px, calc(env(safe-area-inset-top) + 34px));
   bottom: auto;
-  left: auto;
-  right: max(14px, env(safe-area-inset-right));
+  left: calc(max(12px, env(safe-area-inset-left)) + 52px);
+  right: auto;
   transform: none;
 }
 
@@ -432,14 +432,14 @@ canvas {
   position: absolute;
   left: max(8px, env(safe-area-inset-left));
   bottom: max(10px, env(safe-area-inset-bottom));
-  width: 132px;
-  height: 132px;
+  width: 152px;
+  height: 152px;
   display: flex;
   align-items: center;
   justify-content: center;
   pointer-events: auto;
   touch-action: none;
-  opacity: 0.56;
+  opacity: 0.58;
   transition: opacity 0.12s ease;
 }
 
@@ -449,11 +449,11 @@ canvas {
 
 .touch-stick-base {
   position: relative;
-  width: 102px;
-  height: 102px;
+  width: 118px;
+  height: 118px;
   border-radius: 50%;
   background: rgba(6, 10, 22, 0.45);
-  border: 2px solid rgba(251, 191, 36, 0.38);
+  border: 2px solid rgba(251, 191, 36, 0.42);
   box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.55);
 }
 
@@ -461,41 +461,33 @@ canvas {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 44px;
-  height: 44px;
-  margin-left: -22px;
-  margin-top: -22px;
+  width: 50px;
+  height: 50px;
+  margin-left: -25px;
+  margin-top: -25px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, rgba(253, 224, 71, 0.82), rgba(180, 83, 9, 0.75));
-  border: 2px solid rgba(254, 240, 138, 0.85);
+  background: radial-gradient(circle at 35% 35%, rgba(253, 224, 71, 0.85), rgba(180, 83, 9, 0.78));
+  border: 2px solid rgba(254, 240, 138, 0.88);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
   transition: transform 0.04s linear;
 }
 
 .touch-actions {
   position: absolute;
-  right: max(10px, env(safe-area-inset-right));
-  bottom: max(10px, env(safe-area-inset-bottom));
+  right: max(14px, env(safe-area-inset-right));
+  bottom: max(12px, env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
-  gap: 8px;
-  pointer-events: none;
-}
-
-.touch-actions-top,
-.touch-actions-main {
-  display: flex;
   align-items: center;
-  gap: 8px;
+  gap: clamp(9px, 2.2vh, 14px);
   pointer-events: none;
 }
 
 .touch-btn {
   pointer-events: auto;
   border-radius: 50%;
-  border: 2px solid rgba(251, 191, 36, 0.45);
-  background: rgba(6, 10, 22, 0.56);
+  border: 2px solid rgba(251, 191, 36, 0.48);
+  background: rgba(6, 10, 22, 0.58);
   color: #f8fafc;
   font-family: 'Cinzel', Georgia, serif;
   font-weight: 800;
@@ -504,7 +496,7 @@ canvas {
   align-items: center;
   justify-content: center;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
-  opacity: 0.58;
+  opacity: 0.62;
   touch-action: none;
 }
 
@@ -516,22 +508,39 @@ canvas {
   box-shadow: 0 0 14px rgba(253, 224, 71, 0.4);
 }
 
+.touch-btn-xl {
+  width: clamp(66px, 16.5vmin, 86px);
+  height: clamp(66px, 16.5vmin, 86px);
+  font-size: 0.88rem;
+}
+
 .touch-btn-lg {
-  width: clamp(54px, 14vmin, 72px);
-  height: clamp(54px, 14vmin, 72px);
-  font-size: 0.78rem;
+  width: clamp(60px, 14.5vmin, 76px);
+  height: clamp(60px, 14.5vmin, 76px);
+  font-size: 0.8rem;
 }
 
 .touch-btn-md {
-  width: clamp(46px, 11.5vmin, 60px);
-  height: clamp(46px, 11.5vmin, 60px);
-  font-size: 0.68rem;
+  width: clamp(52px, 12.2vmin, 64px);
+  height: clamp(52px, 12.2vmin, 64px);
+  font-size: 0.7rem;
 }
 
 .touch-btn-sm {
-  width: clamp(42px, 10vmin, 52px);
-  height: clamp(42px, 10vmin, 52px);
-  font-size: 0.62rem;
+  width: clamp(48px, 11vmin, 60px);
+  height: clamp(48px, 11vmin, 60px);
+  font-size: 0.65rem;
+}
+
+@media (max-height: 460px) and (pointer: coarse) {
+  .touch-actions {
+    gap: 7px;
+    bottom: max(8px, env(safe-area-inset-bottom));
+  }
+  .touch-btn-xl { width: 62px; height: 62px; font-size: 0.8rem; }
+  .touch-btn-lg { width: 56px; height: 56px; font-size: 0.74rem; }
+  .touch-btn-md { width: 48px; height: 48px; font-size: 0.64rem; }
+  .touch-btn-sm { width: 44px; height: 44px; font-size: 0.6rem; }
 }
 
 .touch-btn-atk {
@@ -579,8 +588,8 @@ canvas {
   }
   .cabinet-stage.touch-active .touch-skip-btn {
     top: 12px;
-    left: auto;
-    right: max(14px, env(safe-area-inset-right));
+    left: calc(max(14px, env(safe-area-inset-left)) + 54px);
+    right: auto;
   }
   .cabinet-stage.touch-active .touch-stick-zone,
   .cabinet-stage.touch-active .touch-btn {
