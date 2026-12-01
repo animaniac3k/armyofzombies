@@ -30,15 +30,15 @@ window.GAME_WEAPONS = {
   },
   goldcross: {
     id: 'goldcross',
-    name: 'Sanctified Reliquary Cross',
-    shortName: 'GOLD CROSS',
-    color: '#fde047',
-    accent: '#fef08a',
+    name: 'Sanctified Silver Cross',
+    shortName: 'SILVER CROSS',
+    color: '#e2e8f0',
+    accent: '#ffffff',
     cooldown: 0.2,
     speed: 680,
     damage: 1.5,
     maxOnScreen: 3,
-    description: 'Gilded Stage III+ reliquary cross that flies faster and flatter across the entire screen.'
+    description: 'Sanctified Stage III+ silver cross that flies faster and flatter across the entire screen.'
   },
   holywater: {
     id: 'holywater',

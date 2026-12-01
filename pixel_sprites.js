@@ -940,14 +940,11 @@ window.PixelSprites = (() => {
       rect(ctx, 6, 8, 12, 2, '#a5f3fc');
       rect(ctx, 11, 8, 2, 2, '#ffffff');
     } else if (type === 'goldcross') {
-      rect(ctx, 10, 2, 4, 20, '#d97706');
-      rect(ctx, 11, 3, 2, 18, '#fde047');
-      rect(ctx, 4, 7, 16, 4, '#b45309');
-      rect(ctx, 5, 8, 14, 2, '#fef08a');
-      rect(ctx, 9, 2, 6, 2, '#fbbf24');
-      rect(ctx, 9, 20, 6, 2, '#fbbf24');
-      rect(ctx, 4, 6, 2, 6, '#fbbf24');
-      rect(ctx, 18, 6, 2, 6, '#fbbf24');
+      // Sanctified Silver Cross: exact Blue Crucifix silhouette recolored silver
+      rect(ctx, 10, 3, 4, 18, '#94a3b8');
+      rect(ctx, 11, 4, 2, 16, '#e2e8f0');
+      rect(ctx, 5, 7, 14, 4, '#64748b');
+      rect(ctx, 6, 8, 12, 2, '#f1f5f9');
       rect(ctx, 11, 8, 2, 2, '#ffffff');
     } else if (type === 'holywater') {
       rect(ctx, 9, 3, 6, 3, '#d97706');

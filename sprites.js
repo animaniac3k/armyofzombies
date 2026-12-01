@@ -320,16 +320,38 @@ window.SpriteRenderer = (() => {
       ctx.globalAlpha = 0.45;
     }
 
-    // Rosary Smite radial burst
+    // Rosary Smite radial burst: soft faded sacred aura + widening faded concentric rings
     if (player.smiteTimer > 0 || player.state === 'smite') {
+      const prog = player.smiteTimer > 0
+        ? Math.max(0, Math.min(1, 1 - player.smiteTimer / 0.45))
+        : 0.42 + 0.14 * Math.sin(t * 4);
+      const fade = player.smiteTimer > 0 ? Math.max(0.15, 1 - prog * 0.72) : 0.75;
       ctx.save();
-      ctx.translate(player.x, player.y);
-      ctx.strokeStyle = '#fde047';
-      ctx.lineWidth = 3;
-      ctx.globalAlpha = 0.75;
+      ctx.translate(player.x, player.y + 22);
+
+      const auraR = 165 + prog * 115;
+      const auraGrad = ctx.createRadialGradient(0, 0, 12, 0, 0, auraR);
+      auraGrad.addColorStop(0, `rgba(254, 240, 138, ${(0.14 * fade).toFixed(3)})`);
+      auraGrad.addColorStop(0.5, `rgba(253, 224, 71, ${(0.065 * fade).toFixed(3)})`);
+      auraGrad.addColorStop(1, 'rgba(253, 224, 71, 0)');
+      ctx.fillStyle = auraGrad;
       ctx.beginPath();
-      ctx.arc(0, 22, 48 + Math.sin(t * 15) * 8, 0, Math.PI * 2);
-      ctx.stroke();
+      ctx.arc(0, 0, auraR, 0, Math.PI * 2);
+      ctx.fill();
+
+      const rings = [
+        [44 + prog * 95, 2.0, 0.26],
+        [92 + prog * 125, 1.5, 0.16],
+        [152 + prog * 145, 1.1, 0.085],
+        [222 + prog * 155, 0.85, 0.04]
+      ];
+      for (const [rad, lw, baseAlpha] of rings) {
+        ctx.strokeStyle = `rgba(253, 224, 71, ${(baseAlpha * fade).toFixed(3)})`;
+        ctx.lineWidth = lw;
+        ctx.beginPath();
+        ctx.arc(0, 0, rad, 0, Math.PI * 2);
+        ctx.stroke();
+      }
       ctx.restore();
     }
 
@@ -560,7 +582,7 @@ window.SpriteRenderer = (() => {
 
     if (proj.weapon === 'crucifix' || proj.weapon === 'goldcross') {
       ctx.rotate((proj.rot || t * 14));
-      ctx.fillStyle = proj.weapon === 'goldcross' ? '#fde047' : '#90e0ef';
+      ctx.fillStyle = proj.weapon === 'goldcross' ? '#e2e8f0' : '#90e0ef';
       ctx.fillRect(-3, -12, 6, 24);
       ctx.fillRect(-9, -6, 18, 5);
       ctx.strokeStyle = '#ffffff';
@@ -802,42 +824,79 @@ window.SpriteRenderer = (() => {
       ctx.imageSmoothingEnabled = false;
     }
 
+    // Circular Rosary Relic Smite Medallion next to Weapon Slots
+    const smiteCharge = Math.max(0, Math.min(1, hud.smiteCharge ?? 1));
+    const smiteReady = smiteCharge >= 1;
+    const rx = 84;
+    const ry = 23;
+    const rr = 12;
+
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    ctx.fillStyle = 'rgba(8, 12, 24, 0.85)';
+    ctx.beginPath();
+    ctx.arc(rx, ry, rr, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (smiteCharge > 0) {
+      const endAng = -Math.PI / 2 + Math.PI * 2 * smiteCharge;
+      ctx.fillStyle = smiteReady ? 'rgba(253, 224, 71, 0.72)' : 'rgba(217, 119, 6, 0.48)';
+      ctx.beginPath();
+      ctx.moveTo(rx, ry);
+      ctx.arc(rx, ry, rr - 1, -Math.PI / 2, endAng);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = smiteReady ? '#fde047' : '#fbbf24';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(rx, ry, rr, -Math.PI / 2, endAng);
+      ctx.stroke();
+    }
+
+    ctx.strokeStyle = smiteReady ? '#fde047' : 'rgba(148, 163, 184, 0.45)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(rx, ry, rr, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Inner Sanctified Rosary Cross Relic Emblem & bezel pips
+    ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = smiteReady ? '#92400e' : '#1e293b';
+    ctx.fillRect(rx - 1, ry - 6, 3, 13);
+    ctx.fillRect(rx - 5, ry - 3, 10, 3);
+    ctx.fillStyle = smiteReady ? '#ffffff' : '#e2e8f0';
+    ctx.fillRect(rx - 1, ry - 6, 2, 12);
+    ctx.fillRect(rx - 4, ry - 3, 8, 2);
+    ctx.fillStyle = smiteReady ? '#fef08a' : '#94a3b8';
+    ctx.fillRect(rx - 6, ry - 6, 1, 1);
+    ctx.fillRect(rx + 5, ry - 6, 1, 1);
+    ctx.fillRect(rx - 6, ry + 5, 1, 1);
+    ctx.fillRect(rx + 5, ry + 5, 1, 1);
+
+    ctx.imageSmoothingEnabled = true;
+    ctx.font = 'bold 8px "Crimson Pro", Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#020617';
+    ctx.fillText('[E]', rx + 1, 38);
+    ctx.fillStyle = smiteReady ? '#fde047' : 'rgba(148, 163, 184, 0.6)';
+    ctx.fillText('[E]', rx, 37);
+    ctx.textAlign = 'left';
+    ctx.restore();
+
     const armor = hud.armor || 'iron';
-    drawShieldIcon(ctx, 76, 12, '#fb7185', '#fecdd3', true);
-    drawShieldIcon(ctx, 93, 12, '#60a5fa', '#dbeafe', armor === 'iron' || armor === 'golden');
-    drawShieldIcon(ctx, 110, 12, '#fbbf24', '#fef08a', armor === 'golden');
+    drawShieldIcon(ctx, 108, 15, '#fb7185', '#fecdd3', true);
+    drawShieldIcon(ctx, 125, 15, '#60a5fa', '#dbeafe', armor === 'iron' || armor === 'golden');
+    drawShieldIcon(ctx, 142, 15, '#fbbf24', '#fef08a', armor === 'golden');
 
     ctx.imageSmoothingEnabled = true;
     const livesTxt = `×${hud.lives ?? 3}`;
     ctx.font = 'bold 12px "Crimson Pro", Georgia, serif';
     ctx.fillStyle = '#020617';
-    ctx.fillText(livesTxt, 131, 14);
+    ctx.fillText(livesTxt, 162, 17);
     ctx.fillStyle = '#fde047';
-    ctx.fillText(livesTxt, 130, 13);
+    ctx.fillText(livesTxt, 161, 16);
     ctx.imageSmoothingEnabled = false;
-
-    const smiteCharge = Math.max(0, Math.min(1, hud.smiteCharge ?? 1));
-    const smiteReady = smiteCharge >= 1;
-    const smiteFill = smiteReady ? 108 : Math.min(105, Math.round(108 * smiteCharge));
-
-    ctx.fillStyle = smiteReady ? '#fde047' : '#ca8a04';
-    ctx.fillRect(77, 31, 2, 8);
-    ctx.fillRect(75, 33, 6, 2);
-    ctx.fillStyle = smiteReady ? 'rgba(253, 224, 71, 0.9)' : 'rgba(148, 163, 184, 0.35)';
-    ctx.fillRect(85, 32, 110, 6);
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-    ctx.fillRect(86, 33, 108, 4);
-    ctx.fillStyle = smiteReady ? '#fef08a' : '#d97706';
-    ctx.fillRect(86, 33, smiteFill, 4);
-    if (smiteReady) {
-      ctx.imageSmoothingEnabled = true;
-      ctx.font = 'bold 8.5px "Crimson Pro", Georgia, serif';
-      ctx.fillStyle = '#020617';
-      ctx.fillText('[E] SMITE', 200, 31);
-      ctx.fillStyle = '#fde047';
-      ctx.fillText('[E] SMITE', 199, 30);
-      ctx.imageSmoothingEnabled = false;
-    }
 
     if (hud.showProgress !== false) {
       const cx = Math.round(w / 2);
@@ -893,7 +952,7 @@ window.SpriteRenderer = (() => {
     const slots = Array.isArray(hud.weapons) && hud.weapons.length > 0 ? hud.weapons.slice(0, 2) : ['fist'];
     const smiteCharge = Math.max(0, Math.min(1, hud.smiteCharge ?? 1));
     const smiteReady = smiteCharge >= 1;
-    const smiteKey = smiteReady ? 'R' : Math.min(105, Math.round(108 * smiteCharge));
+    const smiteKey = smiteReady ? 'R' : Math.round(smiteCharge * 48);
     const progPx = Math.round(152 * Math.max(0, Math.min(1, hud.progress ?? 0.5)));
     const key = `${w}|${sc}|${level.roman}:${level.id}|${hud.weapon || 'fist'}|${slots.join(',')}|${hud.armor || 'iron'}|${hud.lives ?? 3}|${smiteKey}|${hud.showProgress !== false}|${progPx}|${hud.score || 0}|${hud.timeLeft ?? 180}`;
     const cw = Math.round(w * sc);

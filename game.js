@@ -1217,6 +1217,11 @@
         vy -= 28;
       }
 
+      // Inherit same-direction hero running velocity so tossed flasks & forward projectiles stay clear of the hero
+      const momRatio = wKey === 'holywater' ? 0.85 : (wKey === 'crucifix' || wKey === 'goldcross' || wKey === 'daggers') ? 0.40 : 0;
+      const heroBoostX = p.vx !== 0 && Math.cos(ang) * p.vx > 0 ? p.vx * momRatio : 0;
+      vx += heroBoostX;
+
       const isMelee = wKey === 'sword' || wKey === 'fist';
       const isFist = wKey === 'fist';
       const muzzleX = p.x + Math.cos(ang) * (isMelee ? 13 : 16);
@@ -1244,7 +1249,7 @@
           weapon: 'daggers',
           x: muzzleX,
           y: muzzleY + 4,
-          vx: Math.cos(fanAng) * wSpec.speed * 0.96,
+          vx: Math.cos(fanAng) * wSpec.speed * 0.96 + heroBoostX,
           vy: Math.sin(fanAng) * wSpec.speed * 0.96,
           damage: wSpec.damage * dmgMult,
           life: 1.2,
@@ -1944,7 +1949,7 @@
             !isOverOpenChasm(lvl, pr.x, 0)
           ) {
             pr.destroyed = true;
-            this.spawnBurst(pr.x, GROUND_Y - 4, pr.weapon === 'goldcross' ? '#fde047' : '#90e0ef', 5);
+            this.spawnBurst(pr.x, GROUND_Y - 4, pr.weapon === 'goldcross' ? '#e2e8f0' : '#90e0ef', 5);
             continue;
           }
         }
@@ -3545,7 +3550,7 @@
           ctx.fillStyle = '#34d399';
           ctx.fillRect(-3, -4, 6, 3);
         } else {
-          ctx.fillStyle = pk.kind === 'daggers' ? 'rgba(244, 114, 182, 0.32)' : 'rgba(251, 191, 36, 0.28)';
+          ctx.fillStyle = pk.kind === 'daggers' ? 'rgba(244, 114, 182, 0.32)' : pk.kind === 'goldcross' ? 'rgba(226, 232, 240, 0.32)' : 'rgba(251, 191, 36, 0.28)';
           ctx.beginPath(); ctx.arc(0, 0, 13, 0, Math.PI * 2); ctx.fill();
           if (window.PixelSprites && window.PixelSprites.BANKS.weapons[pk.kind]) {
             ctx.drawImage(window.PixelSprites.BANKS.weapons[pk.kind], -10, -10, 20, 20);
