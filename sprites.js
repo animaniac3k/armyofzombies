@@ -429,12 +429,30 @@ window.SpriteRenderer = (() => {
       ctx.fillRect(-6, 11, 12, 4);
     }
 
-    // Young Priest Head & Hair
-    ctx.fillStyle = '#fed7aa';
-    ctx.fillRect(-7, -2, 14, 13);
-    ctx.fillStyle = '#3f2312';
-    ctx.fillRect(-8, -5, 16, 6);
-    ctx.fillRect(-8, -2, 4, 7);
+    // Hero Head & Hair / Wimple
+    if (player.hero === 'agnes') {
+      if (armor === 'drawers') {
+        ctx.fillStyle = '#fed7aa';
+        ctx.fillRect(-7, -2, 14, 13);
+        ctx.fillStyle = '#451a03';
+        ctx.fillRect(-8, -5, 16, 6);
+        ctx.fillRect(-10, -2, 4, 7);
+      } else {
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(-8, -3, 15, 15);
+        ctx.fillStyle = armor === 'golden' ? '#b45309' : '#0f172a';
+        ctx.fillRect(-9, -6, 16, 5);
+        ctx.fillRect(-12, -2, 6, 18);
+        ctx.fillStyle = '#fed7aa';
+        ctx.fillRect(-3, 0, 9, 10);
+      }
+    } else {
+      ctx.fillStyle = '#fed7aa';
+      ctx.fillRect(-7, -2, 14, 13);
+      ctx.fillStyle = '#3f2312';
+      ctx.fillRect(-8, -5, 16, 6);
+      ctx.fillRect(-8, -2, 4, 7);
+    }
     // Determined eyes
     ctx.fillStyle = '#0f172a';
     ctx.fillRect(2, 2, 3, 3);
@@ -522,7 +540,7 @@ window.SpriteRenderer = (() => {
       const spinDir = (proj.vx || 0) < 0 ? -1 : 1;
       if (proj.weapon === 'sword') {
         ctx.rotate(t * 18 * spinDir);
-      } else if (proj.weapon === 'crucifix' || proj.weapon === 'holywater' || proj.weapon === 'enemy_bone') {
+      } else if (proj.weapon === 'crucifix' || proj.weapon === 'goldcross' || proj.weapon === 'holywater' || proj.weapon === 'enemy_bone') {
         ctx.rotate(t * 14 * spinDir);
       } else if (proj.weapon === 'daggers') {
         ctx.rotate((proj.rot !== undefined ? proj.rot : Math.atan2(proj.vy || 0, proj.vx || 1)) + Math.PI / 4);
@@ -536,9 +554,9 @@ window.SpriteRenderer = (() => {
     ctx.save();
     ctx.translate(proj.x, proj.y);
 
-    if (proj.weapon === 'crucifix') {
+    if (proj.weapon === 'crucifix' || proj.weapon === 'goldcross') {
       ctx.rotate((proj.rot || t * 14));
-      ctx.fillStyle = '#90e0ef';
+      ctx.fillStyle = proj.weapon === 'goldcross' ? '#fde047' : '#90e0ef';
       ctx.fillRect(-3, -12, 6, 24);
       ctx.fillRect(-9, -6, 18, 5);
       ctx.strokeStyle = '#ffffff';
@@ -821,16 +839,16 @@ window.SpriteRenderer = (() => {
       const cx = Math.round(w / 2);
       const stageTxt = `Stage ${level.roman}: ${level.title}`;
       ctx.imageSmoothingEnabled = true;
-      ctx.font = 'bold 10.5px "Crimson Pro", Georgia, serif';
+      ctx.font = 'bold 14px "Crimson Pro", Georgia, serif';
       ctx.textAlign = 'center';
       ctx.fillStyle = '#020617';
-      ctx.fillText(stageTxt, cx + 1, 12, 410);
+      ctx.fillText(stageTxt, cx + 1, 10, 410);
       ctx.fillStyle = level.palette.accentColor;
-      ctx.fillText(stageTxt, cx, 11, 410);
+      ctx.fillText(stageTxt, cx, 9, 410);
       ctx.textAlign = 'left';
 
       const barX = cx - 76;
-      const barY = 29;
+      const barY = 33;
       const barW = 152;
       ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
       ctx.fillRect(barX, barY, barW, 3);

@@ -746,6 +746,169 @@ window.PixelSprites = (() => {
   }
 
   // ==========================================================================
+  // 5B. HD SISTER AGNES (48x68 native px, 3 Habit/Vestment Tiers)
+  // ==========================================================================
+  function buildAgnesFrame(armor, poseName) {
+    const { c, ctx } = makeCanvas(48, 68);
+    const ox = 22;
+    const isRun = poseName.startsWith('run');
+    const runIdx = isRun ? (parseInt(poseName.slice(3), 10) || 0) % 3 : 0;
+    const runBob = [0, 2, 0][runIdx];
+    const lean = isRun ? 2 : 0;
+    const tx = ox + lean;
+    const oy = isRun ? 9 + runBob : poseName === 'jump' ? 6 : poseName === 'crouch' ? 21 : 9;
+
+    // Golden Archangel Halo
+    if (armor === 'golden') {
+      for (let a = 0; a < 20; a++) {
+        const ang = (a * Math.PI * 2) / 20;
+        px(ctx, tx + Math.cos(ang) * 10, oy + 2 + Math.sin(ang) * 10, '#fde047');
+      }
+    }
+
+    // Flowing Nun's Rear Veil (for armored forms)
+    if (armor !== 'drawers') {
+      const veilDark = armor === 'golden' ? '#92400e' : '#060911';
+      const veilMid = armor === 'golden' ? '#b45309' : '#0f172a';
+      const veilHi = armor === 'golden' ? '#fbbf24' : '#1e293b';
+      const flare = isRun ? [4, 3, 4][runIdx] : poseName === 'jump' ? 4 : poseName === 'idle2' ? 2 : 1;
+      const wavePhase = isRun ? runIdx * 1.6 : poseName === 'idle2' ? 1.8 : 0.2;
+      for (let cy = 0; cy < 24; cy++) {
+        const wave = Math.round(Math.sin(cy * 0.32 + wavePhase) * (1.2 + flare * 0.14));
+        const w = 4 + Math.round((cy / 24) * (4 + flare)) + wave;
+        const col = cy % 6 === 0 ? veilHi : cy % 2 === 0 ? veilMid : veilDark;
+        rect(ctx, tx - 5 - Math.max(3, w), oy + 4 + cy, Math.max(3, w), 1, col);
+      }
+    }
+
+    const lLegT = [-5, 0, 5];
+    const rLegT = [5, 0, -5];
+    const lLeg = isRun ? lLegT[runIdx] : poseName === 'jump' ? 4 : 0;
+    const rLeg = isRun ? rLegT[runIdx] : poseName === 'jump' ? -4 : 0;
+
+    if (poseName === 'crouch') {
+      if (armor === 'drawers') {
+        rect(ctx, ox - 6, oy + 25, 13, 9, '#f8fafc');
+        rect(ctx, ox - 1, oy + 28, 5, 2, '#ef4444');
+        rect(ctx, ox + 1, oy + 26, 2, 6, '#ef4444');
+        rect(ctx, ox + 2, oy + 31, 6, 9, '#fed7aa');
+        rect(ctx, ox - 10, oy + 36, 10, 4, '#fed7aa');
+        rect(ctx, ox + 2, oy + 40, 8, 5, '#78350f');
+        rect(ctx, ox - 12, oy + 40, 7, 5, '#451a03');
+      } else {
+        const robe = armor === 'golden' ? '#b45309' : '#0b0f19';
+        rect(ctx, ox - 8, oy + 25, 16, 12, robe);
+        rect(ctx, ox + 1, oy + 30, 7, 10, robe);
+        rect(ctx, ox - 10, oy + 35, 11, 5, robe);
+        rect(ctx, ox + 1, oy + 40, 9, 5, '#1e293b');
+        rect(ctx, ox - 12, oy + 40, 8, 5, '#090d16');
+      }
+    } else if (armor === 'drawers') {
+      // Classic Ghosts 'n Goblins White Linen Shift with Red Cross Embroidery
+      rect(ctx, tx - 6, oy + 16, 13, 27, '#f8fafc');
+      rect(ctx, tx - 6, oy + 16, 3, 27, '#cbd5e1');
+      rect(ctx, tx - 1, oy + 35, 5, 2, '#ef4444');
+      rect(ctx, tx + 1, oy + 33, 2, 6, '#ef4444');
+      linePx(ctx, tx - 4, oy + 42, tx - 5 + rLeg, oy + 48, '#fdba74', 4);
+      linePx(ctx, tx - 5 + rLeg, oy + 48, tx - 4 + rLeg, oy + 53, '#fed7aa', 4);
+      rect(ctx, tx - 5 + rLeg, oy + 53, 7, 4, '#451a03');
+
+      linePx(ctx, tx + 2, oy + 42, tx + 2 + lLeg, oy + 48, '#fed7aa', 4);
+      linePx(ctx, tx + 2 + lLeg, oy + 48, tx + 1 + lLeg, oy + 53, '#fed7aa', 4);
+      rect(ctx, tx + 1 + lLeg, oy + 53, 8, 4, '#78350f');
+    } else {
+      const robe = armor === 'golden' ? '#b45309' : '#0b0f19';
+      const robeShade = armor === 'golden' ? '#92400e' : '#060911';
+      linePx(ctx, tx - 3, oy + 38, tx - 5 + rLeg, oy + 46, robeShade, 4);
+      linePx(ctx, tx - 5 + rLeg, oy + 46, tx - 4 + rLeg, oy + 52, robe, 4);
+      rect(ctx, tx - 6 + rLeg, oy + 52, 7, 5, '#090d16');
+      linePx(ctx, tx + 2, oy + 38, tx + 2 + lLeg, oy + 46, robe, 5);
+      linePx(ctx, tx + 2 + lLeg, oy + 46, tx + 1 + lLeg, oy + 52, robe, 4);
+      rect(ctx, tx + 1 + lLeg, oy + 52, 8, 5, '#1e293b');
+      px(ctx, tx + 4 + lLeg, oy + 53, '#94a3b8');
+    }
+
+    // Habit Bodice / Scapular
+    if (armor === 'golden') {
+      rect(ctx, tx - 7, oy + 16, 15, 28, '#f59e0b');
+      rect(ctx, tx - 5, oy + 17, 11, 26, '#fef08a');
+      rect(ctx, tx - 7, oy + 16, 4, 28, '#b45309');
+      rect(ctx, tx - 2, oy + 17, 5, 25, '#d97706');
+      rect(ctx, tx - 1, oy + 18, 3, 23, '#fbbf24');
+      rect(ctx, tx, oy + 20, 2, 9, '#ffffff');
+      rect(ctx, tx - 3, oy + 23, 8, 2, '#ffffff');
+      rect(ctx, tx - 7, oy + 33, 15, 3, '#78350f');
+      rect(ctx, tx, oy + 33, 3, 3, '#fef08a');
+    } else if (armor === 'iron') {
+      rect(ctx, tx - 7, oy + 16, 15, 28, '#090d16');
+      rect(ctx, tx - 5, oy + 17, 12, 26, '#111827');
+      rect(ctx, tx - 9, oy + 15, 18, 4, '#111827');
+      rect(ctx, tx - 8, oy + 15, 16, 2, '#1f2937');
+      rect(ctx, tx - 7, oy + 33, 15, 3, '#060911');
+      rect(ctx, tx, oy + 33, 3, 3, '#94a3b8');
+      rect(ctx, tx + 2, oy + 19, 2, 11, '#ffffff');
+      rect(ctx, tx - 1, oy + 22, 8, 2, '#ffffff');
+    } else {
+      // Red ribbon sash & rosary on linen shift
+      rect(ctx, tx - 6, oy + 16, 13, 3, '#cbd5e1');
+      linePx(ctx, tx - 2, oy + 17, tx + 2, oy + 25, '#94a3b8', 1);
+      rect(ctx, tx + 2, oy + 25, 2, 4, '#fbbf24');
+    }
+
+    // Head: Crisp White Wimple & Veil (or Chestnut Hair Bun in drawers)
+    if (armor === 'drawers') {
+      rect(ctx, tx - 4, oy + 3, 10, 11, '#fed7aa');
+      rect(ctx, tx - 4, oy + 10, 4, 4, '#fdba74');
+      px(ctx, tx + 6, oy + 9, '#fed7aa');
+      rect(ctx, tx - 5, oy + 0, 12, 4, '#78350f');
+      rect(ctx, tx - 4, oy + 0, 9, 2, '#92400e');
+      rect(ctx, tx - 8, oy + 2, 4, 6, '#451a03'); // hair bun
+      rect(ctx, tx - 6, oy + 3, 2, 7, '#78350f');
+    } else {
+      const capCol = armor === 'golden' ? '#b45309' : '#0f172a';
+      const capRim = armor === 'golden' ? '#fde047' : '#f8fafc';
+      // White wimple framing face & neck
+      rect(ctx, tx - 6, oy + 2, 13, 15, '#f8fafc');
+      rect(ctx, tx - 5, oy + 14, 11, 3, '#e2e8f0');
+      // Veil crown
+      rect(ctx, tx - 7, oy + 0, 14, 4, capCol);
+      rect(ctx, tx - 5, oy + 3, 11, 1, capRim);
+      // Face inside wimple
+      rect(ctx, tx - 1, oy + 4, 7, 10, '#fed7aa');
+      px(ctx, tx + 6, oy + 9, '#fed7aa');
+    }
+
+    // Eye (with Blink support)
+    rect(ctx, tx + 1, oy + 5, 4, 1, '#57361a');
+    if (poseName === 'idle_blink') {
+      rect(ctx, tx + 2, oy + 8, 3, 1, '#57361a');
+    } else {
+      rect(ctx, tx + 2, oy + 7, 3, 2, '#ffffff');
+      px(ctx, tx + 4, oy + 7, '#1d4ed8');
+    }
+
+    // Articulated Arm
+    const armClr = armor === 'golden' ? '#fbbf24' : armor === 'iron' ? '#111827' : '#f8fafc';
+    const armShade = armor === 'golden' ? '#d97706' : armor === 'iron' ? '#090d16' : '#cbd5e1';
+    if (poseName === 'punch') {
+      rect(ctx, tx + 3, oy + 17, 16, 4, armClr);
+      rect(ctx, tx + 3, oy + 20, 16, 1, armShade);
+      rect(ctx, tx + 17, oy + 16, 5, 5, '#fed7aa');
+    } else if (poseName === 'throw') {
+      rect(ctx, tx + 3, oy + 18, 13, 4, armClr);
+      rect(ctx, tx + 3, oy + 21, 13, 1, armShade);
+      rect(ctx, tx + 14, oy + 18, 4, 4, '#fed7aa');
+    } else {
+      const armSw = isRun ? [-3, 1, 3, -1][runIdx] : 0;
+      rect(ctx, tx - 5 + armSw, oy + 20, 6, 8, armClr);
+      rect(ctx, tx - 5 + armSw, oy + 26, 6, 2, armShade);
+      rect(ctx, tx - 4 + armSw, oy + 28, 4, 3, '#fed7aa');
+    }
+
+    return addOutline(c);
+  }
+
+  // ==========================================================================
   // 6. HD RELIC WEAPON & PROJECTILE ICONS (24x24 native px)
   // ==========================================================================
   function buildWeaponIcon(type) {
@@ -755,6 +918,16 @@ window.PixelSprites = (() => {
       rect(ctx, 11, 4, 2, 16, '#67e8f9');
       rect(ctx, 5, 7, 14, 4, '#0284c7');
       rect(ctx, 6, 8, 12, 2, '#a5f3fc');
+      rect(ctx, 11, 8, 2, 2, '#ffffff');
+    } else if (type === 'goldcross') {
+      rect(ctx, 10, 2, 4, 20, '#d97706');
+      rect(ctx, 11, 3, 2, 18, '#fde047');
+      rect(ctx, 4, 7, 16, 4, '#b45309');
+      rect(ctx, 5, 8, 14, 2, '#fef08a');
+      rect(ctx, 9, 2, 6, 2, '#fbbf24');
+      rect(ctx, 9, 20, 6, 2, '#fbbf24');
+      rect(ctx, 4, 6, 2, 6, '#fbbf24');
+      rect(ctx, 18, 6, 2, 6, '#fbbf24');
       rect(ctx, 11, 8, 2, 2, '#ffffff');
     } else if (type === 'holywater') {
       rect(ctx, 9, 3, 6, 3, '#d97706');
@@ -1600,52 +1773,26 @@ window.PixelSprites = (() => {
     boss_6_p2: () => [0, 1, 2, 3].map((i) => buildStageBossFrame(6, i, 2))
   };
 
-  const BANKS = {
-    johnathan: {
-      iron: {
-        idle: buildJohnathanFrame('iron', 'idle'),
-        idle2: buildJohnathanFrame('iron', 'idle2'),
-        idle_blink: buildJohnathanFrame('iron', 'idle_blink'),
-        run0: buildJohnathanFrame('iron', 'run0'),
-        run1: buildJohnathanFrame('iron', 'run1'),
-        run2: buildJohnathanFrame('iron', 'run2'),
-        run3: buildJohnathanFrame('iron', 'run3'),
-        jump: buildJohnathanFrame('iron', 'jump'),
-        throw: buildJohnathanFrame('iron', 'throw'),
-        punch: buildJohnathanFrame('iron', 'punch'),
-        crouch: buildJohnathanFrame('iron', 'crouch')
-      },
-      golden: {
-        idle: buildJohnathanFrame('golden', 'idle'),
-        idle2: buildJohnathanFrame('golden', 'idle2'),
-        idle_blink: buildJohnathanFrame('golden', 'idle_blink'),
-        run0: buildJohnathanFrame('golden', 'run0'),
-        run1: buildJohnathanFrame('golden', 'run1'),
-        run2: buildJohnathanFrame('golden', 'run2'),
-        run3: buildJohnathanFrame('golden', 'run3'),
-        jump: buildJohnathanFrame('golden', 'jump'),
-        throw: buildJohnathanFrame('golden', 'throw'),
-        punch: buildJohnathanFrame('golden', 'punch'),
-        crouch: buildJohnathanFrame('golden', 'crouch')
-      },
-      drawers: {
-        idle: buildJohnathanFrame('drawers', 'idle'),
-        idle2: buildJohnathanFrame('drawers', 'idle2'),
-        idle_blink: buildJohnathanFrame('drawers', 'idle_blink'),
-        run0: buildJohnathanFrame('drawers', 'run0'),
-        run1: buildJohnathanFrame('drawers', 'run1'),
-        run2: buildJohnathanFrame('drawers', 'run2'),
-        run3: buildJohnathanFrame('drawers', 'run3'),
-        jump: buildJohnathanFrame('drawers', 'jump'),
-        throw: buildJohnathanFrame('drawers', 'throw'),
-        punch: buildJohnathanFrame('drawers', 'punch'),
-        crouch: buildJohnathanFrame('drawers', 'crouch')
+  const HERO_POSES = ['idle', 'idle2', 'idle_blink', 'run0', 'run1', 'run2', 'run3', 'jump', 'throw', 'punch', 'crouch'];
+  function makeHeroBank(builder) {
+    const bank = {};
+    for (const armor of ['iron', 'golden', 'drawers']) {
+      bank[armor] = {};
+      for (const pose of HERO_POSES) {
+        bank[armor][pose] = builder(armor, pose);
       }
-    },
+    }
+    return bank;
+  }
+
+  const BANKS = {
+    johnathan: makeHeroBank(buildJohnathanFrame),
+    agnes: makeHeroBank(buildAgnesFrame),
 
     weapons: {
       fist: buildWeaponIcon('fist'),
       crucifix: buildWeaponIcon('crucifix'),
+      goldcross: buildWeaponIcon('goldcross'),
       holywater: buildWeaponIcon('holywater'),
       sword: buildWeaponIcon('sword'),
       daggers: buildWeaponIcon('daggers'),
@@ -1739,7 +1886,8 @@ window.PixelSprites = (() => {
 
   function drawAnimatedJohnathan(ctx, player, t = 0) {
     const armor = player.armor || 'iron';
-    const set = BANKS.johnathan[armor] || BANKS.johnathan.iron;
+    const heroBank = player.hero === 'agnes' ? BANKS.agnes : BANKS.johnathan;
+    const set = (heroBank && heroBank[armor]) || BANKS.johnathan.iron;
     const tt = Number.isFinite(t) ? t : 0;
     let pose = (tt % 3.4) > 3.24 ? 'idle_blink' : (Math.floor(tt * 3.5) % 2 === 0 ? 'idle' : 'idle2');
     if (!player.onGround && player.state !== 'idle' && (player.state === 'jump' || player.state === 'doublejump' || player.vy < 0 || player.vy > 40)) {
