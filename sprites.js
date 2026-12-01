@@ -105,6 +105,162 @@ window.SpriteRenderer = (() => {
     ctx.restore();
   }
 
+  let _northGateSprite = null;
+  function getNorthGateSprite() {
+    if (_northGateSprite) return _northGateSprite;
+    // 58x74 native pixel-art medieval stone gatehouse (drawn 2x => 116x148, bottom at GROUND_Y + 8)
+    const c = document.createElement('canvas');
+    c.width = 58;
+    c.height = 74;
+    const g = c.getContext('2d');
+    g.imageSmoothingEnabled = false;
+
+    const px = (x, y, col) => {
+      g.fillStyle = col;
+      g.fillRect(x, y, 1, 1);
+    };
+    const rect = (x, y, w, h, col) => {
+      g.fillStyle = col;
+      g.fillRect(x, y, w, h);
+    };
+
+    // Dark outer silhouette & crenellated battlements (4 merlons)
+    rect(4, 2, 10, 8, '#060911');
+    rect(18, 2, 10, 8, '#060911');
+    rect(30, 2, 10, 8, '#060911');
+    rect(44, 2, 10, 8, '#060911');
+    rect(4, 8, 50, 62, '#060911');
+    // Flared stone plinth at bottom (covers ground lip cleanly to GROUND_Y + 8)
+    rect(1, 66, 56, 8, '#060911');
+
+    // Battlement merlons & parapet coping
+    [5, 19, 31, 45].forEach((mx) => {
+      rect(mx, 3, 8, 6, '#334155');
+      rect(mx, 3, 8, 1, '#94a3b8');
+      rect(mx, 4, 7, 1, '#64748b');
+      rect(mx + 6, 4, 2, 5, '#1e293b');
+    });
+    rect(5, 9, 48, 5, '#475569');
+    rect(5, 9, 48, 1, '#94a3b8');
+    rect(5, 13, 48, 1, '#1e293b');
+
+    // Main ashlar stone facade
+    rect(6, 14, 46, 53, '#334155');
+    rect(6, 14, 4, 53, '#475569');
+    rect(48, 14, 4, 53, '#1e293b');
+
+    // Stone brick mortar lines & weathered blocks
+    for (let by = 18; by < 66; by += 6) {
+      rect(6, by, 46, 1, '#1e293b');
+      const offset = ((by / 6) % 2) * 5;
+      for (let bx = 10 + offset; bx < 48; bx += 10) {
+        rect(bx, by - 5, 1, 5, '#1e293b');
+        px(bx + 1, by - 4, '#475569');
+      }
+    }
+
+    // Flared medieval plinth base
+    rect(2, 67, 54, 6, '#1e293b');
+    rect(2, 67, 54, 1, '#64748b');
+    rect(4, 68, 50, 4, '#334155');
+    rect(3, 72, 52, 1, '#0f172a');
+
+    // Deep opaque shadowed archway (30x43 native => 60x86px world doorway)
+    rect(14, 29, 30, 41, '#050911');
+    rect(15, 25, 28, 5, '#050911');
+    rect(17, 22, 24, 4, '#050911');
+    rect(20, 20, 18, 3, '#050911');
+    rect(24, 19, 10, 2, '#050911');
+
+    // Stone voussoir arch ring around the pointed doorway
+    rect(12, 29, 2, 40, '#64748b');
+    rect(44, 29, 2, 40, '#475569');
+    rect(13, 25, 2, 4, '#64748b');
+    rect(43, 25, 2, 4, '#475569');
+    rect(15, 22, 2, 3, '#94a3b8');
+    rect(41, 22, 2, 3, '#475569');
+    rect(17, 20, 3, 2, '#94a3b8');
+    rect(38, 20, 3, 2, '#64748b');
+    rect(20, 18, 4, 2, '#94a3b8');
+    rect(34, 18, 4, 2, '#64748b');
+    // Keystone with consecrated cross sigil
+    rect(26, 16, 6, 4, '#94a3b8');
+    rect(27, 17, 4, 2, '#cbd5e1');
+    px(28, 12, '#fde047');
+    rect(27, 13, 3, 1, '#fde047');
+    px(28, 14, '#fde047');
+
+    // Raised iron portcullis grate tucked inside top of arch
+    for (let pxX = 16; pxX <= 41; pxX += 4) {
+      rect(pxX, 22, 1, 10, '#475569');
+      px(pxX, 32, '#94a3b8');
+    }
+    rect(15, 25, 28, 1, '#64748b');
+    rect(14, 29, 30, 1, '#475569');
+
+    // Iron-studded oak gate wings swung open against inner piers
+    rect(14, 32, 4, 37, '#451a03');
+    rect(17, 32, 1, 37, '#78350f');
+    rect(40, 32, 4, 37, '#451a03');
+    rect(40, 32, 1, 37, '#78350f');
+    [36, 48, 60].forEach((hy) => {
+      rect(14, hy, 4, 2, '#94a3b8');
+      rect(40, hy, 4, 2, '#94a3b8');
+    });
+
+    // Subtle forest moss & ivy accents matching Cheviot Blackwood
+    [[6, 14], [7, 15], [8, 14], [49, 15], [50, 14], [10, 66], [46, 66], [19, 9], [35, 9]].forEach(([mx, my]) => {
+      rect(mx, my, 3, 2, '#065f46');
+      px(mx + 1, my, '#10b981');
+    });
+
+    // Wrought-iron torch brackets on left & right stone piers
+    [9, 47].forEach((tx) => {
+      rect(tx, 39, 2, 5, '#0f172a');
+      rect(tx - 1, 38, 4, 2, '#475569');
+    });
+
+    _northGateSprite = c;
+    return c;
+  }
+
+  function drawNorthGate(ctx, x, t = 0) {
+    const gateImg = getNorthGateSprite();
+    const scale = 2;
+    const drawW = gateImg.width * scale;   // 116px
+    const drawH = gateImg.height * scale;  // 148px
+    const left = Math.round(x - drawW / 2);
+    const top = Math.round(GROUND_Y + 8 - drawH); // Bottom sits at GROUND_Y + 8
+
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(gateImg, left, top, drawW, drawH);
+
+    // Animated medieval sconce flames on both stone piers
+    const flicker = Math.floor(t * 10) % 2;
+    [-38, 38].forEach((ox, idx) => {
+      const fx = Math.round(x + ox);
+      const fy = top + 72;
+      ctx.fillStyle = 'rgba(251, 146, 60, 0.22)';
+      ctx.fillRect(fx - 8, fy - 10, 16, 16);
+      ctx.fillStyle = '#ea580c';
+      ctx.fillRect(fx - 3, fy - 4 - ((flicker + idx) % 2), 6, 6);
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(fx - 2, fy - 6 + ((flicker + idx) % 2), 4, 5);
+      ctx.fillStyle = '#fef08a';
+      ctx.fillRect(fx - 1, fy - 3, 2, 3);
+    });
+
+    ctx.imageSmoothingEnabled = true;
+    ctx.font = 'bold 10px "Crimson Pro", Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#020617';
+    ctx.fillText('NORTH GATE →', x + 1, top - 7);
+    ctx.fillStyle = '#fde047';
+    ctx.fillText('NORTH GATE →', x, top - 8);
+    ctx.restore();
+  }
+
   function drawHeldWeapon(ctx, player, t) {
     const wKey = player.weapon || 'fist';
     if (wKey === 'fist' || (player.fireCooldown || 0) > 0) {
@@ -752,6 +908,7 @@ window.SpriteRenderer = (() => {
     drawParallaxBackground,
     drawForegroundWeather,
     drawChest,
+    drawNorthGate,
     drawJohnathan,
     drawProjectile,
     drawEnemy,
