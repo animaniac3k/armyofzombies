@@ -71,7 +71,17 @@
         throwDaggers: () => {},
         zombieGroan: () => {},
         skeletonRattle: () => {},
-        crowCaw: () => {}
+        crowCaw: () => {},
+        batScreech: () => {},
+        harpyShriek: () => {},
+        gargoyleStone: () => {},
+        wispWhisper: () => {},
+        houndSnarl: () => {},
+        apothecaryThrow: () => {},
+        cultCast: () => {},
+        musketShot: () => {},
+        golemSmash: () => {},
+        enemySwordSlash: () => {}
       };
 
   // --------------------------------------------------------------------------
@@ -2075,10 +2085,10 @@
               en.vx = en.dir * 225;
               en.onGround = false;
               en.leapCooldown = 2.0;
-              SFX.jump();
+              if (SFX.houndSnarl) SFX.houndSnarl();
             } else if (act === 'sword_slash') {
               en.attackPoseTimer = 0.26;
-              if (SFX.throwSword) SFX.throwSword();
+              if (SFX.enemySwordSlash) SFX.enemySwordSlash();
               moveGround(en, en.dir * 8);
               const hb = this.getPlayerHurtbox();
               const dx = (p.x - en.x) * en.dir;
@@ -2086,6 +2096,7 @@
                 this.hurtPlayer();
               }
             } else if (act === 'musket_shot' && countEnemyProj() < maxEnemyProj) {
+              if (SFX.musketShot) SFX.musketShot();
               this.projectiles.push({
                 friendly: false,
                 weapon: 'enemy_musket',
@@ -2096,7 +2107,7 @@
                 life: 2.0
               });
             } else if (act === 'golem_smash') {
-              SFX.bossSlam();
+              if (SFX.golemSmash) SFX.golemSmash();
               this.screenShakeTimer = Math.max(this.screenShakeTimer, 0.14);
               for (const sDir of [-1, 1]) {
                 this.projectiles.push({
@@ -2155,11 +2166,18 @@
           const flyMult = en.behavior === 'diagonal_ring' ? 0.45 : 0.65;
           en.x += en.dir * en.speed * flyMult * dt;
           en.y = en.baseY + Math.sin(this.elapsed * 3.5 + en.frame * 8) * (en.behavior === 'diagonal_ring' ? 18 : 32);
-          if (en.behavior === 'swoop' && en.fireTimer <= 0 && Math.abs(dist) < 380) {
-            en.fireTimer = 2.4;
-            SFX.crowCaw();
+          if (en.behavior === 'swoop' && !en.voiced && Math.abs(dist) < 350) {
+            en.voiced = true;
+            if (en.type === 'crypt_bat') SFX.batScreech();
+            else if (en.type === 'sea_harpy') SFX.harpyShriek();
+            else if (en.type === 'roof_gargoyle') SFX.gargoyleStone();
+            else SFX.crowCaw();
+          } else if (en.behavior === 'homing_wisp' && !en.voiced && Math.abs(dist) < 310) {
+            en.voiced = true;
+            if (SFX.wispWhisper) SFX.wispWhisper();
           } else if (en.behavior === 'diagonal_ring' && en.fireTimer <= 0 && Math.abs(dist) < 380 && countEnemyProj() < maxEnemyProj) {
             en.fireTimer = 2.25;
+            if (SFX.cultCast) SFX.cultCast();
             const aimAng = Math.atan2((p.y + 20) - (en.y + 18), p.x - en.x);
             this.projectiles.push({
               friendly: false,
@@ -2172,6 +2190,19 @@
             });
           }
         } else {
+          // Subtle one-time proximity groan for ground corpses/crawlers
+          if (
+            !en.voiced &&
+            Math.abs(dist) < 285 &&
+            (en.type === 'grave_zombie' ||
+              en.type === 'frenzied_villager' ||
+              en.type === 'village_woman' ||
+              en.type === 'drowned_pikeman' ||
+              en.type === 'kelpie_crawler')
+          ) {
+            en.voiced = true;
+            if (Math.random() < 0.55) SFX.zombieGroan();
+          }
           // Vertical gravity for gap-jumping / leaping ground enemies
           if (!en.onGround) {
             en.vy += 1280 * dt;
@@ -2198,6 +2229,8 @@
                     ? 'enemy_cleaver'
                     : 'enemy_wisp';
               if (en.behavior === 'throw_arc') SFX.skeletonRattle();
+              else if (en.behavior === 'lob_fire') SFX.apothecaryThrow();
+              else SFX.cultCast();
               this.projectiles.push({
                 friendly: false,
                 weapon: projType,
@@ -2286,7 +2319,15 @@
         if (en.hp <= 0) {
           this.score += en.score;
           this.player.smiteCharge = Math.min(1, this.player.smiteCharge + (0.14 / 3));
-          SFX.kill();
+          const killKind =
+            en.type === 'roof_gargoyle'
+              ? 'stone'
+              : en.type === 'crypt_skeleton' || en.type === 'skeletal_prelate' || en.type === 'bone_golem' || en.type === 'necro_acolyte'
+                ? 'bone'
+                : en.type === 'bog_wisp' || en.type === 'lantern_wraith' || en.type === 'wraith_deacon' || en.type === 'plague_cultist' || en.type === 'fallen_priest'
+                  ? 'spectral'
+                  : 'flesh';
+          SFX.kill(killKind);
           this.spawnBurst(en.x, en.y + 20, '#ef4444', 12);
           const isBirdOrBat =
             en.type === 'night_crow' ||

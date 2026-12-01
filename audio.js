@@ -12,6 +12,15 @@ window.GameAudio = (() => {
 
   let musicMuted = false;
   let sfxMuted = false;
+  const cueCooldowns = {};
+
+  function canPlayCue(key, minMs = 300) {
+    if (sfxMuted) return false;
+    const now = typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now();
+    if (cueCooldowns[key] && now - cueCooldowns[key] < minMs) return false;
+    cueCooldowns[key] = now;
+    return true;
+  }
   let currentTrack = null;
   let seqTimer = null;
   let stepIndex = 0;
@@ -228,26 +237,101 @@ window.GameAudio = (() => {
     },
 
     zombieGroan() {
-      if (sfxMuted) return;
+      if (!canPlayCue('ambient_voice', 2200) || !canPlayCue('zombie', 3400)) return;
       ensureContext();
-      playTone(sfxGain, 118, 0.36, 'sawtooth', 0.14, 78, 420);
-      playTone(sfxGain, 125, 0.34, 'triangle', 0.1, 82, 380);
+      const jitter = 0.92 + Math.random() * 0.16;
+      playTone(sfxGain, 112 * jitter, 0.34, 'sawtooth', 0.075, 74 * jitter, 380);
+      playTone(sfxGain, 118 * jitter, 0.32, 'triangle', 0.055, 78 * jitter, 340);
     },
 
     skeletonRattle() {
-      if (sfxMuted) return;
+      if (!canPlayCue('skeleton', 420)) return;
       ensureContext();
-      [0, 0.045, 0.095].forEach((d, idx) => {
-        playNoise(sfxGain, 0.04, 'bandpass', 2600 + idx * 450, 0.18, d);
-        playTone(sfxGain, 940 + idx * 140, 0.035, 'square', 0.07, 620, null, d);
+      [0, 0.045, 0.09].forEach((d, idx) => {
+        playNoise(sfxGain, 0.036, 'bandpass', 2500 + idx * 420, 0.09, d);
+        playTone(sfxGain, 920 + idx * 120, 0.03, 'square', 0.042, 600, 2200, d);
       });
     },
 
     crowCaw() {
-      if (sfxMuted) return;
+      if (!canPlayCue('ambient_voice', 2200) || !canPlayCue('crow', 3200)) return;
       ensureContext();
-      playTone(sfxGain, 740, 0.14, 'sawtooth', 0.11, 520, 1900);
-      playTone(sfxGain, 710, 0.16, 'sawtooth', 0.1, 460, 1800, 0.15);
+      const j = 0.94 + Math.random() * 0.12;
+      playTone(sfxGain, 720 * j, 0.13, 'sawtooth', 0.085, 510 * j, 1750);
+      playTone(sfxGain, 690 * j, 0.15, 'sawtooth', 0.075, 450 * j, 1650, 0.14);
+    },
+
+    batScreech() {
+      if (!canPlayCue('ambient_voice', 2200) || !canPlayCue('bat', 3200)) return;
+      ensureContext();
+      const j = 0.93 + Math.random() * 0.14;
+      playTone(sfxGain, 1950 * j, 0.048, 'sine', 0.045, 1380 * j);
+      playTone(sfxGain, 2120 * j, 0.045, 'sine', 0.04, 1460 * j, null, 0.07);
+    },
+
+    harpyShriek() {
+      if (!canPlayCue('ambient_voice', 2200) || !canPlayCue('harpy', 3400)) return;
+      ensureContext();
+      const j = 0.95 + Math.random() * 0.1;
+      playTone(sfxGain, 860 * j, 0.15, 'triangle', 0.055, 590 * j, 1600);
+      playNoise(sfxGain, 0.11, 'bandpass', 1500, 0.038, 0.02);
+    },
+
+    gargoyleStone() {
+      if (!canPlayCue('ambient_voice', 2200) || !canPlayCue('gargoyle', 3400)) return;
+      ensureContext();
+      playNoise(sfxGain, 0.13, 'lowpass', 620, 0.065);
+      playTone(sfxGain, 175, 0.11, 'triangle', 0.05, 118, 460);
+    },
+
+    wispWhisper() {
+      if (!canPlayCue('ambient_voice', 2200) || !canPlayCue('wisp', 3800)) return;
+      ensureContext();
+      const j = 0.95 + Math.random() * 0.1;
+      playTone(sfxGain, 540 * j, 0.24, 'sine', 0.04, 485 * j);
+      playNoise(sfxGain, 0.18, 'bandpass', 1400, 0.028, 0.03);
+    },
+
+    houndSnarl() {
+      if (!canPlayCue('hound', 900)) return;
+      ensureContext();
+      playNoise(sfxGain, 0.09, 'bandpass', 980, 0.065);
+      playTone(sfxGain, 170, 0.12, 'sawtooth', 0.075, 96, 520);
+    },
+
+    apothecaryThrow() {
+      if (!canPlayCue('apothecary', 320)) return;
+      ensureContext();
+      playNoise(sfxGain, 0.09, 'bandpass', 1200, 0.065);
+      playTone(sfxGain, 340, 0.09, 'triangle', 0.045, 210, 1200);
+    },
+
+    cultCast() {
+      if (!canPlayCue('cult_cast', 350)) return;
+      ensureContext();
+      playTone(sfxGain, 390, 0.15, 'triangle', 0.052, 245, 1100);
+      playNoise(sfxGain, 0.1, 'bandpass', 950, 0.036, 0.02);
+    },
+
+    musketShot() {
+      if (!canPlayCue('musket', 280)) return;
+      ensureContext();
+      playNoise(sfxGain, 0.12, 'bandpass', 1450, 0.11);
+      playTone(sfxGain, 145, 0.1, 'triangle', 0.09, 52, 680);
+    },
+
+    golemSmash() {
+      if (!canPlayCue('golem', 400)) return;
+      ensureContext();
+      playTone(sfxGain, 88, 0.22, 'sine', 0.18, 34);
+      playNoise(sfxGain, 0.2, 'lowpass', 520, 0.16);
+    },
+
+    enemySwordSlash() {
+      if (!canPlayCue('enemy_slash', 260)) return;
+      ensureContext();
+      playNoise(sfxGain, 0.095, 'highpass', 2000, 0.07);
+      playTone(sfxGain, 420, 0.1, 'sawtooth', 0.05, 680, 1400);
     },
 
     hit() {
@@ -257,11 +341,22 @@ window.GameAudio = (() => {
       playTone(sfxGain, 190, 0.08, 'sawtooth', 0.13, 85, 1100);
     },
 
-    kill() {
+    kill(kind = 'flesh') {
       if (sfxMuted) return;
       ensureContext();
-      playNoise(sfxGain, 0.14, 'lowpass', 950, 0.2);
-      playTone(sfxGain, 260, 0.16, 'square', 0.11, 70, 1500);
+      if (kind === 'bone') {
+        playNoise(sfxGain, 0.12, 'bandpass', 2100, 0.14);
+        playTone(sfxGain, 320, 0.13, 'square', 0.07, 110, 1300);
+      } else if (kind === 'spectral') {
+        playNoise(sfxGain, 0.18, 'bandpass', 1500, 0.1);
+        playTone(sfxGain, 460, 0.18, 'sine', 0.07, 190);
+      } else if (kind === 'stone') {
+        playNoise(sfxGain, 0.16, 'lowpass', 700, 0.17);
+        playTone(sfxGain, 150, 0.16, 'triangle', 0.1, 55, 600);
+      } else {
+        playNoise(sfxGain, 0.14, 'lowpass', 950, 0.2);
+        playTone(sfxGain, 260, 0.16, 'square', 0.11, 70, 1500);
+      }
     },
 
     bossSlam() {
