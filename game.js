@@ -433,10 +433,11 @@
           } else {
             this.score = 0;
             this.lives = 3;
-            const optWep = this.options.weapon || 'fist';
-            this.unlockedWeapons = optWep !== 'fist' ? [optWep] : [];
-            this.beginStage(this.levelIndex, false, this.options.armor);
-            this.player.weapon = this.unlockedWeapons[0] || 'fist';
+            const retryArmor = this.options.armor || 'iron';
+            const retryWep = this.getStartingWeapon(retryArmor);
+            this.unlockedWeapons = retryWep !== 'fist' ? [retryWep] : [];
+            this.beginStage(this.levelIndex, false, retryArmor);
+            this.setWeapon(retryWep);
           }
         }
         return;
@@ -861,6 +862,24 @@
       this.showScreen('title');
     }
 
+    /** Default basic weapon for the given armor tier (Holy Water when dressed, Fists in drawers). */
+    getBasicWeaponForArmor(armor) {
+      return armor === 'drawers' ? 'fist' : 'holywater';
+    }
+
+    /** Resolve starting weapon for a fresh run/retry, honoring explicit Options weapon picks. */
+    getStartingWeapon(armor) {
+      const optWep = this.options.weapon || 'fist';
+      return optWep !== 'fist' ? optWep : this.getBasicWeaponForArmor(armor);
+    }
+
+    /** Apply single-weapon starting loadout cleanly. */
+    applyWeaponKit(weaponId) {
+      const wep = weaponId || 'fist';
+      this.unlockedWeapons = wep !== 'fist' ? [wep] : [];
+      this.setWeapon(wep);
+    }
+
     showWorldMap(mode, levelIdx, onComplete) {
       this.levelIndex = levelIdx;
       this.screenMode = 'map';
@@ -870,12 +889,13 @@
         levelIndex: levelIdx,
         onComplete: onComplete || ((selectedIdx) => {
           this.inTraining = false;
-          const optWep = this.options.weapon || 'fist';
-          this.unlockedWeapons = optWep !== 'fist' ? [optWep] : [];
+          const armor = this.options.armor || 'iron';
+          const wep = this.getStartingWeapon(armor);
+          this.unlockedWeapons = wep !== 'fist' ? [wep] : [];
           this.score = 0;
           this.lives = 3;
-          this.beginStage(selectedIdx ?? levelIdx, false, this.options.armor);
-          this.setWeapon(optWep);
+          this.beginStage(selectedIdx ?? levelIdx, false, armor);
+          this.setWeapon(wep);
         })
       };
       this.ensureLoop();
@@ -977,9 +997,7 @@
           }
         } else {
           this._keepStartingWeapons = false;
-          const optWep = this.options.weapon || 'fist';
-          this.unlockedWeapons = optWep !== 'fist' ? [optWep] : [];
-          this.setWeapon(optWep);
+          this.applyWeaponKit(this.getStartingWeapon(armorToUse));
         }
       }
       this.ensureLoop();
@@ -1129,9 +1147,7 @@
         this.completedLevels.clear();
         this._keepStartingWeapons = Boolean(keepWeapons);
         if (!keepWeapons) {
-          const optWep = this.options.weapon || 'fist';
-          this.unlockedWeapons = optWep !== 'fist' ? [optWep] : [];
-          if (this.player) this.player.weapon = optWep;
+          this.applyWeaponKit(this.getStartingWeapon(this.options.armor || 'iron'));
         }
       }
       const afterPre = () => {
@@ -1576,12 +1592,14 @@
             this.gameOver = true;
           } else {
             const respawnX = p.x >= lvl.checkpointX ? lvl.checkpointX : 90;
-            this.unlockedWeapons = [];
+            const respawnArmor = this.options.armor || 'iron';
+            const basicWep = this.getBasicWeaponForArmor(respawnArmor);
+            this.unlockedWeapons = basicWep !== 'fist' ? [basicWep] : [];
             this.timeLeft = 300;
             this.projectiles = [];
             this.pickups = [];
-            this.player = this.makeFreshPlayer(this.options.armor || 'iron');
-            this.player.weapon = 'fist';
+            this.player = this.makeFreshPlayer(respawnArmor);
+            this.player.weapon = basicWep;
             this.player.x = respawnX;
             this.player.invulnTimer = 2.0;
             this.cameraX = Math.max(0, respawnX - 200);
@@ -1800,7 +1818,7 @@
             } else {
               this.equipPickedWeapon(pk.kind);
               this.score += pk.kind === 'daggers' ? 300 : 200;
-              this.spawnBurst(pk.x, pk.y, pk.kind === 'daggers' ? '#f472b6' : '#fbbf24', 16);
+              this.spawnBurst(pk.x, pk.y, pk.kind === 'daggers' ? '#f472b6' : pk.kind === 'goldcross' ? '#e2e8f0' : '#fbbf24', 16);
             }
             return false;
           }
@@ -1813,9 +1831,9 @@
         this.updateTrainingProgress();
       }
 
-      // Trigger Boss Fight (or complete Training Forest once all actions are done and player reaches the revealed gate)
+      // Trigger Boss Fight (or complete Training Forest once hero steps inside the arched North Gate)
       const gateX = this.trainingGateX || lvl.bossArenaX;
-      if (this.inTraining && this.trainingComplete && p.x >= gateX) {
+      if (this.inTraining && this.trainingComplete && p.x >= gateX + 2) {
         this.inTraining = false;
         SFX.chest();
         this.start(0, false, false, false, true);
@@ -2981,27 +2999,26 @@
           }
         };
 
-        // 1. 8-Bit Midnight Sea Backdrop + Ordered Dither Bands
+        // 1. Cleaner Midnight Sea Backdrop + Softened Horizon Bands (~50%+ fewer dots)
         bctx.fillStyle = '#061128';
         bctx.fillRect(0, 0, MW, MH);
         for (let gy = 0; gy < GH; gy++) {
           for (let gx = 0; gx < GW; gx++) {
-            const checker = (gx + gy) % 2 === 0;
-            if (gy < 10 || gy > 96) {
-              blk(gx, gy, checker ? '#040917' : '#061128');
-            } else if (gy > 24 && gy < 88 && (gx % 2 === 0) && (gy % 2 === 0)) {
-              blk(gx, gy, '#081734');
+            if (gy < 8 || gy > 96) {
+              blk(gx, gy, '#050d1e');
+            } else if (gy > 26 && gy < 86) {
+              blk(gx, gy, '#07142e');
             }
           }
         }
 
-        // Dotted 8-bit cartographic grid lines
-        bctx.fillStyle = '#13284b';
-        for (let x = 40; x < MW; x += 40) {
-          for (let y = 18; y < 194; y += 4) bctx.fillRect(x, y, 1, 1);
+        // Sparse muted cartographic tick lines (half density)
+        bctx.fillStyle = '#0c1c38';
+        for (let x = 80; x < MW; x += 80) {
+          for (let y = 24; y < 188; y += 8) bctx.fillRect(x, y, 1, 1);
         }
-        for (let y = 32; y < 194; y += 32) {
-          for (let x = 6; x < MW - 6; x += 4) bctx.fillRect(x, y, 1, 1);
+        for (let y = 48; y < 190; y += 48) {
+          for (let x = 12; x < MW - 12; x += 8) bctx.fillRect(x, y, 1, 1);
         }
 
         // Quiet darkened sea wave chevrons
@@ -3014,8 +3031,7 @@
           px(wx + 5, wy, '#13326b');
         };
         [
-          [24, 152], [58, 178], [42, 118], [94, 134], [340, 62],
-          [364, 108], [324, 146], [356, 172], [296, 42], [116, 46]
+          [24, 152], [42, 118], [340, 62], [324, 146], [296, 42]
         ].forEach(([wx, wy]) => drawWave(wx, wy));
 
         // 2. Rasterize Northern England & Southern Scotland + Islands onto 200x112 grid (no smooth curves!)
@@ -3092,13 +3108,13 @@
             if (isEdge) {
               blk(gx, gy, '#060911');
             } else {
-              // 8-bit flat terrain with ~30% lighter camo stipple
+              // 8-bit flat terrain with ~55% fewer dots and softer shade blending
               const northern = gy < 46;
-              const h = (((gx * 73856093) ^ (gy * 19349663)) >>> 0) % 10 === 0;
+              const h = (((gx * 73856093) ^ (gy * 19349663)) >>> 0) % 22 === 0;
               if (northern) {
-                blk(gx, gy, h ? '#263a35' : '#1e302c');
+                blk(gx, gy, h ? '#213530' : '#1e302c');
               } else {
-                blk(gx, gy, h ? '#283f2a' : '#1e3322');
+                blk(gx, gy, h ? '#223926' : '#1e3322');
               }
             }
           }
@@ -3583,6 +3599,10 @@
         window.SpriteRenderer.drawProjectile(ctx, pr, this.elapsed);
       }
 
+      const trainingGateX = this.inTraining && this.trainingComplete ? (this.trainingGateX || lvl.bossArenaX) : null;
+      const showGate = trainingGateX !== null && trainingGateX - camX > -80 && trainingGateX - camX < W + 80;
+      const inGateThreshold = trainingGateX !== null && this.player.x >= trainingGateX - 18;
+
       if (this.dyingTimer > 0) {
         // Heavenly Light Beam & Comical Swaying Ascent with Shoulder-Attached Angel Wings
         ctx.save();
@@ -3648,11 +3668,21 @@
         ctx.restore();
         ctx.restore();
       } else {
+        if (showGate) {
+          window.SpriteRenderer.drawNorthGate(ctx, trainingGateX, this.elapsed, 'back');
+        }
+        const gateFade =
+          trainingGateX !== null && this.player.x >= trainingGateX - 24
+            ? Math.max(0.06, 1 - (this.player.x - (trainingGateX - 24)) / 28)
+            : 1;
+        ctx.save();
+        ctx.globalAlpha = gateFade;
         window.SpriteRenderer.drawJohnathan(ctx, this.player, this.elapsed);
+        ctx.restore();
       }
 
       // Directional Aim Reticle (shows 360° / 8-way projectile rotation)
-      if (!this.gameOver && !this.stageCleared && this.dyingTimer <= 0) {
+      if (!this.gameOver && !this.stageCleared && this.dyingTimer <= 0 && !inGateThreshold) {
         const ang = this.player.aimAngle !== undefined ? this.player.aimAngle : (this.player.dir === 1 ? 0 : Math.PI);
         const rx = this.player.x + Math.cos(ang) * 32;
         const ry = this.player.y + (this.player.crouching ? 28 : 18) + Math.sin(ang) * 32;
@@ -3676,11 +3706,8 @@
       }
       ctx.globalAlpha = 1;
 
-      if (this.inTraining && this.trainingComplete) {
-        const gateWorldX = this.trainingGateX || lvl.bossArenaX;
-        if (gateWorldX - camX > -80 && gateWorldX - camX < W + 80) {
-          window.SpriteRenderer.drawNorthGate(ctx, gateWorldX, this.elapsed);
-        }
+      if (showGate) {
+        window.SpriteRenderer.drawNorthGate(ctx, trainingGateX, this.elapsed, 'front');
       }
 
       ctx.restore();

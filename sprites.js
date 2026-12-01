@@ -106,8 +106,9 @@ window.SpriteRenderer = (() => {
   }
 
   let _northGateSprite = null;
-  function getNorthGateSprite() {
-    if (_northGateSprite) return _northGateSprite;
+  let _northGateBack = null;
+  function getNorthGateSprites() {
+    if (_northGateSprite && _northGateBack) return { front: _northGateSprite, back: _northGateBack };
     // 58x74 native pixel-art medieval stone gatehouse (drawn 2x => 116x148, bottom at GROUND_Y + 8)
     const c = document.createElement('canvas');
     c.width = 58;
@@ -165,12 +166,30 @@ window.SpriteRenderer = (() => {
     rect(4, 68, 50, 4, '#334155');
     rect(3, 72, 52, 1, '#0f172a');
 
-    // Deep opaque shadowed archway (30x43 native => 60x86px world doorway)
-    rect(14, 29, 30, 41, '#050911');
-    rect(15, 25, 28, 5, '#050911');
-    rect(17, 22, 24, 4, '#050911');
-    rect(20, 20, 18, 3, '#050911');
-    rect(24, 19, 10, 2, '#050911');
+    // Separate back layer for dark arched doorway interior (drawn behind the hero!)
+    const bc = document.createElement('canvas');
+    bc.width = 58;
+    bc.height = 74;
+    const bg = bc.getContext('2d');
+    bg.imageSmoothingEnabled = false;
+    const punchOpening = (ctx2, col) => {
+      ctx2.fillStyle = col;
+      ctx2.fillRect(18, 31, 22, 40);
+      ctx2.fillRect(16, 29, 26, 2);
+      ctx2.fillRect(16, 25, 26, 4);
+      ctx2.fillRect(17, 22, 24, 3);
+      ctx2.fillRect(20, 20, 18, 2);
+      ctx2.fillRect(24, 19, 10, 1);
+    };
+    punchOpening(bg, '#050911');
+    bg.fillStyle = 'rgba(253, 224, 71, 0.08)';
+    bg.fillRect(21, 30, 16, 38);
+
+    // Clear the central doorway opening on the front stone frame so the hero enters inside cleanly
+    g.save();
+    g.globalCompositeOperation = 'destination-out';
+    punchOpening(g, '#000000');
+    g.restore();
 
     // Stone voussoir arch ring around the pointed doorway
     rect(12, 29, 2, 40, '#64748b');
@@ -192,8 +211,8 @@ window.SpriteRenderer = (() => {
 
     // Raised iron portcullis grate tucked inside top of arch
     for (let pxX = 16; pxX <= 41; pxX += 4) {
-      rect(pxX, 22, 1, 10, '#475569');
-      px(pxX, 32, '#94a3b8');
+      rect(pxX, 22, 1, 9, '#475569');
+      px(pxX, 31, '#94a3b8');
     }
     rect(15, 25, 28, 1, '#64748b');
     rect(14, 29, 30, 1, '#475569');
@@ -221,43 +240,49 @@ window.SpriteRenderer = (() => {
     });
 
     _northGateSprite = c;
-    return c;
+    _northGateBack = bc;
+    return { front: _northGateSprite, back: _northGateBack };
   }
 
-  function drawNorthGate(ctx, x, t = 0) {
-    const gateImg = getNorthGateSprite();
+  function drawNorthGate(ctx, x, t = 0, layer = 'full') {
+    const { front, back } = getNorthGateSprites();
     const scale = 2;
-    const drawW = gateImg.width * scale;   // 116px
-    const drawH = gateImg.height * scale;  // 148px
+    const drawW = front.width * scale;   // 116px
+    const drawH = front.height * scale;  // 148px
     const left = Math.round(x - drawW / 2);
     const top = Math.round(GROUND_Y + 8 - drawH); // Bottom sits at GROUND_Y + 8
 
     ctx.save();
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(gateImg, left, top, drawW, drawH);
+    if (layer === 'back' || layer === 'full') {
+      ctx.drawImage(back, left, top, drawW, drawH);
+    }
+    if (layer === 'front' || layer === 'full') {
+      ctx.drawImage(front, left, top, drawW, drawH);
 
-    // Animated medieval sconce flames on both stone piers
-    const flicker = Math.floor(t * 10) % 2;
-    [-38, 38].forEach((ox, idx) => {
-      const fx = Math.round(x + ox);
-      const fy = top + 72;
-      ctx.fillStyle = 'rgba(251, 146, 60, 0.22)';
-      ctx.fillRect(fx - 8, fy - 10, 16, 16);
-      ctx.fillStyle = '#ea580c';
-      ctx.fillRect(fx - 3, fy - 4 - ((flicker + idx) % 2), 6, 6);
-      ctx.fillStyle = '#fbbf24';
-      ctx.fillRect(fx - 2, fy - 6 + ((flicker + idx) % 2), 4, 5);
-      ctx.fillStyle = '#fef08a';
-      ctx.fillRect(fx - 1, fy - 3, 2, 3);
-    });
+      // Animated medieval sconce flames on both stone piers
+      const flicker = Math.floor(t * 10) % 2;
+      [-38, 38].forEach((ox, idx) => {
+        const fx = Math.round(x + ox);
+        const fy = top + 72;
+        ctx.fillStyle = 'rgba(251, 146, 60, 0.22)';
+        ctx.fillRect(fx - 8, fy - 10, 16, 16);
+        ctx.fillStyle = '#ea580c';
+        ctx.fillRect(fx - 3, fy - 4 - ((flicker + idx) % 2), 6, 6);
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillRect(fx - 2, fy - 6 + ((flicker + idx) % 2), 4, 5);
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(fx - 1, fy - 3, 2, 3);
+      });
 
-    ctx.imageSmoothingEnabled = true;
-    ctx.font = 'bold 10px "Crimson Pro", Georgia, serif';
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#020617';
-    ctx.fillText('NORTH GATE →', x + 1, top - 7);
-    ctx.fillStyle = '#fde047';
-    ctx.fillText('NORTH GATE →', x, top - 8);
+      ctx.imageSmoothingEnabled = true;
+      ctx.font = 'bold 10px "Crimson Pro", Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#020617';
+      ctx.fillText('NORTH GATE →', x + 1, top - 7);
+      ctx.fillStyle = '#fde047';
+      ctx.fillText('NORTH GATE →', x, top - 8);
+    }
     ctx.restore();
   }
 
@@ -309,15 +334,16 @@ window.SpriteRenderer = (() => {
         ctx.drawImage(icon, -7, -8, 15, 15);
       }
     } else {
-      ctx.fillStyle = wKey === 'holywater' ? '#38bdf8' : wKey === 'sword' ? '#e2e8f0' : wKey === 'daggers' ? '#f472b6' : '#fde047';
+      ctx.fillStyle = wKey === 'holywater' ? '#38bdf8' : (wKey === 'sword' || wKey === 'goldcross') ? '#e2e8f0' : wKey === 'daggers' ? '#f472b6' : wKey === 'crucifix' ? '#90e0ef' : '#fde047';
       ctx.fillRect(-3, -6, 6, 12);
     }
     ctx.restore();
   }
 
   function drawJohnathan(ctx, player, t) {
+    ctx.save();
     if (player.invulnTimer > 0 && Math.floor(t * 20) % 2 === 0) {
-      ctx.globalAlpha = 0.45;
+      ctx.globalAlpha *= 0.45;
     }
 
     // Rosary Smite radial burst: soft faded sacred aura + widening faded concentric rings
@@ -357,7 +383,7 @@ window.SpriteRenderer = (() => {
 
     if (window.PixelSprites && window.PixelSprites.drawAnimatedJohnathan(ctx, player, t)) {
       drawHeldWeapon(ctx, player, t);
-      ctx.globalAlpha = 1;
+      ctx.restore();
       return;
     }
 
@@ -495,7 +521,7 @@ window.SpriteRenderer = (() => {
 
     ctx.restore();
     drawHeldWeapon(ctx, player, t);
-    ctx.globalAlpha = 1;
+    ctx.restore();
   }
 
   function drawProjectile(ctx, proj, t) {
@@ -812,19 +838,17 @@ window.SpriteRenderer = (() => {
         ctx.globalAlpha = 1;
       }
     }
-    if (slots.length > 1) {
-      ctx.imageSmoothingEnabled = true;
-      ctx.font = 'bold 8px "Crimson Pro", Georgia, serif';
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#020617';
-      ctx.fillText('[Q]', 41, 38);
-      ctx.fillStyle = 'rgba(226, 232, 240, 0.72)';
-      ctx.fillText('[Q]', 40, 37);
-      ctx.textAlign = 'left';
-      ctx.imageSmoothingEnabled = false;
-    }
+    ctx.imageSmoothingEnabled = true;
+    ctx.font = 'bold 8px "Crimson Pro", Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#020617';
+    ctx.fillText('[Q]', 41, 38);
+    ctx.fillStyle = slots.length > 1 ? 'rgba(226, 232, 240, 0.85)' : 'rgba(148, 163, 184, 0.45)';
+    ctx.fillText('[Q]', 40, 37);
+    ctx.textAlign = 'left';
+    ctx.imageSmoothingEnabled = false;
 
-    // Circular Rosary Relic Smite Medallion next to Weapon Slots
+    // Circular Saint's Reliquary Gem Smite Medallion next to Weapon Slots
     const smiteCharge = Math.max(0, Math.min(1, hud.smiteCharge ?? 1));
     const smiteReady = smiteCharge >= 1;
     const rx = 84;
@@ -840,14 +864,14 @@ window.SpriteRenderer = (() => {
 
     if (smiteCharge > 0) {
       const endAng = -Math.PI / 2 + Math.PI * 2 * smiteCharge;
-      ctx.fillStyle = smiteReady ? 'rgba(253, 224, 71, 0.72)' : 'rgba(217, 119, 6, 0.48)';
+      ctx.fillStyle = smiteReady ? 'rgba(253, 224, 71, 0.56)' : 'rgba(180, 83, 9, 0.40)';
       ctx.beginPath();
       ctx.moveTo(rx, ry);
       ctx.arc(rx, ry, rr - 1, -Math.PI / 2, endAng);
       ctx.closePath();
       ctx.fill();
 
-      ctx.strokeStyle = smiteReady ? '#fde047' : '#fbbf24';
+      ctx.strokeStyle = smiteReady ? '#fde047' : '#f59e0b';
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.arc(rx, ry, rr, -Math.PI / 2, endAng);
@@ -860,26 +884,56 @@ window.SpriteRenderer = (() => {
     ctx.arc(rx, ry, rr, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Inner Sanctified Rosary Cross Relic Emblem & bezel pips
+    // Ornate Reliquary Filigree Prongs & Faceted Crimson Saint's Gem (Zero Cross)
+    const prongCol = smiteReady ? '#fef08a' : '#ca8a04';
+    ctx.fillStyle = prongCol;
+    ctx.fillRect(rx - 1, ry - 8, 2, 2);
+    ctx.fillRect(rx - 1, ry + 6, 2, 2);
+    ctx.fillRect(rx - 8, ry - 1, 2, 2);
+    ctx.fillRect(rx + 6, ry - 1, 2, 2);
+
+    ctx.fillStyle = smiteReady ? '#b91c1c' : '#7f1d1d';
+    ctx.strokeStyle = smiteReady ? '#fef08a' : '#d97706';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(rx - 3, ry - 6);
+    ctx.lineTo(rx + 3, ry - 6);
+    ctx.lineTo(rx + 6, ry - 3);
+    ctx.lineTo(rx + 6, ry + 3);
+    ctx.lineTo(rx + 3, ry + 6);
+    ctx.lineTo(rx - 3, ry + 6);
+    ctx.lineTo(rx - 6, ry + 3);
+    ctx.lineTo(rx - 6, ry - 3);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Inner crystal facet & top-left highlight gleam
+    ctx.fillStyle = smiteReady ? '#ef4444' : '#991b1b';
+    ctx.beginPath();
+    ctx.moveTo(rx - 2, ry - 4);
+    ctx.lineTo(rx + 2, ry - 4);
+    ctx.lineTo(rx + 4, ry - 2);
+    ctx.lineTo(rx + 4, ry + 2);
+    ctx.lineTo(rx + 2, ry + 4);
+    ctx.lineTo(rx - 2, ry + 4);
+    ctx.lineTo(rx - 4, ry + 2);
+    ctx.lineTo(rx - 4, ry - 2);
+    ctx.closePath();
+    ctx.fill();
+
     ctx.imageSmoothingEnabled = false;
-    ctx.fillStyle = smiteReady ? '#92400e' : '#1e293b';
-    ctx.fillRect(rx - 1, ry - 6, 3, 13);
-    ctx.fillRect(rx - 5, ry - 3, 10, 3);
-    ctx.fillStyle = smiteReady ? '#ffffff' : '#e2e8f0';
-    ctx.fillRect(rx - 1, ry - 6, 2, 12);
-    ctx.fillRect(rx - 4, ry - 3, 8, 2);
-    ctx.fillStyle = smiteReady ? '#fef08a' : '#94a3b8';
-    ctx.fillRect(rx - 6, ry - 6, 1, 1);
-    ctx.fillRect(rx + 5, ry - 6, 1, 1);
-    ctx.fillRect(rx - 6, ry + 5, 1, 1);
-    ctx.fillRect(rx + 5, ry + 5, 1, 1);
+    ctx.fillStyle = smiteReady ? '#fca5a5' : '#dc2626';
+    ctx.fillRect(rx - 3, ry - 3, 3, 3);
+    ctx.fillStyle = smiteReady ? '#ffffff' : '#fecaca';
+    ctx.fillRect(rx - 2, ry - 2, 2, 2);
 
     ctx.imageSmoothingEnabled = true;
     ctx.font = 'bold 8px "Crimson Pro", Georgia, serif';
     ctx.textAlign = 'center';
     ctx.fillStyle = '#020617';
     ctx.fillText('[E]', rx + 1, 38);
-    ctx.fillStyle = smiteReady ? '#fde047' : 'rgba(148, 163, 184, 0.6)';
+    ctx.fillStyle = smiteReady ? '#fde047' : 'rgba(148, 163, 184, 0.55)';
     ctx.fillText('[E]', rx, 37);
     ctx.textAlign = 'left';
     ctx.restore();
@@ -974,28 +1028,29 @@ window.SpriteRenderer = (() => {
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(HUD_CACHE.canvas, 0, 0, w, 50);
 
-    // Bottom-Right: Sleek Compact Boss Health Bar
+    // Bottom-Right: Framed Compact Boss Health Plate
     if (hud.bossHpRatio !== undefined && hud.bossHpRatio !== null) {
-      const bx = w - 238;
-      const by = h - 30;
-      ctx.fillStyle = 'rgba(4, 7, 16, 0.94)';
-      ctx.fillRect(bx - 8, by - 14, 232, 32);
-      ctx.strokeStyle = '#475569';
-      ctx.strokeRect(bx - 7.5, by - 13.5, 231, 31);
+      const bx = w - 242;
+      const by = h - 32;
+      ctx.fillStyle = 'rgba(12, 19, 36, 0.94)';
+      ctx.fillRect(bx - 10, by - 16, 238, 36);
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(bx - 9.25, by - 15.25, 236.5, 34.5);
 
       ctx.imageSmoothingEnabled = true;
       ctx.textBaseline = 'top';
       const bossLabel = level.boss.name;
-      ctx.font = 'bold 10px "Crimson Pro", Georgia, serif';
+      ctx.font = 'bold 10.5px "Crimson Pro", Georgia, serif';
       ctx.fillStyle = '#020617';
-      ctx.fillText(bossLabel, bx + 1, by - 10, 216);
+      ctx.fillText(bossLabel, bx + 1, by - 11, 218);
       ctx.fillStyle = '#fca5a5';
-      ctx.fillText(bossLabel, bx, by - 11, 216);
+      ctx.fillText(bossLabel, bx, by - 12, 218);
 
       ctx.fillStyle = '#1e293b';
-      ctx.fillRect(bx, by + 4, 216, 8);
+      ctx.fillRect(bx, by + 4, 218, 8);
       ctx.fillStyle = level.palette.accentColor;
-      ctx.fillRect(bx, by + 4, Math.max(0, Math.round(216 * hud.bossHpRatio)), 8);
+      ctx.fillRect(bx, by + 4, Math.max(0, Math.round(218 * hud.bossHpRatio)), 8);
     }
 
     ctx.restore();

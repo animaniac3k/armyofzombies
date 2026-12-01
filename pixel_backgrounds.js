@@ -690,10 +690,8 @@ window.PixelBackgrounds = (() => {
     blitTiledLayer(ctx, S1.cloudsFar, camX * 0.022 + t * 2.4);
     blitTiledLayer(ctx, S1.cloudsNear, camX * 0.044 + t * 6.2);
     blitTiledLayer(ctx, S1.kirk, camX * 0.05);
-    blitTiledLayer(ctx, S1.abbey, camX * 0.11);
-    blitTiledLayer(ctx, S1.cemetery, camX * 0.21);
 
-    // Subtle soft rose-window glow pulse
+    // Rose-window glow belongs on the distant kirk behind closer Abbey & Cemetery layers
     ctx.globalAlpha = 0.16 + 0.12 * Math.sin(t * 2.5);
     ctx.fillStyle = '#22d3ee';
     const kirkOffset = -mod(Math.round(camX * 0.05), LAYER_W);
@@ -704,11 +702,15 @@ window.PixelBackgrounds = (() => {
     }
     ctx.globalAlpha = 1;
 
+    blitTiledLayer(ctx, S1.abbey, camX * 0.11);
+    blitTiledLayer(ctx, S1.cemetery, camX * 0.21);
+
     // Ground Floor (locked 1.0x to match pits, platforms, and player footing)
     blitTiledLayer(ctx, S1.ground, camX, GROUND_Y);
 
     // Pits & Chasm Bridges
-    drawStagePits(ctx, w, h, camX, pitsOverride || level.pits || [], 1);
+    const pits = pitsOverride || level.pits || [];
+    drawStagePits(ctx, w, h, camX, pits, 1, level.bridges || []);
     drawStageBridges(ctx, w, h, camX, level);
 
     // Elevated Platforms
@@ -721,6 +723,8 @@ window.PixelBackgrounds = (() => {
       }
       ctx.drawImage(S1.platCache.get(plat.w), sx, Math.round(plat.y));
     }
+
+    drawStageFlora(ctx, w, camX, level, platforms, pits);
 
     ctx.restore();
   }
@@ -1768,16 +1772,16 @@ window.PixelBackgrounds = (() => {
   }
 
   const PIT_EDGE_PALETTES = {
-    1: { stone: '#243754', stoneDark: '#121e33', ledge: '#17233a', shade: '#0a101d', rim: '#16a34a', mist: 'rgba(34, 211, 238, 0.16)' },
-    2: { stone: '#3f2718', stoneDark: '#23140b', ledge: '#2b190e', shade: '#140a05', rim: '#ea580c', mist: 'rgba(249, 115, 22, 0.2)' },
-    3: { stone: '#1e3a2f', stoneDark: '#0f221b', ledge: '#142c22', shade: '#07130d', rim: '#22c55e', mist: 'rgba(74, 222, 128, 0.2)' },
-    4: { stone: '#274060', stoneDark: '#15253a', ledge: '#1a2d45', shade: '#09111d', rim: '#38bdf8', mist: 'rgba(56, 189, 248, 0.22)' },
-    5: { stone: '#3f1d2b', stoneDark: '#230d17', ledge: '#29121c', shade: '#12060b', rim: '#fb7185', mist: 'rgba(244, 63, 94, 0.2)' },
-    6: { stone: '#1b3a2c', stoneDark: '#0e2119', ledge: '#122a1f', shade: '#06120d', rim: '#34d399', mist: 'rgba(0, 230, 118, 0.2)' }
+    1: { stone: '#243754', stoneDark: '#121e33', ledge: '#17233a', shade: '#0a101d', rim: '#16a34a', mist: 'rgba(34, 211, 238, 0.16)', abutCap: '#64748b', abutBlock: '#334155', abutBase: '#1e293b', abutMortar: '#090f1c' },
+    2: { stone: '#3f2718', stoneDark: '#23140b', ledge: '#2b190e', shade: '#140a05', rim: '#ea580c', mist: 'rgba(249, 115, 22, 0.2)', abutCap: '#78716c', abutBlock: '#44403c', abutBase: '#292524', abutMortar: '#140c08' },
+    3: { stone: '#1e3a2f', stoneDark: '#0f221b', ledge: '#142c22', shade: '#07130d', rim: '#22c55e', mist: 'rgba(74, 222, 128, 0.2)', abutCap: '#64748b', abutBlock: '#334155', abutBase: '#1e293b', abutMortar: '#08120e' },
+    4: { stone: '#274060', stoneDark: '#15253a', ledge: '#1a2d45', shade: '#09111d', rim: '#38bdf8', mist: 'rgba(56, 189, 248, 0.22)', abutCap: '#94a3b8', abutBlock: '#475569', abutBase: '#1e3a5f', abutMortar: '#091322' },
+    5: { stone: '#3f1d2b', stoneDark: '#230d17', ledge: '#29121c', shade: '#12060b', rim: '#fb7185', mist: 'rgba(244, 63, 94, 0.2)', abutCap: '#71717a', abutBlock: '#3f3f46', abutBase: '#27272a', abutMortar: '#11070b' },
+    6: { stone: '#1b3a2c', stoneDark: '#0e2119', ledge: '#122a1f', shade: '#06120d', rim: '#34d399', mist: 'rgba(0, 230, 118, 0.2)', abutCap: '#64748b', abutBlock: '#334155', abutBase: '#0f172a', abutMortar: '#050b09' }
   };
 
-  /** Render chasm abysses with minimalist broken capstones and stepped cliff edges. */
-  function drawStagePits(ctx, w, h, camX, pits, levelId) {
+  /** Render chasm abysses with dressed stone abutments under bridges and minimalist stepped cliffs elsewhere. */
+  function drawStagePits(ctx, w, h, camX, pits, levelId, bridges = []) {
     const pal = PIT_EDGE_PALETTES[levelId] || PIT_EDGE_PALETTES[1];
     const rockSteps = [
       [16, 30, 5],
@@ -1787,17 +1791,36 @@ window.PixelBackgrounds = (() => {
     ];
     for (const pit of pits) {
       const pxX = Math.round(pit.x - camX);
-      if (pxX + pit.w < -20 || pxX > w + 20) continue;
+      if (pxX + pit.w < -24 || pxX > w + 24) continue;
 
       ctx.fillStyle = '#02040a';
       ctx.fillRect(pxX, GROUND_Y, pit.w, h - GROUND_Y);
       ctx.fillStyle = pal.mist;
       ctx.fillRect(pxX, h - 18, pit.w, 18);
 
-      // Stepped natural cliff edges on both left (inwardDir = 1) and right (inwardDir = -1) banks
+      const hasBridge = bridges.some((br) => br.x < pit.x + pit.w && br.x + br.w > pit.x);
+
       for (const inwardDir of [1, -1]) {
         const edgeX = inwardDir > 0 ? pxX : pxX + pit.w;
-        // Chipped top capstone corner
+        if (hasBridge) {
+          // Clean engineered cut-stone abutment retaining wall even when bridge span itself is broken
+          const ax = inwardDir > 0 ? edgeX - 14 : edgeX;
+          ctx.fillStyle = pal.abutCap;
+          ctx.fillRect(ax - 1, GROUND_Y - 1, 16, 5);
+          ctx.fillStyle = pal.abutBase;
+          ctx.fillRect(ax, GROUND_Y + 4, 14, h - GROUND_Y - 4);
+          for (let ry = GROUND_Y + 4; ry < h; ry += 12) {
+            ctx.fillStyle = pal.abutMortar;
+            ctx.fillRect(ax, ry, 14, 1);
+            ctx.fillStyle = pal.abutBlock;
+            ctx.fillRect(ax + (inwardDir > 0 ? 10 : 1), ry + 1, 3, Math.min(10, h - ry - 1));
+            ctx.fillStyle = pal.abutMortar;
+            ctx.fillRect(ax + 6, ry + 1, 1, Math.min(10, h - ry - 1));
+          }
+          continue;
+        }
+
+        // Unbridged open chasm: chipped top capstone + subtle turf rim + stepped rocky strata
         ctx.fillStyle = '#02040a';
         ctx.fillRect(inwardDir > 0 ? edgeX - 2 : edgeX - 1, GROUND_Y, 3, 2);
         const bevelX = inwardDir > 0 ? edgeX - 4 : edgeX;
@@ -1808,7 +1831,6 @@ window.PixelBackgrounds = (() => {
         ctx.fillStyle = pal.rim;
         ctx.fillRect(inwardDir > 0 ? edgeX - 3 : edgeX, GROUND_Y + 1, 3, 2);
 
-        // Stepped subterranean rock strata
         for (const [sy0, sy1, sw] of rockSteps) {
           const sh = sy1 - sy0;
           if (sh <= 0) continue;
@@ -1821,6 +1843,102 @@ window.PixelBackgrounds = (() => {
         }
       }
     }
+  }
+
+  const FLORA_PALETTES = {
+    1: { dark: '#064e3b', mid: '#0f766e', hi: '#16a34a', bloom: '#a855f7', tip: '#67e8f9' },
+    2: { dark: '#292524', mid: '#3f2e1f', hi: '#65492c', bloom: '#ea580c', tip: '#fdba74' },
+    3: { dark: '#052e16', mid: '#14532d', hi: '#16a34a', bloom: '#4ade80', tip: '#bbf7d0' },
+    4: { dark: '#0f2933', mid: '#154454', hi: '#0d7480', bloom: '#38bdf8', tip: '#bae6fd' },
+    5: { dark: '#271319', mid: '#3f1d28', hi: '#5c2436', bloom: '#fb7185', tip: '#fda4af' },
+    6: { dark: '#042f2e', mid: '#065f46', hi: '#10b981', bloom: '#34d399', tip: '#a7f3d0' }
+  };
+
+  function drawFloraSprite(ctx, sx, sy, kind, pal, overhangDir = 0) {
+    if (kind === 0) {
+      // Mossy Fern (with optional small hanging frond over edge)
+      ctx.fillStyle = pal.dark;
+      ctx.fillRect(sx - 1, sy - 5, 2, 5);
+      ctx.fillStyle = pal.mid;
+      ctx.fillRect(sx - 5, sy - 3, 4, 1);
+      ctx.fillRect(sx + 1, sy - 4, 4, 1);
+      ctx.fillStyle = pal.hi;
+      ctx.fillRect(sx - 3, sy - 7, 2, 2);
+      ctx.fillRect(sx + 1, sy - 8, 2, 2);
+      if (overhangDir !== 0) {
+        ctx.fillStyle = pal.mid;
+        ctx.fillRect(sx + overhangDir * 2, sy, 2, 4);
+        ctx.fillStyle = pal.dark;
+        ctx.fillRect(sx + overhangDir * 3, sy + 4, 1, 3);
+      }
+    } else if (kind === 1) {
+      // Scottish Heather / Bloom sprig
+      ctx.fillStyle = pal.dark;
+      ctx.fillRect(sx - 2, sy - 6, 4, 6);
+      ctx.fillStyle = pal.hi;
+      ctx.fillRect(sx - 4, sy - 4, 8, 3);
+      ctx.fillStyle = pal.bloom;
+      ctx.fillRect(sx - 3, sy - 6, 1, 2);
+      ctx.fillRect(sx, sy - 8, 2, 2);
+      ctx.fillRect(sx + 2, sy - 5, 1, 2);
+    } else if (kind === 2) {
+      // Slender Reeds
+      ctx.fillStyle = pal.hi;
+      ctx.fillRect(sx - 3, sy - 8, 1, 8);
+      ctx.fillRect(sx, sy - 12, 1, 12);
+      ctx.fillRect(sx + 3, sy - 10, 1, 10);
+      ctx.fillStyle = pal.tip;
+      ctx.fillRect(sx, sy - 12, 2, 2);
+      ctx.fillRect(sx + 3, sy - 10, 2, 2);
+    } else {
+      // Overhanging Creeping Bramble / Hanging Vine (drapes down past lip)
+      ctx.fillStyle = pal.dark;
+      ctx.fillRect(sx - 5, sy - 2, 10, 2);
+      ctx.fillStyle = pal.mid;
+      ctx.fillRect(sx - 3, sy - 4, 3, 2);
+      ctx.fillRect(sx + 1, sy - 3, 3, 2);
+      ctx.fillStyle = pal.hi;
+      ctx.fillRect(sx - 1, sy, 2, 5);
+      ctx.fillRect(sx + (overhangDir || 1) * 2, sy + 2, 1, 6);
+      ctx.fillStyle = pal.dark;
+      ctx.fillRect(sx, sy + 5, 1, 4);
+    }
+  }
+
+  /** Render sparse, muted floor & platform vegetation with natural overhanging sprigs. */
+  function drawStageFlora(ctx, w, camX, level, platforms, pits) {
+    const id = level.id || 1;
+    const pal = FLORA_PALETTES[id] || FLORA_PALETTES[1];
+    const bridges = level.bridges || [];
+    const maxLen = level.stageLength || 5200;
+
+    // 1. Sparse Ground Flora (~240px apart, skipping pits & bridge decks)
+    for (let wx = 195; wx < maxLen - 160; wx += 235) {
+      const hash = ((wx * 2654435761) >>> 0) % 100;
+      if (hash < 22) continue;
+      const fx = wx + ((hash % 41) - 20);
+      const sx = Math.round(fx - camX);
+      if (sx < -20 || sx > w + 20) continue;
+      if (pits.some((pt) => fx >= pt.x - 16 && fx <= pt.x + pt.w + 16)) continue;
+      if (bridges.some((br) => fx >= br.x - 12 && fx <= br.x + br.w + 12)) continue;
+      // Sparse creeping vines overhang the top stone lip every few tufts
+      const kind = hash % 4;
+      const overhangDir = kind === 3 || hash > 72 ? (hash % 2 === 0 ? 1 : -1) : 0;
+      drawFloraSprite(ctx, sx, GROUND_Y + 1, kind, pal, overhangDir);
+    }
+
+    // 2. Sparse Platform Flora (on ~40% of elevated platforms, perched & overhanging near edges)
+    platforms.forEach((plat, idx) => {
+      if (idx % 3 !== 0 && idx % 5 !== 2) return;
+      const onRightEdge = idx % 2 === 1;
+      const px = onRightEdge ? plat.x + plat.w - 14 : plat.x + 14;
+      const sx = Math.round(px - camX);
+      if (sx < -24 || sx > w + 24) return;
+      const sy = Math.round(plat.y);
+      // Alternate trailing bramble vine vs edge fern so platforms get delicate hanging silhouettes
+      const kind = idx % 2 === 0 ? 3 : 0;
+      drawFloraSprite(ctx, sx, sy + 1, kind, pal, onRightEdge ? 1 : -1);
+    });
   }
 
   /** Render stage-themed intact and broken chasm bridges from level.bridges. */
@@ -2000,7 +2118,8 @@ window.PixelBackgrounds = (() => {
 
     blitTiledLayer(ctx, L.ground, camX, GROUND_Y);
 
-    drawStagePits(ctx, w, h, camX, pitsOverride || level.pits || [], level.id || 1);
+    const pits = pitsOverride || level.pits || [];
+    drawStagePits(ctx, w, h, camX, pits, level.id || 1, level.bridges || []);
     drawStageBridges(ctx, w, h, camX, level);
 
     const platforms = platformsOverride || level.platforms || [];
@@ -2012,6 +2131,8 @@ window.PixelBackgrounds = (() => {
       }
       ctx.drawImage(L.platCache.get(plat.w), sx, Math.round(plat.y));
     }
+
+    drawStageFlora(ctx, w, camX, level, platforms, pits);
     ctx.restore();
   }
 
