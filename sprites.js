@@ -432,11 +432,15 @@ window.SpriteRenderer = (() => {
     // Hero Head & Hair / Wimple
     if (player.hero === 'agnes') {
       if (armor === 'drawers') {
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(-13, 0, 8, 22);
         ctx.fillStyle = '#fed7aa';
         ctx.fillRect(-7, -2, 14, 13);
         ctx.fillStyle = '#451a03';
         ctx.fillRect(-8, -5, 16, 6);
-        ctx.fillRect(-10, -2, 4, 7);
+        ctx.fillRect(-14, -2, 7, 9);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(-8, -1, 2, 6);
       } else {
         ctx.fillStyle = '#f8fafc';
         ctx.fillRect(-8, -3, 15, 15);
