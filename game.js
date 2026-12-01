@@ -941,10 +941,10 @@
       const armorToUse = keepArmor || (this.player && this.player.armor) || this.options.armor || 'iron';
       this.loadLevel(levelIdx, jumpToBoss, armorToUse);
       if (!jumpToBoss && levelIdx === 0) {
-        if (this._keepStartingWeapons && this.unlockedWeapons.length > 0) {
+        if (this._keepStartingWeapons) {
           this._keepStartingWeapons = false;
-          if (!this.player.weapon || this.player.weapon === 'fist') {
-            this.player.weapon = this.unlockedWeapons[0];
+          if (!this.unlockedWeapons.includes(this.player.weapon)) {
+            this.player.weapon = this.unlockedWeapons[0] || 'fist';
           }
         } else {
           this._keepStartingWeapons = false;
@@ -1005,6 +1005,35 @@
       }
     }
 
+    activateTrainingStep(step) {
+      const lvl = this.getActiveLevel();
+      const p = this.player;
+      this.trainingPhase = 'active';
+      if (step.id === 'smite') p.smiteCharge = 1.0;
+      if (step.id === 'equip_holywater' || step.id === 'equip_crucifix') {
+        const target = step.id === 'equip_holywater' ? 'holywater' : 'crucifix';
+        if (p.weapon === target) {
+          this.advanceTrainingStep();
+          return;
+        }
+        if (!this.unlockedWeapons.includes(target)) {
+          // Relics were dropped from an earlier hit: keep movement unlocked so player can recover them
+          if (!this.pickups.some((pk) => pk.kind === target && Math.abs(pk.x - p.x) < 260)) {
+            this.pickups.push({
+              x: Math.max(40, Math.min(lvl.stageLength - 60, p.x + 56)),
+              y: GROUND_Y - 22,
+              kind: target,
+              life: 999,
+              pickupDelay: 0.25
+            });
+          }
+          this.trainingPaused = false;
+          return;
+        }
+      }
+      this.trainingPaused = Boolean(step.pause);
+    }
+
     advanceTrainingStep() {
       const lvl = this.getActiveLevel();
       const p = this.player;
@@ -1028,16 +1057,7 @@
 
       const nextStep = lvl.trainingSteps[this.trainingStepIdx];
       if (nextStep.triggerX === null || p.x >= nextStep.triggerX) {
-        this.trainingPhase = 'active';
-        if (nextStep.id === 'smite') p.smiteCharge = 1.0;
-        if (
-          (nextStep.id === 'equip_holywater' && p.weapon === 'holywater') ||
-          (nextStep.id === 'equip_crucifix' && p.weapon === 'crucifix')
-        ) {
-          this.advanceTrainingStep();
-          return;
-        }
-        this.trainingPaused = Boolean(nextStep.pause);
+        this.activateTrainingStep(nextStep);
       } else {
         this.trainingPhase = 'waiting_trigger';
         this.trainingPaused = false;
@@ -1052,23 +1072,21 @@
 
       if (this.trainingPhase === 'waiting_trigger') {
         if (step.triggerX === null || p.x >= step.triggerX) {
-          this.trainingPhase = 'active';
-          if (step.id === 'smite') p.smiteCharge = 1.0;
-          if (
-            (step.id === 'equip_holywater' && p.weapon === 'holywater') ||
-            (step.id === 'equip_crucifix' && p.weapon === 'crucifix')
-          ) {
-            this.advanceTrainingStep();
-            return;
-          }
-          this.trainingPaused = Boolean(step.pause);
+          this.activateTrainingStep(step);
         }
         return;
       }
 
-      if (this.trainingPhase === 'active' && step.id === 'move') {
-        if (p.x >= 260) {
+      if (this.trainingPhase === 'active') {
+        if (step.id === 'move' && p.x >= 260) {
           this.advanceTrainingStep();
+        } else if ((step.id === 'equip_holywater' || step.id === 'equip_crucifix') && !this.trainingPaused) {
+          const target = step.id === 'equip_holywater' ? 'holywater' : 'crucifix';
+          if (p.weapon === target) {
+            this.advanceTrainingStep();
+          } else if (this.unlockedWeapons.includes(target)) {
+            this.trainingPaused = Boolean(step.pause);
+          }
         }
       }
     }
@@ -1230,7 +1248,30 @@
         p.invulnTimer = 1.6;
         SFX.armorBreak();
         this.spawnBurst(p.x, p.y + 20, '#94a3b8', 22);
-        if (!this.inTraining && (this.unlockedWeapons.length > 0 || p.weapon !== 'fist')) {
+        if (this.unlockedWeapons.length > 0 || p.weapon !== 'fist') {
+          if (this.inTraining) {
+            const lvl = this.getActiveLevel();
+            const dropped = this.unlockedWeapons.length > 0 ? [...this.unlockedWeapons] : [p.weapon];
+            dropped.forEach((kind, idx) => {
+              if (kind && kind !== 'fist') {
+                const dropX = Math.max(40, Math.min(lvl.stageLength - 60, p.x + (idx === 0 ? 52 : -44)));
+                this.pickups.push({
+                  x: dropX,
+                  y: GROUND_Y - 22,
+                  kind,
+                  life: 999,
+                  pickupDelay: 0.45
+                });
+              }
+            });
+            this.floatingTexts.push({
+              x: p.x,
+              y: p.y - 22,
+              text: 'RELICS DROPPED! RECOVER THEM!',
+              color: '#fbbf24',
+              life: 2.2
+            });
+          }
           this.unlockedWeapons = [];
           p.weapon = 'fist';
         }
@@ -2268,7 +2309,7 @@
       b.x = Math.max(lvl.bossArenaX - 130, Math.min(lvl.bossArenaX + 530, b.x));
 
       if (b.attackTimer <= 0) {
-        b.attackTimer = b.phase === 2 ? 0.78 : (lvl.id === 1 ? 0.88 : 1.05);
+        b.attackTimer = b.phase === 2 ? 0.78 : (lvl.id === 1 ? 0.96 : 1.05);
         b.patternIdx = (b.patternIdx + 1) % 3;
 
         if (b.patternIdx === 0) {
@@ -2307,13 +2348,12 @@
         }
       }
 
-      // Boss body collision with Johnathan (respects crouching hurtbox)
+      // Boss body collision with Johnathan (2-tier torso/head hurtbox so single-jump stays unsafe while accurate double-jumps clear)
       const hb = this.getPlayerHurtbox();
-      if (
-        Math.abs(b.x - p.x) < b.width * 0.45 &&
-        b.y + b.height > hb.top &&
-        b.y < hb.bottom
-      ) {
+      const dx = Math.abs(b.x - p.x);
+      const hitTorso = dx < b.width * 0.45 && b.y + b.height > hb.top && b.y + 32 < hb.bottom;
+      const hitHead = dx < b.width * 0.26 && b.y + 32 >= hb.top && b.y < hb.bottom;
+      if (hitTorso || hitHead) {
         this.hurtPlayer();
       }
     }
@@ -3541,8 +3581,12 @@
             ctx.restore();
           }
           const bSpeaker = this.trainingPaused ? `${step.speaker}  •  PAUSED` : step.speaker;
-          const instrText =
-            this.inputMode === 'gamepad'
+          const missingTarget =
+            (step.id === 'equip_holywater' && !this.unlockedWeapons.includes('holywater')) ||
+            (step.id === 'equip_crucifix' && !this.unlockedWeapons.includes('crucifix'));
+          const instrText = missingTarget
+            ? 'Armor shattered and scattered your relics! Pick up the glowing relic nearby.'
+            : this.inputMode === 'gamepad'
               ? step.padText || step.text
               : this.inputMode === 'touch'
                 ? step.touchText || step.text

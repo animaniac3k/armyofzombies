@@ -794,13 +794,28 @@ window.SpriteRenderer = (() => {
     ctx.fillText(livesTxt, 130, 13);
     ctx.imageSmoothingEnabled = false;
 
-    ctx.fillStyle = '#fde047';
+    const smiteCharge = Math.max(0, Math.min(1, hud.smiteCharge ?? 1));
+    const smiteReady = smiteCharge >= 1;
+    const smiteFill = smiteReady ? 108 : Math.min(105, Math.round(108 * smiteCharge));
+
+    ctx.fillStyle = smiteReady ? '#fde047' : '#ca8a04';
     ctx.fillRect(77, 31, 2, 8);
     ctx.fillRect(75, 33, 6, 2);
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.7)';
+    ctx.fillStyle = smiteReady ? 'rgba(253, 224, 71, 0.9)' : 'rgba(148, 163, 184, 0.35)';
+    ctx.fillRect(85, 32, 110, 6);
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
     ctx.fillRect(86, 33, 108, 4);
-    ctx.fillStyle = '#fde047';
-    ctx.fillRect(86, 33, Math.round(108 * Math.min(1, hud.smiteCharge ?? 1)), 4);
+    ctx.fillStyle = smiteReady ? '#fef08a' : '#d97706';
+    ctx.fillRect(86, 33, smiteFill, 4);
+    if (smiteReady) {
+      ctx.imageSmoothingEnabled = true;
+      ctx.font = 'bold 8.5px "Crimson Pro", Georgia, serif';
+      ctx.fillStyle = '#020617';
+      ctx.fillText('[E] SMITE', 200, 31);
+      ctx.fillStyle = '#fde047';
+      ctx.fillText('[E] SMITE', 199, 30);
+      ctx.imageSmoothingEnabled = false;
+    }
 
     if (hud.showProgress !== false) {
       const cx = Math.round(w / 2);
@@ -854,9 +869,11 @@ window.SpriteRenderer = (() => {
   function drawArcadeHUD(ctx, w, h, hud, level) {
     const sc = Math.max(1, Math.min(3, (ctx.getTransform && ctx.getTransform().a) || 1));
     const slots = Array.isArray(hud.weapons) && hud.weapons.length > 0 ? hud.weapons.slice(0, 2) : ['fist'];
-    const smitePx = Math.round(108 * Math.min(1, hud.smiteCharge ?? 1));
+    const smiteCharge = Math.max(0, Math.min(1, hud.smiteCharge ?? 1));
+    const smiteReady = smiteCharge >= 1;
+    const smiteKey = smiteReady ? 'R' : Math.min(105, Math.round(108 * smiteCharge));
     const progPx = Math.round(152 * Math.max(0, Math.min(1, hud.progress ?? 0.5)));
-    const key = `${w}|${sc}|${level.roman}:${level.id}|${hud.weapon || 'fist'}|${slots.join(',')}|${hud.armor || 'iron'}|${hud.lives ?? 3}|${smitePx}|${hud.showProgress !== false}|${progPx}|${hud.score || 0}|${hud.timeLeft ?? 180}`;
+    const key = `${w}|${sc}|${level.roman}:${level.id}|${hud.weapon || 'fist'}|${slots.join(',')}|${hud.armor || 'iron'}|${hud.lives ?? 3}|${smiteKey}|${hud.showProgress !== false}|${progPx}|${hud.score || 0}|${hud.timeLeft ?? 180}`;
     const cw = Math.round(w * sc);
     const ch = Math.round(50 * sc);
     if (!HUD_CACHE.canvas || HUD_CACHE.canvas.width !== cw || HUD_CACHE.canvas.height !== ch) {
