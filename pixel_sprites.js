@@ -768,9 +768,9 @@ window.PixelSprites = (() => {
 
     // Flowing Nun's Rear Veil (for armored forms)
     if (armor !== 'drawers') {
-      const veilDark = armor === 'golden' ? '#92400e' : '#060911';
-      const veilMid = armor === 'golden' ? '#b45309' : '#0f172a';
-      const veilHi = armor === 'golden' ? '#fbbf24' : '#1e293b';
+      const veilDark = armor === 'golden' ? '#92400e' : '#2b3038';
+      const veilMid = armor === 'golden' ? '#b45309' : '#3f4551';
+      const veilHi = armor === 'golden' ? '#fbbf24' : '#58606f';
       const flare = isRun ? [4, 3, 4][runIdx] : poseName === 'jump' ? 4 : poseName === 'idle2' ? 2 : 1;
       const wavePhase = isRun ? runIdx * 1.6 : poseName === 'idle2' ? 1.8 : 0.2;
       for (let cy = 0; cy < 24; cy++) {
@@ -796,12 +796,13 @@ window.PixelSprites = (() => {
         rect(ctx, ox + 2, oy + 40, 8, 5, '#78350f');
         rect(ctx, ox - 12, oy + 40, 7, 5, '#451a03');
       } else {
-        const robe = armor === 'golden' ? '#b45309' : '#0b0f19';
+        const robe = armor === 'golden' ? '#b45309' : '#3f4551';
+        const robeFold = armor === 'golden' ? '#d97706' : '#525967';
         rect(ctx, ox - 8, oy + 25, 16, 12, robe);
-        rect(ctx, ox + 1, oy + 30, 7, 10, robe);
+        rect(ctx, ox + 1, oy + 30, 7, 10, robeFold);
         rect(ctx, ox - 10, oy + 35, 11, 5, robe);
-        rect(ctx, ox + 1, oy + 40, 9, 5, '#1e293b');
-        rect(ctx, ox - 12, oy + 40, 8, 5, '#090d16');
+        rect(ctx, ox + 1, oy + 40, 9, 5, '#2b3038');
+        rect(ctx, ox - 12, oy + 40, 8, 5, '#1d2026');
       }
     } else if (armor === 'drawers') {
       // Classic Ghosts 'n Goblins White Linen Shift with Red Cross Embroidery
@@ -817,14 +818,14 @@ window.PixelSprites = (() => {
       linePx(ctx, tx + 2 + lLeg, oy + 48, tx + 1 + lLeg, oy + 53, '#fed7aa', 4);
       rect(ctx, tx + 1 + lLeg, oy + 53, 8, 4, '#78350f');
     } else {
-      const robe = armor === 'golden' ? '#b45309' : '#0b0f19';
-      const robeShade = armor === 'golden' ? '#92400e' : '#060911';
+      const robe = armor === 'golden' ? '#b45309' : '#3f4551';
+      const robeShade = armor === 'golden' ? '#92400e' : '#2b3038';
       linePx(ctx, tx - 3, oy + 38, tx - 5 + rLeg, oy + 46, robeShade, 4);
       linePx(ctx, tx - 5 + rLeg, oy + 46, tx - 4 + rLeg, oy + 52, robe, 4);
-      rect(ctx, tx - 6 + rLeg, oy + 52, 7, 5, '#090d16');
+      rect(ctx, tx - 6 + rLeg, oy + 52, 7, 5, '#1d2026');
       linePx(ctx, tx + 2, oy + 38, tx + 2 + lLeg, oy + 46, robe, 5);
       linePx(ctx, tx + 2 + lLeg, oy + 46, tx + 1 + lLeg, oy + 52, robe, 4);
-      rect(ctx, tx + 1 + lLeg, oy + 52, 8, 5, '#1e293b');
+      rect(ctx, tx + 1 + lLeg, oy + 52, 8, 5, '#2b3038');
       px(ctx, tx + 4 + lLeg, oy + 53, '#94a3b8');
     }
 
@@ -840,12 +841,13 @@ window.PixelSprites = (() => {
       rect(ctx, tx - 7, oy + 33, 15, 3, '#78350f');
       rect(ctx, tx, oy + 33, 3, 3, '#fef08a');
     } else if (armor === 'iron') {
-      rect(ctx, tx - 7, oy + 16, 15, 28, '#090d16');
-      rect(ctx, tx - 5, oy + 17, 12, 26, '#111827');
-      rect(ctx, tx - 9, oy + 15, 18, 4, '#111827');
-      rect(ctx, tx - 8, oy + 15, 16, 2, '#1f2937');
-      rect(ctx, tx - 7, oy + 33, 15, 3, '#060911');
-      rect(ctx, tx, oy + 33, 3, 3, '#94a3b8');
+      rect(ctx, tx - 7, oy + 16, 15, 28, '#2b3038');
+      rect(ctx, tx - 5, oy + 17, 12, 26, '#3f4551');
+      rect(ctx, tx - 3, oy + 18, 9, 24, '#4c5361');
+      rect(ctx, tx - 9, oy + 15, 18, 4, '#3f4551');
+      rect(ctx, tx - 8, oy + 15, 16, 2, '#58606f');
+      rect(ctx, tx - 7, oy + 33, 15, 3, '#1d2026');
+      rect(ctx, tx, oy + 33, 3, 3, '#cbd5e1');
       rect(ctx, tx + 2, oy + 19, 2, 11, '#ffffff');
       rect(ctx, tx - 1, oy + 22, 8, 2, '#ffffff');
     } else {
@@ -865,7 +867,7 @@ window.PixelSprites = (() => {
       rect(ctx, tx - 8, oy + 2, 4, 6, '#451a03'); // hair bun
       rect(ctx, tx - 6, oy + 3, 2, 7, '#78350f');
     } else {
-      const capCol = armor === 'golden' ? '#b45309' : '#0f172a';
+      const capCol = armor === 'golden' ? '#b45309' : '#2b3038';
       const capRim = armor === 'golden' ? '#fde047' : '#f8fafc';
       // White wimple framing face & neck
       rect(ctx, tx - 6, oy + 2, 13, 15, '#f8fafc');
@@ -888,8 +890,8 @@ window.PixelSprites = (() => {
     }
 
     // Articulated Arm
-    const armClr = armor === 'golden' ? '#fbbf24' : armor === 'iron' ? '#111827' : '#f8fafc';
-    const armShade = armor === 'golden' ? '#d97706' : armor === 'iron' ? '#090d16' : '#cbd5e1';
+    const armClr = armor === 'golden' ? '#fbbf24' : armor === 'iron' ? '#4c5361' : '#f8fafc';
+    const armShade = armor === 'golden' ? '#d97706' : armor === 'iron' ? '#2b3038' : '#cbd5e1';
     if (poseName === 'punch') {
       rect(ctx, tx + 3, oy + 17, 16, 4, armClr);
       rect(ctx, tx + 3, oy + 20, 16, 1, armShade);
