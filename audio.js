@@ -257,8 +257,8 @@ window.GameAudio = (() => {
       if (!canPlayCue('ambient_voice', 2200) || !canPlayCue('crow', 3200)) return;
       ensureContext();
       const j = 0.94 + Math.random() * 0.12;
-      playTone(sfxGain, 720 * j, 0.13, 'sawtooth', 0.085, 510 * j, 1750);
-      playTone(sfxGain, 690 * j, 0.15, 'sawtooth', 0.075, 450 * j, 1650, 0.14);
+      playTone(sfxGain, 720 * j, 0.13, 'sawtooth', 0.135, 510 * j, 1750);
+      playTone(sfxGain, 690 * j, 0.15, 'sawtooth', 0.115, 450 * j, 1650, 0.14);
     },
 
     batScreech() {
