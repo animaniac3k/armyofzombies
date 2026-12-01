@@ -286,6 +286,18 @@
       });
     }
 
+    isModifierKey(code) {
+      return (
+        code.startsWith('Shift') ||
+        code.startsWith('Control') ||
+        code.startsWith('Alt') ||
+        code.startsWith('Meta') ||
+        code === 'CapsLock' ||
+        code === 'NumLock' ||
+        code === 'ScrollLock'
+      );
+    }
+
     onKeyDown(code) {
       if (this.screenMode === 'title') {
         const count = (this.ui && this.ui.getTitleMenuCount ? this.ui.getTitleMenuCount() : 4) || 4;
@@ -318,7 +330,7 @@
       }
 
       if (this.screenMode === 'victory') {
-        if (code === 'Enter' || code === 'Space' || code === 'Escape') {
+        if (!this.isModifierKey(code)) {
           this.returnToTitle();
         }
         return;
@@ -343,7 +355,7 @@
           }
           return;
         }
-        if (code === 'Enter' || code === 'Space' || code === 'KeyJ' || code === 'KeyZ' || code === 'Escape') {
+        if (!this.isModifierKey(code)) {
           this.advanceWorldMap();
         }
         return;
@@ -352,7 +364,7 @@
       if (this.screenMode === 'cutscene') {
         if (code === 'Escape') {
           this.skipCutscene();
-        } else if (code === 'Enter' || code === 'Space' || code === 'KeyJ' || code === 'KeyZ') {
+        } else if (!this.isModifierKey(code)) {
           this.advanceCutscene();
         }
         return;
@@ -386,7 +398,7 @@
       }
 
       if (this.gameOver || this.stageCleared) {
-        if (code === 'Enter' || code === 'Space') {
+        if (!this.isModifierKey(code)) {
           if (this.stageCleared) {
             this.returnToTitle();
           } else {
@@ -402,7 +414,7 @@
       }
 
       if (this.waitingForStart) {
-        if (code === 'KeyJ' || code === 'KeyZ' || code === 'Space') {
+        if (!this.isModifierKey(code)) {
           this.waitingForStart = false;
           this.bannerTimer = 0;
         }
@@ -575,6 +587,156 @@
       return this.inTraining && window.TRAINING_LEVEL ? window.TRAINING_LEVEL : window.GAME_LEVELS[this.levelIndex];
     }
 
+    populateStageEnemies(lvl, minSpawnX = 0) {
+      const archetypes = lvl.enemies;
+      if (this.inTraining && lvl.trainingSpawns) {
+        lvl.trainingSpawns.forEach((sp, idx) => {
+          if (sp.x < minSpawnX) return;
+          const arch = archetypes[sp.archIdx % archetypes.length];
+          const isAir = arch.behavior === 'swoop' || arch.behavior === 'homing_wisp';
+          const spawnY = sp.y !== undefined ? sp.y : isAir ? 175 : GROUND_Y - arch.height;
+          this.enemies.push({
+            ...arch,
+            x: sp.x,
+            y: spawnY,
+            baseY: spawnY,
+            dir: -1,
+            vx: 0,
+            vy: 0,
+            onGround: !isAir,
+            canJumpGaps: false,
+            fireTimer: 1.5,
+            frame: (idx * 0.25) % 1
+          });
+        });
+        return;
+      }
+
+      // Seeded organic encounter clusters + staggered 2-enemy opener + ~40% extra ground cannon fodder
+      let seed = (lvl.id * 9173 + 1337) >>> 0;
+      const nextRand = () => {
+        seed = (seed * 1664525 + 1013904223) >>> 0;
+        return seed / 4294967296;
+      };
+      const isAirArch = (a) =>
+        a.behavior === 'swoop' || a.behavior === 'homing_wisp' || a.behavior === 'diagonal_ring';
+      const isRangedArch = (a) =>
+        ['throw_arc', 'lob_fire', 'cult_bolt', 'musket_shot', 'summon'].includes(a.behavior);
+      const fastGround = archetypes.filter(
+        (a) => !isAirArch(a) && !isRangedArch(a) && a.behavior !== 'golem_smash'
+      );
+      const allGroundMelee = archetypes.filter((a) => !isAirArch(a) && !isRangedArch(a));
+      const airArches = archetypes.filter(isAirArch);
+      const rangedArches = archetypes.filter(isRangedArch);
+
+      const frontWalker = fastGround[0] || allGroundMelee[0] || archetypes[0];
+      const secondWalker = fastGround[1] || fastGround[0] || allGroundMelee[0] || archetypes[0];
+      const openingFlyer = airArches[0] || archetypes[archetypes.length - 1];
+      const backlineThreat = rangedArches[0] || allGroundMelee[1] || archetypes[1 % archetypes.length];
+
+      // Basic melee cannon-fodder template (keeps ranged/elite pressure unchanged)
+      const fodderPool = fastGround.filter((a) => a.behavior !== 'shield_march');
+      const baseFodder =
+        fodderPool.find((a) => a.behavior !== 'leap') ||
+        fodderPool[0] || {
+          type: 'grave_zombie',
+          name: 'Catacomb Thrall',
+          hp: 2,
+          speed: 66,
+          width: 30,
+          height: 46,
+          behavior: 'lurch',
+          score: 100
+        };
+      const fodderArch = {
+        ...baseFodder,
+        hp: Math.min(2, baseFodder.hp || 2),
+        speed: Math.min(74, baseFodder.speed || 68),
+        behavior: baseFodder.behavior === 'leap' ? 'lurch' : baseFodder.behavior
+      };
+
+      // Opening screen shows front walker + crow swooping from right edge; second wave + fodder follow
+      const spawnEntries = [
+        { x: 435, arch: frontWalker },
+        { x: 615, arch: fodderArch, isFodder: true },
+        { x: 765, arch: openingFlyer, airY: 215 },
+        { x: 890, arch: secondWalker },
+        { x: 985, arch: backlineThreat }
+      ];
+
+      // Organic clusters of 2-3 foes + 1 extra cannon-fodder shambler without altering pack cadence
+      let cursorX = 1135;
+      let lastType = null;
+      while (cursorX < lvl.bossArenaX - 180) {
+        const packStartX = cursorX;
+        const packSize = nextRand() < 0.35 ? 3 : 2;
+        for (let k = 0; k < packSize && cursorX < lvl.bossArenaX - 180; k++) {
+          let pick = archetypes[Math.floor(nextRand() * archetypes.length)];
+          if (pick.type === lastType && archetypes.length > 1) {
+            pick = archetypes[(archetypes.indexOf(pick) + 1 + Math.floor(nextRand() * (archetypes.length - 1))) % archetypes.length];
+          }
+          lastType = pick.type;
+          spawnEntries.push({ x: Math.round(cursorX), arch: pick });
+          cursorX += 70 + nextRand() * 44;
+        }
+        // Extra in-pack cannon fodder placed between cluster members
+        const fodderX = Math.round(packStartX + 42 + nextRand() * 26);
+        if (fodderX < lvl.bossArenaX - 180) {
+          spawnEntries.push({ x: fodderX, arch: fodderArch, isFodder: true });
+        }
+        const gapBase = lvl.id === 1 ? 185 : lvl.id === 2 ? 172 : 160;
+        const gap = gapBase + nextRand() * 80;
+        // Occasional wandering fodder in wider breathing gaps
+        if (nextRand() < 0.35 && cursorX + gap * 0.5 < lvl.bossArenaX - 200) {
+          spawnEntries.push({ x: Math.round(cursorX + gap * 0.5), arch: fodderArch, isFodder: true });
+        }
+        cursorX += gap;
+      }
+
+      spawnEntries.forEach((entry, idx) => {
+        const arch = entry.arch;
+        const isAir = isAirArch(arch);
+        let spawnX = entry.x;
+        if (!isAir) {
+          const openGap = isOverOpenChasm(lvl, spawnX, -14);
+          if (openGap) spawnX = openGap.x + openGap.w + 20;
+          if (spawnX >= lvl.bossArenaX - 180) return;
+        }
+        if (spawnX < minSpawnX) return;
+        const airY =
+          entry.airY !== undefined
+            ? entry.airY
+            : arch.behavior === 'diagonal_ring'
+              ? 135 + Math.round(nextRand() * 40)
+              : 170 + Math.round(nextRand() * 68);
+        const speedJitter = Math.round(arch.speed * (0.93 + nextRand() * 0.18));
+        this.enemies.push({
+          ...arch,
+          speed: speedJitter,
+          x: spawnX,
+          y: isAir ? airY : GROUND_Y - arch.height,
+          baseY: isAir ? airY : GROUND_Y - arch.height,
+          dir: -1,
+          vx: 0,
+          vy: 0,
+          onGround: !isAir,
+          canJumpGaps:
+            !entry.isFodder &&
+            !isAir &&
+            arch.behavior !== 'golem_smash' &&
+            arch.behavior !== 'summon' &&
+            nextRand() < 0.68,
+          fireTimer: 1.0 + nextRand() * 0.9,
+          leapCooldown: 0.7 + nextRand() * 0.4,
+          patrolTimer: 0,
+          telegraphTimer: 0,
+          pendingAction: null,
+          shieldFlash: 0,
+          frame: (idx * 0.25) % 1
+        });
+      });
+    }
+
     loadLevel(idx, jumpToBoss = false, keepArmor = 'iron') {
       this.levelIndex = idx;
       const lvl = this.getActiveLevel();
@@ -602,113 +764,7 @@
       this.platforms = lvl.platforms.map((pl) => ({ ...pl }));
       this.chests = lvl.chests.map((c) => ({ ...c, opened: false, trapped: this.inTraining ? false : Math.random() < 0.2 }));
 
-      // Populate stage enemies
-      const archetypes = lvl.enemies;
-      if (this.inTraining && lvl.trainingSpawns) {
-        lvl.trainingSpawns.forEach((sp, idx) => {
-          const arch = archetypes[sp.archIdx % archetypes.length];
-          const isAir = arch.behavior === 'swoop' || arch.behavior === 'homing_wisp';
-          const spawnY = sp.y !== undefined ? sp.y : isAir ? 175 : GROUND_Y - arch.height;
-          this.enemies.push({
-            ...arch,
-            x: sp.x,
-            y: spawnY,
-            baseY: spawnY,
-            dir: -1,
-            vx: 0,
-            vy: 0,
-            onGround: !isAir,
-            canJumpGaps: false,
-            fireTimer: 1.5,
-            frame: (idx * 0.25) % 1
-          });
-        });
-      } else {
-        // Seeded organic encounter clusters + staggered 2-enemy opener (with follow-ups entering right offscreen)
-        let seed = (lvl.id * 9173 + 1337) >>> 0;
-        const nextRand = () => {
-          seed = (seed * 1664525 + 1013904223) >>> 0;
-          return seed / 4294967296;
-        };
-        const isAirArch = (a) =>
-          a.behavior === 'swoop' || a.behavior === 'homing_wisp' || a.behavior === 'diagonal_ring';
-        const isRangedArch = (a) =>
-          ['throw_arc', 'lob_fire', 'cult_bolt', 'musket_shot', 'summon'].includes(a.behavior);
-        const fastGround = archetypes.filter(
-          (a) => !isAirArch(a) && !isRangedArch(a) && a.behavior !== 'golem_smash'
-        );
-        const allGroundMelee = archetypes.filter((a) => !isAirArch(a) && !isRangedArch(a));
-        const airArches = archetypes.filter(isAirArch);
-        const rangedArches = archetypes.filter(isRangedArch);
-
-        const frontWalker = fastGround[0] || allGroundMelee[0] || archetypes[0];
-        const secondWalker = fastGround[1] || fastGround[0] || allGroundMelee[0] || archetypes[0];
-        const openingFlyer = airArches[0] || archetypes[archetypes.length - 1];
-        const backlineThreat = rangedArches[0] || allGroundMelee[1] || archetypes[1 % archetypes.length];
-
-        // Opening screen shows front walker + crow swooping from right edge; second wave rushes in from offscreen
-        const spawnEntries = [
-          { x: 435, arch: frontWalker },
-          { x: 765, arch: openingFlyer, airY: 215 },
-          { x: 890, arch: secondWalker },
-          { x: 985, arch: backlineThreat }
-        ];
-
-        // Organic clusters of 2-3 foes separated by variable breathing gaps
-        let cursorX = 1135;
-        let lastType = null;
-        while (cursorX < lvl.bossArenaX - 180) {
-          const packSize = nextRand() < 0.35 ? 3 : 2;
-          for (let k = 0; k < packSize && cursorX < lvl.bossArenaX - 180; k++) {
-            let pick = archetypes[Math.floor(nextRand() * archetypes.length)];
-            if (pick.type === lastType && archetypes.length > 1) {
-              pick = archetypes[(archetypes.indexOf(pick) + 1 + Math.floor(nextRand() * (archetypes.length - 1))) % archetypes.length];
-            }
-            lastType = pick.type;
-            spawnEntries.push({ x: Math.round(cursorX), arch: pick });
-            cursorX += 70 + nextRand() * 44;
-          }
-          const gapBase = lvl.id === 1 ? 185 : lvl.id === 2 ? 172 : 160;
-          cursorX += gapBase + nextRand() * 80;
-        }
-
-        spawnEntries.forEach((entry, idx) => {
-          const arch = entry.arch;
-          const isAir = isAirArch(arch);
-          let spawnX = entry.x;
-          if (!isAir) {
-            const openGap = isOverOpenChasm(lvl, spawnX, -14);
-            if (openGap) spawnX = openGap.x + openGap.w + 20;
-            if (spawnX >= lvl.bossArenaX - 180) return;
-          }
-          const airY =
-            entry.airY !== undefined
-              ? entry.airY
-              : arch.behavior === 'diagonal_ring'
-                ? 135 + Math.round(nextRand() * 40)
-                : 170 + Math.round(nextRand() * 68);
-          const speedJitter = Math.round(arch.speed * (0.93 + nextRand() * 0.18));
-          this.enemies.push({
-            ...arch,
-            speed: speedJitter,
-            x: spawnX,
-            y: isAir ? airY : GROUND_Y - arch.height,
-            baseY: isAir ? airY : GROUND_Y - arch.height,
-            dir: -1,
-            vx: 0,
-            vy: 0,
-            onGround: !isAir,
-            canJumpGaps: !isAir && arch.behavior !== 'golem_smash' && arch.behavior !== 'summon' && nextRand() < 0.68,
-            fireTimer: 1.0 + nextRand() * 0.9,
-            leapCooldown: 0.7 + nextRand() * 0.4,
-            patrolTimer: 0,
-            telegraphTimer: 0,
-            pendingAction: null,
-            shieldFlash: 0,
-            frame: (idx * 0.25) % 1
-          });
-        });
-      }
+      this.populateStageEnemies(lvl, 0);
 
       // Initialize Boss at Boss Arena (none in Training stage)
       this.boss = this.inTraining
@@ -885,10 +941,10 @@
       const armorToUse = keepArmor || (this.player && this.player.armor) || this.options.armor || 'iron';
       this.loadLevel(levelIdx, jumpToBoss, armorToUse);
       if (!jumpToBoss && levelIdx === 0) {
-        if (this._keepStartingWeapons && this.unlockedWeapons.length > 0) {
+        if (this._keepStartingWeapons) {
           this._keepStartingWeapons = false;
-          if (!this.player.weapon || this.player.weapon === 'fist') {
-            this.player.weapon = this.unlockedWeapons[0];
+          if (!this.unlockedWeapons.includes(this.player.weapon)) {
+            this.player.weapon = this.unlockedWeapons[0] || 'fist';
           }
         } else {
           this._keepStartingWeapons = false;
@@ -949,6 +1005,35 @@
       }
     }
 
+    activateTrainingStep(step) {
+      const lvl = this.getActiveLevel();
+      const p = this.player;
+      this.trainingPhase = 'active';
+      if (step.id === 'smite') p.smiteCharge = 1.0;
+      if (step.id === 'equip_holywater' || step.id === 'equip_crucifix') {
+        const target = step.id === 'equip_holywater' ? 'holywater' : 'crucifix';
+        if (p.weapon === target) {
+          this.advanceTrainingStep();
+          return;
+        }
+        if (!this.unlockedWeapons.includes(target)) {
+          // Relics were dropped from an earlier hit: keep movement unlocked so player can recover them
+          if (!this.pickups.some((pk) => pk.kind === target && Math.abs(pk.x - p.x) < 260)) {
+            this.pickups.push({
+              x: Math.max(40, Math.min(lvl.stageLength - 60, p.x + 56)),
+              y: GROUND_Y - 22,
+              kind: target,
+              life: 999,
+              pickupDelay: 0.25
+            });
+          }
+          this.trainingPaused = false;
+          return;
+        }
+      }
+      this.trainingPaused = Boolean(step.pause);
+    }
+
     advanceTrainingStep() {
       const lvl = this.getActiveLevel();
       const p = this.player;
@@ -972,16 +1057,7 @@
 
       const nextStep = lvl.trainingSteps[this.trainingStepIdx];
       if (nextStep.triggerX === null || p.x >= nextStep.triggerX) {
-        this.trainingPhase = 'active';
-        if (nextStep.id === 'smite') p.smiteCharge = 1.0;
-        if (
-          (nextStep.id === 'equip_holywater' && p.weapon === 'holywater') ||
-          (nextStep.id === 'equip_crucifix' && p.weapon === 'crucifix')
-        ) {
-          this.advanceTrainingStep();
-          return;
-        }
-        this.trainingPaused = Boolean(nextStep.pause);
+        this.activateTrainingStep(nextStep);
       } else {
         this.trainingPhase = 'waiting_trigger';
         this.trainingPaused = false;
@@ -996,23 +1072,21 @@
 
       if (this.trainingPhase === 'waiting_trigger') {
         if (step.triggerX === null || p.x >= step.triggerX) {
-          this.trainingPhase = 'active';
-          if (step.id === 'smite') p.smiteCharge = 1.0;
-          if (
-            (step.id === 'equip_holywater' && p.weapon === 'holywater') ||
-            (step.id === 'equip_crucifix' && p.weapon === 'crucifix')
-          ) {
-            this.advanceTrainingStep();
-            return;
-          }
-          this.trainingPaused = Boolean(step.pause);
+          this.activateTrainingStep(step);
         }
         return;
       }
 
-      if (this.trainingPhase === 'active' && step.id === 'move') {
-        if (p.x >= 260) {
+      if (this.trainingPhase === 'active') {
+        if (step.id === 'move' && p.x >= 260) {
           this.advanceTrainingStep();
+        } else if ((step.id === 'equip_holywater' || step.id === 'equip_crucifix') && !this.trainingPaused) {
+          const target = step.id === 'equip_holywater' ? 'holywater' : 'crucifix';
+          if (p.weapon === target) {
+            this.advanceTrainingStep();
+          } else if (this.unlockedWeapons.includes(target)) {
+            this.trainingPaused = Boolean(step.pause);
+          }
         }
       }
     }
@@ -1175,6 +1249,29 @@
         SFX.armorBreak();
         this.spawnBurst(p.x, p.y + 20, '#94a3b8', 22);
         if (this.unlockedWeapons.length > 0 || p.weapon !== 'fist') {
+          if (this.inTraining) {
+            const lvl = this.getActiveLevel();
+            const dropped = this.unlockedWeapons.length > 0 ? [...this.unlockedWeapons] : [p.weapon];
+            dropped.forEach((kind, idx) => {
+              if (kind && kind !== 'fist') {
+                const dropX = Math.max(40, Math.min(lvl.stageLength - 60, p.x + (idx === 0 ? 52 : -44)));
+                this.pickups.push({
+                  x: dropX,
+                  y: GROUND_Y - 22,
+                  kind,
+                  life: 999,
+                  pickupDelay: 0.45
+                });
+              }
+            });
+            this.floatingTexts.push({
+              x: p.x,
+              y: p.y - 22,
+              text: 'RELICS DROPPED! RECOVER THEM!',
+              color: '#fbbf24',
+              life: 2.2
+            });
+          }
           this.unlockedWeapons = [];
           p.weapon = 'fist';
         }
@@ -1319,17 +1416,18 @@
         if (circlePressed || optionsPressed) this.onKeyDown('Escape');
         return res;
       }
+      const anyPadBtn = crossPressed || circlePressed || squarePressed || trianglePressed || optionsPressed;
       if (this.screenMode === 'victory') {
-        if (crossPressed || optionsPressed) this.onKeyDown('Enter');
+        if (anyPadBtn) this.onKeyDown('Enter');
         return res;
       }
       if (this.screenMode === 'map') {
-        if (padConfirm || optionsPressed) this.advanceWorldMap();
+        if (padConfirm || anyPadBtn) this.advanceWorldMap();
         return res;
       }
       if (this.screenMode === 'cutscene') {
-        if (padConfirm) this.advanceCutscene();
-        else if (circlePressed || optionsPressed) this.skipCutscene();
+        if (circlePressed || optionsPressed) this.skipCutscene();
+        else if (padConfirm || trianglePressed) this.advanceCutscene();
         return res;
       }
       if (this.screenMode !== 'playing') return res;
@@ -1346,11 +1444,11 @@
         return res;
       }
       if (this.waitingForStart) {
-        if (res.fire || crossPressed) this.onKeyDown('KeyJ');
+        if (res.fire || anyPadBtn) this.onKeyDown('KeyJ');
         return res;
       }
       if (this.gameOver || this.stageCleared) {
-        if (crossPressed || optionsPressed) this.onKeyDown('Space');
+        if (anyPadBtn) this.onKeyDown('Space');
         return res;
       }
 
@@ -1442,6 +1540,8 @@
             const respawnX = p.x >= lvl.checkpointX ? lvl.checkpointX : 90;
             this.unlockedWeapons = [];
             this.timeLeft = 300;
+            this.projectiles = [];
+            this.pickups = [];
             this.player = this.makeFreshPlayer(this.options.armor || 'iron');
             this.player.weapon = 'fist';
             this.player.x = respawnX;
@@ -1449,6 +1549,21 @@
             this.cameraX = Math.max(0, respawnX - 200);
             this.bossActive = false;
             this.bossCutsceneDelay = 0;
+
+            // Replenish chests from checkpoint onward (keep weapon chests non-trapped on retry)
+            for (const ch of this.chests) {
+              if (ch.x >= respawnX - 100) {
+                ch.opened = false;
+                ch.trapped = ch.reward === 'armor' && !this.inTraining ? Math.random() < 0.15 : false;
+              }
+            }
+
+            // Respawn enemies ahead of the respawn point so weapons/Smite can be earned again
+            if (!this.inTraining) {
+              this.enemies = [];
+              this.populateStageEnemies(lvl, respawnX > 90 ? respawnX + 220 : 0);
+            }
+
             if (this.boss && !this.inTraining) {
               this.boss.hp = this.boss.maxHp;
               this.boss.phase = 1;
@@ -2194,7 +2309,7 @@
       b.x = Math.max(lvl.bossArenaX - 130, Math.min(lvl.bossArenaX + 530, b.x));
 
       if (b.attackTimer <= 0) {
-        b.attackTimer = b.phase === 2 ? 0.78 : (lvl.id === 1 ? 0.88 : 1.05);
+        b.attackTimer = b.phase === 2 ? 0.78 : (lvl.id === 1 ? 0.96 : 1.05);
         b.patternIdx = (b.patternIdx + 1) % 3;
 
         if (b.patternIdx === 0) {
@@ -2233,13 +2348,12 @@
         }
       }
 
-      // Boss body collision with Johnathan (respects crouching hurtbox)
+      // Boss body collision with Johnathan (2-tier torso/head hurtbox so single-jump stays unsafe while accurate double-jumps clear)
       const hb = this.getPlayerHurtbox();
-      if (
-        Math.abs(b.x - p.x) < b.width * 0.45 &&
-        b.y + b.height > hb.top &&
-        b.y < hb.bottom
-      ) {
+      const dx = Math.abs(b.x - p.x);
+      const hitTorso = dx < b.width * 0.45 && b.y + b.height > hb.top && b.y + 32 < hb.bottom;
+      const hitHead = dx < b.width * 0.26 && b.y + 32 >= hb.top && b.y < hb.bottom;
+      if (hitTorso || hitHead) {
         this.hurtPlayer();
       }
     }
@@ -2320,7 +2434,7 @@
       ctx.textAlign = 'right';
       ctx.fillStyle = '#94a3b8';
       ctx.font = '600 11px "Crimson Pro", Georgia, serif';
-      ctx.fillText(`Panel ${cs.beatIndex + 1}/${beats.length}  •  [Space / Fire / Click] Next  •  [Esc] Skip`, W - 18, 17);
+      ctx.fillText('[Esc] Skip', W - 18, 17);
 
       // Comic Panel Geometry (2-panel, 3-panel, or 4-panel 2x2 strip)
       const panels =
@@ -2359,25 +2473,58 @@
           const cy = pan.y + pan.h / 2;
           // Subtle gothic cross crest
           ctx.fillStyle = 'rgba(251, 191, 36, 0.2)';
-          ctx.fillRect(cx - 2, cy - 42, 4, 20);
-          ctx.fillRect(cx - 8, cy - 36, 16, 4);
+          ctx.fillRect(cx - 2, cy - 46, 4, 20);
+          ctx.fillRect(cx - 8, cy - 40, 16, 4);
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
+
+          const preTeasers = [
+            "Beneath the kirk's rose window, sodden earth splits as the dead rise.",
+            'Crossmoor burns in orange smoke while infected villagers lurch from the doors.',
+            'Through Caledonian pinewoods and peat moors, standing stones pulse emerald.',
+            'Storms lash the flooded Firth viaduct as drowned dragoons rise from the surf.',
+            'Edinburgh burns beneath a blood moon as emerald fire pierces the cathedral.',
+            'Beneath the cathedral floor, Archbishop Malachi commands an army of bone.'
+          ];
+          let teaser = '';
+          if (cs.type === 'boss') {
+            teaser = `${lvl.boss.name} stirs in the shadows ahead…`;
+          } else if (cs.type === 'post') {
+            teaser =
+              cs.levelIndex === 5
+                ? "Dawn breaks over Edinburgh's spires as the risen dead finally rest."
+                : 'The bells echo across the valley as Father Johnathan presses farther north.';
+          } else {
+            teaser = preTeasers[cs.levelIndex] || `The road through ${lvl.location} awaits in the mist…`;
+          }
+
           ctx.fillStyle = '#94a3b8';
-          ctx.font = 'bold 13px "Crimson Pro", Georgia, serif';
-          ctx.fillText(lvl.subtitle || lvl.title, cx, cy - 6, pan.w - 36);
-          const teaser =
-            cs.type === 'boss'
-              ? 'A lord of the risen horde stirs in the shadows ahead…'
-              : cs.type === 'post'
-                ? 'The bells of Northumbria echo as the pilgrimage presses north…'
-                : `The road through ${lvl.location} awaits in the mist…`;
-          ctx.fillStyle = '#64748b';
-          ctx.font = 'italic 12px "Crimson Pro", Georgia, serif';
-          ctx.fillText(teaser, cx, cy + 16, pan.w - 36);
-          ctx.fillStyle = 'rgba(253, 224, 71, 0.55)';
-          ctx.font = '600 10.5px "Crimson Pro", Georgia, serif';
-          ctx.fillText('[Space / Fire / Click] Continue', cx, cy + 40);
+          ctx.font = 'italic 12.5px "Crimson Pro", Georgia, serif';
+          const maxLineW = pan.w - 52;
+          const words = teaser.split(' ');
+          const lines = [];
+          let cur = '';
+          for (const w of words) {
+            const nxt = cur ? `${cur} ${w}` : w;
+            if (ctx.measureText(nxt).width <= maxLineW) {
+              cur = nxt;
+            } else {
+              if (cur) lines.push(cur);
+              cur = w;
+            }
+          }
+          if (cur) lines.push(cur);
+          const clipped = lines.slice(0, 2);
+          const startY = clipped.length === 1 ? cy - 4 : cy - 12;
+          clipped.forEach((ln, li) => {
+            ctx.fillText(ln, cx, startY + li * 17);
+          });
+
+          if (idx === cs.beatIndex + 1) {
+            ctx.fillStyle = 'rgba(253, 224, 71, 0.72)';
+            ctx.font = '600 10.5px "Crimson Pro", Georgia, serif';
+            ctx.fillText('Press any key to continue', cx, cy + 32);
+          }
           ctx.restore();
           return;
         }
@@ -2624,6 +2771,22 @@
         ctx.strokeStyle = isActive ? (b.mood === 'confrontation' ? '#ef4444' : '#fde047') : '#e2e8f0';
         ctx.lineWidth = isActive ? 3.5 : 2;
         ctx.strokeRect(pan.x, pan.y, pan.w, pan.h);
+
+        // On the final revealed panel, show subtle continue cue inside bottom-right of the panel
+        if (isActive && cs.beatIndex === beats.length - 1) {
+          ctx.save();
+          ctx.imageSmoothingEnabled = true;
+          ctx.font = '600 10.5px "Crimson Pro", Georgia, serif';
+          ctx.textAlign = 'right';
+          ctx.textBaseline = 'middle';
+          const lbl = 'Press any key to continue';
+          const tw = ctx.measureText(lbl).width;
+          ctx.fillStyle = 'rgba(7, 10, 18, 0.78)';
+          ctx.fillRect(pan.x + pan.w - tw - 20, pan.y + pan.h - 22, tw + 14, 16);
+          ctx.fillStyle = 'rgba(253, 224, 71, 0.9)';
+          ctx.fillText(lbl, pan.x + pan.w - 13, pan.y + pan.h - 14);
+          ctx.restore();
+        }
       });
     }
 
@@ -2645,60 +2808,90 @@
       const nodes = this.getWorldMapNodes();
 
       if (!this._mapStaticCanvas) {
+        // Build an authentic 8-bit low-res pixel map (400x225 => exact 2x upscale to 800x450)
+        // Terrain rasterized on a 200x112 grid (2x2 blocks in 400x225 = 4x4 screen pixels)
+        const MW = 400;
+        const MH = 225;
+        const GW = 200;
+        const GH = 112;
         const bgCanvas = document.createElement('canvas');
-        bgCanvas.width = W;
-        bgCanvas.height = H;
+        bgCanvas.width = MW;
+        bgCanvas.height = MH;
         const bctx = bgCanvas.getContext('2d');
+        bctx.imageSmoothingEnabled = false;
 
-        // Deep Sea & Parchment-Night Cartography Backdrop (Mockup Style)
-        const seaGrad = bctx.createLinearGradient(0, 0, W, H);
-        seaGrad.addColorStop(0, '#050d1a');
-        seaGrad.addColorStop(0.55, '#09172b');
-        seaGrad.addColorStop(1, '#040a14');
-        bctx.fillStyle = seaGrad;
-        bctx.fillRect(0, 0, W, H);
-
-        // Cartographic Lat/Long Graticule Grid
-        bctx.strokeStyle = 'rgba(148, 163, 184, 0.06)';
-        bctx.lineWidth = 1;
-        for (let gx = 80; gx < W; gx += 80) {
-          bctx.beginPath();
-          bctx.moveTo(gx, 0);
-          bctx.lineTo(gx, H);
-          bctx.stroke();
-        }
-        for (let gy = 64; gy < H; gy += 64) {
-          bctx.beginPath();
-          bctx.moveTo(0, gy);
-          bctx.lineTo(W, gy);
-          bctx.stroke();
-        }
-
-        // Subtle Cartographic Rhumb Lines radiating from Compass Rose
-        bctx.strokeStyle = 'rgba(251, 191, 36, 0.07)';
-        bctx.lineWidth = 1;
-        for (let a = 0; a < 16; a++) {
-          const ang = (a * Math.PI * 2) / 16;
-          bctx.beginPath();
-          bctx.moveTo(64, 108);
-          bctx.lineTo(64 + Math.cos(ang) * 900, 108 + Math.sin(ang) * 900);
-          bctx.stroke();
-        }
-
-        // Subtle Sea Wave Lines & Hebridean/Firth Islets
-        bctx.strokeStyle = 'rgba(56, 189, 248, 0.09)';
-        bctx.lineWidth = 1.2;
-        for (let wy = 72; wy < H - 50; wy += 28) {
-          bctx.beginPath();
-          for (let wx = 30; wx < W - 30; wx += 24) {
-            bctx.moveTo(wx, wy);
-            bctx.quadraticCurveTo(wx + 6, wy - 4, wx + 12, wy);
-            bctx.quadraticCurveTo(wx + 18, wy + 4, wx + 24, wy);
+        const px = (x, y, col) => {
+          bctx.fillStyle = col;
+          bctx.fillRect(Math.round(x), Math.round(y), 1, 1);
+        };
+        const blk = (gx, gy, col) => {
+          bctx.fillStyle = col;
+          bctx.fillRect(gx * 2, gy * 2, 2, 2);
+        };
+        const plotLine = (x0, y0, x1, y1, drawPt) => {
+          x0 = Math.round(x0);
+          y0 = Math.round(y0);
+          x1 = Math.round(x1);
+          y1 = Math.round(y1);
+          const dx = Math.abs(x1 - x0);
+          const dy = Math.abs(y1 - y0);
+          const sx = x0 < x1 ? 1 : -1;
+          const sy = y0 < y1 ? 1 : -1;
+          let err = dx - dy;
+          let step = 0;
+          while (true) {
+            drawPt(x0, y0, step++);
+            if (x0 === x1 && y0 === y1) break;
+            const e2 = 2 * err;
+            if (e2 > -dy) {
+              err -= dy;
+              x0 += sx;
+            }
+            if (e2 < dx) {
+              err += dx;
+              y0 += sy;
+            }
           }
-          bctx.stroke();
+        };
+
+        // 1. 8-Bit Midnight Sea Backdrop + Ordered Dither Bands
+        bctx.fillStyle = '#061128';
+        bctx.fillRect(0, 0, MW, MH);
+        for (let gy = 0; gy < GH; gy++) {
+          for (let gx = 0; gx < GW; gx++) {
+            const checker = (gx + gy) % 2 === 0;
+            if (gy < 10 || gy > 96) {
+              blk(gx, gy, checker ? '#040917' : '#061128');
+            } else if (gy > 24 && gy < 88 && (gx % 2 === 0) && (gy % 2 === 0)) {
+              blk(gx, gy, '#081734');
+            }
+          }
         }
 
-        // Detailed Northern England & Southern Scotland Coastline (y: 58..382)
+        // Dotted 8-bit cartographic grid lines
+        bctx.fillStyle = '#13284b';
+        for (let x = 40; x < MW; x += 40) {
+          for (let y = 18; y < 194; y += 4) bctx.fillRect(x, y, 1, 1);
+        }
+        for (let y = 32; y < 194; y += 32) {
+          for (let x = 6; x < MW - 6; x += 4) bctx.fillRect(x, y, 1, 1);
+        }
+
+        // Quiet darkened sea wave chevrons
+        const drawWave = (wx, wy) => {
+          px(wx, wy + 1, '#13326b');
+          px(wx + 1, wy, '#163b78');
+          px(wx + 2, wy, '#13326b');
+          px(wx + 3, wy + 1, '#13326b');
+          px(wx + 4, wy + 1, '#163b78');
+          px(wx + 5, wy, '#13326b');
+        };
+        [
+          [24, 152], [58, 178], [42, 118], [94, 134], [340, 62],
+          [364, 108], [324, 146], [356, 172], [296, 42], [116, 46]
+        ].forEach(([wx, wy]) => drawWave(wx, wy));
+
+        // 2. Rasterize Northern England & Southern Scotland + Islands onto 200x112 grid (no smooth curves!)
         const coastPts = [
           [294, 382], [304, 368], [292, 358], [278, 366], [268, 348],
           [254, 326], [266, 306], [294, 294], [326, 286], [296, 282],
@@ -2706,249 +2899,357 @@
           [196, 294], [184, 308], [174, 296], [182, 272], [192, 266],
           [196, 248], [208, 232], [204, 212], [222, 188], [244, 186],
           [222, 174], [206, 182], [190, 214], [178, 216], [180, 184],
-          [194, 152], [186, 128], [198, 98],  [216, 62],  [594, 58],
+          [194, 152], [186, 128], [198, 98],  [216, 66],  [272, 74],
+          [318, 60],  [376, 68],  [434, 58],  [498, 66],  [554, 58],
+          [594, 58],
           [580, 84],  [562, 98],  [516, 106], [552, 112], [596, 122],
           [568, 144], [524, 152], [470, 156], [430, 152], [466, 166],
           [516, 172], [566, 166], [592, 180], [612, 198], [598, 220],
           [610, 236], [616, 254], [612, 280], [616, 310], [618, 334],
           [622, 356], [604, 382]
         ];
-        const tracePoly = (c, pts) => {
-          c.beginPath();
-          pts.forEach(([x, y], idx) => (idx === 0 ? c.moveTo(x, y) : c.lineTo(x, y)));
-          c.closePath();
-        };
-
-        bctx.save();
-        tracePoly(bctx, coastPts);
-        bctx.strokeStyle = 'rgba(56, 189, 248, 0.14)';
-        bctx.lineWidth = 10;
-        bctx.stroke();
-
-        const landGrad = bctx.createLinearGradient(180, 382, 620, 62);
-        landGrad.addColorStop(0, '#191714');
-        landGrad.addColorStop(0.55, '#26201a');
-        landGrad.addColorStop(1, '#18202c');
-        bctx.fillStyle = landGrad;
-        bctx.strokeStyle = 'rgba(251, 191, 36, 0.54)';
-        bctx.lineWidth = 2.4;
-        tracePoly(bctx, coastPts);
-        bctx.fill();
-        bctx.stroke();
-
-        // British Isles off Northern England & Western/Eastern Scotland
         const islands = [
           [[176, 344], [186, 340], [190, 352], [180, 364], [170, 358]], // Isle of Man
           [[184, 214], [192, 212], [194, 232], [186, 236], [180, 226]], // Arran
           [[200, 194], [206, 196], [204, 206], [198, 202]],             // Bute
           [[142, 174], [156, 166], [158, 186], [144, 190]],             // Islay
           [[158, 148], [168, 142], [166, 164], [158, 162]],             // Jura
-          [[618, 228], [625, 229], [623, 235], [617, 233]],             // Holy Island (Lindisfarne)
-          [[596, 140], [604, 140], [602, 145], [595, 144]]              // Isle of May
+          [[618, 228], [628, 229], [626, 237], [617, 234]],             // Holy Island (Lindisfarne)
+          [[596, 140], [606, 140], [604, 147], [595, 145]]              // Isle of May
         ];
-        bctx.fillStyle = '#241e19';
-        bctx.strokeStyle = 'rgba(251, 191, 36, 0.42)';
-        bctx.lineWidth = 1.4;
-        islands.forEach((isl) => {
-          tracePoly(bctx, isl);
-          bctx.fill();
-          bctx.stroke();
-        });
-        bctx.restore();
+        const pointInPoly = (x, y, poly) => {
+          let inside = false;
+          for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+            const xi = poly[i][0];
+            const yi = poly[i][1];
+            const xj = poly[j][0];
+            const yj = poly[j][1];
+            const intersect = (yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi + 1e-9) + xi;
+            if (intersect) inside = !inside;
+          }
+          return inside;
+        };
 
-        // Scottish-English Border (Solway Firth -> Cheviots -> Tweed -> Berwick)
-        bctx.strokeStyle = 'rgba(56, 189, 248, 0.32)';
-        bctx.lineWidth = 2;
-        bctx.beginPath();
-        [[326, 286], [378, 274], [432, 266], [484, 252], [538, 234], [598, 220]].forEach(([bx, by], i) =>
-          i === 0 ? bctx.moveTo(bx, by) : bctx.lineTo(bx, by)
+        const landMask = new Uint8Array(GW * GH);
+        for (let gy = 0; gy < GH; gy++) {
+          const wy = gy * 4 + 2;
+          if (wy >= 388) continue;
+          for (let gx = 0; gx < GW; gx++) {
+            const wx = gx * 4 + 2;
+            if (pointInPoly(wx, wy, coastPts) || islands.some((isl) => pointInPoly(wx, wy, isl))) {
+              landMask[gy * GW + gx] = 1;
+            }
+          }
+        }
+        const isLand = (gx, gy) => gx >= 0 && gx < GW && gy >= 0 && gy < GH && landMask[gy * GW + gx] > 0;
+        const isSouthCutoff = (gy) => gy >= 96;
+
+        // Option B: Ultra-clean 8-bit dark ink coastline + quiet dark-navy sea contour (zero bright speckles)
+        for (let gy = 0; gy < GH; gy++) {
+          for (let gx = 0; gx < GW; gx++) {
+            const m = landMask[gy * GW + gx];
+            if (m === 0) {
+              if (isSouthCutoff(gy)) continue;
+              const adj = isLand(gx - 1, gy) || isLand(gx + 1, gy) || isLand(gx, gy - 1) || isLand(gx, gy + 1);
+              if (adj) {
+                blk(gx, gy, '#0b2042');
+              }
+              continue;
+            }
+
+            const isEdge =
+              !isLand(gx - 1, gy) ||
+              !isLand(gx + 1, gy) ||
+              !isLand(gx, gy - 1) ||
+              (!isLand(gx, gy + 1) && !isSouthCutoff(gy + 1));
+            if (isEdge) {
+              blk(gx, gy, '#060911');
+            } else {
+              // 8-bit flat terrain with hash-based stipple (no diagonal banding)
+              const northern = gy < 46;
+              const h = (((gx * 73856093) ^ (gy * 19349663)) >>> 0) % 7 === 0;
+              if (northern) {
+                blk(gx, gy, h ? '#2a3f3a' : '#1e302c');
+              } else {
+                blk(gx, gy, h ? '#2c462e' : '#1e3322');
+              }
+            }
+          }
+        }
+
+        // 3. Stepped Pixel Borders & River Tyne (Bresenham lines)
+        const borderPts = [[326, 286], [378, 274], [432, 266], [484, 252], [538, 234], [598, 220]];
+        for (let i = 0; i < borderPts.length - 1; i++) {
+          plotLine(
+            borderPts[i][0] / 2,
+            borderPts[i][1] / 2,
+            borderPts[i + 1][0] / 2,
+            borderPts[i + 1][1] / 2,
+            (x, y, s) => {
+              if (s % 2 === 0) px(x, y, '#38bdf8');
+            }
+          );
+        }
+        plotLine(235, 156, 268, 155, (x, y) => px(x, y, '#2563eb'));
+        plotLine(268, 155, 307, 155, (x, y) => px(x, y, '#38bdf8'));
+
+        // 4. 8-Bit Stepped Mountain Peaks (Cheviots, Pennines, Highlands) & Pine Clusters
+        const drawPixelPeak = (cx, cy) => {
+          // 10x6 native pixel mountain triangle
+          bctx.fillStyle = '#060911';
+          bctx.fillRect(cx - 5, cy, 10, 1);
+          bctx.fillStyle = '#475569';
+          bctx.fillRect(cx - 4, cy - 1, 8, 1);
+          bctx.fillRect(cx - 3, cy - 2, 6, 1);
+          bctx.fillRect(cx - 2, cy - 3, 4, 1);
+          bctx.fillRect(cx - 1, cy - 4, 2, 1);
+          bctx.fillStyle = '#94a3b8';
+          bctx.fillRect(cx - 3, cy - 1, 3, 1);
+          bctx.fillRect(cx - 2, cy - 2, 2, 1);
+          bctx.fillRect(cx - 1, cy - 3, 1, 1);
+          px(cx, cy - 4, '#cbd5e1');
+        };
+        [[236, 130], [253, 125], [219, 163], [232, 172], [179, 126], [165, 132], [148, 100], [167, 93]].forEach(([hx, hy]) =>
+          drawPixelPeak(hx, hy)
         );
-        bctx.stroke();
 
-        // River Tyne
-        bctx.strokeStyle = 'rgba(56, 189, 248, 0.22)';
-        bctx.lineWidth = 1.6;
-        bctx.beginPath();
-        bctx.moveTo(470, 312);
-        bctx.lineTo(536, 310);
-        bctx.lineTo(616, 310);
-        bctx.stroke();
+        const drawPixelPine = (cx, cy) => {
+          px(cx, cy - 5, '#16a34a');
+          bctx.fillStyle = '#15803d';
+          bctx.fillRect(cx - 1, cy - 4, 3, 2);
+          bctx.fillStyle = '#166534';
+          bctx.fillRect(cx - 2, cy - 2, 5, 2);
+          px(cx, cy, '#451a03');
+        };
+        [[184, 118], [190, 122], [178, 122], [244, 160], [250, 164], [126, 86], [134, 88], [142, 64], [150, 66]].forEach(([tx, ty]) =>
+          drawPixelPine(tx, ty)
+        );
 
-        // Cheviot Hills, Pennines & Highland Peaks
-        bctx.strokeStyle = 'rgba(217, 119, 6, 0.28)';
-        bctx.lineWidth = 1.6;
-        [[472, 260], [506, 250], [438, 326], [464, 344], [358, 252], [330, 264], [296, 200], [334, 186]].forEach(([hx, hy]) => {
-          bctx.beginPath();
-          bctx.moveTo(hx - 14, hy);
-          bctx.quadraticCurveTo(hx, hy - 12, hx + 14, hy);
-          bctx.stroke();
-        });
-
-        // Subtle Geographic Cartography Labels
-        bctx.textAlign = 'center';
-        bctx.font = 'italic 10.5px "Crimson Pro", Georgia, serif';
-        bctx.fillStyle = 'rgba(148, 163, 184, 0.45)';
-        bctx.fillText('Northumberland', 416, 306);
-        bctx.fillText('Cumbria', 345, 348);
-        bctx.fillText('Scottish Borders', 442, 212);
-        bctx.fillText('Fife', 536, 132);
-        bctx.fillStyle = 'rgba(125, 211, 252, 0.5)';
-        bctx.fillText('Solway Firth', 268, 314);
-        bctx.fillText('Firth of Forth', 654, 152);
-        bctx.fillText('North Sea', 706, 238);
-        bctx.fillText('Irish Sea', 124, 346);
-
-        // Ornate 8-Point Compass Rose (Top-Left)
-        bctx.save();
-        bctx.translate(64, 108);
-        bctx.strokeStyle = 'rgba(251, 191, 36, 0.48)';
-        bctx.lineWidth = 1.5;
-        bctx.beginPath(); bctx.arc(0, 0, 21, 0, Math.PI * 2); bctx.stroke();
-        bctx.beginPath(); bctx.arc(0, 0, 14, 0, Math.PI * 2); bctx.stroke();
-        // Cardinal star points
-        bctx.fillStyle = 'rgba(251, 191, 36, 0.35)';
-        [[0, -26, 4, -8], [0, 26, 4, 8], [-26, 0, -8, 4], [26, 0, 8, 4]].forEach(([px, py, sx, sy]) => {
-          bctx.beginPath();
-          bctx.moveTo(0, 0);
-          bctx.lineTo(px === 0 ? -4 : sx, py === 0 ? -4 : sy);
-          bctx.lineTo(px, py);
-          bctx.lineTo(px === 0 ? 4 : sx, py === 0 ? 4 : sy);
-          bctx.closePath();
-          bctx.fill();
-        });
-        bctx.beginPath();
-        bctx.moveTo(0, -26); bctx.lineTo(0, 26);
-        bctx.moveTo(-26, 0); bctx.lineTo(26, 0);
-        bctx.moveTo(-15, -15); bctx.lineTo(15, 15);
-        bctx.moveTo(15, -15); bctx.lineTo(-15, 15);
-        bctx.stroke();
+        // 5. 8-Bit Pixel Compass Rose (Top-Left at 32, 54 in 400x225 => 64, 108 on screen)
+        const crx = 32;
+        const cry = 54;
+        // Octagonal dark medallion + stepped pixel ring
+        bctx.fillStyle = '#060911';
+        bctx.fillRect(crx - 10, cry - 10, 21, 21);
+        bctx.fillStyle = '#0b1830';
+        bctx.fillRect(crx - 9, cry - 9, 19, 19);
+        bctx.fillStyle = '#b45309';
+        bctx.fillRect(crx - 9, cry - 9, 19, 1);
+        bctx.fillRect(crx - 9, cry + 9, 19, 1);
+        bctx.fillRect(crx - 9, cry - 9, 1, 19);
+        bctx.fillRect(crx + 9, cry - 9, 1, 19);
+        // Diagonal & cardinal star spikes
+        plotLine(crx - 7, cry - 7, crx + 7, cry + 7, (x, y) => px(x, y, '#92400e'));
+        plotLine(crx - 7, cry + 7, crx + 7, cry - 7, (x, y) => px(x, y, '#92400e'));
+        for (let d = 1; d <= 12; d++) {
+          const w = Math.max(0, Math.floor((12 - d) / 4));
+          bctx.fillStyle = '#fde047';
+          bctx.fillRect(crx - w, cry - d, w + 1, 1);
+          bctx.fillRect(crx - w, cry + d, w + 1, 1);
+          bctx.fillRect(crx - d, cry - w, 1, w + 1);
+          bctx.fillRect(crx + d, cry - w, 1, w + 1);
+          bctx.fillStyle = '#b45309';
+          if (w > 0) {
+            bctx.fillRect(crx + 1, cry - d, w, 1);
+            bctx.fillRect(crx + 1, cry + d, w, 1);
+            bctx.fillRect(crx - d, cry + 1, 1, w);
+            bctx.fillRect(crx + d, cry + 1, 1, w);
+          }
+        }
+        bctx.fillStyle = '#fef08a';
+        bctx.fillRect(crx - 1, cry - 1, 3, 3);
+        // Crisp 5x5 pixel 'N' above compass
         bctx.fillStyle = '#fde047';
-        bctx.font = 'bold 9px "Crimson Pro", Georgia, serif';
-        bctx.textAlign = 'center';
-        bctx.fillText('N', 0, -32);
-        bctx.restore();
+        bctx.fillRect(crx - 2, cry - 19, 1, 5);
+        bctx.fillRect(crx + 2, cry - 19, 1, 5);
+        px(crx - 1, cry - 18, '#fde047');
+        px(crx, cry - 17, '#fde047');
+        px(crx + 1, cry - 16, '#fde047');
+
+        // 6. 8-Bit Double Frame & Story Box Separator
+        bctx.fillStyle = '#040917';
+        bctx.fillRect(0, 195, MW, 30);
+        bctx.fillStyle = '#ca8a04';
+        bctx.fillRect(4, 194, MW - 8, 1);
+        bctx.fillStyle = '#1e293b';
+        bctx.fillRect(4, 196, MW - 8, 1);
+        bctx.strokeStyle = '#ca8a04';
+        bctx.lineWidth = 1;
+        bctx.strokeRect(2.5, 2.5, MW - 5, MH - 5);
 
         this._mapStaticCanvas = bgCanvas;
       }
-      ctx.drawImage(this._mapStaticCanvas, 0, 0);
 
-      // Clean Frameless Header Typography (Larger Title, No Subtitle)
       ctx.save();
-      ctx.font = 'bold 22px "Crimson Pro", Georgia, serif';
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(this._mapStaticCanvas, 0, 0, W, H);
+      ctx.restore();
+
+      // Geographic Cartography Labels (crisp shadow, placed cleanly over regions)
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = 'bold 9.5px "Crimson Pro", Georgia, serif';
+      const drawGeoLabel = (txt, gx, gy, col) => {
+        ctx.fillStyle = '#020617';
+        ctx.fillText(txt, gx + 1, gy + 1);
+        ctx.fillStyle = col;
+        ctx.fillText(txt, gx, gy);
+      };
+      drawGeoLabel('NORTHUMBERLAND', 404, 322, 'rgba(148, 163, 184, 0.72)');
+      drawGeoLabel('CUMBRIA', 345, 352, 'rgba(148, 163, 184, 0.72)');
+      drawGeoLabel('SCOTTISH BORDERS', 318, 184, 'rgba(148, 163, 184, 0.72)');
+      drawGeoLabel('FIFE', 536, 128, 'rgba(148, 163, 184, 0.72)');
+      drawGeoLabel('SOLWAY FIRTH', 268, 316, 'rgba(125, 211, 252, 0.75)');
+      drawGeoLabel('FIRTH OF FORTH', 654, 152, 'rgba(125, 211, 252, 0.75)');
+      drawGeoLabel('NORTH SEA', 706, 238, 'rgba(125, 211, 252, 0.75)');
+      drawGeoLabel('IRISH SEA', 124, 346, 'rgba(125, 211, 252, 0.75)');
+      ctx.restore();
+
+      // Header Typography (Option B: Scotland + subtle inline Pilgrimage Route)
+      ctx.save();
+      ctx.font = 'bold 21px "Crimson Pro", Georgia, serif';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
       const curLvl = levels[wm.levelIndex];
       const nextIdx = wm.levelIndex + 1;
       const focusLvl = wm.mode === 'end' && levels[nextIdx] ? levels[nextIdx] : curLvl;
       const isDebug = wm.mode === 'debug';
-      const mapTitle = isDebug ? 'Debug Map — Select Any Stage' : 'Pilgrimage Map';
+      const mapTitle = isDebug ? 'DEBUG MAP — SELECT ANY STAGE' : 'SCOTLAND';
       ctx.fillStyle = '#020617';
-      ctx.fillText(mapTitle, 29, 29);
+      ctx.fillText(mapTitle, 26, 26);
       ctx.fillStyle = '#fde047';
-      ctx.fillText(mapTitle, 28, 28);
+      ctx.fillText(mapTitle, 24, 24);
+      if (!isDebug) {
+        const titleW = ctx.measureText(mapTitle).width;
+        ctx.font = 'bold 11px "Crimson Pro", Georgia, serif';
+        ctx.fillStyle = '#020617';
+        ctx.fillText('•  PILGRIMAGE ROUTE', 24 + titleW + 13, 26);
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillText('•  PILGRIMAGE ROUTE', 24 + titleW + 12, 25);
+      }
 
-      const mapHint = isDebug ? '[←/→, 1–6, or Click Node] Launch  •  [Esc] Title' : '[Space / Fire / Click] Continue';
+      const mapHint = isDebug ? '[←/→, 1–6, or Click Node] Launch  •  [Esc] Title' : 'Press any key to continue';
       ctx.textAlign = 'right';
-      ctx.font = '600 11.5px "Crimson Pro", Georgia, serif';
+      ctx.font = 'bold 11px "Crimson Pro", Georgia, serif';
       ctx.fillStyle = '#020617';
-      ctx.fillText(mapHint, W - 27, 29);
-      ctx.fillStyle = '#94a3b8';
-      ctx.fillText(mapHint, W - 28, 28);
+      ctx.fillText(mapHint, W - 23, 25);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillText(mapHint, W - 24, 24);
       ctx.restore();
 
-      // Curved Winding Pilgrimage Trail
+      // 8-Bit Stepped Pixel Pilgrimage Trail (No Bezier curves!)
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
       for (let i = 0; i < nodes.length - 1; i++) {
         const a = nodes[i];
         const b = nodes[i + 1];
         const legDone = this.completedLevels.has(i) && (this.completedLevels.has(i + 1) || i + 1 <= nextIdx);
-        const cx = (a.x + b.x) / 2 + (i % 2 === 0 ? -12 : 14);
-        const cy = (a.y + b.y) / 2 + (i % 2 === 0 ? -18 : 16);
-        ctx.save();
-        ctx.beginPath();
-        ctx.moveTo(a.x, a.y);
-        ctx.quadraticCurveTo(cx, cy, b.x, b.y);
-        if (legDone) {
-          ctx.strokeStyle = '#fbbf24';
-          ctx.lineWidth = 3.5;
-        } else if (i === wm.levelIndex && wm.mode === 'end') {
-          ctx.strokeStyle = '#38bdf8';
-          ctx.lineWidth = 3;
-          ctx.setLineDash([7, 5]);
-        } else {
-          ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
-          ctx.lineWidth = 2.5;
-          ctx.setLineDash([5, 6]);
-        }
-        ctx.stroke();
-        ctx.restore();
+        const legActive = i === wm.levelIndex && wm.mode === 'end';
+        const blinkOn = Math.floor(this.elapsed * 4) % 2 === 0;
+        const pipCol = legDone ? '#fbbf24' : legActive ? (blinkOn ? '#38bdf8' : '#7dd3fc') : '#64748b';
+
+        // Stepped Manhattan-elbow path: horizontal then vertical (or stepped staircase)
+        const midX = Math.round((a.x + b.x) / 2 / 4) * 4;
+        const pts = [];
+        const step = 10;
+        const pushSeg = (x0, y0, x1, y1) => {
+          const dist = Math.hypot(x1 - x0, y1 - y0);
+          const count = Math.max(1, Math.floor(dist / step));
+          for (let s = 1; s < count; s++) {
+            const t = s / count;
+            pts.push([Math.round((x0 + (x1 - x0) * t) / 4) * 4, Math.round((y0 + (y1 - y0) * t) / 4) * 4]);
+          }
+        };
+        pushSeg(a.x, a.y, midX, a.y);
+        pushSeg(midX, a.y, midX, b.y);
+        pushSeg(midX, b.y, b.x, b.y);
+
+        pts.forEach(([pxX, pxY]) => {
+          ctx.fillStyle = '#020617';
+          ctx.fillRect(pxX - 2, pxY - 2, 6, 6);
+          ctx.fillStyle = pipCol;
+          ctx.fillRect(pxX - 2, pxY - 2, 4, 4);
+        });
       }
 
-      // Draw Miniature Story Landmark + Node for Each Stage
+      // 8-Bit Pixel-Art Story Landmarks (2x2 pixel blocks, zero curves)
       const drawLandmark = (idx, x, y) => {
         ctx.save();
-        ctx.translate(x, y);
+        ctx.translate(Math.round(x), Math.round(y));
+        const p2 = (gx, gy, w, h, col) => {
+          ctx.fillStyle = col;
+          ctx.fillRect(gx * 2, gy * 2, w * 2, h * 2);
+        };
         if (idx === 0) {
-          // I: St. Cuthbert's Kirk spire + rose window + tilted cross
-          ctx.fillStyle = '#334155';
-          ctx.fillRect(-10, -24, 20, 16);
-          ctx.beginPath(); ctx.moveTo(-12, -24); ctx.lineTo(0, -40); ctx.lineTo(12, -24); ctx.fill();
-          ctx.fillStyle = '#4dd0e1';
-          ctx.beginPath(); ctx.arc(0, -17, 4, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = '#94a3b8';
-          ctx.fillRect(14, -22, 2, 12);
-          ctx.fillRect(11, -19, 8, 2);
+          // I: St. Cuthbert's Kirk (stepped steeple + cyan pixel rose window + cross)
+          p2(-6, -13, 12, 9, '#060911');
+          p2(-5, -12, 10, 7, '#334155');
+          p2(-3, -15, 6, 3, '#475569');
+          p2(-2, -18, 4, 3, '#475569');
+          p2(-1, -21, 2, 3, '#64748b');
+          p2(-1, -24, 2, 3, '#fde047');
+          p2(-2, -23, 4, 1, '#fde047');
+          p2(-2, -10, 4, 4, '#4dd0e1');
+          p2(-1, -9, 2, 2, '#bae6fd');
+          p2(7, -12, 1, 7, '#94a3b8');
+          p2(6, -10, 3, 1, '#94a3b8');
         } else if (idx === 1) {
-          // II: Blazing Crossmoor Tudor cottage & rising smoke
-          ctx.fillStyle = '#451a03';
-          ctx.fillRect(-12, -22, 24, 14);
-          ctx.fillStyle = '#7f1d1d';
-          ctx.beginPath(); ctx.moveTo(-15, -22); ctx.lineTo(0, -34); ctx.lineTo(15, -22); ctx.fill();
-          ctx.fillStyle = '#fb923c';
-          ctx.fillRect(-6, -18, 5, 6);
-          ctx.fillRect(2, -18, 5, 6);
-          ctx.fillStyle = 'rgba(249, 115, 22, 0.65)';
-          ctx.beginPath(); ctx.arc(6, -37, 4, 0, Math.PI * 2); ctx.fill();
+          // II: Blazing Crossmoor Tudor cottage & pixel flames
+          p2(-7, -12, 14, 8, '#060911');
+          p2(-6, -11, 12, 6, '#451a03');
+          p2(-7, -13, 14, 2, '#7f1d1d');
+          p2(-5, -15, 10, 2, '#991b1b');
+          p2(-3, -17, 6, 2, '#b91c1c');
+          p2(-4, -9, 3, 3, '#fb923c');
+          p2(1, -9, 3, 3, '#fbbf24');
+          const fShift = Math.floor(this.elapsed * 6) % 2;
+          p2(-1, -20 - fShift, 3, 3, '#ea580c');
+          p2(0, -21 + fShift, 2, 2, '#fde047');
         } else if (idx === 2) {
-          // III: Caledonian Blackwood pines + glowing emerald standing stone
-          ctx.fillStyle = '#064e3b';
-          ctx.beginPath(); ctx.moveTo(-16, -12); ctx.lineTo(-9, -34); ctx.lineTo(-2, -12); ctx.fill();
-          ctx.beginPath(); ctx.moveTo(-6, -12); ctx.lineTo(2, -38); ctx.lineTo(10, -12); ctx.fill();
-          ctx.fillStyle = '#334155';
-          ctx.fillRect(8, -26, 7, 14);
-          ctx.fillStyle = '#69f0ae';
-          ctx.fillRect(10, -22, 3, 6);
+          // III: Blackwood stepped pines + glowing emerald rune stone
+          p2(-8, -8, 6, 2, '#064e3b');
+          p2(-7, -11, 4, 3, '#15803d');
+          p2(-6, -14, 2, 3, '#16a34a');
+          p2(-3, -8, 7, 2, '#064e3b');
+          p2(-2, -12, 5, 4, '#15803d');
+          p2(-1, -16, 3, 4, '#16a34a');
+          p2(4, -15, 5, 10, '#060911');
+          p2(5, -14, 3, 8, '#475569');
+          p2(6, -12, 1, 4, '#69f0ae');
         } else if (idx === 3) {
-          // IV: Storm-lashed Firth Viaduct arches + lightning
-          ctx.fillStyle = '#1e3a5f';
-          ctx.fillRect(-18, -24, 36, 5);
-          ctx.fillRect(-16, -19, 6, 10);
-          ctx.fillRect(-3, -19, 6, 10);
-          ctx.fillRect(10, -19, 6, 10);
-          ctx.strokeStyle = '#7dd3fc';
-          ctx.lineWidth = 1.5;
-          ctx.beginPath(); ctx.moveTo(6, -38); ctx.lineTo(1, -29); ctx.lineTo(6, -29); ctx.lineTo(2, -21); ctx.stroke();
+          // IV: Storm-lashed Firth Viaduct arches + pixel lightning bolt
+          p2(-10, -13, 20, 4, '#060911');
+          p2(-9, -12, 18, 2, '#3b82f6');
+          p2(-9, -11, 18, 1, '#1e3a5f');
+          p2(-8, -10, 3, 6, '#1e3a5f');
+          p2(-2, -10, 3, 6, '#1e3a5f');
+          p2(4, -10, 3, 6, '#1e3a5f');
+          p2(2, -21, 2, 3, '#bae6fd');
+          p2(0, -18, 3, 2, '#7dd3fc');
+          p2(1, -16, 2, 3, '#38bdf8');
         } else if (idx === 4) {
-          // V: Old Town Edinburgh battlements + swollen blood moon
-          ctx.fillStyle = '#b91c1c';
-          ctx.beginPath(); ctx.arc(10, -33, 8, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = '#4c0519';
-          ctx.fillRect(-16, -24, 24, 14);
-          ctx.fillRect(-16, -28, 5, 4);
-          ctx.fillRect(-7, -28, 5, 4);
-          ctx.fillRect(2, -28, 5, 4);
-          ctx.fillStyle = '#f43f5e';
-          ctx.fillRect(-11, -19, 4, 5);
-          ctx.fillRect(-2, -19, 4, 5);
+          // V: Old Town battlements + pixel blood moon
+          p2(2, -21, 6, 6, '#991b1b');
+          p2(3, -22, 4, 8, '#dc2626');
+          p2(1, -20, 8, 4, '#dc2626');
+          p2(-9, -13, 14, 8, '#060911');
+          p2(-8, -12, 12, 6, '#4c0519');
+          p2(-8, -14, 2, 2, '#881337');
+          p2(-4, -14, 3, 2, '#881337');
+          p2(1, -14, 3, 2, '#881337');
+          p2(-6, -10, 2, 2, '#f43f5e');
+          p2(-1, -10, 2, 2, '#f43f5e');
         } else {
-          // VI: Edinburgh Cathedral twin spires + emerald ossuary glow
-          ctx.fillStyle = 'rgba(0, 230, 118, 0.28)';
-          ctx.beginPath(); ctx.arc(0, -24, 18, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = '#334155';
-          ctx.fillRect(-14, -24, 28, 16);
-          ctx.beginPath(); ctx.moveTo(-15, -24); ctx.lineTo(-9, -42); ctx.lineTo(-3, -24); ctx.fill();
-          ctx.beginPath(); ctx.moveTo(3, -24); ctx.lineTo(9, -42); ctx.lineTo(15, -24); ctx.fill();
-          ctx.fillStyle = '#00e676';
-          ctx.fillRect(-3, -20, 6, 8);
+          // VI: Cathedral twin spires + emerald ossuary glow
+          p2(-8, -15, 16, 10, 'rgba(0, 230, 118, 0.25)');
+          p2(-7, -13, 14, 8, '#060911');
+          p2(-6, -12, 12, 6, '#334155');
+          p2(-6, -17, 3, 5, '#475569');
+          p2(-5, -21, 1, 4, '#94a3b8');
+          p2(3, -17, 3, 5, '#475569');
+          p2(4, -21, 1, 4, '#94a3b8');
+          p2(-1, -10, 2, 4, '#00e676');
         }
         ctx.restore();
       };
@@ -2961,20 +3262,18 @@
 
         drawLandmark(i, nd.x, nd.y - 12);
 
-        if (shouldFlash) {
-          ctx.fillStyle = isNext ? 'rgba(56, 189, 248, 0.24)' : 'rgba(253, 224, 71, 0.26)';
-          ctx.beginPath();
-          ctx.arc(nd.x, nd.y, 20 + Math.sin(this.elapsed * 4) * 3, 0, Math.PI * 2);
-          ctx.fill();
+        if (shouldFlash && Math.floor(this.elapsed * 3) % 2 === 0) {
+          ctx.fillStyle = isNext ? 'rgba(56, 189, 248, 0.35)' : 'rgba(253, 224, 71, 0.35)';
+          ctx.fillRect(nd.x - 16, nd.y - 16, 32, 32);
         }
 
+        // Crisp 8-bit square node medallion (no circles!)
+        ctx.fillStyle = '#060911';
+        ctx.fillRect(nd.x - 13, nd.y - 13, 26, 26);
+        ctx.fillStyle = isCompleted ? '#34d399' : isCurrent ? '#fde047' : isNext ? '#7dd3fc' : '#64748b';
+        ctx.fillRect(nd.x - 11, nd.y - 11, 22, 22);
         ctx.fillStyle = isCompleted ? '#065f46' : isCurrent ? '#991b1b' : isNext ? '#0369a1' : '#1e293b';
-        ctx.strokeStyle = isCompleted ? '#34d399' : isCurrent ? '#fde047' : isNext ? '#7dd3fc' : '#64748b';
-        ctx.lineWidth = isCurrent || isNext ? 3 : 2;
-        ctx.beginPath();
-        ctx.arc(nd.x, nd.y, 12, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
+        ctx.fillRect(nd.x - 9, nd.y - 9, 18, 18);
 
         ctx.fillStyle = '#f8fafc';
         ctx.font = 'bold 10px "Crimson Pro", Georgia, serif';
@@ -2982,9 +3281,11 @@
         ctx.textBaseline = 'middle';
         ctx.fillText(isCompleted ? '✓' : levels[i].roman, nd.x, nd.y + 1);
 
-        // Node Label
-        ctx.fillStyle = isCurrent || isNext ? '#fde047' : isCompleted ? '#6ee7b7' : '#cbd5e1';
+        // Node Label with pixel drop shadow
         ctx.font = 'bold 9.5px "Crimson Pro", Georgia, serif';
+        ctx.fillStyle = '#020617';
+        ctx.fillText(nd.label, nd.x + 1, nd.y + 23);
+        ctx.fillStyle = isCurrent || isNext ? '#fde047' : isCompleted ? '#6ee7b7' : '#cbd5e1';
         ctx.fillText(nd.label, nd.x, nd.y + 22);
 
         if (isCurrent) {
@@ -3006,8 +3307,9 @@
           );
         }
       });
+      ctx.restore();
 
-      // Complete Story Sentence Cleanly in Lower Sea Margin (below y=382 landmass)
+      // Complete Story Sentence Cleanly in Lower 8-bit Footer Strip
       ctx.save();
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
@@ -3217,6 +3519,13 @@
       }
       ctx.globalAlpha = 1;
 
+      if (this.inTraining && this.trainingComplete) {
+        const gateWorldX = this.trainingGateX || lvl.bossArenaX;
+        if (gateWorldX - camX > -80 && gateWorldX - camX < W + 80) {
+          window.SpriteRenderer.drawNorthGate(ctx, gateWorldX, this.elapsed);
+        }
+      }
+
       ctx.restore();
 
       window.SpriteRenderer.drawForegroundWeather(ctx, W, H, camX, lvl, this.elapsed);
@@ -3248,7 +3557,7 @@
         lvl
       );
 
-      // Training Cloister Gate, Flashing Skip Prompt & Story/Control Speech Bubble
+      // Training Cloister Flashing Skip Prompt & Story/Control Speech Bubble
       if (this.inTraining) {
         if (!this.paused && this.inputMode !== 'touch' && Math.floor(this.elapsed * 2.2) % 2 === 0) {
           ctx.save();
@@ -3262,23 +3571,6 @@
           ctx.fillText(skipLbl, W / 2, 44);
           ctx.restore();
         }
-        const gx = (this.trainingGateX || lvl.bossArenaX) - camX;
-        if (this.trainingComplete && gx > -50 && gx < W + 50) {
-          ctx.save();
-          ctx.fillStyle = '#334155';
-          ctx.fillRect(gx - 30, GROUND_Y - 110, 60, 110);
-          ctx.fillStyle = '#1e293b';
-          ctx.fillRect(gx - 26, GROUND_Y - 104, 52, 104);
-          ctx.fillStyle = '#0f172a';
-          ctx.fillRect(gx - 21, GROUND_Y - 92, 42, 92);
-          ctx.fillStyle = '#4dd0e1';
-          ctx.fillRect(gx - 6, GROUND_Y - 78, 12, 14);
-          ctx.font = 'bold 10px "Crimson Pro", Georgia, serif';
-          ctx.textAlign = 'center';
-          ctx.fillStyle = '#fde047';
-          ctx.fillText('North Gate →', gx, GROUND_Y - 118);
-          ctx.restore();
-        }
         const step = lvl.trainingSteps && lvl.trainingSteps[this.trainingStepIdx];
         const showBubble = this.trainingPhase === 'active';
         if (step && showBubble && this.dyingTimer <= 0) {
@@ -3289,8 +3581,12 @@
             ctx.restore();
           }
           const bSpeaker = this.trainingPaused ? `${step.speaker}  •  PAUSED` : step.speaker;
-          const instrText =
-            this.inputMode === 'gamepad'
+          const missingTarget =
+            (step.id === 'equip_holywater' && !this.unlockedWeapons.includes('holywater')) ||
+            (step.id === 'equip_crucifix' && !this.unlockedWeapons.includes('crucifix'));
+          const instrText = missingTarget
+            ? 'Armor shattered and scattered your relics! Pick up the glowing relic nearby.'
+            : this.inputMode === 'gamepad'
               ? step.padText || step.text
               : this.inputMode === 'touch'
                 ? step.touchText || step.text
@@ -3403,7 +3699,7 @@
         }
         if (this.waitingForStart) {
           ctx.globalAlpha = 0.6 + 0.4 * Math.sin(this.elapsed * 4.5);
-          const startMsg = this.bossActive ? 'Press Fire or Jump to Fight!' : 'Press Fire or Jump to Begin';
+          const startMsg = this.bossActive ? 'Press any key to fight!' : 'Press any key to begin';
           ctx.font = 'bold 17px "Crimson Pro", Georgia, serif';
           ctx.fillStyle = '#020617';
           ctx.fillText(startMsg, W / 2 + 1.5, 199.5);
@@ -3425,7 +3721,7 @@
         ctx.fillStyle = '#fb7185';
         ctx.fillText(endTitle, W / 2, 168);
 
-        const endSub = 'Press ENTER or SPACE to Retry Stage';
+        const endSub = 'Press any key to retry';
         ctx.font = '600 16px "Crimson Pro", Georgia, serif';
         ctx.fillStyle = '#020617';
         ctx.fillText(endSub, W / 2 + 1, 216);
