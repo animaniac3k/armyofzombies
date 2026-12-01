@@ -361,7 +361,7 @@ window.SpriteRenderer = (() => {
 
     // Flowing clerical cloak/cassock cape
     if (armor !== 'drawers') {
-      ctx.fillStyle = armor === 'golden' ? '#b45309' : '#1e293b';
+      ctx.fillStyle = armor === 'golden' ? '#b45309' : player.hero === 'agnes' ? '#3f4551' : '#1e293b';
       ctx.beginPath();
       ctx.moveTo(-4, 12);
       ctx.lineTo(-20 - Math.sin(t * 10) * 4, 42);
@@ -388,7 +388,7 @@ window.SpriteRenderer = (() => {
       ctx.fillRect(3 - legSwing * 0.5, 38, 5, 10);
     } else {
       // Boots & Cassock hem
-      ctx.fillStyle = '#0f172a';
+      ctx.fillStyle = player.hero === 'agnes' && armor === 'iron' ? '#2b3038' : '#0f172a';
       ctx.fillRect(-9 + legSwing * 0.5, 36, 7, 12);
       ctx.fillRect(2 - legSwing * 0.5, 36, 7, 12);
     }
@@ -407,10 +407,10 @@ window.SpriteRenderer = (() => {
       ctx.arc(0, 3, 13, 0, Math.PI * 2);
       ctx.stroke();
     } else if (armor === 'iron') {
-      ctx.fillStyle = '#1e293b';
+      ctx.fillStyle = player.hero === 'agnes' ? '#3f4551' : '#1e293b';
       ctx.fillRect(-11, 13, 22, 25);
       // Silver Templar breastplate & cross
-      ctx.fillStyle = '#94a3b8';
+      ctx.fillStyle = player.hero === 'agnes' ? '#4c5361' : '#94a3b8';
       ctx.fillRect(-9, 15, 18, 12);
       ctx.fillStyle = '#e2e8f0';
       ctx.fillRect(-2, 16, 4, 10);
@@ -440,7 +440,7 @@ window.SpriteRenderer = (() => {
       } else {
         ctx.fillStyle = '#f8fafc';
         ctx.fillRect(-8, -3, 15, 15);
-        ctx.fillStyle = armor === 'golden' ? '#b45309' : '#0f172a';
+        ctx.fillStyle = armor === 'golden' ? '#b45309' : '#2b3038';
         ctx.fillRect(-9, -6, 16, 5);
         ctx.fillRect(-12, -2, 6, 18);
         ctx.fillStyle = '#fed7aa';
@@ -458,7 +458,7 @@ window.SpriteRenderer = (() => {
     ctx.fillRect(2, 2, 3, 3);
 
     // Attack arm
-    ctx.fillStyle = armor === 'golden' ? '#fbbf24' : armor === 'iron' ? '#64748b' : '#fed7aa';
+    ctx.fillStyle = armor === 'golden' ? '#fbbf24' : armor === 'iron' ? (player.hero === 'agnes' ? '#4c5361' : '#64748b') : '#fed7aa';
     if (player.aim === 'up') {
       ctx.fillRect(2, -10, 5, 18);
     } else if (player.aim === 'down') {

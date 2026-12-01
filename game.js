@@ -2501,71 +2501,117 @@
         const isActive = idx === cs.beatIndex;
 
         if (!revealed) {
-          ctx.fillStyle = '#0d1322';
-          ctx.fillRect(pan.x, pan.y, pan.w, pan.h);
-          ctx.strokeStyle = '#1e293b';
-          ctx.lineWidth = 3;
-          ctx.strokeRect(pan.x, pan.y, pan.w, pan.h);
           ctx.save();
+          ctx.beginPath();
+          ctx.rect(pan.x, pan.y, pan.w, pan.h);
+          ctx.clip();
+
+          // Aged empty book page base with subtle vignette
+          const pageGrad = ctx.createRadialGradient(
+            pan.x + pan.w * 0.5,
+            pan.y + pan.h * 0.48,
+            Math.min(pan.w, pan.h) * 0.14,
+            pan.x + pan.w * 0.5,
+            pan.y + pan.h * 0.5,
+            Math.max(pan.w, pan.h) * 0.72
+          );
+          pageGrad.addColorStop(0, '#272017');
+          pageGrad.addColorStop(0.68, '#1d1710');
+          pageGrad.addColorStop(1, '#120e09');
+          ctx.fillStyle = pageGrad;
+          ctx.fillRect(pan.x, pan.y, pan.w, pan.h);
+
+          // Subtle aged-paper grain, ruled creases & sepia flecks (deterministic per panel)
+          for (let li = 1; li < 12; li++) {
+            const ly = pan.y + Math.round((pan.h / 12) * li);
+            ctx.fillStyle = li % 2 === 0 ? 'rgba(222, 198, 152, 0.026)' : 'rgba(8, 5, 3, 0.12)';
+            ctx.fillRect(pan.x + 14, ly, pan.w - 28, 1);
+          }
+          for (let fi = 0; fi < 22; fi++) {
+            const seed = (idx + 1) * 73 + fi * 197;
+            const fx = pan.x + 10 + ((seed * 37) % Math.max(20, pan.w - 20));
+            const fy = pan.y + 10 + ((seed * 53) % Math.max(20, pan.h - 20));
+            const fw = 1 + (seed % 3);
+            ctx.fillStyle = fi % 3 === 0 ? 'rgba(218, 190, 140, 0.04)' : 'rgba(10, 7, 4, 0.24)';
+            ctx.fillRect(fx, fy, fw, 1 + (fi % 2));
+          }
+
+          // Faded antique inner book-page margin rule
+          ctx.strokeStyle = 'rgba(205, 174, 120, 0.14)';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(pan.x + 9.5, pan.y + 9.5, pan.w - 19, pan.h - 19);
+          ctx.strokeStyle = 'rgba(205, 174, 120, 0.075)';
+          ctx.strokeRect(pan.x + 13.5, pan.y + 13.5, pan.w - 27, pan.h - 27);
+
+          // Large faint debossed gothic cross watermark embedded in the page
           ctx.imageSmoothingEnabled = true;
           const cx = pan.x + pan.w / 2;
           const cy = pan.y + pan.h / 2;
-          // Subtle gothic cross crest
-          ctx.fillStyle = 'rgba(251, 191, 36, 0.2)';
-          ctx.fillRect(cx - 2, cy - 46, 4, 20);
-          ctx.fillRect(cx - 8, cy - 40, 16, 4);
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
+          const crossH = Math.round(Math.min(pan.h * 0.66, 156));
+          const crossW = Math.round(crossH * 0.64);
+          const armT = Math.max(12, Math.round(crossH * 0.125));
+          const armY = cy - Math.round(crossH * 0.13);
+          const flare = Math.max(4, Math.round(armT * 0.34));
+          const drawCrossPath = (ox, oy) => {
+            const x0 = cx + ox;
+            const topY = cy - crossH / 2 + oy;
+            const botY = cy + crossH / 2 + oy;
+            const cY = armY + oy;
+            const halfW = crossW / 2;
+            const halfT = armT / 2;
+            ctx.beginPath();
+            ctx.moveTo(x0 - halfT - flare, topY);
+            ctx.lineTo(x0 + halfT + flare, topY);
+            ctx.lineTo(x0 + halfT, topY + flare * 1.4);
+            ctx.lineTo(x0 + halfT, cY - halfT);
+            ctx.lineTo(x0 + halfW - flare * 1.4, cY - halfT);
+            ctx.lineTo(x0 + halfW, cY - halfT - flare);
+            ctx.lineTo(x0 + halfW, cY + halfT + flare);
+            ctx.lineTo(x0 + halfW - flare * 1.4, cY + halfT);
+            ctx.lineTo(x0 + halfT, cY + halfT);
+            ctx.lineTo(x0 + halfT, botY - flare * 1.4);
+            ctx.lineTo(x0 + halfT + flare, botY);
+            ctx.lineTo(x0 - halfT - flare, botY);
+            ctx.lineTo(x0 - halfT, botY - flare * 1.4);
+            ctx.lineTo(x0 - halfT, cY + halfT);
+            ctx.lineTo(x0 - halfW + flare * 1.4, cY + halfT);
+            ctx.lineTo(x0 - halfW, cY + halfT + flare);
+            ctx.lineTo(x0 - halfW, cY - halfT - flare);
+            ctx.lineTo(x0 - halfW + flare * 1.4, cY - halfT);
+            ctx.lineTo(x0 - halfT, cY - halfT);
+            ctx.lineTo(x0 - halfT, topY + flare * 1.4);
+            ctx.closePath();
+          };
 
-          const preTeasers = [
-            "Beneath the kirk's rose window, sodden earth splits as the dead rise.",
-            'Crossmoor burns in orange smoke while infected villagers lurch from the doors.',
-            'Through Caledonian pinewoods and peat moors, standing stones pulse emerald.',
-            'Storms lash the flooded Firth viaduct as drowned dragoons rise from the surf.',
-            'Edinburgh burns beneath a blood moon as emerald fire pierces the cathedral.',
-            'Beneath the cathedral floor, Archbishop Malachi commands an army of bone.'
-          ];
-          let teaser = '';
-          if (cs.type === 'boss') {
-            teaser = `${lvl.boss.name} stirs in the shadows ahead…`;
-          } else if (cs.type === 'post') {
-            teaser =
-              cs.levelIndex === 5
-                ? "Dawn breaks over Edinburgh's spires as the risen dead finally rest."
-                : 'The bells echo across the valley as Father Johnathan presses farther north.';
-          } else {
-            teaser = preTeasers[cs.levelIndex] || `The road through ${lvl.location} awaits in the mist…`;
-          }
-          teaser = this.adaptHeroText(teaser);
-
-          ctx.fillStyle = '#94a3b8';
-          ctx.font = 'italic 12.5px "Crimson Pro", Georgia, serif';
-          const maxLineW = pan.w - 52;
-          const words = teaser.split(' ');
-          const lines = [];
-          let cur = '';
-          for (const w of words) {
-            const nxt = cur ? `${cur} ${w}` : w;
-            if (ctx.measureText(nxt).width <= maxLineW) {
-              cur = nxt;
-            } else {
-              if (cur) lines.push(cur);
-              cur = w;
-            }
-          }
-          if (cur) lines.push(cur);
-          const clipped = lines.slice(0, 2);
-          const startY = clipped.length === 1 ? cy - 4 : cy - 12;
-          clipped.forEach((ln, li) => {
-            ctx.fillText(ln, cx, startY + li * 17);
-          });
+          // Soft recessed inner shadow + faint watermark tint
+          drawCrossPath(1.5, 1.5);
+          ctx.fillStyle = 'rgba(7, 5, 3, 0.36)';
+          ctx.fill();
+          drawCrossPath(-0.5, -0.5);
+          ctx.fillStyle = 'rgba(214, 186, 134, 0.04)';
+          ctx.fill();
+          drawCrossPath(0, 0);
+          ctx.fillStyle = 'rgba(196, 166, 114, 0.08)';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(214, 186, 134, 0.08)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
 
           if (idx === cs.beatIndex + 1) {
-            ctx.fillStyle = 'rgba(253, 224, 71, 0.72)';
-            ctx.font = '600 10.5px "Crimson Pro", Georgia, serif';
-            ctx.fillText('Press any key to continue', cx, cy + 32);
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.shadowColor = 'rgba(8, 6, 3, 0.9)';
+            ctx.shadowBlur = 4;
+            ctx.fillStyle = 'rgba(242, 212, 132, 0.86)';
+            ctx.font = '600 12.5px "Crimson Pro", Georgia, serif';
+            ctx.fillText('Press any key to continue', cx, cy);
+            ctx.shadowBlur = 0;
           }
+
           ctx.restore();
+          ctx.strokeStyle = '#33291e';
+          ctx.lineWidth = 3;
+          ctx.strokeRect(pan.x, pan.y, pan.w, pan.h);
           return;
         }
 
