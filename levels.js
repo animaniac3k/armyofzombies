@@ -23,10 +23,22 @@ window.GAME_WEAPONS = {
     color: '#90e0ef',
     accent: '#ffffff',
     cooldown: 0.22,
-    speed: 520,
+    speed: 500,
     damage: 1,
     maxOnScreen: 3,
-    description: 'Fast spinning silver-iron cross. Fires horizontally, straight up, or diagonally downward in midair.'
+    description: 'Spinning silver-iron cross that bends under gravity toward the floor by the edge of the screen.'
+  },
+  goldcross: {
+    id: 'goldcross',
+    name: 'Sanctified Reliquary Cross',
+    shortName: 'GOLD CROSS',
+    color: '#fde047',
+    accent: '#fef08a',
+    cooldown: 0.2,
+    speed: 680,
+    damage: 1.5,
+    maxOnScreen: 3,
+    description: 'Gilded Stage III+ reliquary cross that flies faster and flatter across the entire screen.'
   },
   holywater: {
     id: 'holywater',
@@ -439,7 +451,7 @@ window.GAME_LEVELS = [
     ],
     chests: [
 { x: 680, y: 235, reward: 'armor' },
-{ x: 1270, y: 225, reward: 'crucifix' },
+{ x: 1270, y: 225, reward: 'goldcross' },
 { x: 2260, y: 275, reward: 'holywater' },
 { x: 4050, y: 230, reward: 'sword' },
 { x: 4780, y: 235, reward: 'armor' }
@@ -575,7 +587,7 @@ window.GAME_LEVELS = [
 { x: 3145, w: 205, brokenGap: { offset: 70, w: 64 } }
     ],
     chests: [
-{ x: 680, y: 235, reward: 'crucifix' },
+{ x: 680, y: 235, reward: 'goldcross' },
 { x: 1310, y: 230, reward: 'armor' },
 { x: 2310, y: 275, reward: 'sword' },
 { x: 4210, y: 230, reward: 'holywater' },

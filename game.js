@@ -81,6 +81,7 @@
     constructor(canvas, uiCallbacks) {
       this.canvas = canvas;
       this.options = {
+        hero: 'johnathan',
         armor: 'iron',
         weapon: 'fist',
         cutscenes: true,
@@ -176,6 +177,7 @@
         w: 24,
         h: 48,
         dir: 1,
+        hero: this.options.hero || 'johnathan',
         armor, // 'golden' | 'iron' | 'drawers'
         weapon: 'fist',
         onGround: true,
@@ -284,6 +286,23 @@
           }
         }
       });
+    }
+
+    adaptSpeaker(speaker) {
+      if (!speaker || this.options.hero !== 'agnes') return speaker;
+      if (speaker === 'FATHER JOHNATHAN') return 'SISTER AGNES';
+      if (speaker === 'Father Johnathan') return 'Sister Agnes';
+      return speaker;
+    }
+
+    adaptHeroText(txt) {
+      if (!txt || this.options.hero !== 'agnes') return txt;
+      return txt
+        .replace(/Father Johnathan Blackwood/g, 'Sister Agnes')
+        .replace(/Father Johnathan/g, 'Sister Agnes')
+        .replace(/\bJohnathan\b/g, 'Agnes')
+        .replace(/\bpriest\b/g, 'sister')
+        .replace(/\bboy\b/g, 'sister');
     }
 
     isModifierKey(code) {
@@ -1182,6 +1201,10 @@
       if (wKey === 'holywater') {
         vx = Math.cos(ang) * 320;
         vy = Math.sin(ang) * 320 - 190;
+      } else if (wKey === 'crucifix' && Math.abs(Math.sin(ang)) < 0.35) {
+        vy -= 55;
+      } else if (wKey === 'goldcross' && Math.abs(Math.sin(ang)) < 0.35) {
+        vy -= 28;
       }
 
       const isMelee = wKey === 'sword' || wKey === 'fist';
@@ -1731,13 +1754,15 @@
             } else if (lvl.id >= 5 && Math.random() < 0.06) {
               this.equipPickedWeapon('daggers');
             } else if (lvl.id >= 3 && Math.random() < 0.06) {
+              this.equipPickedWeapon('goldcross');
+            } else if (lvl.id >= 3 && Math.random() < 0.06) {
               this.equipPickedWeapon('sword');
             } else if (ch.reward === 'armor') {
               p.armor = p.armor === 'drawers' ? 'iron' : 'golden';
             } else {
               let reward = ch.reward;
               if (reward === 'daggers' && lvl.id < 5) reward = lvl.id >= 3 ? 'sword' : 'holywater';
-              else if (reward === 'sword' && lvl.id < 3) reward = 'crucifix';
+              else if ((reward === 'sword' || reward === 'goldcross') && lvl.id < 3) reward = 'crucifix';
               this.equipPickedWeapon(reward);
             }
           }
@@ -1898,9 +1923,20 @@
         } else {
           if (pr.weapon === 'enemy_bone' || pr.weapon === 'enemy_cleaver') {
             pr.vy += 580 * dt;
+          } else if (pr.weapon === 'crucifix' || pr.weapon === 'goldcross') {
+            pr.vy += (pr.weapon === 'goldcross' ? 58 : 240) * dt;
           }
           pr.x += pr.vx * dt;
           pr.y += pr.vy * dt;
+          if (
+            (pr.weapon === 'crucifix' || pr.weapon === 'goldcross') &&
+            pr.y >= GROUND_Y - 4 &&
+            !isOverOpenChasm(lvl, pr.x, 0)
+          ) {
+            pr.destroyed = true;
+            this.spawnBurst(pr.x, GROUND_Y - 4, pr.weapon === 'goldcross' ? '#fde047' : '#90e0ef', 5);
+            continue;
+          }
         }
 
         if (!pr.melee && (pr.x < this.cameraX - 40 || pr.x > this.cameraX + W + 40 || pr.y < -40 || pr.y > H + 40)) {
@@ -2274,14 +2310,16 @@
             });
           } else if (!isBirdOrBat && !en.noDrop) {
             const roll = Math.random();
-            if (roll < 0.09) {
+            if (roll < 0.08) {
               this.pickups.push({ x: en.x, y: dropY, kind: 'crucifix', life: 12 });
-            } else if (lvl.id >= 5 && roll < 0.16) {
+            } else if (lvl.id >= 5 && roll < 0.14) {
               this.pickups.push({ x: en.x, y: dropY, kind: 'daggers', life: 12 });
-            } else if (roll < 0.22) {
+            } else if (roll < 0.20) {
               this.pickups.push({ x: en.x, y: dropY, kind: 'holywater', life: 12 });
-            } else if (lvl.id >= 3 && roll < 0.28) {
+            } else if (lvl.id >= 3 && roll < 0.25) {
               this.pickups.push({ x: en.x, y: dropY, kind: 'sword', life: 12 });
+            } else if (lvl.id >= 3 && roll < 0.30) {
+              this.pickups.push({ x: en.x, y: dropY, kind: 'goldcross', life: 12 });
             }
           }
           return false;
@@ -2396,6 +2434,7 @@
           x: camX + 185,
           y: GROUND_Y - 48,
           dir: 1,
+          hero: this.options.hero || 'johnathan',
           armor: this.options.armor || 'iron',
           state: 'idle',
           aim: 'right',
@@ -2497,6 +2536,7 @@
           } else {
             teaser = preTeasers[cs.levelIndex] || `The road through ${lvl.location} awaits in the mist…`;
           }
+          teaser = this.adaptHeroText(teaser);
 
           ctx.fillStyle = '#94a3b8';
           ctx.font = 'italic 12.5px "Crimson Pro", Georgia, serif';
@@ -2598,6 +2638,7 @@
             x: pCam + heroLocalX,
             y: GROUND_Y - 48,
             dir: 1,
+            hero: this.options.hero || 'johnathan',
             armor: (this.player && this.player.armor) || this.options.armor || 'iron',
             state: b.mood === 'victory' ? 'smite' : 'idle',
             aim: b.mood === 'confrontation' ? 'up' : 'right',
@@ -2675,13 +2716,15 @@
 
         // Comic Speech Bubble or Narrator Caption Box (fixed size from full text + rounded corners)
         ctx.imageSmoothingEnabled = true;
-        const fullText = isActive ? b.text.slice(0, Math.floor(cs.charIndex)) : b.text;
+        const beatSpeaker = this.adaptSpeaker(b.speaker);
+        const beatText = this.adaptHeroText(b.text);
+        const fullText = isActive ? beatText.slice(0, Math.floor(cs.charIndex)) : beatText;
         const isBoss = isBossSpeaker;
 
         ctx.font = 'bold 10px "Crimson Pro", Georgia, serif';
-        const speakerW = ctx.measureText(b.speaker).width;
+        const speakerW = ctx.measureText(beatSpeaker).width;
         ctx.font = '600 13px "Crimson Pro", Georgia, serif';
-        const textW = ctx.measureText(b.text).width;
+        const textW = ctx.measureText(beatText).width;
         const padX = 12;
         const maxBoxW = Math.min(pan.w - 20, isNarrator ? pan.w - 20 : Math.max(220, pan.w * 0.58));
         const boxW = isNarrator
@@ -2705,7 +2748,7 @@
         };
 
         // Measure full text so bubble never resizes during typing or actor motion
-        const fullLines = wrapText(b.text);
+        const fullLines = wrapText(beatText);
         const visibleLines = wrapText(fullText);
 
         const lineH = 14;
@@ -2756,7 +2799,7 @@
         ctx.textBaseline = 'top';
         ctx.fillStyle = isNarrator ? '#78350f' : isBoss ? '#991b1b' : '#1e3a8a';
         ctx.font = 'bold 10px "Crimson Pro", Georgia, serif';
-        ctx.fillText(b.speaker, boxX + padX, boxY + 6);
+        ctx.fillText(beatSpeaker, boxX + padX, boxY + 6);
 
         // Comic Text
         ctx.fillStyle = '#0f172a';
@@ -2965,13 +3008,13 @@
             if (isEdge) {
               blk(gx, gy, '#060911');
             } else {
-              // 8-bit flat terrain with hash-based stipple (no diagonal banding)
+              // 8-bit flat terrain with ~30% lighter camo stipple
               const northern = gy < 46;
-              const h = (((gx * 73856093) ^ (gy * 19349663)) >>> 0) % 7 === 0;
+              const h = (((gx * 73856093) ^ (gy * 19349663)) >>> 0) % 10 === 0;
               if (northern) {
-                blk(gx, gy, h ? '#2a3f3a' : '#1e302c');
+                blk(gx, gy, h ? '#263a35' : '#1e302c');
               } else {
-                blk(gx, gy, h ? '#2c462e' : '#1e3322');
+                blk(gx, gy, h ? '#283f2a' : '#1e3322');
               }
             }
           }
@@ -3066,7 +3109,44 @@
         px(crx, cry - 17, '#fde047');
         px(crx + 1, cry - 16, '#fde047');
 
-        // 6. 8-Bit Double Frame & Story Box Separator
+        // 6. 8-Bit Cartographic Sea Dragon in the North Sea (x=352, y=156 in 400x225)
+        const sdx = 342;
+        const sdy = 154;
+        // Coiled serpent humps & tail rising out of dark navy surf
+        bctx.fillStyle = '#060911';
+        bctx.fillRect(sdx + 1, sdy - 5, 6, 8);
+        bctx.fillRect(sdx + 8, sdy - 2, 7, 5);
+        bctx.fillRect(sdx + 16, sdy - 3, 6, 6);
+        bctx.fillRect(sdx + 23, sdy - 6, 4, 9);
+        // Dragon head & horns
+        bctx.fillStyle = '#065f46';
+        bctx.fillRect(sdx + 2, sdy - 4, 4, 6);
+        bctx.fillRect(sdx - 1, sdy - 4, 4, 3);
+        px(sdx + 3, sdy - 6, '#94a3b8'); // horn
+        px(sdx + 5, sdy - 6, '#94a3b8');
+        px(sdx + 1, sdy - 3, '#fde047'); // eye
+        px(sdx - 2, sdy - 3, '#fb923c'); // flame/spume spark
+        // Coiled body & crimson dorsal spines
+        bctx.fillStyle = '#047857';
+        bctx.fillRect(sdx + 9, sdy - 1, 5, 3);
+        bctx.fillRect(sdx + 17, sdy - 2, 4, 4);
+        bctx.fillStyle = '#10b981';
+        bctx.fillRect(sdx + 10, sdy - 1, 3, 1);
+        bctx.fillRect(sdx + 18, sdy - 2, 2, 1);
+        bctx.fillStyle = '#ef4444';
+        px(sdx + 4, sdy - 1, '#ef4444');
+        px(sdx + 11, sdy - 3, '#ef4444');
+        px(sdx + 18, sdy - 4, '#ef4444');
+        bctx.fillStyle = '#065f46';
+        bctx.fillRect(sdx + 24, sdy - 4, 2, 6); // raised tail
+        px(sdx + 25, sdy - 5, '#10b981');
+        // Sea foam ripples around dragon coils
+        bctx.fillStyle = '#38bdf8';
+        bctx.fillRect(sdx + 1, sdy + 3, 25, 1);
+        bctx.fillStyle = '#1d4ed8';
+        bctx.fillRect(sdx - 1, sdy + 4, 29, 1);
+
+        // 7. 8-Bit Double Frame & Story Box Separator
         bctx.fillStyle = '#040917';
         bctx.fillRect(0, 195, MW, 30);
         bctx.fillStyle = '#ca8a04';
@@ -3106,7 +3186,7 @@
       drawGeoLabel('IRISH SEA', 124, 346, 'rgba(125, 211, 252, 0.75)');
       ctx.restore();
 
-      // Header Typography (Option B: Scotland + subtle inline Pilgrimage Route)
+      // Header Typography (Pilgrimage Map)
       ctx.save();
       ctx.font = 'bold 21px "Crimson Pro", Georgia, serif';
       ctx.textAlign = 'left';
@@ -3115,19 +3195,11 @@
       const nextIdx = wm.levelIndex + 1;
       const focusLvl = wm.mode === 'end' && levels[nextIdx] ? levels[nextIdx] : curLvl;
       const isDebug = wm.mode === 'debug';
-      const mapTitle = isDebug ? 'DEBUG MAP — SELECT ANY STAGE' : 'SCOTLAND';
+      const mapTitle = isDebug ? 'DEBUG MAP — SELECT ANY STAGE' : 'PILGRIMAGE MAP';
       ctx.fillStyle = '#020617';
       ctx.fillText(mapTitle, 26, 26);
       ctx.fillStyle = '#fde047';
       ctx.fillText(mapTitle, 24, 24);
-      if (!isDebug) {
-        const titleW = ctx.measureText(mapTitle).width;
-        ctx.font = 'bold 11px "Crimson Pro", Georgia, serif';
-        ctx.fillStyle = '#020617';
-        ctx.fillText('•  PILGRIMAGE ROUTE', 24 + titleW + 13, 26);
-        ctx.fillStyle = '#94a3b8';
-        ctx.fillText('•  PILGRIMAGE ROUTE', 24 + titleW + 12, 25);
-      }
 
       const mapHint = isDebug ? '[←/→, 1–6, or Click Node] Launch  •  [Esc] Title' : 'Press any key to continue';
       ctx.textAlign = 'right';
@@ -3298,6 +3370,7 @@
               x: jx,
               y: nd.y - 34,
               dir: lookDir,
+              hero: this.options.hero || 'johnathan',
               armor: (this.player && this.player.armor) || this.options.armor || 'iron',
               state: 'idle',
               aim: lookDir > 0 ? 'right' : 'left',
@@ -3313,7 +3386,7 @@
       ctx.save();
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
-      const firstSentence = (focusLvl.story || '').split('. ')[0].trim();
+      const firstSentence = this.adaptHeroText((focusLvl.story || '').split('. ')[0].trim());
       const loreLine = firstSentence.endsWith('.') ? firstSentence : `${firstSentence}.`;
       ctx.font = 'italic 500 13.5px "Crimson Pro", Georgia, serif';
       const maxLoreW = W - 56;
@@ -3580,7 +3653,8 @@
             ctx.fillRect(0, 0, W, H);
             ctx.restore();
           }
-          const bSpeaker = this.trainingPaused ? `${step.speaker}  •  PAUSED` : step.speaker;
+          const spk = this.adaptSpeaker(step.speaker);
+          const bSpeaker = this.trainingPaused ? `${spk}  •  PAUSED` : spk;
           const missingTarget =
             (step.id === 'equip_holywater' && !this.unlockedWeapons.includes('holywater')) ||
             (step.id === 'equip_crucifix' && !this.unlockedWeapons.includes('crucifix'));
@@ -3614,7 +3688,7 @@
             if (cur) out.push({ text: cur, isStory });
             return out;
           };
-          const storyLines = wrapText(step.storyText, true);
+          const storyLines = wrapText(this.adaptHeroText(step.storyText), true);
           const instrLines = wrapText(instrText, false);
           const paraGap = storyLines.length > 0 && instrLines.length > 0 ? 7 : 0;
           const allLines = [...storyLines, ...instrLines];
@@ -3714,7 +3788,7 @@
         ctx.imageSmoothingEnabled = true;
         ctx.save();
         ctx.textAlign = 'center';
-        const endTitle = 'Father Johnathan Has Fallen';
+        const endTitle = this.options.hero === 'agnes' ? 'Sister Agnes Has Fallen' : 'Father Johnathan Has Fallen';
         ctx.font = 'bold 22px "Crimson Pro", Georgia, serif';
         ctx.fillStyle = '#020617';
         ctx.fillText(endTitle, W / 2 + 1.5, 169.5);
@@ -4133,9 +4207,24 @@
     // Options Screen Controls
     const optMusic = document.getElementById('opt-music');
     const optSfx = document.getElementById('opt-sfx');
+    const optHero = document.getElementById('opt-hero');
     const optArmor = document.getElementById('opt-armor');
     const optWeapon = document.getElementById('opt-weapon');
     const optCutscenes = document.getElementById('opt-cutscenes');
+
+    if (optHero) {
+      const heroCycle = [
+        { id: 'johnathan', label: 'Father Johnathan' },
+        { id: 'agnes', label: 'Sister Agnes' }
+      ];
+      let hIdx = 0;
+      optHero.addEventListener('click', () => {
+        hIdx = (hIdx + 1) % heroCycle.length;
+        game.options.hero = heroCycle[hIdx].id;
+        if (game.player) game.player.hero = game.options.hero;
+        optHero.textContent = heroCycle[hIdx].label;
+      });
+    }
 
     if (optMusic) {
       optMusic.addEventListener('click', () => {
