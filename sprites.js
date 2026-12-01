@@ -105,175 +105,121 @@ window.SpriteRenderer = (() => {
     ctx.restore();
   }
 
-  let _northGateSprite = null;
   let _northGateBack = null;
+  let _northGateRightFront = null;
+
   function getNorthGateSprites() {
-    if (_northGateSprite && _northGateBack) return { front: _northGateSprite, back: _northGateBack };
-    // 58x74 native pixel-art medieval stone gatehouse (drawn 2x => 116x148, bottom at GROUND_Y + 8)
-    const c = document.createElement('canvas');
-    c.width = 58;
-    c.height = 74;
-    const g = c.getContext('2d');
-    g.imageSmoothingEnabled = false;
-
-    const px = (x, y, col) => {
-      g.fillStyle = col;
-      g.fillRect(x, y, 1, 1);
-    };
-    const rect = (x, y, w, h, col) => {
-      g.fillStyle = col;
-      g.fillRect(x, y, w, h);
-    };
-
-    // Dark outer silhouette & crenellated battlements (4 merlons)
-    rect(4, 2, 10, 8, '#060911');
-    rect(18, 2, 10, 8, '#060911');
-    rect(30, 2, 10, 8, '#060911');
-    rect(44, 2, 10, 8, '#060911');
-    rect(4, 8, 50, 62, '#060911');
-    // Flared stone plinth at bottom (covers ground lip cleanly to GROUND_Y + 8)
-    rect(1, 66, 56, 8, '#060911');
-
-    // Battlement merlons & parapet coping
-    [5, 19, 31, 45].forEach((mx) => {
-      rect(mx, 3, 8, 6, '#334155');
-      rect(mx, 3, 8, 1, '#94a3b8');
-      rect(mx, 4, 7, 1, '#64748b');
-      rect(mx + 6, 4, 2, 5, '#1e293b');
-    });
-    rect(5, 9, 48, 5, '#475569');
-    rect(5, 9, 48, 1, '#94a3b8');
-    rect(5, 13, 48, 1, '#1e293b');
-
-    // Main ashlar stone facade
-    rect(6, 14, 46, 53, '#334155');
-    rect(6, 14, 4, 53, '#475569');
-    rect(48, 14, 4, 53, '#1e293b');
-
-    // Stone brick mortar lines & weathered blocks
-    for (let by = 18; by < 66; by += 6) {
-      rect(6, by, 46, 1, '#1e293b');
-      const offset = ((by / 6) % 2) * 5;
-      for (let bx = 10 + offset; bx < 48; bx += 10) {
-        rect(bx, by - 5, 1, 5, '#1e293b');
-        px(bx + 1, by - 4, '#475569');
-      }
+    if (_northGateBack && _northGateRightFront) {
+      return { back: _northGateBack, front: _northGateRightFront };
     }
-
-    // Flared medieval plinth base
-    rect(2, 67, 54, 6, '#1e293b');
-    rect(2, 67, 54, 1, '#64748b');
-    rect(4, 68, 50, 4, '#334155');
-    rect(3, 72, 52, 1, '#0f172a');
-
-    // Separate back layer for dark arched doorway interior (drawn behind the hero!)
-    const bc = document.createElement('canvas');
-    bc.width = 58;
-    bc.height = 74;
-    const bg = bc.getContext('2d');
-    bg.imageSmoothingEnabled = false;
-    const punchOpening = (ctx2, col) => {
-      ctx2.fillStyle = col;
-      ctx2.fillRect(18, 31, 22, 40);
-      ctx2.fillRect(16, 29, 26, 2);
-      ctx2.fillRect(16, 25, 26, 4);
-      ctx2.fillRect(17, 22, 24, 3);
-      ctx2.fillRect(20, 20, 18, 2);
-      ctx2.fillRect(24, 19, 10, 1);
+    // 48x64 minimalist 8-bit stone gatehouse (2x => 96x128 world px, matching background architecture)
+    const GW = 48;
+    const GH = 64;
+    const mk = () => {
+      const c = document.createElement('canvas');
+      c.width = GW;
+      c.height = GH;
+      const g = c.getContext('2d');
+      g.imageSmoothingEnabled = false;
+      return {
+        c,
+        g,
+        rect: (x, y, w, h, col) => {
+          g.fillStyle = col;
+          g.fillRect(x, y, w, h);
+        }
+      };
     };
-    punchOpening(bg, '#050911');
-    bg.fillStyle = 'rgba(253, 224, 71, 0.08)';
-    bg.fillRect(21, 30, 16, 38);
 
-    // Clear the central doorway opening on the front stone frame so the hero enters inside cleanly
-    g.save();
-    g.globalCompositeOperation = 'destination-out';
-    punchOpening(g, '#000000');
-    g.restore();
+    // Back layer: full minimalist gatehouse & shadowed archway opening (rendered BEHIND hero)
+    const b = mk();
+    // Clean stepped outer silhouette
+    b.rect(4, 2, 8, 8, '#060911');
+    b.rect(20, 2, 8, 8, '#060911');
+    b.rect(36, 2, 8, 8, '#060911');
+    b.rect(4, 8, 40, 52, '#060911');
+    b.rect(2, 57, 44, 7, '#060911');
 
-    // Stone voussoir arch ring around the pointed doorway
-    rect(12, 29, 2, 40, '#64748b');
-    rect(44, 29, 2, 40, '#475569');
-    rect(13, 25, 2, 4, '#64748b');
-    rect(43, 25, 2, 4, '#475569');
-    rect(15, 22, 2, 3, '#94a3b8');
-    rect(41, 22, 2, 3, '#475569');
-    rect(17, 20, 3, 2, '#94a3b8');
-    rect(38, 20, 3, 2, '#64748b');
-    rect(20, 18, 4, 2, '#94a3b8');
-    rect(34, 18, 4, 2, '#64748b');
-    // Keystone with consecrated cross sigil
-    rect(26, 16, 6, 4, '#94a3b8');
-    rect(27, 17, 4, 2, '#cbd5e1');
-    px(28, 12, '#fde047');
-    rect(27, 13, 3, 1, '#fde047');
-    px(28, 14, '#fde047');
-
-    // Raised iron portcullis grate tucked inside top of arch
-    for (let pxX = 16; pxX <= 41; pxX += 4) {
-      rect(pxX, 22, 1, 9, '#475569');
-      px(pxX, 31, '#94a3b8');
-    }
-    rect(15, 25, 28, 1, '#64748b');
-    rect(14, 29, 30, 1, '#475569');
-
-    // Iron-studded oak gate wings swung open against inner piers
-    rect(14, 32, 4, 37, '#451a03');
-    rect(17, 32, 1, 37, '#78350f');
-    rect(40, 32, 4, 37, '#451a03');
-    rect(40, 32, 1, 37, '#78350f');
-    [36, 48, 60].forEach((hy) => {
-      rect(14, hy, 4, 2, '#94a3b8');
-      rect(40, hy, 4, 2, '#94a3b8');
+    // Simple 8-bit battlements & stone coping
+    [5, 21, 37].forEach((mx) => {
+      b.rect(mx, 3, 6, 5, '#334155');
+      b.rect(mx, 3, 6, 1, '#64748b');
     });
+    b.rect(5, 8, 38, 4, '#475569');
+    b.rect(5, 8, 38, 1, '#64748b');
 
-    // Subtle forest moss & ivy accents matching Cheviot Blackwood
-    [[6, 14], [7, 15], [8, 14], [49, 15], [50, 14], [10, 66], [46, 66], [19, 9], [35, 9]].forEach(([mx, my]) => {
-      rect(mx, my, 3, 2, '#065f46');
-      px(mx + 1, my, '#10b981');
-    });
+    // Clean flat ashlar stone blocks (only sparse horizontal course bands — matches background style)
+    b.rect(6, 12, 36, 46, '#26354d');
+    b.rect(6, 12, 3, 46, '#3b4e6b');
+    b.rect(39, 12, 3, 46, '#1a2538');
+    [22, 34, 46].forEach((by) => b.rect(6, by, 36, 1, '#162030'));
 
-    // Wrought-iron torch brackets on left & right stone piers
-    [9, 47].forEach((tx) => {
-      rect(tx, 39, 2, 5, '#0f172a');
-      rect(tx - 1, 38, 4, 2, '#475569');
-    });
+    // Ground plinth
+    b.rect(3, 58, 42, 5, '#1e293b');
+    b.rect(3, 58, 42, 1, '#475569');
 
-    _northGateSprite = c;
-    _northGateBack = bc;
-    return { front: _northGateSprite, back: _northGateBack };
+    // Clean shadowed doorway opening (x=14..34, y=22..60) with gentle emerald forest glow
+    const drawDoorwayVoid = (d) => {
+      d.rect(14, 26, 20, 35, '#04070e');
+      d.rect(16, 22, 16, 4, '#04070e');
+      d.rect(19, 19, 10, 3, '#04070e');
+    };
+    drawDoorwayVoid(b);
+    b.rect(18, 25, 12, 33, 'rgba(105, 240, 174, 0.12)');
+    b.rect(21, 29, 6, 27, 'rgba(253, 224, 71, 0.08)');
+
+    // Minimal cross sigil above keystone
+    b.rect(23, 12, 2, 5, '#fde047');
+    b.rect(21, 14, 6, 1, '#fde047');
+
+    // Front layer: ONLY the far-right stone pier & right arch rim (x >= 32) so hero NEVER passes behind left wall!
+    const f = mk();
+    f.rect(35, 2, 9, 7, '#060911');
+    f.rect(33, 8, 11, 52, '#060911');
+    f.rect(33, 57, 13, 7, '#060911');
+    f.rect(37, 3, 6, 5, '#334155');
+    f.rect(37, 3, 6, 1, '#64748b');
+    f.rect(34, 8, 9, 4, '#475569');
+    f.rect(34, 8, 9, 1, '#64748b');
+    f.rect(34, 12, 8, 46, '#26354d');
+    f.rect(39, 12, 3, 46, '#1a2538');
+    [22, 34, 46].forEach((by) => f.rect(34, by, 8, 1, '#162030'));
+    f.rect(34, 22, 2, 36, '#475569'); // subtle clean doorway edge stone
+    f.rect(33, 58, 12, 5, '#1e293b');
+    f.rect(33, 58, 12, 1, '#475569');
+
+    _northGateBack = b.c;
+    _northGateRightFront = f.c;
+    return { back: _northGateBack, front: _northGateRightFront };
+  }
+
+  function drawGateTorch(ctx, fx, fy, flicker, idx) {
+    ctx.fillStyle = 'rgba(251, 146, 60, 0.2)';
+    ctx.fillRect(fx - 7, fy - 8, 14, 14);
+    ctx.fillStyle = '#ea580c';
+    ctx.fillRect(fx - 2, fy - 4 - ((flicker + idx) % 2), 5, 5);
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillRect(fx - 1, fy - 5 + ((flicker + idx) % 2), 3, 4);
   }
 
   function drawNorthGate(ctx, x, t = 0, layer = 'full') {
-    const { front, back } = getNorthGateSprites();
+    const { back, front } = getNorthGateSprites();
     const scale = 2;
-    const drawW = front.width * scale;   // 116px
-    const drawH = front.height * scale;  // 148px
+    const drawW = back.width * scale;   // 96px
+    const drawH = back.height * scale;  // 128px
     const left = Math.round(x - drawW / 2);
-    const top = Math.round(GROUND_Y + 8 - drawH); // Bottom sits at GROUND_Y + 8
+    const top = Math.round(GROUND_Y + 8 - drawH);
+    const flicker = Math.floor(t * 10) % 2;
 
     ctx.save();
     ctx.imageSmoothingEnabled = false;
     if (layer === 'back' || layer === 'full') {
       ctx.drawImage(back, left, top, drawW, drawH);
+      drawGateTorch(ctx, Math.round(x - 30), top + 64, flicker, 0);
     }
     if (layer === 'front' || layer === 'full') {
       ctx.drawImage(front, left, top, drawW, drawH);
-
-      // Animated medieval sconce flames on both stone piers
-      const flicker = Math.floor(t * 10) % 2;
-      [-38, 38].forEach((ox, idx) => {
-        const fx = Math.round(x + ox);
-        const fy = top + 72;
-        ctx.fillStyle = 'rgba(251, 146, 60, 0.22)';
-        ctx.fillRect(fx - 8, fy - 10, 16, 16);
-        ctx.fillStyle = '#ea580c';
-        ctx.fillRect(fx - 3, fy - 4 - ((flicker + idx) % 2), 6, 6);
-        ctx.fillStyle = '#fbbf24';
-        ctx.fillRect(fx - 2, fy - 6 + ((flicker + idx) % 2), 4, 5);
-        ctx.fillStyle = '#fef08a';
-        ctx.fillRect(fx - 1, fy - 3, 2, 3);
-      });
+      drawGateTorch(ctx, Math.round(x + 30), top + 64, flicker, 1);
 
       ctx.imageSmoothingEnabled = true;
       ctx.font = 'bold 10px "Crimson Pro", Georgia, serif';
@@ -794,20 +740,31 @@ window.SpriteRenderer = (() => {
     ctx.restore();
   }
 
-  function drawShieldIcon(ctx, x, y, fill, border, active) {
+  function drawHeartIcon(ctx, x, y) {
     ctx.save();
-    ctx.fillStyle = active ? fill : '#111827';
-    ctx.strokeStyle = active ? border : '#334155';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.lineTo(x + 12, y);
-    ctx.lineTo(x + 12, y + 8);
-    ctx.lineTo(x + 6, y + 14);
-    ctx.lineTo(x, y + 8);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
+    ctx.imageSmoothingEnabled = false;
+    // Crisp 13x12 crimson pixel heart for extra lives counter
+    ctx.fillStyle = '#020617';
+    ctx.fillRect(x + 1, y, 4, 1);
+    ctx.fillRect(x + 8, y, 4, 1);
+    ctx.fillRect(x, y + 1, 13, 5);
+    ctx.fillRect(x + 1, y + 6, 11, 2);
+    ctx.fillRect(x + 3, y + 8, 7, 2);
+    ctx.fillRect(x + 5, y + 10, 3, 2);
+
+    ctx.fillStyle = '#e11d48';
+    ctx.fillRect(x + 2, y + 1, 3, 1);
+    ctx.fillRect(x + 8, y + 1, 3, 1);
+    ctx.fillRect(x + 1, y + 2, 11, 4);
+    ctx.fillRect(x + 2, y + 6, 9, 2);
+    ctx.fillRect(x + 4, y + 8, 5, 2);
+    ctx.fillRect(x + 6, y + 10, 1, 1);
+
+    ctx.fillStyle = '#fb7185';
+    ctx.fillRect(x + 2, y + 2, 3, 2);
+    ctx.fillRect(x + 2, y + 4, 2, 1);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(x + 2, y + 2, 1, 1);
     ctx.restore();
   }
 
@@ -938,18 +895,16 @@ window.SpriteRenderer = (() => {
     ctx.textAlign = 'left';
     ctx.restore();
 
-    const armor = hud.armor || 'iron';
-    drawShieldIcon(ctx, 108, 15, '#fb7185', '#fecdd3', true);
-    drawShieldIcon(ctx, 125, 15, '#60a5fa', '#dbeafe', armor === 'iron' || armor === 'golden');
-    drawShieldIcon(ctx, 142, 15, '#fbbf24', '#fef08a', armor === 'golden');
+    // Uncluttered Lives Counter: Crimson Heart × N
+    drawHeartIcon(ctx, 110, 17);
 
     ctx.imageSmoothingEnabled = true;
     const livesTxt = `×${hud.lives ?? 3}`;
-    ctx.font = 'bold 12px "Crimson Pro", Georgia, serif';
+    ctx.font = 'bold 13px "Crimson Pro", Georgia, serif';
     ctx.fillStyle = '#020617';
-    ctx.fillText(livesTxt, 162, 17);
+    ctx.fillText(livesTxt, 128, 17);
     ctx.fillStyle = '#fde047';
-    ctx.fillText(livesTxt, 161, 16);
+    ctx.fillText(livesTxt, 127, 16);
     ctx.imageSmoothingEnabled = false;
 
     if (hud.showProgress !== false) {
@@ -1008,7 +963,7 @@ window.SpriteRenderer = (() => {
     const smiteReady = smiteCharge >= 1;
     const smiteKey = smiteReady ? 'R' : Math.round(smiteCharge * 48);
     const progPx = Math.round(152 * Math.max(0, Math.min(1, hud.progress ?? 0.5)));
-    const key = `${w}|${sc}|${level.roman}:${level.id}|${hud.weapon || 'fist'}|${slots.join(',')}|${hud.armor || 'iron'}|${hud.lives ?? 3}|${smiteKey}|${hud.showProgress !== false}|${progPx}|${hud.score || 0}|${hud.timeLeft ?? 180}`;
+    const key = `${w}|${sc}|${level.roman}:${level.id}|${hud.weapon || 'fist'}|${slots.join(',')}|${hud.lives ?? 3}|${smiteKey}|${hud.showProgress !== false}|${progPx}|${hud.score || 0}|${hud.timeLeft ?? 180}`;
     const cw = Math.round(w * sc);
     const ch = Math.round(50 * sc);
     if (!HUD_CACHE.canvas || HUD_CACHE.canvas.width !== cw || HUD_CACHE.canvas.height !== ch) {

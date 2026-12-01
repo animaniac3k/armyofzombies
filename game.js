@@ -131,6 +131,8 @@
       this.pickups = [];
       this.boss = null;
       this.bossActive = false;
+      this.bossDialogue = null;
+      this.bossIntroSeen = false;
       this.stageCleared = false;
       this.gameOver = false;
       this.dyingTimer = 0;
@@ -291,6 +293,8 @@
             this.bannerTimer = 0;
           } else if (this.paused) {
             this.paused = false;
+          } else if (this.bossDialogue) {
+            this.advanceBossDialogue();
           } else if (this.gameOver || this.stageCleared) {
             this.onKeyDown('Enter');
           }
@@ -324,6 +328,16 @@
         code === 'CapsLock' ||
         code === 'NumLock' ||
         code === 'ScrollLock'
+      );
+    }
+
+    isDialogueConfirmKey(code) {
+      return (
+        code === 'Enter' ||
+        code === 'NumpadEnter' ||
+        code === 'Space' ||
+        code === 'KeyJ' ||
+        code === 'KeyZ'
       );
     }
 
@@ -393,13 +407,26 @@
       if (this.screenMode === 'cutscene') {
         if (code === 'Escape') {
           this.skipCutscene();
-        } else if (!this.isModifierKey(code)) {
+        } else if (this.isDialogueConfirmKey(code)) {
           this.advanceCutscene();
         }
         return;
       }
 
       if (this.screenMode !== 'playing') return;
+
+      if (this.bossDialogue) {
+        if (code === 'Escape') {
+          this.skipBossDialogue();
+        } else if (this.isDialogueConfirmKey(code)) {
+          this.advanceBossDialogue();
+        }
+        return;
+      }
+
+      if (this.bossCutsceneDelay > 0 && code !== 'Escape') {
+        return;
+      }
 
       if (this.inTraining && code === 'Escape') {
         this.inTraining = false;
@@ -786,6 +813,8 @@
       this.trapFlashTimer = 0;
       this.bossActive = false;
       this.bossCutsceneDelay = 0;
+      this.bossDialogue = null;
+      this.bossIntroSeen = Boolean(jumpToBoss);
       this.projectiles = [];
       this.particles = [];
       this.floatingTexts = [];
@@ -948,18 +977,29 @@
       this.ensureLoop();
     }
 
+    advanceDialogueState(state, textLength, minGuardSec = 0.45) {
+      if (!state || state.timer < minGuardSec) return 'locked';
+      if (state.charIndex < textLength) {
+        state.charIndex = textLength;
+        return 'reveal';
+      }
+      if (state.beatIndex < state.beats.length - 1) {
+        state.beatIndex += 1;
+        state.charIndex = 0;
+        state.timer = 0;
+        return 'next';
+      }
+      return 'done';
+    }
+
     advanceCutscene() {
       const cs = this.cutscene;
       if (!cs) return;
       const beat = cs.beats[cs.beatIndex];
-      if (cs.charIndex < beat.text.length) {
-        cs.charIndex = beat.text.length;
-        return;
-      }
-      if (cs.beatIndex < cs.beats.length - 1) {
-        cs.beatIndex += 1;
-        cs.charIndex = 0;
-        cs.timer = 0;
+      const beatText = this.adaptHeroText(beat.text);
+      const step = this.advanceDialogueState(cs, beatText.length, 0.45);
+      if (step === 'locked' || step === 'reveal') return;
+      if (step === 'next') {
         if (cs.beats[cs.beatIndex].mood === 'confrontation') {
           cs.lightning = 0.35;
           SFX.bellToll();
@@ -979,6 +1019,241 @@
       const done = cs.onComplete;
       this.cutscene = null;
       done();
+    }
+
+    startBossDialogue(levelIdx, onComplete) {
+      const lvlCut = window.GAME_CUTSCENES && window.GAME_CUTSCENES[levelIdx + 1];
+      const beats = lvlCut ? lvlCut.boss : null;
+      this.bossIntroSeen = true;
+      if (!this.options.cutscenes || !beats || !beats.length) {
+        onComplete();
+        return;
+      }
+      if (this.player) {
+        this.player.vx = 0;
+        this.player.moving = false;
+        this.player.dir = 1;
+      }
+      if (this.boss) {
+        this.boss.dir = -1;
+      }
+      this.bossDialogue = {
+        levelIndex: levelIdx,
+        beats,
+        beatIndex: 0,
+        charIndex: 0,
+        timer: 0,
+        lightning: 0,
+        onComplete
+      };
+    }
+
+    advanceBossDialogue() {
+      const bd = this.bossDialogue;
+      if (!bd) return;
+      const beat = bd.beats[bd.beatIndex];
+      const beatText = this.adaptHeroText(beat.text);
+      const step = this.advanceDialogueState(bd, beatText.length, 0.45);
+      if (step === 'locked' || step === 'reveal') return;
+      if (step === 'next') {
+        if (bd.beats[bd.beatIndex].mood === 'confrontation') {
+          bd.lightning = 0.28;
+          SFX.bellToll();
+        } else {
+          SFX.hit();
+        }
+      } else {
+        const done = bd.onComplete;
+        this.bossDialogue = null;
+        done();
+      }
+    }
+
+    skipBossDialogue() {
+      const bd = this.bossDialogue;
+      if (!bd) return;
+      const done = bd.onComplete;
+      this.bossDialogue = null;
+      done();
+    }
+
+    drawComicSpeechBubble(ctx, opts) {
+      const {
+        speaker,
+        speakerColor = '#1e3a8a',
+        fillColor = '#f8fafc',
+        borderColor = '#090c14',
+        segments = [],
+        actorScreenX = W / 2,
+        anchorY = 260,
+        maxWidth = 320,
+        minY = 52
+      } = opts;
+      ctx.save();
+      ctx.imageSmoothingEnabled = true;
+      const padX = 12;
+      const lineH = 14.5;
+      ctx.font = 'bold 9.5px "Crimson Pro", Georgia, serif';
+      const speakerW = ctx.measureText(speaker).width;
+
+      const wrapSegment = (txt, font) => {
+        if (!txt) return [];
+        ctx.font = font;
+        const out = [];
+        let cur = '';
+        for (const w of txt.split(' ')) {
+          const nxt = cur ? `${cur} ${w}` : w;
+          if (ctx.measureText(nxt).width > maxWidth - padX * 2) {
+            if (cur) out.push(cur);
+            cur = w;
+          } else {
+            cur = nxt;
+          }
+        }
+        if (cur) out.push(cur);
+        return out;
+      };
+
+      // Measure from full text so typewriter reveal never jitters the bubble box
+      let longestLineW = speakerW;
+      let totalLines = 0;
+      let totalGap = 0;
+      const measuredSegments = segments
+        .filter((s) => s && s.text)
+        .map((s) => {
+          const font = s.font || '600 12.5px "Crimson Pro", Georgia, serif';
+          const fullLines = wrapSegment(s.text, font);
+          const visSrc = s.typedText !== undefined ? s.typedText : s.text;
+          const visibleLines = wrapSegment(visSrc, font);
+          ctx.font = font;
+          for (const ln of fullLines) {
+            longestLineW = Math.max(longestLineW, ctx.measureText(ln).width);
+          }
+          const gapBefore = totalLines > 0 ? (s.gapBefore || 0) : 0;
+          totalLines += fullLines.length;
+          totalGap += gapBefore;
+          return { ...s, font, gapBefore, visibleLines };
+        });
+
+      const bw = Math.min(maxWidth, Math.max(120, Math.ceil(longestLineW + padX * 2)));
+      const bh = 26 + totalLines * lineH + totalGap;
+      const bx = Math.max(12, Math.min(W - bw - 12, Math.round(actorScreenX - bw / 2)));
+      const by = Math.max(minY, Math.round(anchorY - bh));
+
+      ctx.fillStyle = fillColor;
+      ctx.strokeStyle = borderColor;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, bw, bh, 11);
+      ctx.fill();
+      ctx.stroke();
+
+      const tailX = Math.max(bx + 18, Math.min(bx + bw - 18, Math.round(actorScreenX)));
+      ctx.beginPath();
+      ctx.moveTo(tailX - 7, by + bh - 1);
+      ctx.lineTo(tailX, by + bh + 13);
+      ctx.lineTo(tailX + 7, by + bh - 1);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(tailX - 7, by + bh - 3);
+      ctx.lineTo(tailX, by + bh + 11);
+      ctx.lineTo(tailX + 7, by + bh - 3);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillStyle = speakerColor;
+      ctx.font = 'bold 9.5px "Crimson Pro", Georgia, serif';
+      ctx.fillText(speaker, bx + padX, by + 7);
+
+      let curY = by + 21;
+      for (const seg of measuredSegments) {
+        curY += seg.gapBefore;
+        ctx.fillStyle = seg.color || '#0f172a';
+        ctx.font = seg.font;
+        for (const ln of seg.visibleLines) {
+          ctx.fillText(ln, bx + padX, curY);
+          curY += lineH;
+        }
+      }
+      ctx.restore();
+    }
+
+    renderBossDialogue(ctx, camX) {
+      const bd = this.bossDialogue;
+      if (!bd) return;
+      const beat = bd.beats[bd.beatIndex];
+      const speaker = this.adaptSpeaker(beat.speaker);
+      const fullText = this.adaptHeroText(beat.text);
+      const visibleText = fullText.slice(0, Math.floor(bd.charIndex));
+      const isHero = beat.speaker === 'FATHER JOHNATHAN';
+      const isBoss = !isHero && beat.speaker !== 'NARRATOR';
+
+      ctx.save();
+      if (bd.lightning > 0) {
+        ctx.fillStyle = `rgba(226, 232, 240, ${Math.min(0.4, bd.lightning)})`;
+        ctx.fillRect(0, 0, W, H);
+      } else {
+        ctx.fillStyle = 'rgba(4, 6, 14, 0.24)';
+        ctx.fillRect(0, 0, W, H);
+      }
+      ctx.restore();
+
+      const actorScreenX = isBoss && this.boss
+        ? this.boss.x - camX
+        : this.player.x - camX;
+      const anchorY = isBoss && this.boss
+        ? this.boss.y - 22
+        : this.player.y - 24;
+
+      this.drawComicSpeechBubble(ctx, {
+        speaker,
+        speakerColor: isBoss ? '#991b1b' : '#1e3a8a',
+        fillColor: isBoss ? '#fee2e2' : '#f8fafc',
+        borderColor: isBoss && beat.mood === 'confrontation' ? '#7f1d1d' : '#090c14',
+        segments: [
+          {
+            text: fullText,
+            typedText: visibleText,
+            font: '600 13px "Crimson Pro", Georgia, serif',
+            color: '#0f172a'
+          }
+        ],
+        actorScreenX,
+        anchorY,
+        maxWidth: 330,
+        minY: 54
+      });
+
+      const unlocked = bd.timer >= 0.45;
+      const pulse = unlocked ? 0.65 + 0.35 * Math.sin(this.elapsed * 5) : 0.45;
+      const hint = this.inputMode === 'touch'
+        ? 'Tap to continue'
+        : this.inputMode === 'gamepad'
+          ? '[Cross / Triangle] Continue  •  [Circle] Skip'
+          : '[Space / J / Enter] Continue  •  [Esc] Skip';
+
+      ctx.save();
+      ctx.imageSmoothingEnabled = true;
+      ctx.font = 'bold 11px "Crimson Pro", Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const pillW = Math.ceil(ctx.measureText(hint).width + 22);
+      const pillX = Math.round(W / 2 - pillW / 2);
+      const pillY = H - 30;
+      ctx.fillStyle = 'rgba(5, 8, 16, 0.82)';
+      ctx.strokeStyle = unlocked ? 'rgba(251, 191, 36, 0.7)' : 'rgba(148, 163, 184, 0.35)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(pillX, pillY, pillW, 20, 10);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = unlocked
+        ? `rgba(253, 224, 71, ${pulse.toFixed(3)})`
+        : 'rgba(148, 163, 184, 0.72)';
+      ctx.fillText(hint, W / 2, pillY + 10);
+      ctx.restore();
     }
 
     beginStage(levelIdx = 0, jumpToBoss = false, keepArmor = null) {
@@ -1187,7 +1462,13 @@
       }
       this.render();
       if (this.ui && this.ui.syncTouchUI) {
-        this.ui.syncTouchUI(this.screenMode, this.player ? this.player.smiteCharge : 0, this.paused, this.inTraining);
+        this.ui.syncTouchUI(
+          this.screenMode,
+          this.player ? this.player.smiteCharge : 0,
+          this.paused,
+          this.inTraining,
+          Boolean(this.bossDialogue)
+        );
       }
       this.rafId = requestAnimationFrame((nextTs) => this.loop(nextTs));
     }
@@ -1486,6 +1767,18 @@
       }
       if (this.screenMode !== 'playing') return res;
 
+      if (this.bossDialogue) {
+        if (circlePressed || optionsPressed) this.skipBossDialogue();
+        else if (padConfirm || trianglePressed) this.advanceBossDialogue();
+        return res;
+      }
+      if (this.bossCutsceneDelay > 0) {
+        if (optionsPressed && !this.gameOver && !this.stageCleared) {
+          this.paused = !this.paused;
+        }
+        return res;
+      }
+
       if (optionsPressed && !this.gameOver && !this.stageCleared) {
         this.paused = !this.paused;
         return res;
@@ -1529,10 +1822,11 @@
       if (this.screenMode === 'cutscene' && this.cutscene) {
         const cs = this.cutscene;
         const beat = cs.beats[cs.beatIndex];
+        const beatLen = this.adaptHeroText(beat.text).length;
         cs.timer += dt;
         cs.lightning = Math.max(0, cs.lightning - dt);
-        if (cs.charIndex < beat.text.length) {
-          cs.charIndex = Math.min(beat.text.length, cs.charIndex + dt * 52);
+        if (cs.charIndex < beatLen) {
+          cs.charIndex = Math.min(beatLen, cs.charIndex + dt * 52);
         }
         cs.camX = beat.cameraX || 0;
         return;
@@ -1605,6 +1899,7 @@
             this.cameraX = Math.max(0, respawnX - 200);
             this.bossActive = false;
             this.bossCutsceneDelay = 0;
+            this.bossDialogue = null;
 
             // Replenish chests from checkpoint onward (keep weapon chests non-trapped on retry)
             for (const ch of this.chests) {
@@ -1647,6 +1942,25 @@
         return;
       }
 
+      if (this.bossDialogue) {
+        const bd = this.bossDialogue;
+        const beat = bd.beats[bd.beatIndex];
+        const beatLen = this.adaptHeroText(beat.text).length;
+        bd.timer += dt;
+        bd.lightning = Math.max(0, bd.lightning - dt);
+        if (bd.charIndex < beatLen) {
+          bd.charIndex = Math.min(beatLen, bd.charIndex + dt * 56);
+        }
+        p.vx = 0;
+        p.moving = false;
+        p.crouching = false;
+        p.dir = 1;
+        const targetCam = Math.max(0, lvl.bossArenaX - 180);
+        this.cameraX += (targetCam - this.cameraX) * Math.min(1, dt * 7);
+        this.updateParticles(dt);
+        return;
+      }
+
       if (!this.inTraining) {
         this.timeLeft = Math.max(0, this.timeLeft - dt);
         if (this.timeLeft <= 0) {
@@ -1665,12 +1979,14 @@
       // Movement & Aim (Keyboard + Gamepad/Joypad Stick + Mobile Touch)
       const pad = this.latestPad || { left: false, right: false, up: false, down: false, fire: false, aimAngle: null };
       const tch = this.touchInput || { left: false, right: false, up: false, down: false, fire: false, aimAngle: null };
-      this.padDown = pad.down || tch.down;
-      const left = this.keys['ArrowLeft'] || this.keys['KeyA'] || pad.left || tch.left;
-      const right = this.keys['ArrowRight'] || this.keys['KeyD'] || pad.right || tch.right;
-      const up = this.keys['ArrowUp'] || this.keys['KeyW'] || pad.up || tch.up;
-      const down = this.keys['ArrowDown'] || this.keys['KeyS'] || pad.down || tch.down;
-      const fire = this.keys['KeyJ'] || this.keys['KeyZ'] || pad.fire || tch.fire;
+      const freezeForReveal = this.bossCutsceneDelay > 0;
+      this.padDown = !freezeForReveal && (pad.down || tch.down);
+      const left = !freezeForReveal && (this.keys['ArrowLeft'] || this.keys['KeyA'] || pad.left || tch.left);
+      const right = !freezeForReveal && (this.keys['ArrowRight'] || this.keys['KeyD'] || pad.right || tch.right);
+      const up = !freezeForReveal && (this.keys['ArrowUp'] || this.keys['KeyW'] || pad.up || tch.up);
+      const down = !freezeForReveal && (this.keys['ArrowDown'] || this.keys['KeyS'] || pad.down || tch.down);
+      const fire = !freezeForReveal && (this.keys['KeyJ'] || this.keys['KeyZ'] || pad.fire || tch.fire);
+      if (freezeForReveal) p.dir = 1;
 
       p.crouching = Boolean(down && p.onGround);
 
@@ -1841,17 +2157,20 @@
       }
       if (!this.inTraining && !this.bossActive && p.x >= lvl.bossArenaX) {
         this.bossActive = true;
-        if (this.options.cutscenes) {
-          this.bossCutsceneDelay = 1.0;
+        if (window.GameAudio) {
+          window.GameAudio.startMusic('boss');
+          SFX.bellToll();
+        }
+        if (this.options.cutscenes && !this.bossIntroSeen) {
+          this.bossCutsceneDelay = 0.85;
+          p.vx = 0;
+          p.moving = false;
+          p.dir = 1;
         } else {
           this.screenMode = 'playing';
           this.waitingForStart = false;
           this.bannerTimer = 0;
           if (this.ui && this.ui.onScreenChange) this.ui.onScreenChange('playing');
-          if (window.GameAudio) {
-            window.GameAudio.startMusic('boss');
-            SFX.bellToll();
-          }
         }
       }
 
@@ -1864,12 +2183,8 @@
             this.waitingForStart = false;
             this.bannerTimer = 0;
             if (this.ui && this.ui.onScreenChange) this.ui.onScreenChange('playing');
-            if (window.GameAudio) {
-              window.GameAudio.startMusic('boss');
-              SFX.bellToll();
-            }
           };
-          this.playCutscene('boss', this.levelIndex, startBossBattle);
+          this.startBossDialogue(this.levelIndex, startBossBattle);
         }
       }
 
@@ -2659,8 +2974,8 @@
             ctx.shadowColor = `rgba(5, 8, 16, ${(continuePulse * 0.9).toFixed(3)})`;
             ctx.shadowBlur = 4;
             ctx.fillStyle = `rgba(253, 224, 71, ${continuePulse.toFixed(3)})`;
-            ctx.font = '600 12.5px "Crimson Pro", Georgia, serif';
-            ctx.fillText('Press any key to continue', cx, cy);
+            ctx.font = '600 12px "Crimson Pro", Georgia, serif';
+            ctx.fillText('[Space / J / Enter] Continue  •  [Esc] Skip', cx, cy);
             ctx.shadowBlur = 0;
           }
 
@@ -2924,7 +3239,7 @@
           ctx.font = '600 10.5px "Crimson Pro", Georgia, serif';
           ctx.textAlign = 'right';
           ctx.textBaseline = 'middle';
-          const lbl = 'Press any key to continue';
+          const lbl = '[Space / J / Enter] Continue  •  [Esc] Skip';
           const tw = ctx.measureText(lbl).width;
           ctx.fillStyle = `rgba(7, 10, 18, ${(0.55 + continuePulse * 0.3).toFixed(3)})`;
           ctx.fillRect(pan.x + pan.w - tw - 20, pan.y + pan.h - 22, tw + 14, 16);
@@ -3593,6 +3908,18 @@
 
       if (this.boss && this.boss.hp > 0) {
         window.SpriteRenderer.drawBoss(ctx, this.boss, lvl.id, this.elapsed);
+        if (this.bossCutsceneDelay > 0) {
+          ctx.save();
+          ctx.imageSmoothingEnabled = true;
+          const bobY = Math.sin(this.elapsed * 16) * 3;
+          ctx.font = 'bold 18px "Crimson Pro", Georgia, serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#090c14';
+          ctx.fillText('!', this.boss.x + 1.5, this.boss.y - 16 + bobY);
+          ctx.fillStyle = '#ef4444';
+          ctx.fillText('!', this.boss.x, this.boss.y - 17 + bobY);
+          ctx.restore();
+        }
       }
 
       for (const pr of this.projectiles) {
@@ -3672,8 +3999,8 @@
           window.SpriteRenderer.drawNorthGate(ctx, trainingGateX, this.elapsed, 'back');
         }
         const gateFade =
-          trainingGateX !== null && this.player.x >= trainingGateX - 24
-            ? Math.max(0.06, 1 - (this.player.x - (trainingGateX - 24)) / 28)
+          trainingGateX !== null && this.player.x >= trainingGateX - 18
+            ? Math.max(0.06, 1 - (this.player.x - (trainingGateX - 18)) / 22)
             : 1;
         ctx.save();
         ctx.globalAlpha = gateFade;
@@ -3776,82 +4103,33 @@
               : this.inputMode === 'touch'
                 ? step.touchText || step.text
                 : step.text;
-          ctx.save();
-          ctx.imageSmoothingEnabled = true;
-          const padX = 12;
-          const maxBw = 320;
-          ctx.font = 'bold 9.5px "Crimson Pro", Georgia, serif';
-          const speakerW = ctx.measureText(bSpeaker).width;
-          ctx.font = '600 12.5px "Crimson Pro", Georgia, serif';
-          const wrapText = (txt, isStory) => {
-            const out = [];
-            if (!txt) return out;
-            let cur = '';
-            for (const w of txt.split(' ')) {
-              const nxt = cur ? `${cur} ${w}` : w;
-              if (ctx.measureText(nxt).width > maxBw - padX * 2) {
-                if (cur) out.push({ text: cur, isStory });
-                cur = w;
-              } else {
-                cur = nxt;
+          this.drawComicSpeechBubble(ctx, {
+            speaker: bSpeaker,
+            speakerColor: this.trainingPaused ? '#92400e' : '#1e3a8a',
+            fillColor: this.trainingPaused ? '#fef08a' : '#f8fafc',
+            segments: [
+              {
+                text: this.adaptHeroText(step.storyText),
+                font: 'italic 12px "Crimson Pro", Georgia, serif',
+                color: '#1e293b'
+              },
+              {
+                text: instrText,
+                font: 'bold 12.5px "Crimson Pro", Georgia, serif',
+                color: '#0f172a',
+                gapBefore: 7
               }
-            }
-            if (cur) out.push({ text: cur, isStory });
-            return out;
-          };
-          const storyLines = wrapText(this.adaptHeroText(step.storyText), true);
-          const instrLines = wrapText(instrText, false);
-          const paraGap = storyLines.length > 0 && instrLines.length > 0 ? 7 : 0;
-          const allLines = [...storyLines, ...instrLines];
-          const longestLineW = allLines.reduce((mx, ln) => Math.max(mx, ctx.measureText(ln.text).width), 0);
-          const bw = Math.min(maxBw, Math.max(110, Math.ceil(Math.max(speakerW, longestLineW) + padX * 2)));
-          const bh = 26 + allLines.length * 14.5 + paraGap;
-          const actorScreenX = this.player.x - camX;
-          const bx = Math.max(12, Math.min(W - bw - 12, Math.round(actorScreenX - bw / 2)));
-          const by = Math.max(48, Math.round(this.player.y - bh - 28));
-
-          ctx.fillStyle = this.trainingPaused ? '#fef08a' : '#f8fafc';
-          ctx.strokeStyle = '#090c14';
-          ctx.lineWidth = 2.5;
-          ctx.beginPath();
-          ctx.roundRect(bx, by, bw, bh, 11);
-          ctx.fill();
-          ctx.stroke();
-
-          const tailX = Math.max(bx + 18, Math.min(bx + bw - 18, Math.round(actorScreenX)));
-          ctx.beginPath();
-          ctx.moveTo(tailX - 7, by + bh - 1);
-          ctx.lineTo(tailX, by + bh + 13);
-          ctx.lineTo(tailX + 7, by + bh - 1);
-          ctx.stroke();
-          ctx.beginPath();
-          ctx.moveTo(tailX - 7, by + bh - 3);
-          ctx.lineTo(tailX, by + bh + 11);
-          ctx.lineTo(tailX + 7, by + bh - 3);
-          ctx.closePath();
-          ctx.fill();
-
-          ctx.textAlign = 'left';
-          ctx.textBaseline = 'top';
-          ctx.fillStyle = this.trainingPaused ? '#92400e' : '#1e3a8a';
-          ctx.font = 'bold 9.5px "Crimson Pro", Georgia, serif';
-          ctx.fillText(bSpeaker, bx + padX, by + 7);
-          let curY = by + 21;
-          storyLines.forEach((ln) => {
-            ctx.fillStyle = '#1e293b';
-            ctx.font = 'italic 12px "Crimson Pro", Georgia, serif';
-            ctx.fillText(ln.text, bx + padX, curY);
-            curY += 14.5;
+            ],
+            actorScreenX: this.player.x - camX,
+            anchorY: this.player.y - 28,
+            maxWidth: 320,
+            minY: 48
           });
-          curY += paraGap;
-          instrLines.forEach((ln) => {
-            ctx.fillStyle = '#0f172a';
-            ctx.font = 'bold 12.5px "Crimson Pro", Georgia, serif';
-            ctx.fillText(ln.text, bx + padX, curY);
-            curY += 14.5;
-          });
-          ctx.restore();
         }
+      }
+
+      if (this.bossDialogue && this.dyingTimer <= 0) {
+        this.renderBossDialogue(ctx, camX);
       }
 
       if (this.paused) {
@@ -4011,15 +4289,15 @@
 
     const game = new ArcadeGame(playCanvas, {
       toggleFullscreen,
-      syncTouchUI: (mode, smiteCharge, paused, inTraining) => {
+      syncTouchUI: (mode, smiteCharge, paused, inTraining, inBossDialogue) => {
         if (!touchControls) return;
         const smiteReady = (smiteCharge || 0) >= 1;
         const showTouch = touchUsed && game.inputMode === 'touch';
-        const key = `${showTouch ? 1 : 0}|${mode}|${paused ? 1 : 0}|${inTraining ? 1 : 0}|${smiteReady ? 1 : 0}`;
+        const key = `${showTouch ? 1 : 0}|${mode}|${paused ? 1 : 0}|${inTraining ? 1 : 0}|${inBossDialogue ? 1 : 0}|${smiteReady ? 1 : 0}`;
         if (key === lastTouchUiKey) return;
         lastTouchUiKey = key;
-        const showGameplayControls = showTouch && mode === 'playing' && !paused;
-        const showSkip = showTouch && (mode === 'cutscene' || (mode === 'playing' && inTraining && !paused));
+        const showGameplayControls = showTouch && mode === 'playing' && !paused && !inBossDialogue;
+        const showSkip = showTouch && (mode === 'cutscene' || (mode === 'playing' && !paused && (inTraining || inBossDialogue)));
         if (cabinetStage) cabinetStage.classList.toggle('touch-active', showGameplayControls);
         touchControls.classList.toggle('hidden', !showGameplayControls && !showSkip);
         if (touchStickZone) touchStickZone.classList.toggle('hidden', !showGameplayControls);
@@ -4201,6 +4479,7 @@
       });
       bindTouchBtn(touchBtnSkip, () => {
         if (game.screenMode === 'cutscene') game.skipCutscene();
+        else if (game.screenMode === 'playing' && game.bossDialogue) game.skipBossDialogue();
         else if (game.screenMode === 'playing' && game.inTraining) {
           game.inTraining = false;
           SFX.chest();
