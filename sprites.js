@@ -131,71 +131,85 @@ window.SpriteRenderer = (() => {
       };
     };
 
-    // Back layer: full minimalist gatehouse & shadowed archway opening (rendered BEHIND hero)
+    // Back layer: symmetrical mossy Blackwood gatehouse & pure black archway (rendered BEHIND hero)
     const b = mk();
-    // Clean stepped outer silhouette
-    b.rect(4, 2, 8, 8, '#060911');
-    b.rect(20, 2, 8, 8, '#060911');
-    b.rect(36, 2, 8, 8, '#060911');
-    b.rect(4, 8, 40, 52, '#060911');
-    b.rect(2, 57, 44, 7, '#060911');
+    // Symmetrical stepped outer silhouette around center x = 24
+    b.rect(4, 2, 8, 8, '#040a09');
+    b.rect(20, 2, 8, 8, '#040a09');
+    b.rect(36, 2, 8, 8, '#040a09');
+    b.rect(4, 8, 40, 52, '#040a09');
+    b.rect(2, 57, 44, 7, '#040a09');
 
-    // Simple 8-bit battlements & stone coping
+    // Symmetrical 8-bit battlements & mossy forest-slate coping
     [5, 21, 37].forEach((mx) => {
-      b.rect(mx, 3, 6, 5, '#334155');
-      b.rect(mx, 3, 6, 1, '#64748b');
+      b.rect(mx, 3, 6, 5, '#1d3630');
+      b.rect(mx, 3, 6, 1, '#31594f');
     });
-    b.rect(5, 8, 38, 4, '#475569');
-    b.rect(5, 8, 38, 1, '#64748b');
+    b.rect(5, 8, 38, 4, '#24423b');
+    b.rect(5, 8, 38, 1, '#366358');
 
-    // Clean flat ashlar stone blocks (only sparse horizontal course bands — matches background style)
-    b.rect(6, 12, 36, 46, '#26354d');
-    b.rect(6, 12, 3, 46, '#3b4e6b');
-    b.rect(39, 12, 3, 46, '#1a2538');
-    [22, 34, 46].forEach((by) => b.rect(6, by, 36, 1, '#162030'));
+    // Symmetrical Blackwood forest-slate stonework matching Stage 3 environment lighting
+    b.rect(6, 12, 36, 46, '#142622');
+    b.rect(6, 12, 2, 46, '#234039');
+    b.rect(40, 12, 2, 46, '#0d1a17');
+    [22, 34, 46].forEach((by) => b.rect(6, by, 36, 1, '#0b1614'));
+    // Subtle symmetrical moss tufts on battlements & lower plinth
+    b.rect(6, 11, 4, 2, '#15803d');
+    b.rect(38, 11, 4, 2, '#15803d');
+    b.rect(4, 57, 5, 2, '#14532d');
+    b.rect(39, 57, 5, 2, '#14532d');
 
-    // Ground plinth
-    b.rect(3, 58, 42, 5, '#1e293b');
-    b.rect(3, 58, 42, 1, '#475569');
+    // Symmetrical ground plinth
+    b.rect(3, 58, 42, 5, '#101f1b');
+    b.rect(3, 58, 42, 1, '#294a42');
 
-    // Clean shadowed doorway opening (x=14..34, y=22..60) with gentle emerald forest glow
-    const drawDoorwayVoid = (d) => {
-      d.rect(14, 26, 20, 35, '#04070e');
-      d.rect(16, 22, 16, 4, '#04070e');
-      d.rect(19, 19, 10, 3, '#04070e');
-    };
-    drawDoorwayVoid(b);
-    b.rect(18, 25, 12, 33, 'rgba(105, 240, 174, 0.12)');
-    b.rect(21, 29, 6, 27, 'rgba(253, 224, 71, 0.08)');
+    // Pure black arched entrance (symmetrical x = 15..33, centered at 24)
+    b.rect(15, 25, 18, 36, '#020305');
+    b.rect(17, 21, 14, 4, '#020305');
+    b.rect(20, 19, 8, 2, '#020305');
+    b.rect(15, 25, 1, 35, '#25423b');
+    b.rect(32, 25, 1, 35, '#25423b');
 
-    // Minimal cross sigil above keystone
-    b.rect(23, 12, 2, 5, '#fde047');
-    b.rect(21, 14, 6, 1, '#fde047');
+    // Symmetrical cross sigil above keystone
+    b.rect(23, 12, 2, 5, '#a3e635');
+    b.rect(21, 14, 6, 1, '#a3e635');
 
-    // Front layer: ONLY the far-right stone pier & right arch rim (x >= 32) so hero NEVER passes behind left wall!
+    // Front layer: ONLY the right pier (x >= 33) so hero enters smoothly inside the black doorway
     const f = mk();
-    f.rect(35, 2, 9, 7, '#060911');
-    f.rect(33, 8, 11, 52, '#060911');
-    f.rect(33, 57, 13, 7, '#060911');
-    f.rect(37, 3, 6, 5, '#334155');
-    f.rect(37, 3, 6, 1, '#64748b');
-    f.rect(34, 8, 9, 4, '#475569');
-    f.rect(34, 8, 9, 1, '#64748b');
-    f.rect(34, 12, 8, 46, '#26354d');
-    f.rect(39, 12, 3, 46, '#1a2538');
-    [22, 34, 46].forEach((by) => f.rect(34, by, 8, 1, '#162030'));
-    f.rect(34, 22, 2, 36, '#475569'); // subtle clean doorway edge stone
-    f.rect(33, 58, 12, 5, '#1e293b');
-    f.rect(33, 58, 12, 1, '#475569');
+    f.rect(36, 2, 8, 7, '#040a09');
+    f.rect(33, 8, 11, 52, '#040a09');
+    f.rect(33, 57, 13, 7, '#040a09');
+    f.rect(37, 3, 6, 5, '#1d3630');
+    f.rect(37, 3, 6, 1, '#31594f');
+    f.rect(34, 8, 9, 4, '#24423b');
+    f.rect(34, 8, 9, 1, '#366358');
+    f.rect(34, 12, 8, 46, '#142622');
+    f.rect(40, 12, 2, 46, '#0d1a17');
+    [22, 34, 46].forEach((by) => f.rect(34, by, 8, 1, '#0b1614'));
+    f.rect(33, 25, 1, 34, '#25423b');
+    f.rect(38, 11, 4, 2, '#15803d');
+    f.rect(33, 58, 12, 5, '#101f1b');
+    f.rect(33, 58, 12, 1, '#294a42');
 
     _northGateBack = b.c;
     _northGateRightFront = f.c;
     return { back: _northGateBack, front: _northGateRightFront };
   }
 
-  function drawGateTorch(ctx, fx, fy, flicker, idx) {
-    ctx.fillStyle = 'rgba(251, 146, 60, 0.2)';
-    ctx.fillRect(fx - 7, fy - 8, 14, 14);
+  function drawGateTorch(ctx, fx, fy, flicker, idx, t = 0) {
+    const wave =
+      Math.sin(t * (5.8 + idx * 1.3) + idx * 2.4) * 0.55 +
+      Math.cos(t * 9.2 + idx * 3.7) * 0.45;
+    const glowR = 15 + wave * 1.8;
+    const glowA = 0.21 + wave * 0.03;
+    const grad = ctx.createRadialGradient(fx, fy - 3, 1.5, fx, fy - 3, glowR);
+    grad.addColorStop(0, `rgba(253, 224, 71, ${(glowA * 1.05).toFixed(3)})`);
+    grad.addColorStop(0.45, `rgba(249, 115, 22, ${(glowA * 0.5).toFixed(3)})`);
+    grad.addColorStop(1, 'rgba(249, 115, 22, 0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(fx, fy - 3, glowR, 0, Math.PI * 2);
+    ctx.fill();
     ctx.fillStyle = '#ea580c';
     ctx.fillRect(fx - 2, fy - 4 - ((flicker + idx) % 2), 5, 5);
     ctx.fillStyle = '#fbbf24';
@@ -215,11 +229,11 @@ window.SpriteRenderer = (() => {
     ctx.imageSmoothingEnabled = false;
     if (layer === 'back' || layer === 'full') {
       ctx.drawImage(back, left, top, drawW, drawH);
-      drawGateTorch(ctx, Math.round(x - 30), top + 64, flicker, 0);
+      drawGateTorch(ctx, Math.round(x - 28), top + 64, flicker, 0, t);
     }
     if (layer === 'front' || layer === 'full') {
       ctx.drawImage(front, left, top, drawW, drawH);
-      drawGateTorch(ctx, Math.round(x + 30), top + 64, flicker, 1);
+      drawGateTorch(ctx, Math.round(x + 28), top + 64, flicker, 1, t);
 
       ctx.imageSmoothingEnabled = true;
       ctx.font = 'bold 10px "Crimson Pro", Georgia, serif';
@@ -292,7 +306,7 @@ window.SpriteRenderer = (() => {
       ctx.globalAlpha *= 0.45;
     }
 
-    // Rosary Smite radial burst: soft faded sacred aura + widening faded concentric rings
+    // Rosary Smite radial burst: translucent expanding sacred aura only (no crisp outer rings)
     if (player.smiteTimer > 0 || player.state === 'smite') {
       const prog = player.smiteTimer > 0
         ? Math.max(0, Math.min(1, 1 - player.smiteTimer / 0.45))
@@ -303,27 +317,13 @@ window.SpriteRenderer = (() => {
 
       const auraR = 165 + prog * 115;
       const auraGrad = ctx.createRadialGradient(0, 0, 12, 0, 0, auraR);
-      auraGrad.addColorStop(0, `rgba(254, 240, 138, ${(0.14 * fade).toFixed(3)})`);
-      auraGrad.addColorStop(0.5, `rgba(253, 224, 71, ${(0.065 * fade).toFixed(3)})`);
+      auraGrad.addColorStop(0, `rgba(254, 240, 138, ${(0.22 * fade).toFixed(3)})`);
+      auraGrad.addColorStop(0.48, `rgba(253, 224, 71, ${(0.105 * fade).toFixed(3)})`);
       auraGrad.addColorStop(1, 'rgba(253, 224, 71, 0)');
       ctx.fillStyle = auraGrad;
       ctx.beginPath();
       ctx.arc(0, 0, auraR, 0, Math.PI * 2);
       ctx.fill();
-
-      const rings = [
-        [44 + prog * 95, 2.0, 0.26],
-        [92 + prog * 125, 1.5, 0.16],
-        [152 + prog * 145, 1.1, 0.085],
-        [222 + prog * 155, 0.85, 0.04]
-      ];
-      for (const [rad, lw, baseAlpha] of rings) {
-        ctx.strokeStyle = `rgba(253, 224, 71, ${(baseAlpha * fade).toFixed(3)})`;
-        ctx.lineWidth = lw;
-        ctx.beginPath();
-        ctx.arc(0, 0, rad, 0, Math.PI * 2);
-        ctx.stroke();
-      }
       ctx.restore();
     }
 

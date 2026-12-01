@@ -120,6 +120,7 @@
       this.trainingPhase = 'active'; // 'active' | 'waiting_trigger' | 'done'
       this.trainingPaused = false;
       this.trainingComplete = false;
+      this.trainingFadeIn = 0;
       this.score = 0;
       this.lives = 3;
       this.unlockedWeapons = [];
@@ -132,6 +133,7 @@
       this.boss = null;
       this.bossActive = false;
       this.bossDialogue = null;
+      this.stageIntro = null;
       this.bossIntroSeen = false;
       this.stageCleared = false;
       this.gameOver = false;
@@ -292,7 +294,9 @@
             this.waitingForStart = false;
             this.bannerTimer = 0;
           } else if (this.paused) {
-            this.paused = false;
+            this.setPaused(false);
+          } else if (this.stageIntro) {
+            this.advanceStageIntro();
           } else if (this.bossDialogue) {
             this.advanceBossDialogue();
           } else if (this.gameOver || this.stageCleared) {
@@ -315,8 +319,9 @@
         .replace(/Father Johnathan Blackwood/g, 'Sister Agnes')
         .replace(/Father Johnathan/g, 'Sister Agnes')
         .replace(/\bJohnathan\b/g, 'Agnes')
+        .replace(/\bMy son\b/g, 'My daughter')
         .replace(/\bpriest\b/g, 'sister')
-        .replace(/\bboy\b/g, 'sister');
+        .replace(/\bboy\b/g, 'girl');
     }
 
     isModifierKey(code) {
@@ -385,14 +390,19 @@
             this.worldMap = null;
             this.showScreen('title');
           } else if (code === 'ArrowLeft' || code === 'KeyA') {
-            this.worldMap.levelIndex = (this.worldMap.levelIndex + 5) % 6;
+            const cnt = this.getWorldMapNodes().length;
+            this.worldMap.levelIndex = (this.worldMap.levelIndex + cnt - 1) % cnt;
             SFX.hit();
           } else if (code === 'ArrowRight' || code === 'KeyD') {
-            this.worldMap.levelIndex = (this.worldMap.levelIndex + 1) % 6;
+            const cnt = this.getWorldMapNodes().length;
+            this.worldMap.levelIndex = (this.worldMap.levelIndex + 1) % cnt;
             SFX.hit();
-          } else if (/^Digit[1-6]$/.test(code)) {
-            this.worldMap.levelIndex = Number(code.slice(5)) - 1;
-            this.advanceWorldMap();
+          } else if (/^Digit[1-7]$/.test(code)) {
+            const idx = Number(code.slice(5)) - 1;
+            if (idx < this.getWorldMapNodes().length) {
+              this.worldMap.levelIndex = idx;
+              this.advanceWorldMap();
+            }
           } else if (code === 'Enter' || code === 'Space' || code === 'KeyJ' || code === 'KeyZ') {
             this.advanceWorldMap();
           }
@@ -407,7 +417,7 @@
       if (this.screenMode === 'cutscene') {
         if (code === 'Escape') {
           this.skipCutscene();
-        } else if (this.isDialogueConfirmKey(code)) {
+        } else if (!this.isModifierKey(code)) {
           this.advanceCutscene();
         }
         return;
@@ -415,10 +425,26 @@
 
       if (this.screenMode !== 'playing') return;
 
+      if (this.stageIntro) {
+        if (code === 'Escape') {
+          this.skipStageIntro();
+        } else if (!this.isModifierKey(code)) {
+          if (this.stageIntro.phase === 'walk_out' && (code === 'ArrowRight' || code === 'KeyD' || code === 'Space' || code === 'KeyJ' || code === 'KeyZ')) {
+            this.stageIntro = null;
+            this.player.moving = false;
+          } else {
+            this.advanceStageIntro();
+            return;
+          }
+        } else {
+          return;
+        }
+      }
+
       if (this.bossDialogue) {
         if (code === 'Escape') {
           this.skipBossDialogue();
-        } else if (this.isDialogueConfirmKey(code)) {
+        } else if (!this.isModifierKey(code)) {
           this.advanceBossDialogue();
         }
         return;
@@ -436,13 +462,13 @@
       }
 
       if (code === 'Escape' && !this.gameOver && !this.stageCleared) {
-        this.paused = !this.paused;
+        this.setPaused(!this.paused);
         return;
       }
 
       if (this.paused) {
         if (code === 'Enter' || code === 'Space') {
-          this.paused = false;
+          this.setPaused(false);
         } else if (code === 'KeyT') {
           this.returnToTitle();
         } else if (code === 'KeyF') {
@@ -811,9 +837,11 @@
       this.dyingFinal = false;
       this.screenShakeTimer = 0;
       this.trapFlashTimer = 0;
+      this.boss = null;
       this.bossActive = false;
       this.bossCutsceneDelay = 0;
       this.bossDialogue = null;
+      this.stageIntro = null;
       this.bossIntroSeen = Boolean(jumpToBoss);
       this.projectiles = [];
       this.particles = [];
@@ -880,9 +908,18 @@
       }
     }
 
+    setPaused(paused) {
+      const next = Boolean(paused);
+      if (this.paused === next) return;
+      this.paused = next;
+      if (window.GameAudio && window.GameAudio.setPaused) {
+        window.GameAudio.setPaused(next);
+      }
+    }
+
     /** Reset run state cleanly when returning to the title menu. */
     returnToTitle() {
-      this.paused = false;
+      this.setPaused(false);
       this.score = 0;
       this.lives = 3;
       this.unlockedWeapons = [];
@@ -949,8 +986,13 @@
     }
 
     playCutscene(type, levelIdx, onComplete) {
-      const lvlCut = window.GAME_CUTSCENES && window.GAME_CUTSCENES[levelIdx + 1];
-      const beats = lvlCut ? lvlCut[type] : null;
+      let beats = null;
+      if (type === 'prologue') {
+        beats = window.GAME_PROLOGUE || null;
+      } else {
+        const lvlCut = window.GAME_CUTSCENES && window.GAME_CUTSCENES[levelIdx + 1];
+        beats = lvlCut ? lvlCut[type] : null;
+      }
       if (!this.options.cutscenes || !beats || !beats.length) {
         onComplete();
         return;
@@ -959,6 +1001,7 @@
       const lvl = window.GAME_LEVELS[levelIdx];
       this.screenMode = 'cutscene';
       if (this.ui && this.ui.onScreenChange) this.ui.onScreenChange('cutscene');
+      const startCam = beats[0].cameraX || 0;
       this.cutscene = {
         type,
         levelIndex: levelIdx,
@@ -967,11 +1010,25 @@
         charIndex: 0,
         timer: 0,
         lightning: 0,
-        camX: beats[0].cameraX || 0,
+        camX: startCam,
+        heroX: type === 'prologue' ? 106 : startCam + (type === 'pre' ? 70 : 250),
+        heroDir: 1,
+        heroCrouch: false,
+        heroMoving: type === 'prologue' || type === 'pre',
+        doorClose: 0,
+        doorSlammed: false,
+        doorAudioPlayed: false,
+        darkMusicStarted: false,
+        emeraldShift: 0,
+        murdochX: 500,
+        murdochReveal: 0,
+        fadingOut: false,
+        fadeAlpha: 0,
         onComplete
       };
       if (window.GameAudio) {
-        window.GameAudio.startMusic(type === 'boss' ? 'boss' : `stage${lvl.id}`);
+        const track = type === 'prologue' ? 'prologue_heroic' : type === 'boss' ? 'boss' : `stage${lvl.id}`;
+        window.GameAudio.startMusic(track);
         SFX.bellToll();
       }
       this.ensureLoop();
@@ -994,18 +1051,63 @@
 
     advanceCutscene() {
       const cs = this.cutscene;
-      if (!cs) return;
+      if (!cs || cs.fadingOut) return;
       const beat = cs.beats[cs.beatIndex];
-      const beatText = this.adaptHeroText(beat.text);
+      const beatText = this.adaptHeroText(beat.text || '');
       const step = this.advanceDialogueState(cs, beatText.length, 0.45);
-      if (step === 'locked' || step === 'reveal') return;
+      if (step === 'locked') return;
+      if (step === 'reveal') {
+        // Snap actor cleanly to beat pose when fast-revealing typing mid-walk
+        if (cs.type === 'prologue') {
+          if (cs.beatIndex === 0) {
+            cs.heroX = 424;
+            cs.heroMoving = false;
+            cs.heroCrouch = true;
+          }
+        }
+        return;
+      }
       if (step === 'next') {
-        if (cs.beats[cs.beatIndex].mood === 'confrontation') {
+        if (cs.type === 'prologue') {
+          if (cs.beatIndex >= 1 && cs.beatIndex <= 3) {
+            cs.heroX = 424;
+            cs.heroMoving = false;
+            cs.heroCrouch = true;
+            cs.heroDir = 1;
+          } else if (cs.beatIndex === 4) {
+            cs.heroX = 424;
+            cs.heroMoving = false;
+            cs.heroCrouch = false;
+            cs.heroDir = 1;
+          } else if (cs.beatIndex === 5) {
+            cs.heroCrouch = false;
+            cs.heroDir = -1;
+            cs.heroMoving = true;
+          } else if (cs.beatIndex >= 6) {
+            cs.heroX = 106;
+            cs.heroMoving = false;
+            cs.doorClose = 1;
+            if (!cs.doorAudioPlayed && SFX.heavyDoorClose) {
+              cs.doorAudioPlayed = true;
+              SFX.heavyDoorClose();
+            }
+          }
+        }
+        if (cs.type !== 'prologue' && cs.beats[cs.beatIndex].mood === 'confrontation') {
           cs.lightning = 0.35;
           SFX.bellToll();
-        } else {
+        } else if (cs.type === 'prologue' && cs.beatIndex >= 6) {
+          if (!cs.darkMusicStarted && window.GameAudio) {
+            cs.darkMusicStarted = true;
+            window.GameAudio.startMusic('prologue_dark');
+          }
+          if (cs.beatIndex === 6) SFX.bellToll();
+        } else if (!(cs.type === 'prologue' && cs.beatIndex === 5)) {
           SFX.hit();
         }
+      } else if (cs.type === 'prologue') {
+        cs.fadingOut = true;
+        cs.fadeAlpha = 0;
       } else {
         const done = cs.onComplete;
         this.cutscene = null;
@@ -1077,6 +1179,71 @@
       done();
     }
 
+    advanceStageIntro() {
+      const si = this.stageIntro;
+      if (!si) return;
+      if (si.phase === 'walk_in') {
+        this.player.x = 88;
+        this.player.moving = false;
+        si.phase = 'speak';
+        si.timer = 0;
+        si.charIndex = 0;
+        return;
+      }
+      if (si.phase !== 'speak') return;
+      const beat = si.beats[si.beatIndex];
+      const beatText = this.adaptHeroText(beat.text || '');
+      const step = this.advanceDialogueState(si, beatText.length, 0.45);
+      if (step === 'locked' || step === 'reveal') return;
+      if (step === 'next') {
+        SFX.hit();
+      } else {
+        si.phase = 'walk_out';
+        si.timer = 0;
+      }
+    }
+
+    skipStageIntro() {
+      const si = this.stageIntro;
+      if (!si) return;
+      this.stageIntro = null;
+      if (this.player) {
+        this.player.x = Math.max(96, this.player.x);
+        this.player.moving = false;
+        this.player.dir = 1;
+      }
+    }
+
+    renderStageIntro(ctx) {
+      const si = this.stageIntro;
+      if (!si || si.phase !== 'speak') return;
+      const beat = si.beats[si.beatIndex];
+      const speaker = this.adaptSpeaker(beat.speaker);
+      const fullText = this.adaptHeroText(beat.text || '');
+      const visibleText = fullText.slice(0, Math.floor(si.charIndex));
+      const isThought = Boolean(beat.thought);
+      this.drawComicSpeechBubble(ctx, {
+        speaker: isThought ? `${speaker} (THOUGHT)` : speaker,
+        speakerColor: isThought ? '#475569' : '#1e3a8a',
+        fillColor: isThought ? '#f1f5f9' : '#f8fafc',
+        borderColor: isThought ? '#334155' : '#090c14',
+        segments: [
+          {
+            text: fullText,
+            typedText: visibleText,
+            font: isThought ? 'italic 600 13px "Crimson Pro", Georgia, serif' : '600 13px "Crimson Pro", Georgia, serif',
+            color: isThought ? '#1e293b' : '#0f172a'
+          }
+        ],
+        actorScreenX: this.player.x - (this.cameraX || 0),
+        anchorY: this.player.y - 34,
+        maxWidth: 320,
+        minY: 48,
+        isThought
+      });
+      this.drawDialoguePrompt(ctx, si.timer >= 0.45, true);
+    }
+
     drawComicSpeechBubble(ctx, opts) {
       const {
         speaker,
@@ -1087,7 +1254,9 @@
         actorScreenX = W / 2,
         anchorY = 260,
         maxWidth = 320,
-        minY = 52
+        minY = 52,
+        noTail = false,
+        isThought = false
       } = opts;
       ctx.save();
       ctx.imageSmoothingEnabled = true;
@@ -1142,24 +1311,74 @@
 
       ctx.fillStyle = fillColor;
       ctx.strokeStyle = borderColor;
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.roundRect(bx, by, bw, bh, 11);
-      ctx.fill();
-      ctx.stroke();
+      ctx.lineWidth = isThought ? 2.2 : 2.5;
 
-      const tailX = Math.max(bx + 18, Math.min(bx + bw - 18, Math.round(actorScreenX)));
-      ctx.beginPath();
-      ctx.moveTo(tailX - 7, by + bh - 1);
-      ctx.lineTo(tailX, by + bh + 13);
-      ctx.lineTo(tailX + 7, by + bh - 1);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(tailX - 7, by + bh - 3);
-      ctx.lineTo(tailX, by + bh + 11);
-      ctx.lineTo(tailX + 7, by + bh - 3);
-      ctx.closePath();
-      ctx.fill();
+      if (isThought) {
+        // Scalloped cloud silhouette for inner thoughts
+        const puffs = [];
+        const topCount = Math.max(3, Math.round(bw / 26));
+        for (let i = 0; i < topCount; i++) {
+          const px = bx + 12 + ((bw - 24) * i) / Math.max(1, topCount - 1);
+          puffs.push([px, by + 2, 10]);
+          puffs.push([px, by + bh - 2, 10]);
+        }
+        const sideCount = Math.max(2, Math.round(bh / 22));
+        for (let i = 0; i < sideCount; i++) {
+          const py = by + 11 + ((bh - 22) * i) / Math.max(1, sideCount - 1);
+          puffs.push([bx + 3, py, 9]);
+          puffs.push([bx + bw - 3, py, 9]);
+        }
+        ctx.beginPath();
+        ctx.roundRect(bx, by, bw, bh, 12);
+        ctx.stroke();
+        for (const [px, py, pr] of puffs) {
+          ctx.beginPath();
+          ctx.arc(px, py, pr, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.beginPath();
+        ctx.roundRect(bx, by, bw, bh, 12);
+        ctx.fill();
+        for (const [px, py, pr] of puffs) {
+          ctx.beginPath();
+          ctx.arc(px, py, pr, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        if (!noTail) {
+          const tailX = Math.max(bx + 18, Math.min(bx + bw - 18, Math.round(actorScreenX)));
+          [
+            [tailX, by + bh + 6.5, 4.0],
+            [tailX - 2, by + bh + 12.5, 2.7],
+            [tailX - 4, by + bh + 17.0, 1.7]
+          ].forEach(([tx, ty, tr]) => {
+            ctx.beginPath();
+            ctx.arc(tx, ty, tr, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          });
+        }
+      } else {
+        ctx.beginPath();
+        ctx.roundRect(bx, by, bw, bh, 11);
+        ctx.fill();
+        ctx.stroke();
+
+        if (!noTail) {
+          const tailX = Math.max(bx + 18, Math.min(bx + bw - 18, Math.round(actorScreenX)));
+          ctx.beginPath();
+          ctx.moveTo(tailX - 7, by + bh - 1);
+          ctx.lineTo(tailX, by + bh + 13);
+          ctx.lineTo(tailX + 7, by + bh - 1);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(tailX - 7, by + bh - 3);
+          ctx.lineTo(tailX, by + bh + 11);
+          ctx.lineTo(tailX + 7, by + bh - 3);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
 
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
@@ -1188,7 +1407,9 @@
       const fullText = this.adaptHeroText(beat.text);
       const visibleText = fullText.slice(0, Math.floor(bd.charIndex));
       const isHero = beat.speaker === 'FATHER JOHNATHAN';
-      const isBoss = !isHero && beat.speaker !== 'NARRATOR';
+      const isMurdoch = beat.speaker === 'DEACON MURDOCH';
+      const isBoss = !isHero && !isMurdoch;
+      const murdochX = this.boss ? this.boss.x - 104 : this.player.x + 180;
 
       ctx.save();
       if (bd.lightning > 0) {
@@ -1200,18 +1421,26 @@
       }
       ctx.restore();
 
-      const actorScreenX = isBoss && this.boss
-        ? this.boss.x - camX
-        : this.player.x - camX;
-      const anchorY = isBoss && this.boss
-        ? this.boss.y - 22
-        : this.player.y - 24;
+      if (isMurdoch || beat.showMurdoch) {
+        this.drawMurdochSprite(ctx, murdochX - camX, GROUND_Y, 1);
+      }
+
+      const actorScreenX = isMurdoch
+        ? murdochX - camX
+        : isBoss && this.boss
+          ? this.boss.x - camX
+          : this.player.x - camX;
+      const anchorY = isMurdoch
+        ? GROUND_Y - 76
+        : isBoss && this.boss
+          ? this.boss.y - 22
+          : this.player.y - 34;
 
       this.drawComicSpeechBubble(ctx, {
         speaker,
-        speakerColor: isBoss ? '#991b1b' : '#1e3a8a',
-        fillColor: isBoss ? '#fee2e2' : '#f8fafc',
-        borderColor: isBoss && beat.mood === 'confrontation' ? '#7f1d1d' : '#090c14',
+        speakerColor: isMurdoch ? '#581c87' : isBoss ? '#991b1b' : '#1e3a8a',
+        fillColor: isMurdoch ? '#f3e8ff' : isBoss ? '#fee2e2' : '#f8fafc',
+        borderColor: isMurdoch ? '#3b0764' : isBoss && beat.mood === 'confrontation' ? '#7f1d1d' : '#090c14',
         segments: [
           {
             text: fullText,
@@ -1227,32 +1456,30 @@
       });
 
       const unlocked = bd.timer >= 0.45;
-      const pulse = unlocked ? 0.65 + 0.35 * Math.sin(this.elapsed * 5) : 0.45;
-      const hint = this.inputMode === 'touch'
+      this.drawDialoguePrompt(ctx, unlocked, true);
+    }
+
+    drawDialoguePrompt(ctx, unlocked, showSkip = false) {
+      const pulse = unlocked ? 0.52 + 0.44 * (0.5 + 0.5 * Math.sin(this.elapsed * 3.4)) : 0.28;
+      const continueText = this.inputMode === 'touch'
         ? 'Tap to continue'
         : this.inputMode === 'gamepad'
-          ? '[Cross / Triangle] Continue  •  [Circle] Skip'
-          : '[Space / J / Enter] Continue  •  [Esc] Skip';
-
+          ? '[Cross / Triangle] Continue'
+          : 'Press any key to continue';
+      const hint = showSkip && this.inputMode !== 'touch'
+        ? `${continueText}   •   [Esc] Skip`
+        : continueText;
       ctx.save();
       ctx.imageSmoothingEnabled = true;
-      ctx.font = 'bold 11px "Crimson Pro", Georgia, serif';
-      ctx.textAlign = 'center';
+      ctx.font = '600 11.5px "Crimson Pro", Georgia, serif';
+      ctx.textAlign = 'right';
       ctx.textBaseline = 'middle';
-      const pillW = Math.ceil(ctx.measureText(hint).width + 22);
-      const pillX = Math.round(W / 2 - pillW / 2);
-      const pillY = H - 30;
-      ctx.fillStyle = 'rgba(5, 8, 16, 0.82)';
-      ctx.strokeStyle = unlocked ? 'rgba(251, 191, 36, 0.7)' : 'rgba(148, 163, 184, 0.35)';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.roundRect(pillX, pillY, pillW, 20, 10);
-      ctx.fill();
-      ctx.stroke();
+      ctx.fillStyle = `rgba(2, 6, 23, ${(pulse * 0.9).toFixed(3)})`;
+      ctx.fillText(hint, W - 17, H - 13);
       ctx.fillStyle = unlocked
         ? `rgba(253, 224, 71, ${pulse.toFixed(3)})`
-        : 'rgba(148, 163, 184, 0.72)';
-      ctx.fillText(hint, W / 2, pillY + 10);
+        : 'rgba(148, 163, 184, 0.45)';
+      ctx.fillText(hint, W - 18, H - 14);
       ctx.restore();
     }
 
@@ -1282,22 +1509,30 @@
       if (document.activeElement && document.activeElement.tagName === 'BUTTON') {
         document.activeElement.blur();
       }
-      this.inTraining = true;
-      this.trainingStepIdx = 0;
-      this.trainingPhase = 'active';
-      this.trainingPaused = false;
-      this.trainingComplete = false;
-      this.trainingGateX = null;
-      this.completedLevels.clear();
-      this.screenMode = 'playing';
-      if (this.ui && this.ui.onScreenChange) this.ui.onScreenChange('playing');
-      this.loadLevel(0, false, this.options.armor || 'iron');
-      this.waitingForStart = false;
-      this.bannerTimer = 0;
-      // Start with both Holy Water and Crucifix equipped, but holding Fists only
-      this.unlockedWeapons = ['holywater', 'crucifix'];
-      this.player.weapon = 'fist';
-      this.ensureLoop();
+      const enterTraining = () => {
+        this.inTraining = true;
+        this.trainingStepIdx = 0;
+        this.trainingPhase = 'active';
+        this.trainingPaused = false;
+        this.trainingComplete = false;
+        this.trainingGateX = null;
+        this.completedLevels.clear();
+        this.screenMode = 'playing';
+        if (this.ui && this.ui.onScreenChange) this.ui.onScreenChange('playing');
+        this.loadLevel(0, false, this.options.armor || 'iron');
+        this.waitingForStart = false;
+        this.bannerTimer = 0;
+        this.trainingFadeIn = this.options.cutscenes ? 0.5 : 0;
+        // Start with both Holy Water and Crucifix equipped, but holding Fists only
+        this.unlockedWeapons = ['holywater', 'crucifix'];
+        this.player.weapon = 'fist';
+        this.ensureLoop();
+      };
+      if (this.options.cutscenes && window.GAME_PROLOGUE) {
+        this.playCutscene('prologue', 0, enterTraining);
+      } else {
+        enterTraining();
+      }
     }
 
     checkPausedTrainingInput() {
@@ -1413,6 +1648,28 @@
       }
     }
 
+    enterStageSeamlessly(levelIdx = 0, skipPreCutscene = false) {
+      const armorToUse = levelIdx === 0 ? this.options.armor : null;
+      this.beginStage(levelIdx, false, armorToUse);
+      this.waitingForStart = false;
+      this.bannerTimer = 0;
+      const lvlCut = window.GAME_CUTSCENES && window.GAME_CUTSCENES[levelIdx + 1];
+      const preBeats = lvlCut ? lvlCut.pre : null;
+      if (!skipPreCutscene && this.options.cutscenes && preBeats && preBeats.length) {
+        this.player.x = -14;
+        this.player.dir = 1;
+        this.player.moving = true;
+        this.stageIntro = {
+          levelIndex: levelIdx,
+          beats: preBeats,
+          beatIndex: 0,
+          charIndex: 0,
+          timer: 0,
+          phase: 'walk_in'
+        };
+      }
+    }
+
     start(levelIdx = 0, jumpToBoss = false, skipPreCutscene = false, skipStartMap = false, keepWeapons = false) {
       this.inTraining = false;
       if (document.activeElement && document.activeElement.tagName === 'BUTTON') {
@@ -1425,19 +1682,14 @@
           this.applyWeaponKit(this.getStartingWeapon(this.options.armor || 'iron'));
         }
       }
-      const afterPre = () => {
-        if (!jumpToBoss && !skipStartMap) {
-          this.showWorldMap('start', levelIdx, () => {
-            this.beginStage(levelIdx, false, levelIdx === 0 ? this.options.armor : null);
-          });
-        } else {
-          this.beginStage(levelIdx, jumpToBoss, levelIdx === 0 ? this.options.armor : null);
-        }
-      };
-      if (!jumpToBoss && !skipPreCutscene && this.options.cutscenes) {
-        this.playCutscene('pre', levelIdx, afterPre);
+      if (!jumpToBoss && !skipStartMap) {
+        this.showWorldMap('start', levelIdx, () => {
+          this.enterStageSeamlessly(levelIdx, skipPreCutscene);
+        });
+      } else if (!jumpToBoss) {
+        this.enterStageSeamlessly(levelIdx, skipPreCutscene);
       } else {
-        afterPre();
+        this.beginStage(levelIdx, true, levelIdx === 0 ? this.options.armor : null);
       }
     }
 
@@ -1467,7 +1719,7 @@
           this.player ? this.player.smiteCharge : 0,
           this.paused,
           this.inTraining,
-          Boolean(this.bossDialogue)
+          Boolean(this.bossDialogue || this.stageIntro)
         );
       }
       this.rafId = requestAnimationFrame((nextTs) => this.loop(nextTs));
@@ -1637,7 +1889,7 @@
       if (!this.boss || !this.bossActive || this.stageCleared) return;
       this.boss.hp -= amount;
       this.spawnBurst(this.boss.x, this.boss.y + 35, window.GAME_LEVELS[this.levelIndex].palette.accentColor, 6);
-      if (this.levelIndex === 5 && this.boss.phase === 1 && this.boss.hp <= this.boss.maxHp * 0.5) {
+      if (this.levelIndex === 6 && this.boss.phase === 1 && this.boss.hp <= this.boss.maxHp * 0.5) {
         this.boss.phase = 2;
         this.bannerTitle = 'PHASE II: THE OSSUARY SERAPH AWAKENS!';
         this.bannerTimer = 2.6;
@@ -1767,6 +2019,12 @@
       }
       if (this.screenMode !== 'playing') return res;
 
+      if (this.stageIntro) {
+        if (circlePressed || optionsPressed) this.skipStageIntro();
+        else if (padConfirm || trianglePressed) this.advanceStageIntro();
+        return res;
+      }
+
       if (this.bossDialogue) {
         if (circlePressed || optionsPressed) this.skipBossDialogue();
         else if (padConfirm || trianglePressed) this.advanceBossDialogue();
@@ -1774,17 +2032,17 @@
       }
       if (this.bossCutsceneDelay > 0) {
         if (optionsPressed && !this.gameOver && !this.stageCleared) {
-          this.paused = !this.paused;
+          this.setPaused(!this.paused);
         }
         return res;
       }
 
       if (optionsPressed && !this.gameOver && !this.stageCleared) {
-        this.paused = !this.paused;
+        this.setPaused(!this.paused);
         return res;
       }
       if (this.paused) {
-        if (crossPressed) this.paused = false;
+        if (crossPressed) this.setPaused(false);
         else if (trianglePressed) {
           this.returnToTitle();
         }
@@ -1821,14 +2079,97 @@
 
       if (this.screenMode === 'cutscene' && this.cutscene) {
         const cs = this.cutscene;
+        if (cs.fadingOut) {
+          cs.fadeAlpha = Math.min(1, (cs.fadeAlpha || 0) + dt * 1.25);
+          if (cs.fadeAlpha >= 1) {
+            const done = cs.onComplete;
+            this.cutscene = null;
+            done();
+          }
+          return;
+        }
         const beat = cs.beats[cs.beatIndex];
         const beatLen = this.adaptHeroText(beat.text).length;
         cs.timer += dt;
         cs.lightning = Math.max(0, cs.lightning - dt);
-        if (cs.charIndex < beatLen) {
-          cs.charIndex = Math.min(beatLen, cs.charIndex + dt * 52);
+
+        if (cs.type === 'prologue') {
+          if (cs.beatIndex === 0) {
+            if (cs.heroX < 424) {
+              cs.heroX = Math.min(424, cs.heroX + 215 * dt);
+              cs.heroMoving = cs.heroX < 424;
+              cs.heroCrouch = !cs.heroMoving;
+            } else {
+              cs.heroMoving = false;
+              cs.heroCrouch = true;
+            }
+          } else if (cs.beatIndex === 5) {
+            if (cs.heroX > 106) {
+              cs.heroX = Math.max(106, cs.heroX - 220 * dt);
+              cs.heroMoving = cs.heroX > 106;
+              cs.heroDir = -1;
+            } else {
+              cs.heroMoving = false;
+            }
+            if (cs.heroX <= 110 && cs.doorClose < 1) {
+              cs.doorClose = Math.min(1, cs.doorClose + dt * 1.65);
+              if (cs.doorClose >= 0.35 && !cs.doorAudioPlayed) {
+                cs.doorAudioPlayed = true;
+                if (SFX.heavyDoorClose) SFX.heavyDoorClose();
+                else SFX.hit();
+              }
+            }
+            if (cs.doorClose >= 0.35) {
+              cs.emeraldShift = Math.min(1, cs.emeraldShift + dt * 0.72);
+            }
+            if (cs.doorClose >= 1 && cs.emeraldShift >= 0.92 && cs.timer >= 2.2) {
+              cs.beatIndex = 6;
+              cs.charIndex = 0;
+              cs.timer = 0;
+              if (!cs.darkMusicStarted && window.GameAudio) {
+                cs.darkMusicStarted = true;
+                window.GameAudio.startMusic('prologue_dark');
+              }
+              SFX.bellToll();
+            }
+          } else if (cs.beatIndex >= 6) {
+            if (cs.doorClose < 1) {
+              cs.doorClose = Math.min(1, cs.doorClose + dt * 2.4);
+            }
+            cs.emeraldShift = Math.min(1, cs.emeraldShift + dt * 0.85);
+            if ((cs.beatIndex === 7 && cs.timer >= 1.5) || cs.beatIndex >= 8) {
+              const speed = cs.beatIndex === 7 ? 0.42 : 0.78;
+              cs.murdochReveal = Math.min(1, (cs.murdochReveal || 0) + dt * speed);
+              const ease = 1 - Math.pow(1 - cs.murdochReveal, 3);
+              cs.murdochX = 500 - 42 * ease;
+            }
+          }
+          const readyToSpeak =
+            cs.beatIndex === 0
+              ? cs.heroX >= 330
+              : cs.beatIndex === 5
+                ? false
+                : cs.beatIndex === 8
+                  ? (cs.murdochReveal || 0) >= 0.65
+                  : true;
+          if (readyToSpeak && cs.charIndex < beatLen) {
+            cs.charIndex = Math.min(beatLen, cs.charIndex + dt * 52);
+          }
+        } else {
+          const targetCam = beat.cameraX || 0;
+          cs.camX += (targetCam - cs.camX) * Math.min(1, dt * 4.5);
+          const heroTarget = cs.camX + (beat.showBoss ? 210 : 280);
+          if (cs.type === 'pre' && cs.beatIndex === 0 && cs.heroX < heroTarget) {
+            cs.heroX = Math.min(heroTarget, cs.heroX + 185 * dt);
+            cs.heroMoving = cs.heroX < heroTarget;
+          } else {
+            cs.heroX += (heroTarget - cs.heroX) * Math.min(1, dt * 6);
+            cs.heroMoving = Math.abs(heroTarget - cs.heroX) > 6;
+          }
+          if (cs.charIndex < beatLen) {
+            cs.charIndex = Math.min(beatLen, cs.charIndex + dt * 56);
+          }
         }
-        cs.camX = beat.cameraX || 0;
         return;
       }
 
@@ -1861,6 +2202,7 @@
       const p = this.player;
 
       if (this.bannerTimer > 0) this.bannerTimer -= dt;
+      if (this.trainingFadeIn > 0) this.trainingFadeIn = Math.max(0, this.trainingFadeIn - dt);
       if (this.screenShakeTimer > 0) this.screenShakeTimer = Math.max(0, this.screenShakeTimer - dt);
       if (this.trapFlashTimer > 0) this.trapFlashTimer = Math.max(0, this.trapFlashTimer - dt);
 
@@ -1942,6 +2284,57 @@
         return;
       }
 
+      if (this.stageIntro) {
+        const si = this.stageIntro;
+        if (si.phase === 'walk_in') {
+          p.x = Math.min(88, p.x + 175 * dt);
+          p.dir = 1;
+          p.vx = 0;
+          p.crouching = false;
+          p.moving = p.x < 88;
+          this.stepTimer = (this.stepTimer || 0) - dt;
+          if (this.stepTimer <= 0) {
+            this.stepTimer = 0.24;
+            SFX.footstep();
+          }
+          if (p.x >= 88) {
+            si.phase = 'speak';
+            si.timer = 0;
+            si.charIndex = 0;
+            p.moving = false;
+          }
+        } else if (si.phase === 'speak') {
+          const beat = si.beats[si.beatIndex];
+          const beatLen = this.adaptHeroText(beat.text || '').length;
+          si.timer += dt;
+          if (si.charIndex < beatLen) {
+            si.charIndex = Math.min(beatLen, si.charIndex + dt * 56);
+          }
+          p.vx = 0;
+          p.moving = false;
+          p.crouching = false;
+          p.dir = 1;
+        } else if (si.phase === 'walk_out') {
+          p.x = Math.min(138, p.x + 175 * dt);
+          p.dir = 1;
+          p.vx = 0;
+          p.crouching = false;
+          p.moving = p.x < 138;
+          this.stepTimer = (this.stepTimer || 0) - dt;
+          if (this.stepTimer <= 0) {
+            this.stepTimer = 0.24;
+            SFX.footstep();
+          }
+          if (p.x >= 138) {
+            p.moving = false;
+            this.stageIntro = null;
+          }
+        }
+        this.cameraX = 0;
+        this.updateParticles(dt);
+        return;
+      }
+
       if (this.bossDialogue) {
         const bd = this.bossDialogue;
         const beat = bd.beats[bd.beatIndex];
@@ -1974,7 +2367,6 @@
       p.invulnTimer = Math.max(0, p.invulnTimer - dt);
       p.smiteTimer = Math.max(0, p.smiteTimer - dt);
       p.dropTimer = Math.max(0, (p.dropTimer || 0) - dt);
-      p.smiteCharge = Math.min(1, p.smiteCharge + dt * (0.085 / 3));
 
       // Movement & Aim (Keyboard + Gamepad/Joypad Stick + Mobile Touch)
       const pad = this.latestPad || { left: false, right: false, up: false, down: false, fire: false, aimAngle: null };
@@ -2118,19 +2510,42 @@
         }
       }
 
-      // Pickups (Health Relics & Weapon Power-Ups)
+      // Pickups (Health Relics, Wind-Blown Smite Lights & Weapon Power-Ups)
       this.pickups = this.pickups.filter((pk) => {
         pk.life -= dt;
         if (pk.pickupDelay > 0) pk.pickupDelay = Math.max(0, pk.pickupDelay - dt);
         if (pk.life <= 0) return false;
+        if (pk.kind === 'smite') {
+          pk.windPhase = (pk.windPhase || 0) + dt;
+          const gustX = Math.sin(pk.windPhase * (pk.windFreqA || 2.1)) * (pk.windAmp || 28)
+            + Math.cos(pk.windPhase * (pk.windFreqB || 4.3) + 1.1) * ((pk.windAmp || 28) * 0.55)
+            + Math.sin(pk.windPhase * 0.9 + pk.x * 0.02) * 14;
+          const gustY = Math.sin(pk.windPhase * 3.4) * 10 - Math.abs(Math.cos(pk.windPhase * 1.3)) * 5;
+          pk.x += ((pk.vx || 0) + gustX) * dt;
+          pk.y += ((pk.vy || -30) + gustY) * dt;
+          if (pk.y < -28) return false;
+        }
         if (pk.pickupDelay <= 0 || pk.pickupDelay === undefined) {
-          if (Math.abs(p.x - pk.x) < 24 && Math.abs(p.y + p.h * 0.5 - pk.y) < 28) {
+          if (Math.abs(p.x - pk.x) < 25 && Math.abs(p.y + p.h * 0.5 - pk.y) < 29) {
             SFX.chest();
             if (pk.kind === 'health') {
               if (p.armor === 'drawers') p.armor = 'iron';
               else if (p.armor === 'iron') p.armor = 'golden';
               else this.score += 250;
               this.spawnBurst(pk.x, pk.y, '#34d399', 14);
+            } else if (pk.kind === 'smite') {
+              const prev = p.smiteCharge || 0;
+              p.smiteCharge = Math.min(1, +(prev + 0.05).toFixed(4));
+              if (prev >= 1) this.score += 150;
+              this.spawnBurst(pk.x, pk.y, '#fde047', 12);
+              const collected = Math.min(20, Math.round(p.smiteCharge * 20));
+              this.floatingTexts.push({
+                x: pk.x,
+                y: pk.y - 12,
+                text: p.smiteCharge >= 1 ? 'SMITE READY!' : `+SMITE (${collected}/20)`,
+                color: '#fde047',
+                life: 0.9
+              });
             } else {
               this.equipPickedWeapon(pk.kind);
               this.score += pk.kind === 'daggers' ? 300 : 200;
@@ -2656,7 +3071,6 @@
         if (isFlyer && en.hp > 0 && en.x < Math.max(-80, this.cameraX - 180)) return false;
         if (en.hp <= 0) {
           this.score += en.score;
-          this.player.smiteCharge = Math.min(1, this.player.smiteCharge + (0.14 / 3));
           const killKind =
             en.type === 'roof_gargoyle'
               ? 'stone'
@@ -2680,6 +3094,7 @@
           const dropY = isFlyingEnemy
             ? Math.min(GROUND_Y - 56, Math.max(195, en.y + 8))
             : GROUND_Y - 22;
+          let dropped = false;
           if (isBirdOrBat && Math.random() < 0.3) {
             this.pickups.push({
               x: en.x,
@@ -2687,19 +3102,40 @@
               kind: 'health',
               life: 12
             });
+            dropped = true;
           } else if (!isBirdOrBat && !en.noDrop) {
             const roll = Math.random();
             if (roll < 0.08) {
               this.pickups.push({ x: en.x, y: dropY, kind: 'crucifix', life: 12 });
+              dropped = true;
             } else if (lvl.id >= 5 && roll < 0.14) {
               this.pickups.push({ x: en.x, y: dropY, kind: 'daggers', life: 12 });
+              dropped = true;
             } else if (roll < 0.20) {
               this.pickups.push({ x: en.x, y: dropY, kind: 'holywater', life: 12 });
+              dropped = true;
             } else if (lvl.id >= 3 && roll < 0.25) {
               this.pickups.push({ x: en.x, y: dropY, kind: 'sword', life: 12 });
+              dropped = true;
             } else if (lvl.id >= 3 && roll < 0.30) {
               this.pickups.push({ x: en.x, y: dropY, kind: 'goldcross', life: 12 });
+              dropped = true;
             }
+          }
+          if (!dropped && !en.noDrop && Math.random() < 0.5) {
+            const smiteY = Math.min(GROUND_Y - 18, Math.max(150, en.y + (en.h ? en.h * 0.35 : 10)));
+            this.pickups.push({
+              x: en.x + (Math.random() - 0.5) * 14,
+              y: smiteY,
+              kind: 'smite',
+              life: 16,
+              vy: -(24 + Math.random() * 16),
+              vx: (Math.random() - 0.5) * 26,
+              windPhase: Math.random() * Math.PI * 2,
+              windFreqA: 1.7 + Math.random() * 1.4,
+              windFreqB: 3.1 + Math.random() * 2.1,
+              windAmp: 22 + Math.random() * 22
+            });
           }
           return false;
         }
@@ -2717,8 +3153,8 @@
       }
       b.attackTimer -= dt;
 
-      // Arena movement & floating for Vaelgor (5) & Malachi (6)
-      if (lvl.id >= 5) {
+      // Arena movement & floating for Vaelgor (5) & Malachi (7)
+      if (lvl.id === 5 || lvl.id === 7) {
         b.y = GROUND_Y - b.height - 45 + Math.sin(this.elapsed * 2.4) * 32;
       }
       b.x += b.vx * dt;
@@ -2737,7 +3173,7 @@
           // Signature ranged fan
           const count = b.phase === 2 ? 4 : 3;
           const projWeapon =
-            lvl.id === 1 ? 'enemy_bone' : lvl.id === 2 ? 'enemy_cleaver' : lvl.id === 5 ? 'enemy_sonic' : 'enemy_hellfire';
+            lvl.id === 1 ? 'enemy_bone' : (lvl.id === 2 || lvl.id === 6) ? 'enemy_cleaver' : lvl.id === 5 ? 'enemy_sonic' : 'enemy_hellfire';
           SFX.bossSlam();
           for (let i = 0; i < count; i++) {
             this.projectiles.push({
@@ -2746,13 +3182,13 @@
               x: b.x + b.dir * 24,
               y: b.y + 32 + i * 16,
               vx: b.dir * (250 + i * 38),
-              vy: lvl.id <= 2 ? -235 - i * 40 : (i - 1) * 58,
+              vy: (lvl.id <= 2 || lvl.id === 6) ? -235 - i * 40 : (i - 1) * 58,
               life: 2.5
             });
           }
         } else {
           // Summon stage enemy reinforcement or lightning/hellfire
-          const projWeapon = lvl.id === 4 ? 'enemy_musket' : lvl.id === 6 ? 'enemy_hellfire' : 'enemy_wisp';
+          const projWeapon = lvl.id === 4 ? 'enemy_musket' : lvl.id === 7 ? 'enemy_hellfire' : 'enemy_wisp';
           this.projectiles.push({
             friendly: false,
             weapon: projWeapon,
@@ -2831,434 +3267,740 @@
       window.SpriteRenderer.drawForegroundWeather(ctx, W, H, camX, lvl, this.elapsed);
     }
 
-    renderCutscene(ctx) {
-      const cs = this.cutscene;
-      const lvl = window.GAME_LEVELS[cs.levelIndex];
-      const beats = cs.beats;
+    drawMurdochSprite(ctx, mx, my, alpha = 1) {
+      if (alpha <= 0.01) return;
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, alpha);
+      ctx.fillStyle = '#3b0764';
+      ctx.fillRect(mx - 12, my - 38, 24, 38);
+      ctx.fillStyle = '#581c87';
+      ctx.fillRect(mx - 10, my - 48, 20, 14);
+      ctx.fillRect(mx - 6, my - 54, 12, 6);
+      ctx.fillStyle = '#050810';
+      ctx.fillRect(mx - 5, my - 44, 11, 10);
+      ctx.fillStyle = '#34d399';
+      ctx.fillRect(mx, my - 40, 2, 2);
+      ctx.fillRect(mx + 5, my - 40, 2, 2);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(mx - 5, my - 32, 10, 3);
+      ctx.restore();
+    }
 
-      // Dark inked comic-book page gutter
-      ctx.fillStyle = '#070a12';
-      ctx.fillRect(0, 0, W, H);
+    renderThroneRoomScene(ctx, cs) {
+      const floorY = GROUND_Y;
+      const emerald = Math.max(0, Math.min(1, cs.emeraldShift || 0));
+      const t = this.elapsed;
+      const flicker = Math.floor(t * 9) % 4;
+      const fShift = flicker % 2 === 0 ? -1 : 1;
 
-      // Top Comic Issue Header
-      ctx.fillStyle = '#111827';
-      ctx.fillRect(0, 0, W, 34);
-      ctx.fillStyle = lvl.palette.accentColor;
-      ctx.font = 'bold 12px "Crimson Pro", Georgia, serif';
-      ctx.textBaseline = 'middle';
-      ctx.textAlign = 'left';
-      const headerTitle = cs.type === 'boss' ? `Stage ${lvl.roman} — ${lvl.boss.name}` : `Stage ${lvl.roman} — ${lvl.title}`;
-      ctx.fillText(headerTitle, 18, 17);
-      ctx.textAlign = 'right';
-      ctx.fillStyle = '#94a3b8';
-      ctx.font = '600 11px "Crimson Pro", Georgia, serif';
-      ctx.fillText('[Esc] Skip', W - 18, 17);
+      const mixHex = (a, b, k) => {
+        if (k <= 0) return a;
+        if (k >= 1) return b;
+        const pa = parseInt(a.slice(1), 16);
+        const pb = parseInt(b.slice(1), 16);
+        const r = Math.round(((pa >> 16) & 255) + (((pb >> 16) & 255) - ((pa >> 16) & 255)) * k);
+        const g = Math.round(((pa >> 8) & 255) + (((pb >> 8) & 255) - ((pa >> 8) & 255)) * k);
+        const bl = Math.round((pa & 255) + ((pb & 255) - (pa & 255)) * k);
+        return `rgb(${r},${g},${bl})`;
+      };
 
-      // Comic Panel Geometry (2-panel, 3-panel, or 4-panel 2x2 strip)
-      const panels =
-        beats.length === 2
-          ? [
-              { x: 16, y: 42, w: 378, h: 392 },
-              { x: 406, y: 42, w: 378, h: 392 }
-            ]
-          : beats.length >= 4
-            ? [
-                { x: 16, y: 42, w: 378, h: 188 },
-                { x: 406, y: 42, w: 378, h: 188 },
-                { x: 16, y: 240, w: 378, h: 194 },
-                { x: 406, y: 240, w: 378, h: 194 }
-              ]
-            : [
-                { x: 16, y: 42, w: 378, h: 184 },
-                { x: 406, y: 42, w: 378, h: 184 },
-                { x: 16, y: 236, w: 768, h: 198 }
-              ];
+      const drawCircularGlow = (gx, gy, baseR, seed, emeraldRatio, intensity = 1) => {
+        const wave =
+          Math.sin(t * (5.6 + (seed % 5) * 0.65) + seed * 1.9) * 0.55 +
+          Math.cos(t * (8.9 + (seed % 3) * 0.95) + seed * 3.1) * 0.45;
+        const glowR = baseR + wave * 2.2;
+        const glowA = (0.20 + wave * 0.03) * intensity;
+        const r0 = Math.round(253 + (110 - 253) * emeraldRatio);
+        const g0 = Math.round(224 + (231 - 224) * emeraldRatio);
+        const b0 = Math.round(71 + (183 - 71) * emeraldRatio);
+        const r1 = Math.round(249 + (16 - 249) * emeraldRatio);
+        const g1 = Math.round(115 + (185 - 115) * emeraldRatio);
+        const b1 = Math.round(22 + (129 - 22) * emeraldRatio);
+        const grad = ctx.createRadialGradient(gx, gy, 1.5, gx, gy, glowR);
+        grad.addColorStop(0, `rgba(${r0}, ${g0}, ${b0}, ${(glowA * 1.05).toFixed(3)})`);
+        grad.addColorStop(0.45, `rgba(${r1}, ${g1}, ${b1}, ${(glowA * 0.5).toFixed(3)})`);
+        grad.addColorStop(1, `rgba(${r1}, ${g1}, ${b1}, 0)`);
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(gx, gy, glowR, 0, Math.PI * 2);
+        ctx.fill();
+      };
 
-      panels.forEach((pan, idx) => {
-        const b = beats[idx];
-        const revealed = idx <= cs.beatIndex;
-        const isActive = idx === cs.beatIndex;
+      const drawWallTorch = (tx, ty, seed = 1) => {
+        drawCircularGlow(tx, ty - 8, 22, seed, emerald, 1);
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(tx - 2, ty, 4, 14);
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(tx - 6, ty - 3, 12, 4);
+        ctx.fillStyle = mixHex('#dc2626', '#059669', emerald);
+        ctx.fillRect(tx - 4, ty - 11 - (flicker & 1), 8, 8);
+        ctx.fillStyle = mixHex('#fde047', '#6ee7b7', emerald);
+        ctx.fillRect(tx - 2 + fShift, ty - 14, 4, 7);
+      };
 
-        const continuePulse = 0.45 + 0.43 * (0.5 + 0.5 * Math.sin(this.elapsed * 3.1));
-
-        if (!revealed) {
-          ctx.save();
-          ctx.beginPath();
-          ctx.rect(pan.x, pan.y, pan.w, pan.h);
-          ctx.clip();
-
-          // Dark blueish book page base with subtle vignette
-          const pageGrad = ctx.createRadialGradient(
-            pan.x + pan.w * 0.5,
-            pan.y + pan.h * 0.48,
-            Math.min(pan.w, pan.h) * 0.14,
-            pan.x + pan.w * 0.5,
-            pan.y + pan.h * 0.5,
-            Math.max(pan.w, pan.h) * 0.72
-          );
-          pageGrad.addColorStop(0, '#11192e');
-          pageGrad.addColorStop(0.68, '#0d1322');
-          pageGrad.addColorStop(1, '#080c17');
-          ctx.fillStyle = pageGrad;
-          ctx.fillRect(pan.x, pan.y, pan.w, pan.h);
-
-          // Subtle paper grain, ruled creases & flecks (deterministic per panel)
-          for (let li = 1; li < 12; li++) {
-            const ly = pan.y + Math.round((pan.h / 12) * li);
-            ctx.fillStyle = li % 2 === 0 ? 'rgba(148, 163, 184, 0.022)' : 'rgba(4, 6, 14, 0.14)';
-            ctx.fillRect(pan.x + 14, ly, pan.w - 28, 1);
+      const drawLancetWindow = (wx, wy) => {
+        const frameCol = mixHex('#070a12', '#03120c', emerald);
+        const stoneCol = mixHex('#2b2547', '#123326', emerald);
+        ctx.fillStyle = stoneCol;
+        ctx.fillRect(wx - 7, wy - 14, 62, 152);
+        ctx.fillRect(wx + 2, wy - 24, 44, 14);
+        ctx.fillRect(wx + 12, wy - 32, 24, 10);
+        ctx.fillStyle = frameCol;
+        ctx.fillRect(wx - 4, wy - 8, 56, 142);
+        ctx.fillRect(wx + 6, wy - 18, 36, 12);
+        const warmPal = ['#1e3a8a', '#991b1b', '#d97706', '#2563eb'];
+        const darkPal = ['#064e3b', '#047857', '#10b981', '#022c22'];
+        for (let py = 0; py < 128; py += 16) {
+          for (let px = 0; px < 48; px += 12) {
+            const idx = ((px / 12 + py / 16) | 0) % warmPal.length;
+            ctx.fillStyle = mixHex(warmPal[idx], darkPal[idx], emerald);
+            ctx.fillRect(wx + px + 1, wy + py + 1, 10, 14);
           }
-          for (let fi = 0; fi < 22; fi++) {
-            const seed = (idx + 1) * 73 + fi * 197;
-            const fx = pan.x + 10 + ((seed * 37) % Math.max(20, pan.w - 20));
-            const fy = pan.y + 10 + ((seed * 53) % Math.max(20, pan.h - 20));
-            const fw = 1 + (seed % 3);
-            ctx.fillStyle = fi % 3 === 0 ? 'rgba(148, 163, 184, 0.032)' : 'rgba(5, 8, 16, 0.22)';
-            ctx.fillRect(fx, fy, fw, 1 + (fi % 2));
+        }
+        // Top rose tracery & Gothic mullions
+        ctx.fillStyle = mixHex('#fbbf24', '#34d399', emerald);
+        ctx.fillRect(wx + 18, wy - 14, 12, 10);
+        ctx.fillStyle = '#111827';
+        ctx.fillRect(wx + 22, wy - 16, 4, 144);
+        ctx.fillRect(wx, wy + 52, 48, 3);
+      };
+
+      const drawBanner = (bx, by, bw, bh, kind) => {
+        const rodCol = mixHex('#b45309', '#065f46', emerald);
+        const finialCol = mixHex('#fbbf24', '#34d399', emerald);
+        const fieldCol =
+          kind === 'scottish'
+            ? mixHex('#1d4ed8', '#0a3330', emerald * 0.85)
+            : mixHex('#7f1d1d', '#064e3b', emerald * 0.85);
+        const shadeCol =
+          kind === 'scottish'
+            ? mixHex('#1e3a8a', '#062421', emerald * 0.85)
+            : mixHex('#581313', '#043629', emerald * 0.85);
+        // Suspension chain & gilded crossbar rod
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(bx + 4, by - 14, 2, 14);
+        ctx.fillRect(bx + bw - 6, by - 14, 2, 14);
+        ctx.fillStyle = rodCol;
+        ctx.fillRect(bx - 5, by - 3, bw + 10, 4);
+        ctx.fillStyle = finialCol;
+        ctx.fillRect(bx - 7, by - 4, 4, 6);
+        ctx.fillRect(bx + bw + 3, by - 4, 4, 6);
+        // Banner field + shadowed side folds
+        ctx.fillStyle = fieldCol;
+        ctx.fillRect(bx, by + 1, bw, bh - 12);
+        ctx.fillStyle = shadeCol;
+        ctx.fillRect(bx, by + 1, 3, bh - 12);
+        ctx.fillRect(bx + bw - 3, by + 1, 3, bh - 12);
+        // Swallowtail notched bottom
+        const halfW = Math.floor(bw / 2);
+        ctx.fillStyle = fieldCol;
+        ctx.fillRect(bx, by + bh - 11, halfW - 2, 7);
+        ctx.fillRect(bx + bw - (halfW - 2), by + bh - 11, halfW - 2, 7);
+        ctx.fillRect(bx, by + bh - 4, Math.max(5, halfW - 7), 4);
+        ctx.fillRect(bx + bw - Math.max(5, halfW - 7), by + bh - 4, Math.max(5, halfW - 7), 4);
+
+        if (kind === 'scottish') {
+          // Crisp 8-bit stepped St. Andrew's Saltire (white X cross)
+          const whiteCol = mixHex('#f8fafc', '#99f6e4', emerald * 0.45);
+          const xPad = 5;
+          const yTop = by + 10;
+          const xSpan = bw - xPad * 2;
+          const ySpan = bh - 34;
+          const steps = 24;
+          ctx.fillStyle = whiteCol;
+          for (let s = 0; s <= steps; s++) {
+            const sx1 = Math.round(bx + xPad + (xSpan - 5) * (s / steps));
+            const sx2 = Math.round(bx + bw - xPad - 5 - (xSpan - 5) * (s / steps));
+            const sy = Math.round(yTop + ySpan * (s / steps));
+            ctx.fillRect(sx1, sy, 5, 5);
+            ctx.fillRect(sx2, sy, 5, 5);
           }
-
-          // Subtle inner book-page margin rule
-          ctx.strokeStyle = 'rgba(148, 163, 184, 0.10)';
-          ctx.lineWidth = 1;
-          ctx.strokeRect(pan.x + 9.5, pan.y + 9.5, pan.w - 19, pan.h - 19);
-          ctx.strokeStyle = 'rgba(148, 163, 184, 0.05)';
-          ctx.strokeRect(pan.x + 13.5, pan.y + 13.5, pan.w - 27, pan.h - 27);
-
-          // Larger, extra-faint slate watermark cross embedded in the page (Proposed A)
-          ctx.imageSmoothingEnabled = true;
-          const cx = pan.x + pan.w / 2;
-          const cy = pan.y + pan.h / 2;
-          const crossH = Math.round(Math.min(pan.h * 0.84, pan.w * 0.85));
-          const crossW = Math.round(crossH * 0.66);
-          const armT = Math.max(14, Math.round(crossH * 0.125));
-          const armY = cy - Math.round(crossH * 0.12);
-          const flare = Math.max(5, Math.round(armT * 0.34));
-          const drawCrossPath = (ox, oy) => {
-            const x0 = cx + ox;
-            const topY = cy - crossH / 2 + oy;
-            const botY = cy + crossH / 2 + oy;
-            const cY = armY + oy;
-            const halfW = crossW / 2;
-            const halfT = armT / 2;
-            ctx.beginPath();
-            ctx.moveTo(x0 - halfT - flare, topY);
-            ctx.lineTo(x0 + halfT + flare, topY);
-            ctx.lineTo(x0 + halfT, topY + flare * 1.4);
-            ctx.lineTo(x0 + halfT, cY - halfT);
-            ctx.lineTo(x0 + halfW - flare * 1.4, cY - halfT);
-            ctx.lineTo(x0 + halfW, cY - halfT - flare);
-            ctx.lineTo(x0 + halfW, cY + halfT + flare);
-            ctx.lineTo(x0 + halfW - flare * 1.4, cY + halfT);
-            ctx.lineTo(x0 + halfT, cY + halfT);
-            ctx.lineTo(x0 + halfT, botY - flare * 1.4);
-            ctx.lineTo(x0 + halfT + flare, botY);
-            ctx.lineTo(x0 - halfT - flare, botY);
-            ctx.lineTo(x0 - halfT, botY - flare * 1.4);
-            ctx.lineTo(x0 - halfT, cY + halfT);
-            ctx.lineTo(x0 - halfW + flare * 1.4, cY + halfT);
-            ctx.lineTo(x0 - halfW, cY + halfT + flare);
-            ctx.lineTo(x0 - halfW, cY - halfT - flare);
-            ctx.lineTo(x0 - halfW + flare * 1.4, cY - halfT);
-            ctx.lineTo(x0 - halfT, cY - halfT);
-            ctx.lineTo(x0 - halfT, topY + flare * 1.4);
-            ctx.closePath();
-          };
-
-          drawCrossPath(0, 0);
-          ctx.fillStyle = 'rgba(148, 163, 184, 0.022)';
-          ctx.fill();
-
-          if (idx === cs.beatIndex + 1) {
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.shadowColor = `rgba(5, 8, 16, ${(continuePulse * 0.9).toFixed(3)})`;
-            ctx.shadowBlur = 4;
-            ctx.fillStyle = `rgba(253, 224, 71, ${continuePulse.toFixed(3)})`;
-            ctx.font = '600 12px "Crimson Pro", Georgia, serif';
-            ctx.fillText('[Space / J / Enter] Continue  •  [Esc] Skip', cx, cy);
-            ctx.shadowBlur = 0;
-          }
-
-          ctx.restore();
-          ctx.strokeStyle = '#1e293b';
-          ctx.lineWidth = 3;
-          ctx.strokeRect(pan.x, pan.y, pan.w, pan.h);
-          return;
+        } else {
+          // Sacred Gold Latin Cross emblem
+          const crossCol = mixHex('#fbbf24', '#34d399', emerald * 0.75);
+          const cx = Math.round(bx + bw / 2);
+          ctx.fillStyle = crossCol;
+          ctx.fillRect(cx - 2, by + 18, 4, bh - 48);
+          ctx.fillRect(cx - Math.floor(bw * 0.32), by + 30, Math.floor(bw * 0.64), 4);
         }
 
-        // Clip & render live pixel-art scene inside comic panel
+        // Gold border piping
+        ctx.fillStyle = finialCol;
+        ctx.fillRect(bx, by + 1, 2, bh - 3);
+        ctx.fillRect(bx + bw - 2, by + 1, 2, bh - 3);
+        ctx.fillRect(bx, by + 1, bw, 2);
+      };
+
+      const drawChandelier = (cx, cy, seed) => {
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(cx - 1, 0, 2, cy);
+        ctx.fillStyle = mixHex('#b45309', '#065f46', emerald);
+        ctx.fillRect(cx - 22, cy, 44, 3);
+        ctx.fillRect(cx - 4, cy - 5, 8, 9);
+        [-18, 0, 18].forEach((ox, idx) => {
+          const lx = cx + ox;
+          drawCircularGlow(lx, cy - 8, 13, seed + idx * 3, emerald, 0.72);
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillRect(lx - 1, cy - 5, 3, 5);
+          ctx.fillStyle = mixHex('#fde047', '#6ee7b7', emerald);
+          ctx.fillRect(lx - 1, cy - 9 - ((flicker + idx) & 1), 3, 4);
+        });
+      };
+
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+
+      // Full-screen 8-bit Grand Gothic Sanctuary Nave walls
+      ctx.fillStyle = mixHex('#141122', '#06130e', emerald);
+      ctx.fillRect(0, 0, W, floorY);
+      ctx.fillStyle = mixHex('#1e1a33', '#0a2118', emerald);
+      for (let by = 42; by < floorY; by += 26) {
+        const shift = ((by / 26) | 0) % 2 === 0 ? 0 : 22;
+        for (let bx = shift; bx < W; bx += 48) {
+          ctx.fillRect(bx, by, 44, 22);
+        }
+      }
+
+      // Grand Vaulted Ceiling Cornice & Ribbed Gothic Arches
+      ctx.fillStyle = mixHex('#0c0a16', '#030b08', emerald);
+      ctx.fillRect(0, 0, W, 34);
+      ctx.fillStyle = mixHex('#2b2547', '#123326', emerald);
+      ctx.fillRect(0, 32, W, 4);
+      const pillarXs = [36, 178, 380, 548, 744];
+      for (let i = 0; i < pillarXs.length - 1; i++) {
+        const xA = pillarXs[i] + 12;
+        const xB = pillarXs[i + 1] + 12;
+        const mid = Math.round((xA + xB) / 2);
+        const span = Math.floor((xB - xA) / 2);
+        ctx.fillStyle = mixHex('#1a1630', '#081b14', emerald);
+        for (let s = 0; s < 6; s++) {
+          const aw = span - s * Math.floor(span / 7);
+          const ay = 34 + (5 - s) * 4;
+          ctx.fillRect(xA, ay, Math.max(8, aw / 2), 4);
+          ctx.fillRect(xB - Math.max(8, aw / 2), ay, Math.max(8, aw / 2), 4);
+        }
+        ctx.fillStyle = mixHex('#fbbf24', '#34d399', emerald);
+        ctx.fillRect(mid - 3, 28, 6, 8);
+      }
+
+      // Stepped Grand Gothic Vault Pillars with Carved Capitals & Plinths
+      pillarXs.forEach((px) => {
+        ctx.fillStyle = mixHex('#0f0d1c', '#040e0a', emerald);
+        ctx.fillRect(px, 0, 24, floorY);
+        ctx.fillStyle = mixHex('#2b2547', '#123326', emerald);
+        ctx.fillRect(px + 2, 0, 5, floorY);
+        ctx.fillRect(px + 17, 0, 2, floorY);
+        // Carved capital & stepped floor plinth
+        ctx.fillRect(px - 4, 34, 32, 10);
+        ctx.fillRect(px - 4, floorY - 14, 32, 14);
+        ctx.fillStyle = mixHex('#3f3766', '#194735', emerald);
+        ctx.fillRect(px - 4, 34, 32, 3);
+        ctx.fillRect(px - 4, floorY - 14, 32, 3);
+      });
+
+      // Tall Pointed Stained-Glass Lancet Windows & Hanging Chandeliers
+      drawLancetWindow(212, 74);
+      drawLancetWindow(302, 74);
+      drawChandelier(281, 48, 11);
+      drawChandelier(502, 48, 29);
+
+      // Scottish Saltire Banner in Nave & Twin Symmetrical Religious Cross Banners Flanking the Throne
+      drawBanner(414, 48, 42, 114, 'scottish');
+      drawBanner(580, 48, 32, 100, 'cross');
+      drawBanner(700, 48, 32, 100, 'cross');
+
+      // Left Sanctuary Oak Doorway (hero walks in/out; swings shut on Beat 5)
+      const doorX = 68;
+      const doorW = 88;
+      const doorTop = floorY - 168;
+      ctx.fillStyle = mixHex('#2b2547', '#0f291e', emerald);
+      ctx.fillRect(doorX - 10, doorTop - 12, doorW + 20, 180);
+      ctx.fillRect(doorX + 2, doorTop - 22, doorW - 4, 12);
+      // Moonlight mist outside open doorway & recessed open oak door leaves (behind hero)
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(doorX, doorTop, doorW, 168);
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(doorX + 12, doorTop + 18, doorW - 24, 150);
+      ctx.fillStyle = '#361402';
+      ctx.fillRect(doorX, doorTop, 6, 168);
+      ctx.fillRect(doorX + doorW - 6, doorTop, 6, 168);
+      ctx.fillStyle = '#5c2808';
+      ctx.fillRect(doorX + 6, doorTop, 2, 168);
+      ctx.fillRect(doorX + doorW - 8, doorTop, 2, 168);
+
+      // Floor & Ceremonial Crimson Carpet Runner
+      ctx.fillStyle = mixHex('#181b29', '#081712', emerald);
+      ctx.fillRect(0, floorY, W, H - floorY);
+      ctx.fillStyle = mixHex('#7f1d1d', '#0e3325', emerald);
+      ctx.fillRect(72, floorY + 2, 650, 14);
+      ctx.fillStyle = mixHex('#b45309', '#14532d', emerald);
+      ctx.fillRect(72, floorY + 2, 650, 2);
+      ctx.fillRect(72, floorY + 14, 650, 2);
+
+      // Wall Torches (circular, gently flickering)
+      drawWallTorch(190, 206, 3);
+      drawWallTorch(538, 206, 7);
+
+      // Secret Crypt Alcove beside the Dais (where Deacon Murdoch emerges smoothly on Beat 6+)
+      ctx.fillStyle = '#030806';
+      ctx.fillRect(468, floorY - 124, 68, 124);
+      ctx.fillRect(478, floorY - 136, 48, 14);
+      ctx.fillStyle = mixHex('#1e1b2e', '#14532d', emerald);
+      ctx.fillRect(464, floorY - 124, 6, 124);
+      ctx.fillRect(534, floorY - 124, 6, 124);
+
+      // Symmetrical 4-Step Cathedral Altar Dais & Tall Carved Throne centered at tx = 656
+      const tx = 656;
+      const daisStepCol = mixHex('#2a2742', '#0f291f', emerald);
+      const daisRimCol = mixHex('#4c4673', '#1a4a38', emerald);
+      const carpetCol = mixHex('#991b1b', '#0e3325', emerald);
+      const goldTrim = mixHex('#d97706', '#14532d', emerald);
+      for (let s = 0; s < 4; s++) {
+        const halfW = 76 - s * 11;
+        const sx = tx - halfW;
+        const sw = halfW * 2;
+        const sy = floorY - (s + 1) * 10;
+        ctx.fillStyle = daisStepCol;
+        ctx.fillRect(sx, sy, sw, 10);
+        ctx.fillStyle = daisRimCol;
+        ctx.fillRect(sx, sy, sw, 2);
+        // Symmetrical ceremonial carpet runner centered beneath the throne
+        ctx.fillStyle = carpetCol;
+        ctx.fillRect(tx - 18, sy + 2, 36, 8);
+        ctx.fillStyle = goldTrim;
+        ctx.fillRect(tx - 18, sy + 2, 36, 1);
+      }
+
+      // Symmetrical Flanking Golden Altar Candelabra on Dais Step
+      [tx - 70, tx + 70].forEach((cx, idx) => {
+        const cy = floorY - 10;
+        drawCircularGlow(cx, cy - 36, 14, 19 + idx * 5, emerald, 0.78);
+        ctx.fillStyle = mixHex('#b45309', '#065f46', emerald);
+        ctx.fillRect(cx - 4, cy - 3, 9, 3);
+        ctx.fillRect(cx - 1, cy - 26, 3, 24);
+        ctx.fillRect(cx - 5, cy - 26, 11, 2);
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(cx - 1, cy - 33, 3, 7);
+        ctx.fillStyle = mixHex('#fde047', '#6ee7b7', emerald);
+        ctx.fillRect(cx - 1, cy - 37 - ((flicker + idx) & 1), 3, 4);
+      });
+
+      const ty = floorY - 40;
+      // Symmetrical Tall Carved Gothic High Throne (spires up to ty - 135)
+      ctx.fillStyle = mixHex('#1e1b2e', '#081c14', emerald);
+      ctx.fillRect(tx - 32, ty - 112, 64, 112);
+      ctx.fillStyle = mixHex('#7f1d1d', '#064e3b', emerald * 0.85);
+      ctx.fillRect(tx - 22, ty - 104, 44, 92);
+      ctx.fillStyle = mixHex('#991b1b', '#047857', emerald * 0.85);
+      ctx.fillRect(tx - 16, ty - 98, 32, 76);
+      // Symmetrical outer carved oak spires & gilded finials
+      ctx.fillStyle = mixHex('#333b4f', '#143d2d', emerald);
+      ctx.fillRect(tx - 36, ty - 122, 12, 122);
+      ctx.fillRect(tx + 24, ty - 122, 12, 122);
+      ctx.fillRect(tx - 34, ty - 130, 8, 8);
+      ctx.fillRect(tx + 26, ty - 130, 8, 8);
+      ctx.fillStyle = mixHex('#fbbf24', '#34d399', emerald);
+      ctx.fillRect(tx - 31, ty - 135, 2, 6);
+      ctx.fillRect(tx + 29, ty - 135, 2, 6);
+      // Symmetrical pointed central Gothic Canopy Crest with Cross & Gem
+      ctx.fillStyle = mixHex('#333b4f', '#143d2d', emerald);
+      ctx.fillRect(tx - 24, ty - 120, 48, 12);
+      ctx.fillRect(tx - 16, ty - 129, 32, 10);
+      ctx.fillRect(tx - 6, ty - 136, 12, 8);
+      ctx.fillStyle = mixHex('#fbbf24', '#34d399', emerald);
+      ctx.fillRect(tx - 22, ty - 118, 44, 2);
+      ctx.fillRect(tx - 1, ty - 134, 2, 12);
+      ctx.fillRect(tx - 6, ty - 129, 12, 3);
+      ctx.fillStyle = mixHex('#38bdf8', '#34d399', emerald);
+      ctx.fillRect(tx - 2, ty - 123, 4, 4);
+      // Symmetrical Gilded Throne Armrests
+      ctx.fillStyle = mixHex('#b45309', '#065f46', emerald);
+      ctx.fillRect(tx - 34, ty - 34, 12, 8);
+      ctx.fillRect(tx + 22, ty - 34, 12, 8);
+      ctx.fillStyle = mixHex('#fbbf24', '#34d399', emerald);
+      ctx.fillRect(tx - 35, ty - 35, 13, 3);
+      ctx.fillRect(tx + 22, ty - 35, 13, 3);
+
+      // Decorated Archbishop Malachi seated on the High Throne (smooth emerald shift, zero silhouette cut)
+      {
+        const eyeCol = mixHex('#0f172a', '#34d399', emerald);
+        const jewelCol = mixHex('#ef4444', '#34d399', emerald);
+        const staffGemCol = mixHex('#38bdf8', '#34d399', emerald);
+        // Layered crimson & gold-brocade cope + pleated white alb
+        ctx.fillStyle = '#7f1d1d';
+        ctx.fillRect(tx - 21, ty - 56, 42, 54);
+        ctx.fillStyle = '#b91c1c';
+        ctx.fillRect(tx - 17, ty - 54, 34, 46);
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(tx - 7, ty - 54, 14, 48);
+        // Ermine-trimmed crimson mozzetta shoulder capelet
+        ctx.fillStyle = '#991b1b';
+        ctx.fillRect(tx - 20, ty - 58, 40, 14);
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(tx - 20, ty - 45, 40, 3);
+        ctx.fillStyle = '#0f172a';
+        for (let ex = -16; ex <= 16; ex += 6) ctx.fillRect(tx + ex, ty - 44, 2, 2);
+        // Wide golden embroidered orphreys
+        ctx.fillStyle = '#d97706';
+        ctx.fillRect(tx - 10, ty - 54, 4, 48);
+        ctx.fillRect(tx + 6, ty - 54, 4, 48);
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillRect(tx - 9, ty - 54, 2, 48);
+        ctx.fillRect(tx + 7, ty - 54, 2, 48);
+        ctx.fillRect(tx - 21, ty - 6, 42, 4);
+        // Golden pectoral cross with gem
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillRect(tx - 1, ty - 44, 2, 11);
+        ctx.fillRect(tx - 4, ty - 41, 8, 2);
+        ctx.fillStyle = jewelCol;
+        ctx.fillRect(tx - 1, ty - 41, 2, 2);
+        // Jewelled morse clasp at collar
+        ctx.fillStyle = '#fde047';
+        ctx.fillRect(tx - 4, ty - 56, 8, 5);
+        ctx.fillStyle = jewelCol;
+        ctx.fillRect(tx - 1, ty - 55, 2, 3);
+
+        // Face, silver brows, blinking eyes, noble white beard & tall ornate Archbishop Mitre
+        ctx.fillStyle = '#fde68a';
+        ctx.fillRect(tx - 8, ty - 73, 16, 15);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(tx - 7, ty - 61, 14, 11);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(tx - 6, ty - 71, 4, 2);
+        ctx.fillRect(tx + 2, ty - 71, 4, 2);
+        if ((t % 3.4) > 3.24) {
+          ctx.fillStyle = '#92400e';
+          ctx.fillRect(tx - 5, ty - 66, 3, 1);
+          ctx.fillRect(tx + 2, ty - 66, 3, 1);
+        } else {
+          ctx.fillStyle = eyeCol;
+          ctx.fillRect(tx - 5, ty - 68, 3, 3);
+          ctx.fillRect(tx + 2, ty - 68, 3, 3);
+        }
+        // Ornate Tall Mitre + Gold Crown Band + Jewels + Hanging Lappets
+        ctx.fillStyle = '#7f1d1d';
+        ctx.fillRect(tx - 10, ty - 88, 20, 15);
+        ctx.fillRect(tx - 7, ty - 97, 14, 10);
+        ctx.fillRect(tx - 3, ty - 102, 6, 5);
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillRect(tx - 10, ty - 77, 20, 3);
+        ctx.fillRect(tx - 1, ty - 101, 2, 24);
+        ctx.fillRect(tx - 6, ty - 88, 12, 3);
+        ctx.fillStyle = jewelCol;
+        ctx.fillRect(tx - 1, ty - 88, 2, 3);
+        // Crimson & gold lappets hanging beside neck
+        ctx.fillStyle = '#b91c1c';
+        ctx.fillRect(tx - 11, ty - 72, 3, 12);
+        ctx.fillRect(tx + 8, ty - 72, 3, 12);
+
+        // Gilded Archbishop Crozier Staff (eases smoothly upward in betrayal beats)
+        const staffLift = cs.beatIndex >= 7 ? Math.round(-8 * Math.min(1, cs.timer * 2.5)) : 0;
+        const sx = tx + 24;
+        ctx.fillStyle = '#b45309';
+        ctx.fillRect(sx, ty - 84 + staffLift, 3, 82 - staffLift);
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillRect(sx + 1, ty - 84 + staffLift, 2, 82 - staffLift);
+        ctx.fillRect(sx - 5, ty - 96 + staffLift, 11, 3);
+        ctx.fillRect(sx - 7, ty - 93 + staffLift, 3, 9);
+        ctx.fillRect(sx + 4, ty - 93 + staffLift, 3, 9);
+        ctx.fillRect(sx - 4, ty - 85 + staffLift, 6, 3);
+        ctx.fillStyle = staffGemCol;
+        ctx.fillRect(sx - 2, ty - 91 + staffLift, 4, 4);
+
+        // Extended crimson-sealed parchment scroll on Beats 0-2
+        if (cs.beatIndex <= 2) {
+          ctx.fillStyle = '#fef3c7';
+          ctx.fillRect(tx - 34, ty - 48, 17, 12);
+          ctx.fillStyle = '#d97706';
+          ctx.fillRect(tx - 34, ty - 48, 17, 2);
+          ctx.fillStyle = '#dc2626';
+          ctx.fillRect(tx - 28, ty - 43, 5, 5);
+        }
+      }
+
+      // Hooded Corrupt Deacon Murdoch emerging slowly out of the crypt alcove on Beat 7+
+      if (cs.beatIndex >= 7 && (cs.murdochReveal || 0) > 0.01) {
+        const rev = Math.max(0, Math.min(1, cs.murdochReveal || 0));
+        this.drawMurdochSprite(ctx, Math.round(cs.murdochX || 458), floorY, rev * 1.25);
+      }
+
+      // Hero walking in through the open doorway (Beat 0) and fading out cleanly through the exit (Beat 5)
+      const showHero = cs.beatIndex < 5 || (cs.beatIndex === 5 && cs.heroX > 106);
+      if (showHero) {
+        let heroAlpha = 1;
+        if (cs.beatIndex === 0 && cs.heroX < 138) {
+          heroAlpha = Math.max(0, Math.min(1, (cs.heroX - 106) / 32));
+        } else if (cs.beatIndex === 5 && cs.heroX < 138) {
+          heroAlpha = Math.max(0, Math.min(1, (cs.heroX - 106) / 32));
+        }
+        if (heroAlpha > 0.01) {
+          ctx.save();
+          ctx.globalAlpha = heroAlpha;
+          window.SpriteRenderer.drawJohnathan(
+            ctx,
+            {
+              x: cs.heroX,
+              y: floorY - 48,
+              dir: cs.heroDir || 1,
+              hero: this.options.hero || 'johnathan',
+              armor: (this.player && this.player.armor) || this.options.armor || 'iron',
+              state: cs.heroCrouch ? 'crouch' : cs.heroMoving ? 'walk' : 'idle',
+              crouching: Boolean(cs.heroCrouch),
+              aim: 'right',
+              moving: Boolean(cs.heroMoving)
+            },
+            this.elapsed
+          );
+          ctx.restore();
+        }
+      }
+
+      // Heavy Studded Oak Doors swinging closed from both sides once hero has stepped out
+      if ((cs.doorClose || 0) > 0.01) {
+        const panelW = Math.round((doorW / 2) * Math.min(1, cs.doorClose || 0));
+        ctx.fillStyle = '#451a03';
+        ctx.fillRect(doorX, doorTop, panelW, 168);
+        ctx.fillRect(doorX + doorW - panelW, doorTop, panelW, 168);
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(doorX + Math.max(0, panelW - 3), doorTop, Math.min(3, panelW), 168);
+        ctx.fillRect(doorX + doorW - panelW, doorTop, Math.min(3, panelW), 168);
+        if (cs.doorClose > 0.7) {
+          ctx.fillStyle = '#94a3b8';
+          ctx.fillRect(doorX + doorW / 2 - 7, doorTop + 80, 4, 8);
+          ctx.fillRect(doorX + doorW / 2 + 3, doorTop + 80, 4, 8);
+        }
+      }
+
+      if (emerald > 0) {
+        ctx.fillStyle = `rgba(6, 78, 59, ${(emerald * 0.20).toFixed(3)})`;
+        ctx.fillRect(0, 0, W, H);
+      }
+      if (cs.lightning > 0) {
+        ctx.fillStyle = `rgba(226, 232, 240, ${Math.min(0.4, cs.lightning)})`;
+        ctx.fillRect(0, 0, W, H);
+      }
+      ctx.restore();
+    }
+
+    renderCutscene(ctx) {
+      const cs = this.cutscene;
+      if (!cs) return;
+      const isPrologue = cs.type === 'prologue';
+      const lvl = window.GAME_LEVELS[cs.levelIndex];
+      const b = cs.beats[cs.beatIndex];
+      const isThought = Boolean(b.thought);
+      const isSilent = Boolean(b.silent);
+      const beatSpeaker = this.adaptSpeaker(b.speaker);
+      const beatText = this.adaptHeroText(b.text || '');
+      const visibleText = beatText.slice(0, Math.floor(cs.charIndex));
+      const isMalachi = b.speaker === 'ARCHBISHOP MALACHI';
+      const isMurdoch = b.speaker === 'DEACON MURDOCH';
+
+      let actorScreenX = W / 2;
+      let anchorY = 160;
+      let fillColor = '#f8fafc';
+      let speakerColor = '#1e3a8a';
+      let borderColor = '#090c14';
+
+      if (isPrologue) {
+        this.renderThroneRoomScene(ctx, cs);
+        if (isMalachi) {
+          actorScreenX = 656;
+          anchorY = GROUND_Y - 178;
+          if (b.mood === 'confrontation') {
+            fillColor = '#fee2e2';
+            speakerColor = '#991b1b';
+            borderColor = '#7f1d1d';
+          } else {
+            fillColor = '#fef3c7';
+            speakerColor = '#78350f';
+          }
+        } else if (isMurdoch) {
+          actorScreenX = cs.murdochX || 458;
+          anchorY = GROUND_Y - 76;
+          fillColor = '#f3e8ff';
+          speakerColor = '#581c87';
+          borderColor = '#3b0764';
+        } else if (!isSilent) {
+          actorScreenX = cs.heroX;
+          anchorY = GROUND_Y - (cs.heroCrouch ? 68 : 82);
+        }
+      } else {
+        // Live Full-Screen Stage Cutscene (matching in-world Boss Dialogue presentation)
+        const camX = cs.camX || 0;
+        window.SpriteRenderer.drawParallaxBackground(ctx, W, H, camX, lvl, this.elapsed, lvl.platforms);
+
         ctx.save();
-        ctx.beginPath();
-        ctx.rect(pan.x, pan.y, pan.w, pan.h);
-        ctx.clip();
-
-        const staticT = 0;
-        const pCam = b.cameraX || 0;
-        const isNarrator = b.speaker === 'NARRATOR';
-        const isBossSpeaker = !isNarrator && b.speaker !== 'FATHER JOHNATHAN';
-        const shotType = b.shot || (
-          b.bossDefeated
-            ? 'defeat_closeup'
-            : isBossSpeaker && b.showBoss
-              ? 'boss_closeup'
-              : b.speaker === 'FATHER JOHNATHAN' && idx > 0
-                ? 'hero_closeup'
-                : 'wide'
-        );
-
-        const heroLocalX = b.showBoss ? 210 : 340;
-        const bossLocalX = 590;
-        const baseScale = Math.max(pan.w / W, pan.h / H);
-        const zoomMult =
-          shotType === 'hero_closeup'
-            ? 1.95
-            : shotType === 'boss_closeup'
-              ? 1.75
-              : shotType === 'defeat_closeup'
-                ? 1.8
-                : 1;
-        const scale = baseScale * zoomMult;
-        const focusLocalX =
-          shotType === 'hero_closeup'
-            ? heroLocalX
-            : shotType === 'boss_closeup' || shotType === 'defeat_closeup'
-              ? bossLocalX
-              : W / 2;
-        const focusLocalY =
-          shotType === 'hero_closeup'
-            ? GROUND_Y - 32
-            : shotType === 'boss_closeup'
-              ? GROUND_Y - lvl.boss.height * 0.55
-              : shotType === 'defeat_closeup'
-                ? GROUND_Y - 22
-                : H - (pan.h / baseScale) * 0.5;
-
-        const offX =
-          shotType === 'wide'
-            ? pan.x + (pan.w - W * scale) / 2
-            : pan.x + pan.w / 2 - focusLocalX * scale;
-        const offY =
-          shotType === 'wide'
-            ? pan.y + pan.h - H * scale + 22
-            : Math.min(pan.y, pan.y + pan.h * 0.64 - focusLocalY * scale);
-
-        ctx.save();
-        ctx.translate(offX, offY);
-        ctx.scale(scale, scale);
-        window.SpriteRenderer.drawParallaxBackground(ctx, W, H, pCam, lvl, staticT);
-
-        ctx.save();
-        ctx.translate(-pCam, 0);
+        ctx.translate(-camX, 0);
+        const heroDrawX = cs.heroX || camX + 240;
         window.SpriteRenderer.drawJohnathan(
           ctx,
           {
-            x: pCam + heroLocalX,
+            x: heroDrawX,
             y: GROUND_Y - 48,
             dir: 1,
             hero: this.options.hero || 'johnathan',
             armor: (this.player && this.player.armor) || this.options.armor || 'iron',
-            state: b.mood === 'victory' ? 'smite' : 'idle',
+            state: b.mood === 'victory' ? 'smite' : cs.heroMoving ? 'walk' : 'idle',
             aim: b.mood === 'confrontation' ? 'up' : 'right',
-            moving: false,
-            smiteTimer: b.mood === 'victory' ? 0.4 : 0
+            moving: Boolean(cs.heroMoving),
+            smiteTimer: b.mood === 'victory' ? 0.35 : 0
           },
-          staticT
+          this.elapsed
         );
         if (b.showBoss) {
+          const bossX = camX + 585;
           if (b.bossDefeated) {
             ctx.save();
-            const bx = pCam + bossLocalX;
-            const by = GROUND_Y - 14;
-            ctx.translate(bx, by);
+            ctx.translate(bossX, GROUND_Y - 14);
             ctx.rotate(Math.PI / 2);
             ctx.globalAlpha = 0.72;
             window.SpriteRenderer.drawBoss(
               ctx,
-              {
-                ...lvl.boss,
-                x: 0,
-                y: -lvl.boss.height * 0.5,
-                dir: -1,
-                phase: lvl.id === 6 ? 2 : 1
-              },
+              { ...lvl.boss, x: 0, y: -lvl.boss.height * 0.5, dir: -1, phase: lvl.id === 7 ? 2 : 1 },
               lvl.id,
-              staticT
+              this.elapsed
             );
             ctx.restore();
           } else {
             window.SpriteRenderer.drawBoss(
               ctx,
-              {
-                ...lvl.boss,
-                x: pCam + bossLocalX,
-                y: GROUND_Y - lvl.boss.height,
-                dir: -1,
-                phase: lvl.id === 6 ? 2 : 1
-              },
+              { ...lvl.boss, x: bossX, y: GROUND_Y - lvl.boss.height, dir: -1, phase: lvl.id === 7 ? 2 : 1 },
               lvl.id,
-              staticT
+              this.elapsed
             );
           }
         }
-        ctx.restore();
-        window.SpriteRenderer.drawForegroundWeather(ctx, W, H, pCam, lvl, staticT);
-        ctx.restore();
-
-        // Action speedlines & comic SFX on confrontation / victory
-        if (b.mood === 'confrontation') {
-          ctx.strokeStyle = 'rgba(239, 68, 68, 0.32)';
-          ctx.lineWidth = 2;
-          for (let s = 0; s < 10; s++) {
-            const sy = pan.y + 18 + s * (pan.h / 10);
-            ctx.beginPath();
-            ctx.moveTo(pan.x, sy);
-            ctx.lineTo(pan.x + 55 + (s % 3) * 20, sy + 4);
-            ctx.stroke();
-          }
+        const murdochWorldX = camX + 515;
+        if (isMurdoch || b.showMurdoch) {
+          this.drawMurdochSprite(ctx, Math.round(murdochWorldX), GROUND_Y, 1);
+        }
+        if (b.sealDrop) {
+          const sx = Math.round(heroDrawX + 54);
+          const sy = GROUND_Y - 12 + Math.round(Math.sin(this.elapsed * 4) * 2);
+          ctx.fillStyle = '#060911';
+          ctx.fillRect(sx - 9, sy - 9, 18, 18);
+          ctx.fillStyle = '#991b1b';
+          ctx.fillRect(sx - 7, sy - 7, 14, 14);
+          ctx.fillStyle = '#dc2626';
+          ctx.fillRect(sx - 5, sy - 5, 10, 10);
           ctx.fillStyle = '#fde047';
-          ctx.strokeStyle = '#090c14';
-          ctx.lineWidth = 3;
-          ctx.font = 'bold 16px "Crimson Pro", Georgia, serif';
-          ctx.textAlign = 'right';
-          ctx.textBaseline = 'top';
-          ctx.strokeText('KRAAAK!!', pan.x + pan.w - 14, pan.y + 12);
-          ctx.fillText('KRAAAK!!', pan.x + pan.w - 14, pan.y + 12);
+          ctx.fillRect(sx - 1, sy - 4, 2, 8);
+          ctx.fillRect(sx - 4, sy - 1, 8, 2);
+        } else if (b.sealShattered) {
+          const sx = Math.round(heroDrawX + 54);
+          ctx.fillStyle = '#991b1b';
+          ctx.fillRect(sx - 10, GROUND_Y - 4, 5, 4);
+          ctx.fillRect(sx - 2, GROUND_Y - 3, 4, 3);
+          ctx.fillRect(sx + 6, GROUND_Y - 5, 5, 5);
+          ctx.fillStyle = '#fde047';
+          ctx.fillRect(sx - 7, GROUND_Y - 7, 2, 2);
+          ctx.fillRect(sx + 4, GROUND_Y - 8, 2, 2);
         }
-
-        // Lightning flash on active panel
-        if (isActive && cs.lightning > 0) {
-          ctx.fillStyle = `rgba(226, 232, 240, ${Math.min(0.45, cs.lightning)})`;
-          ctx.fillRect(pan.x, pan.y, pan.w, pan.h);
-        }
-
-        // Comic Speech Bubble or Narrator Caption Box (fixed size from full text + rounded corners)
-        ctx.imageSmoothingEnabled = true;
-        const beatSpeaker = this.adaptSpeaker(b.speaker);
-        const beatText = this.adaptHeroText(b.text);
-        const fullText = isActive ? beatText.slice(0, Math.floor(cs.charIndex)) : beatText;
-        const isBoss = isBossSpeaker;
-
-        ctx.font = 'bold 10px "Crimson Pro", Georgia, serif';
-        const speakerW = ctx.measureText(beatSpeaker).width;
-        ctx.font = '600 13px "Crimson Pro", Georgia, serif';
-        const textW = ctx.measureText(beatText).width;
-        const padX = 12;
-        const maxBoxW = Math.min(pan.w - 20, isNarrator ? pan.w - 20 : Math.max(220, pan.w * 0.58));
-        const boxW = isNarrator
-          ? maxBoxW
-          : Math.min(maxBoxW, Math.max(120, Math.ceil(Math.max(speakerW, textW) + padX * 2)));
-
-        const wrapText = (txt) => {
-          const out = [];
-          let c = '';
-          for (const w of txt.split(' ')) {
-            const t = c ? `${c} ${w}` : w;
-            if (ctx.measureText(t).width > boxW - padX * 2) {
-              if (c) out.push(c);
-              c = w;
-            } else {
-              c = t;
-            }
-          }
-          if (c) out.push(c);
-          return out;
-        };
-
-        // Measure full text so bubble never resizes during typing or actor motion
-        const fullLines = wrapText(beatText);
-        const visibleLines = wrapText(fullText);
-
-        const lineH = 14;
-        const boxH = 24 + Math.max(1, fullLines.length) * lineH;
-        const actorX = offX + (isBoss ? 590 : b.showBoss ? 210 : 340) * scale;
-        const headClearance = isBoss ? (lvl.boss.height + 16) : 54;
-        const actorHeadY = offY + (GROUND_Y - headClearance) * scale;
-        let boxX = isNarrator
-          ? pan.x + 10
-          : Math.max(pan.x + 8, Math.min(pan.x + pan.w - boxW - 8, Math.round(actorX - boxW / 2)));
-        const boxY = isNarrator
-          ? pan.y + 8
-          : Math.max(pan.y + 6, Math.round(actorHeadY - boxH - 26));
-        if (!isNarrator && boxY + boxH + 14 > actorHeadY - 4) {
-          boxX = isBoss
-            ? Math.max(pan.x + 8, Math.round(actorX - boxW - 36))
-            : Math.min(pan.x + pan.w - boxW - 8, Math.round(actorX + 28));
-        }
-
-        // Rounded Bubble/Caption Background + Ink Border
-        const rad = isNarrator ? 6 : 12;
-        ctx.fillStyle = isNarrator ? '#fef08a' : isBoss ? '#fee2e2' : '#f8fafc';
-        ctx.strokeStyle = '#090c14';
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.roundRect(boxX, boxY, boxW, boxH, rad);
-        ctx.fill();
-        ctx.stroke();
-
-        // Speech bubble pointer tail seamlessly merged into the bubble
-        if (!isNarrator) {
-          const tailX = Math.max(boxX + 18, Math.min(boxX + boxW - 18, Math.round(actorX)));
-          ctx.beginPath();
-          ctx.moveTo(tailX - 7, boxY + boxH - 1);
-          ctx.lineTo(tailX, boxY + boxH + 14);
-          ctx.lineTo(tailX + 7, boxY + boxH - 1);
-          ctx.stroke();
-          ctx.beginPath();
-          ctx.moveTo(tailX - 7, boxY + boxH - 3);
-          ctx.lineTo(tailX, boxY + boxH + 12);
-          ctx.lineTo(tailX + 7, boxY + boxH - 3);
-          ctx.closePath();
-          ctx.fill();
-        }
-
-        // Speaker Header
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'top';
-        ctx.fillStyle = isNarrator ? '#78350f' : isBoss ? '#991b1b' : '#1e3a8a';
-        ctx.font = 'bold 10px "Crimson Pro", Georgia, serif';
-        ctx.fillText(beatSpeaker, boxX + padX, boxY + 6);
-
-        // Comic Text
-        ctx.fillStyle = '#0f172a';
-        ctx.font = '600 13px "Crimson Pro", Georgia, serif';
-        visibleLines.forEach((ln, li) => {
-          ctx.fillText(ln, boxX + padX, boxY + 20 + li * lineH);
-        });
-
         ctx.restore();
 
-        // Heavy Comic Panel Border
-        ctx.strokeStyle = isActive ? (b.mood === 'confrontation' ? '#ef4444' : '#fde047') : '#e2e8f0';
-        ctx.lineWidth = isActive ? 3.5 : 2;
-        ctx.strokeRect(pan.x, pan.y, pan.w, pan.h);
+        window.SpriteRenderer.drawForegroundWeather(ctx, W, H, camX, lvl, this.elapsed);
 
-        // On the final revealed panel, show subtle continue cue inside bottom-right of the panel
-        if (isActive && cs.beatIndex === beats.length - 1) {
+        if (cs.lightning > 0) {
           ctx.save();
-          ctx.imageSmoothingEnabled = true;
-          ctx.font = '600 10.5px "Crimson Pro", Georgia, serif';
-          ctx.textAlign = 'right';
-          ctx.textBaseline = 'middle';
-          const lbl = '[Space / J / Enter] Continue  •  [Esc] Skip';
-          const tw = ctx.measureText(lbl).width;
-          ctx.fillStyle = `rgba(7, 10, 18, ${(0.55 + continuePulse * 0.3).toFixed(3)})`;
-          ctx.fillRect(pan.x + pan.w - tw - 20, pan.y + pan.h - 22, tw + 14, 16);
-          ctx.fillStyle = `rgba(253, 224, 71, ${continuePulse.toFixed(3)})`;
-          ctx.fillText(lbl, pan.x + pan.w - 13, pan.y + pan.h - 14);
+          ctx.fillStyle = `rgba(226, 232, 240, ${Math.min(0.4, cs.lightning)})`;
+          ctx.fillRect(0, 0, W, H);
           ctx.restore();
         }
-      });
+
+        if (isMurdoch) {
+          actorScreenX = murdochWorldX - camX;
+          anchorY = GROUND_Y - 76;
+          fillColor = '#f3e8ff';
+          speakerColor = '#581c87';
+          borderColor = '#3b0764';
+        } else if (b.showBoss && b.speaker !== 'FATHER JOHNATHAN') {
+          actorScreenX = 585;
+          anchorY = b.bossDefeated ? GROUND_Y - 68 : GROUND_Y - (lvl.boss ? lvl.boss.height : 108) - 18;
+          fillColor = '#fee2e2';
+          speakerColor = '#991b1b';
+          borderColor = '#7f1d1d';
+        } else {
+          actorScreenX = (cs.heroX || camX + 240) - camX;
+          anchorY = GROUND_Y - 82;
+          if (isThought) {
+            fillColor = '#f1f5f9';
+            speakerColor = '#475569';
+            borderColor = '#334155';
+          }
+        }
+      }
+
+      // Sleek non-intrusive Stage label at top-left (omitted on intro story screens)
+      if (!isPrologue) {
+        ctx.save();
+        ctx.imageSmoothingEnabled = true;
+        ctx.font = 'bold 13px "Crimson Pro", Georgia, serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+        const titleText = `Stage ${lvl.roman}: ${lvl.title}`;
+        ctx.fillStyle = 'rgba(2, 6, 23, 0.85)';
+        ctx.fillText(titleText, 19, 15);
+        ctx.fillStyle = lvl.palette.accentColor;
+        ctx.fillText(titleText, 18, 14);
+        ctx.restore();
+      }
+
+      // In-world comic speech or thought bubble (suppressed during silent transitions)
+      const shouldShowBubble =
+        !isSilent &&
+        (visibleText.length > 0 || !isPrologue || (cs.beatIndex !== 0 && cs.beatIndex !== 8) || cs.charIndex > 0);
+      if (shouldShowBubble) {
+        this.drawComicSpeechBubble(ctx, {
+          speaker: isThought ? `${beatSpeaker} (THOUGHT)` : beatSpeaker,
+          speakerColor,
+          fillColor,
+          borderColor,
+          segments: [
+            {
+              text: beatText,
+              typedText: visibleText,
+              font: isThought ? 'italic 600 13px "Crimson Pro", Georgia, serif' : '600 13px "Crimson Pro", Georgia, serif',
+              color: isThought ? '#1e293b' : '#0f172a'
+            }
+          ],
+          actorScreenX,
+          anchorY,
+          maxWidth: isThought ? 330 : 300,
+          minY: isPrologue ? 16 : 46,
+          noTail: false,
+          isThought
+        });
+      }
+
+      if (!isSilent) {
+        this.drawDialoguePrompt(ctx, cs.timer >= 0.45, true);
+      }
+
+      if ((cs.fadeAlpha || 0) > 0) {
+        ctx.save();
+        ctx.fillStyle = `rgba(3, 5, 10, ${Math.min(1, cs.fadeAlpha).toFixed(3)})`;
+        ctx.fillRect(0, 0, W, H);
+        ctx.restore();
+      }
     }
 
     getWorldMapNodes() {
-      return [
+      const base = [
         { x: 548, y: 336, label: "St. Cuthbert's Kirk" },
         { x: 496, y: 282, label: 'Crossmoor' },
         { x: 386, y: 232, label: 'Blackwood' },
         { x: 444, y: 152, label: 'Firth Viaduct' },
         { x: 506, y: 198, label: 'Old Town' },
-        { x: 568, y: 202, label: 'Cathedral' }
+        { x: 568, y: 198, label: 'St. Giles Gates' }
       ];
+      const secretUnlocked =
+        this.completedLevels.has(5) ||
+        (this.worldMap && (this.worldMap.levelIndex >= 6 || this.worldMap.mode === 'debug'));
+      if (secretUnlocked) {
+        base.push({ x: 632, y: 224, label: 'Abyssal Vault', secret: true });
+      }
+      return base;
     }
 
     renderWorldMap(ctx) {
@@ -3402,15 +4144,20 @@
         const isLand = (gx, gy) => gx >= 0 && gx < GW && gy >= 0 && gy < GH && landMask[gy * GW + gx] > 0;
         const isSouthCutoff = (gy) => gy >= 96;
 
-        // Option B: Ultra-clean 8-bit dark ink coastline + quiet dark-navy sea contour (zero bright speckles)
+        // 8-bit dark ink coastline, two-step bathymetric sea contour, and layered elevation terrain
         for (let gy = 0; gy < GH; gy++) {
           for (let gx = 0; gx < GW; gx++) {
             const m = landMask[gy * GW + gx];
             if (m === 0) {
               if (isSouthCutoff(gy)) continue;
-              const adj = isLand(gx - 1, gy) || isLand(gx + 1, gy) || isLand(gx, gy - 1) || isLand(gx, gy + 1);
-              if (adj) {
-                blk(gx, gy, '#0b2042');
+              const adj1 = isLand(gx - 1, gy) || isLand(gx + 1, gy) || isLand(gx, gy - 1) || isLand(gx, gy + 1);
+              if (adj1) {
+                blk(gx, gy, '#0e2954');
+              } else {
+                const adj2 =
+                  isLand(gx - 2, gy) || isLand(gx + 2, gy) || isLand(gx, gy - 2) || isLand(gx, gy + 2) ||
+                  isLand(gx - 1, gy - 1) || isLand(gx + 1, gy - 1) || isLand(gx - 1, gy + 1) || isLand(gx + 1, gy + 1);
+                if (adj2) blk(gx, gy, '#091b3b');
               }
               continue;
             }
@@ -3423,19 +4170,26 @@
             if (isEdge) {
               blk(gx, gy, '#060911');
             } else {
-              // 8-bit flat terrain with ~55% fewer dots and softer shade blending
-              const northern = gy < 46;
-              const h = (((gx * 73856093) ^ (gy * 19349663)) >>> 0) % 22 === 0;
-              if (northern) {
-                blk(gx, gy, h ? '#213530' : '#1e302c');
+              const isCliffRim = !isLand(gx - 2, gy) || !isLand(gx, gy - 2);
+              const isInland =
+                isLand(gx - 2, gy) && isLand(gx + 2, gy) && isLand(gx, gy - 2) && (isLand(gx, gy + 2) || isSouthCutoff(gy + 2));
+              const northern = gy < 48;
+              const hash = (((gx * 73856093) ^ (gy * 19349663)) >>> 0) % 29;
+              if (isCliffRim) {
+                blk(gx, gy, northern ? '#2b473f' : '#2d4a34');
+              } else if (northern) {
+                if (hash === 0) blk(gx, gy, '#342742'); // subtle Scottish heather moorland tuft
+                else if (isInland) blk(gx, gy, hash < 5 ? '#243c36' : '#1f352f');
+                else blk(gx, gy, hash < 5 ? '#213530' : '#1b2c28');
               } else {
-                blk(gx, gy, h ? '#223926' : '#1e3322');
+                if (isInland) blk(gx, gy, hash < 5 ? '#26402b' : '#213826');
+                else blk(gx, gy, hash < 5 ? '#223926' : '#1c3020');
               }
             }
           }
         }
 
-        // 3. Stepped Pixel Borders & River Tyne (Bresenham lines)
+        // 3. Stepped Pixel Borders, Scottish Rivers & Lochs
         const borderPts = [[326, 286], [378, 274], [432, 266], [484, 252], [538, 234], [598, 220]];
         for (let i = 0; i < borderPts.length - 1; i++) {
           plotLine(
@@ -3448,40 +4202,58 @@
             }
           );
         }
+        // River Tyne (Northumbria)
         plotLine(235, 156, 268, 155, (x, y) => px(x, y, '#2563eb'));
         plotLine(268, 155, 307, 155, (x, y) => px(x, y, '#38bdf8'));
+        // River Tweed (Scottish Borders)
+        plotLine(216, 122, 250, 116, (x, y) => px(x, y, '#2563eb'));
+        plotLine(250, 116, 288, 110, (x, y) => px(x, y, '#38bdf8'));
+        // River Forth & River Clyde + Loch Lomond
+        plotLine(212, 85, 236, 84, (x, y) => px(x, y, '#2563eb'));
+        plotLine(236, 84, 258, 86, (x, y) => px(x, y, '#38bdf8'));
+        plotLine(196, 102, 168, 96, (x, y) => px(x, y, '#2563eb'));
+        plotLine(168, 96, 134, 94, (x, y) => px(x, y, '#38bdf8'));
+        bctx.fillStyle = '#1d4ed8';
+        bctx.fillRect(122, 68, 3, 7);
+        px(123, 70, '#38bdf8');
 
         // 4. 8-Bit Stepped Mountain Peaks (Cheviots, Pennines, Highlands) & Pine Clusters
         const drawPixelPeak = (cx, cy) => {
-          // 10x6 native pixel mountain triangle
+          // 12x7 native pixel mountain peak with shadow & ridge highlight
           bctx.fillStyle = '#060911';
-          bctx.fillRect(cx - 5, cy, 10, 1);
-          bctx.fillStyle = '#475569';
-          bctx.fillRect(cx - 4, cy - 1, 8, 1);
-          bctx.fillRect(cx - 3, cy - 2, 6, 1);
-          bctx.fillRect(cx - 2, cy - 3, 4, 1);
-          bctx.fillRect(cx - 1, cy - 4, 2, 1);
+          bctx.fillRect(cx - 6, cy, 12, 1);
+          bctx.fillStyle = '#334155';
+          bctx.fillRect(cx - 5, cy - 1, 10, 1);
+          bctx.fillRect(cx - 4, cy - 2, 8, 1);
+          bctx.fillRect(cx - 3, cy - 3, 6, 1);
+          bctx.fillRect(cx - 2, cy - 4, 4, 1);
+          bctx.fillRect(cx - 1, cy - 5, 2, 1);
+          bctx.fillStyle = '#64748b';
+          bctx.fillRect(cx - 4, cy - 1, 4, 1);
+          bctx.fillRect(cx - 3, cy - 2, 3, 1);
+          bctx.fillRect(cx - 2, cy - 3, 2, 1);
           bctx.fillStyle = '#94a3b8';
-          bctx.fillRect(cx - 3, cy - 1, 3, 1);
-          bctx.fillRect(cx - 2, cy - 2, 2, 1);
-          bctx.fillRect(cx - 1, cy - 3, 1, 1);
-          px(cx, cy - 4, '#cbd5e1');
+          bctx.fillRect(cx - 2, cy - 4, 2, 1);
+          px(cx - 1, cy - 5, '#e2e8f0');
+          px(cx, cy - 5, '#cbd5e1');
         };
-        [[236, 130], [253, 125], [219, 163], [232, 172], [179, 126], [165, 132], [148, 100], [167, 93]].forEach(([hx, hy]) =>
-          drawPixelPeak(hx, hy)
-        );
+        [
+          [236, 130], [253, 125], [219, 163], [232, 172], [179, 126],
+          [165, 132], [148, 100], [167, 93], [140, 56], [176, 52], [202, 54]
+        ].forEach(([hx, hy]) => drawPixelPeak(hx, hy));
 
         const drawPixelPine = (cx, cy) => {
-          px(cx, cy - 5, '#16a34a');
+          px(cx, cy - 5, '#22c55e');
           bctx.fillStyle = '#15803d';
           bctx.fillRect(cx - 1, cy - 4, 3, 2);
           bctx.fillStyle = '#166534';
           bctx.fillRect(cx - 2, cy - 2, 5, 2);
           px(cx, cy, '#451a03');
         };
-        [[184, 118], [190, 122], [178, 122], [244, 160], [250, 164], [126, 86], [134, 88], [142, 64], [150, 66]].forEach(([tx, ty]) =>
-          drawPixelPine(tx, ty)
-        );
+        [
+          [184, 118], [190, 122], [178, 122], [244, 160], [250, 164],
+          [126, 86], [134, 88], [142, 64], [150, 66], [216, 108], [224, 110]
+        ].forEach(([tx, ty]) => drawPixelPine(tx, ty));
 
         // 5. 8-Bit Pixel Compass Rose (Top-Left at 32, 54 in 400x225 => 64, 108 on screen)
         const crx = 32;
@@ -3561,7 +4333,7 @@
         bctx.fillStyle = '#1d4ed8';
         bctx.fillRect(sdx - 1, sdy + 4, 29, 1);
 
-        // 7. 8-Bit Double Frame & Story Box Separator
+        // 7. 8-Bit Double Frame, Gilded Corner Studs & Story Box Separator
         bctx.fillStyle = '#040917';
         bctx.fillRect(0, 195, MW, 30);
         bctx.fillStyle = '#ca8a04';
@@ -3571,6 +4343,11 @@
         bctx.strokeStyle = '#ca8a04';
         bctx.lineWidth = 1;
         bctx.strokeRect(2.5, 2.5, MW - 5, MH - 5);
+        [[4, 4], [MW - 7, 4], [4, 190], [MW - 7, 190]].forEach(([sx, sy]) => {
+          bctx.fillStyle = '#fbbf24';
+          bctx.fillRect(sx, sy, 3, 3);
+          px(sx + 1, sy + 1, '#fef08a');
+        });
 
         this._mapStaticCanvas = bgCanvas;
       }
@@ -3616,7 +4393,7 @@
       ctx.fillStyle = '#fde047';
       ctx.fillText(mapTitle, 24, 24);
 
-      const mapHint = isDebug ? '[←/→, 1–6, or Click Node] Launch  •  [Esc] Title' : 'Press any key to continue';
+      const mapHint = isDebug ? '[←/→, 1–7, or Click Node] Launch  •  [Esc] Title' : 'Press any key to continue';
       ctx.textAlign = 'right';
       ctx.font = 'bold 11px "Crimson Pro", Georgia, serif';
       ctx.fillStyle = '#020617';
@@ -3727,18 +4504,77 @@
           p2(1, -14, 3, 2, '#881337');
           p2(-6, -10, 2, 2, '#f43f5e');
           p2(-1, -10, 2, 2, '#f43f5e');
-        } else {
-          // VI: Cathedral twin spires + emerald ossuary glow
-          p2(-8, -15, 16, 10, 'rgba(0, 230, 118, 0.25)');
+        } else if (idx === 5) {
+          // VI: St. Giles Cathedral twin spires & warm amber bell-tower lancets
           p2(-7, -13, 14, 8, '#060911');
           p2(-6, -12, 12, 6, '#334155');
           p2(-6, -17, 3, 5, '#475569');
           p2(-5, -21, 1, 4, '#94a3b8');
           p2(3, -17, 3, 5, '#475569');
           p2(4, -21, 1, 4, '#94a3b8');
-          p2(-1, -10, 2, 4, '#00e676');
+          p2(-1, -10, 2, 4, '#fbbf24');
+        } else {
+          // VII (Hidden): Cracked Abyssal Skull Vault glowing emerald below St. Giles
+          p2(-9, -15, 18, 10, 'rgba(0, 230, 118, 0.28)');
+          p2(-6, -13, 12, 8, '#060911');
+          p2(-5, -12, 10, 6, '#14532d');
+          p2(-2, -11, 4, 5, '#00e676');
+          p2(-3, -15, 6, 2, '#064e3b');
         }
         ctx.restore();
+      };
+
+      const drawPixelDisc = (cx, cy, r, col) => {
+        ctx.fillStyle = col;
+        for (let dy = -r; dy <= r; dy += 2) {
+          const dx = Math.floor(Math.sqrt(Math.max(0, r * r - dy * dy)) / 2) * 2;
+          if (dx > 0) ctx.fillRect(cx - dx, cy + dy - 1, dx * 2, 2);
+        }
+      };
+
+      const drawSanctumSeal = (cx, cy, isCompleted, isCurrent, isNext, shouldFlash, label, isSecret = false) => {
+        const x = Math.round(cx);
+        const y = Math.round(cy);
+        if (shouldFlash && Math.floor(this.elapsed * 3) % 2 === 0) {
+          drawPixelDisc(x, y, 18, isSecret ? 'rgba(0, 230, 118, 0.36)' : isNext ? 'rgba(56, 189, 248, 0.34)' : 'rgba(253, 224, 71, 0.34)');
+        }
+        // Scalloped 8-bit wax-seal lobes around perimeter
+        const outerCol = '#060911';
+        const rimCol = isSecret
+          ? '#34d399'
+          : isCompleted ? '#34d399' : isCurrent ? '#fde047' : isNext ? '#7dd3fc' : '#64748b';
+        const faceCol = isSecret
+          ? '#064e3b'
+          : isCompleted ? '#065f46' : isCurrent ? '#991b1b' : isNext ? '#0369a1' : '#1e293b';
+        const hiCol = isSecret
+          ? '#00e676'
+          : isCompleted ? '#6ee7b7' : isCurrent ? '#dc2626' : isNext ? '#38bdf8' : '#334155';
+
+        ctx.fillStyle = outerCol;
+        [[-14, -2], [10, -2], [-2, -14], [-2, 10], [-11, -11], [7, -11], [-11, 7], [7, 7]].forEach(([ox, oy]) => {
+          ctx.fillRect(x + ox, y + oy, 4, 4);
+        });
+        drawPixelDisc(x, y, 14, outerCol);
+        drawPixelDisc(x, y, 12, rimCol);
+        drawPixelDisc(x, y, 10, faceCol);
+        // Inner wax bevel highlight & shadow
+        ctx.fillStyle = hiCol;
+        ctx.fillRect(x - 6, y - 8, 8, 2);
+        ctx.fillRect(x - 8, y - 6, 2, 6);
+        if (isCompleted) {
+          // Subtle diagonal shatter crack on broken/purified seals
+          ctx.fillStyle = '#022c22';
+          ctx.fillRect(x - 8, y - 8, 2, 2);
+          ctx.fillRect(x - 6, y - 6, 2, 2);
+          ctx.fillRect(x + 4, y + 4, 2, 2);
+          ctx.fillRect(x + 6, y + 6, 2, 2);
+        }
+
+        ctx.fillStyle = isCompleted ? '#fde047' : '#f8fafc';
+        ctx.font = 'bold 10px "Crimson Pro", Georgia, serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, x, y + 1);
       };
 
       nodes.forEach((nd, i) => {
@@ -3748,25 +4584,7 @@
         const shouldFlash = wm.mode === 'end' ? isNext : isCurrent;
 
         drawLandmark(i, nd.x, nd.y - 12);
-
-        if (shouldFlash && Math.floor(this.elapsed * 3) % 2 === 0) {
-          ctx.fillStyle = isNext ? 'rgba(56, 189, 248, 0.35)' : 'rgba(253, 224, 71, 0.35)';
-          ctx.fillRect(nd.x - 16, nd.y - 16, 32, 32);
-        }
-
-        // Crisp 8-bit square node medallion (no circles!)
-        ctx.fillStyle = '#060911';
-        ctx.fillRect(nd.x - 13, nd.y - 13, 26, 26);
-        ctx.fillStyle = isCompleted ? '#34d399' : isCurrent ? '#fde047' : isNext ? '#7dd3fc' : '#64748b';
-        ctx.fillRect(nd.x - 11, nd.y - 11, 22, 22);
-        ctx.fillStyle = isCompleted ? '#065f46' : isCurrent ? '#991b1b' : isNext ? '#0369a1' : '#1e293b';
-        ctx.fillRect(nd.x - 9, nd.y - 9, 18, 18);
-
-        ctx.fillStyle = '#f8fafc';
-        ctx.font = 'bold 10px "Crimson Pro", Georgia, serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(isCompleted ? '✓' : levels[i].roman, nd.x, nd.y + 1);
+        drawSanctumSeal(nd.x, nd.y, isCompleted, isCurrent, isNext, shouldFlash, isCompleted ? '✓' : levels[i].roman, Boolean(nd.secret));
 
         // Node Label with pixel drop shadow
         ctx.font = 'bold 9.5px "Crimson Pro", Georgia, serif';
@@ -3868,7 +4686,7 @@
       }
 
       for (const pk of this.pickups) {
-        const bob = Math.sin(this.elapsed * 6) * 3;
+        const bob = pk.kind === 'smite' ? 0 : Math.sin(this.elapsed * 6) * 3;
         ctx.save();
         ctx.translate(pk.x, pk.y + bob);
         if (pk.kind === 'health') {
@@ -3880,6 +4698,24 @@
           ctx.fillRect(-5, 5, 10, 3);
           ctx.fillStyle = '#34d399';
           ctx.fillRect(-3, -4, 6, 3);
+        } else if (pk.kind === 'smite') {
+          const ph = pk.windPhase || pk.x * 0.1;
+          const t = this.elapsed;
+          const flicker = 0.65 + 0.35 * Math.sin(t * 17 + ph) * Math.cos(t * 8.5 - ph);
+          const haloR = 13 + flicker * 6;
+          const g = ctx.createRadialGradient(0, 0, 1, 0, 0, haloR);
+          g.addColorStop(0, `rgba(254, 249, 195, ${(0.88 * flicker).toFixed(3)})`);
+          g.addColorStop(0.35, `rgba(253, 224, 71, ${(0.48 * flicker).toFixed(3)})`);
+          g.addColorStop(0.72, `rgba(245, 158, 11, ${(0.18 * flicker).toFixed(3)})`);
+          g.addColorStop(1, 'rgba(245, 158, 11, 0)');
+          ctx.fillStyle = g;
+          ctx.beginPath(); ctx.arc(0, 0, haloR, 0, Math.PI * 2); ctx.fill();
+          // Bright flickering wisp core & trailing wind sparks
+          ctx.fillStyle = `rgba(255, 255, 255, ${(0.85 * flicker).toFixed(3)})`;
+          ctx.beginPath(); ctx.arc(0, 0, 2.2 + flicker * 1.4, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = `rgba(254, 240, 138, ${(0.72 * flicker).toFixed(3)})`;
+          ctx.fillRect(Math.sin(t * 9 + ph) * 3 - 1, 5, 2, 2);
+          ctx.fillRect(Math.cos(t * 11 - ph) * 4 - 1, 8 + Math.sin(t * 7) * 2, 1.5, 1.5);
         } else {
           ctx.fillStyle = pk.kind === 'daggers' ? 'rgba(244, 114, 182, 0.32)' : pk.kind === 'goldcross' ? 'rgba(226, 232, 240, 0.32)' : 'rgba(251, 191, 36, 0.28)';
           ctx.beginPath(); ctx.arc(0, 0, 13, 0, Math.PI * 2); ctx.fill();
@@ -4077,9 +4913,9 @@
           ctx.font = 'bold 11px "Crimson Pro", Georgia, serif';
           const skipLbl = this.inputMode === 'gamepad' ? '[OPTIONS / ESC] SKIP TRAINING' : '[ESC] SKIP TRAINING';
           ctx.fillStyle = 'rgba(2, 6, 23, 0.9)';
-          ctx.fillText(skipLbl, W / 2 + 1, 45);
+          ctx.fillText(skipLbl, W / 2 + 1, 55);
           ctx.fillStyle = 'rgba(253, 224, 71, 0.92)';
-          ctx.fillText(skipLbl, W / 2, 44);
+          ctx.fillText(skipLbl, W / 2, 54);
           ctx.restore();
         }
         const step = lvl.trainingSteps && lvl.trainingSteps[this.trainingStepIdx];
@@ -4109,15 +4945,9 @@
             fillColor: this.trainingPaused ? '#fef08a' : '#f8fafc',
             segments: [
               {
-                text: this.adaptHeroText(step.storyText),
-                font: 'italic 12px "Crimson Pro", Georgia, serif',
-                color: '#1e293b'
-              },
-              {
                 text: instrText,
                 font: 'bold 12.5px "Crimson Pro", Georgia, serif',
-                color: '#0f172a',
-                gapBefore: 7
+                color: '#0f172a'
               }
             ],
             actorScreenX: this.player.x - camX,
@@ -4126,6 +4956,10 @@
             minY: 48
           });
         }
+      }
+
+      if (this.stageIntro && this.stageIntro.phase === 'speak' && this.dyingTimer <= 0) {
+        this.renderStageIntro(ctx);
       }
 
       if (this.bossDialogue && this.dyingTimer <= 0) {
@@ -4192,6 +5026,13 @@
         ctx.fillText(endSub, W / 2, 215);
         ctx.restore();
         ctx.textAlign = 'left';
+      }
+
+      if (this.trainingFadeIn > 0) {
+        ctx.save();
+        ctx.fillStyle = `rgba(3, 5, 10, ${Math.min(1, this.trainingFadeIn / 0.5).toFixed(3)})`;
+        ctx.fillRect(0, 0, W, H);
+        ctx.restore();
       }
     }
   }
@@ -4474,11 +5315,12 @@
       bindTouchBtn(touchBtnSmite, () => game.onKeyDown('KeyE'));
       bindTouchBtn(touchBtnPause, () => {
         if (game.screenMode === 'playing' && !game.gameOver && !game.stageCleared) {
-          game.paused = !game.paused;
+          game.setPaused(!game.paused);
         }
       });
       bindTouchBtn(touchBtnSkip, () => {
         if (game.screenMode === 'cutscene') game.skipCutscene();
+        else if (game.screenMode === 'playing' && game.stageIntro) game.skipStageIntro();
         else if (game.screenMode === 'playing' && game.bossDialogue) game.skipBossDialogue();
         else if (game.screenMode === 'playing' && game.inTraining) {
           game.inTraining = false;

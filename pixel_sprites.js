@@ -1246,8 +1246,43 @@ window.PixelSprites = (() => {
       rect(g, 31 + stride, 100, 14, 6, '#cbd5e1');
       rect(g, 52 - stride, 74, 11, 28, '#334155');
       rect(g, 51 - stride, 100, 14, 6, '#cbd5e1');
+    } else if (levelId === 6) {
+      // Level 6: Knight-Preceptor Callum (Innocent Sentinel of St. Giles & Sixth Seal)
+      const swing = frameIdx % 2 === 0 ? 0 : 4;
+      // Royal Sapphire Tabard & Flowing Cathedral Cloak
+      rect(g, 24, 28 + bob, 48, 66, '#0f172a');
+      rect(g, 28, 26 + bob, 40, 62, '#1e3a8a');
+      rect(g, 33, 30 + bob, 30, 52, '#2563eb');
+      rect(g, 43, 32 + bob, 10, 46, '#fbbf24'); // golden Cathedral cross emblem
+      rect(g, 37, 42 + bob, 22, 7, '#fbbf24');
+      // Steel Plate Pauldrons & Greaves
+      rect(g, 22, 24 + bob, 14, 14, '#64748b');
+      rect(g, 24, 26 + bob, 10, 10, '#cbd5e1');
+      rect(g, 60, 24 + bob, 14, 14, '#64748b');
+      rect(g, 62, 26 + bob, 10, 10, '#cbd5e1');
+      rect(g, 33 + stride, 78, 11, 24, '#475569');
+      rect(g, 34 + stride, 80, 9, 20, '#94a3b8');
+      rect(g, 52 - stride, 78, 11, 24, '#475569');
+      rect(g, 53 - stride, 80, 9, 20, '#94a3b8');
+      // Plumed Visored Greathelm
+      rect(g, 37, 7 + bob, 22, 18, '#475569');
+      rect(g, 39, 9 + bob, 18, 14, '#94a3b8');
+      rect(g, 41, 14 + bob, 14, 4, '#0f172a');
+      rect(g, 43, 15 + bob, 4, 2, '#fde047'); // determined human eyes behind visor
+      rect(g, 49, 15 + bob, 4, 2, '#fde047');
+      rect(g, 44, 2 + bob, 8, 6, '#dc2626');  // crest plume
+      // Sanctum Seal Kite Shield on Left Arm
+      rect(g, 12, 34 + bob, 18, 28, '#1e293b');
+      rect(g, 14, 36 + bob, 14, 24, '#fbbf24');
+      rect(g, 16, 39 + bob, 10, 17, '#991b1b'); // glowing red-gold 6th Seal crest
+      rect(g, 19, 44 + bob, 4, 7, '#fde047');
+      // Heavy Gilded Sanctuary War-Mace on Right Arm
+      rect(g, 70, 16 + bob - swing, 4, 62, '#78350f');
+      rect(g, 64, 8 + bob - swing, 16, 14, '#cbd5e1');
+      rect(g, 62, 11 + bob - swing, 20, 8, '#fbbf24');
+      rect(g, 68, 5 + bob - swing, 8, 18, '#f8fafc');
     } else {
-      // Level 6: Archbishop Malachi Sinclair (Phase 2: 6-Winged Ossuary Seraph)
+      // Level 7: Archbishop Malachi Sinclair (Phase 2: 6-Winged Ossuary Seraph)
       if (phase >= 2) {
         const wOff = frameIdx % 2 === 0 ? -6 : 6;
         for (let wy = 0; wy < 3; wy++) {
@@ -1786,8 +1821,9 @@ window.PixelSprites = (() => {
     boss_3: () => [0, 1, 2, 3].map((i) => buildStageBossFrame(3, i, 1)),
     boss_4: () => [0, 1, 2, 3].map((i) => buildStageBossFrame(4, i, 1)),
     boss_5: () => [0, 1, 2, 3].map((i) => buildStageBossFrame(5, i, 1)),
-    boss_6_p1: () => [0, 1, 2, 3].map((i) => buildStageBossFrame(6, i, 1)),
-    boss_6_p2: () => [0, 1, 2, 3].map((i) => buildStageBossFrame(6, i, 2))
+    boss_6: () => [0, 1, 2, 3].map((i) => buildStageBossFrame(6, i, 1)),
+    boss_7_p1: () => [0, 1, 2, 3].map((i) => buildStageBossFrame(7, i, 1)),
+    boss_7_p2: () => [0, 1, 2, 3].map((i) => buildStageBossFrame(7, i, 2))
   };
 
   const HERO_POSES = ['idle', 'idle2', 'idle_blink', 'run0', 'run1', 'run2', 'run3', 'jump', 'throw', 'punch', 'crouch'];
@@ -1844,7 +1880,8 @@ window.PixelSprites = (() => {
     else if (levelId === 3) key = 'boss_3';
     else if (levelId === 4) key = 'boss_4';
     else if (levelId === 5) key = 'boss_5';
-    else if (levelId === 6) key = phase >= 2 ? 'boss_6_p2' : 'boss_6_p1';
+    else if (levelId === 6) key = 'boss_6';
+    else if (levelId === 7) key = phase >= 2 ? 'boss_7_p2' : 'boss_7_p1';
     if (!BANKS[key] && BOSS_FACTORIES[key]) {
       BANKS[key] = BOSS_FACTORIES[key]();
     }
@@ -1857,10 +1894,10 @@ window.PixelSprites = (() => {
     if (Array.isArray(level.enemies)) {
       for (const en of level.enemies) getEnemyBank(en.type);
     }
-    if (level.id === 6) {
+    if (level.id === 7) {
       getEnemyBank('grave_zombie'); // summoned thralls
-      getBossBank(6, 1);
-      getBossBank(6, 2);
+      getBossBank(7, 1);
+      getBossBank(7, 2);
     } else if (level.id) {
       getBossBank(level.id, 1);
     }

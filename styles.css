@@ -216,7 +216,7 @@ canvas {
   max-width: 540px;
   font-family: 'Crimson Pro', 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;
   font-style: italic;
-  font-weight: 600;
+  font-weight: normal;
   color: #e2e8f0;
   font-size: clamp(1.12rem, 2vw, 1.38rem);
   line-height: 1.35;
