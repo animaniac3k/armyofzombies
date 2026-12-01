@@ -857,15 +857,33 @@ window.PixelSprites = (() => {
       rect(ctx, tx + 2, oy + 25, 2, 4, '#fbbf24');
     }
 
-    // Head: Crisp White Wimple & Veil (or Chestnut Hair Bun in drawers)
+    // Head: Crisp White Wimple & Veil (or Nape Bun & Shoulder Waves in drawers)
     if (armor === 'drawers') {
+      // Shoulder-skimming layered chestnut waves flowing behind back
+      const hairDrift = isRun ? 2 : poseName === 'jump' ? 3 : 0;
+      const hairPhase = isRun ? runIdx * 1.1 + 0.4 : poseName === 'idle2' ? 0.9 : 0;
+      for (let hy = 0; hy < 12; hy++) {
+        const wave = Math.round(Math.sin(hy * 0.55 + hairPhase) * (isRun ? 1.0 : 0.5));
+        const hw = 5 + Math.round(hy * 0.18) + (hy > 3 ? hairDrift : 0);
+        const hx = tx - 5 - hw + wave;
+        const hcol = hy % 4 === 0 ? '#92400e' : hy % 2 === 0 ? '#78350f' : '#5c270b';
+        rect(ctx, hx, oy + 9 + hy, Math.max(4, hw), 1, hcol);
+      }
+      rect(ctx, tx - 10 - hairDrift, oy + 21, 5, 2, '#451a03');
+
       rect(ctx, tx - 4, oy + 3, 10, 11, '#fed7aa');
       rect(ctx, tx - 4, oy + 10, 4, 4, '#fdba74');
       px(ctx, tx + 6, oy + 9, '#fed7aa');
+      // Sleek parted crown & subtle bangs
       rect(ctx, tx - 5, oy + 0, 12, 4, '#78350f');
       rect(ctx, tx - 4, oy + 0, 9, 2, '#92400e');
-      rect(ctx, tx - 8, oy + 2, 4, 6, '#451a03'); // hair bun
-      rect(ctx, tx - 6, oy + 3, 2, 7, '#78350f');
+      rect(ctx, tx + 2, oy + 2, 4, 2, '#78350f');
+      // Fuller low chignon bun at nape + silver pin + framing side lock
+      rect(ctx, tx - 11, oy + 2, 6, 7, '#451a03');
+      rect(ctx, tx - 10, oy + 3, 5, 5, '#78350f');
+      rect(ctx, tx - 9, oy + 3, 3, 2, '#b45309');
+      rect(ctx, tx - 6, oy + 3, 1, 5, '#cbd5e1');
+      rect(ctx, tx - 5, oy + 3, 3, 11, '#78350f');
     } else {
       const capCol = armor === 'golden' ? '#b45309' : '#2b3038';
       const capRim = armor === 'golden' ? '#fde047' : '#f8fafc';

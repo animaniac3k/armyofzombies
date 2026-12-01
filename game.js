@@ -2500,13 +2500,15 @@
         const revealed = idx <= cs.beatIndex;
         const isActive = idx === cs.beatIndex;
 
+        const continuePulse = 0.45 + 0.43 * (0.5 + 0.5 * Math.sin(this.elapsed * 3.1));
+
         if (!revealed) {
           ctx.save();
           ctx.beginPath();
           ctx.rect(pan.x, pan.y, pan.w, pan.h);
           ctx.clip();
 
-          // Aged empty book page base with subtle vignette
+          // Dark blueish book page base with subtle vignette
           const pageGrad = ctx.createRadialGradient(
             pan.x + pan.w * 0.5,
             pan.y + pan.h * 0.48,
@@ -2515,16 +2517,16 @@
             pan.y + pan.h * 0.5,
             Math.max(pan.w, pan.h) * 0.72
           );
-          pageGrad.addColorStop(0, '#272017');
-          pageGrad.addColorStop(0.68, '#1d1710');
-          pageGrad.addColorStop(1, '#120e09');
+          pageGrad.addColorStop(0, '#11192e');
+          pageGrad.addColorStop(0.68, '#0d1322');
+          pageGrad.addColorStop(1, '#080c17');
           ctx.fillStyle = pageGrad;
           ctx.fillRect(pan.x, pan.y, pan.w, pan.h);
 
-          // Subtle aged-paper grain, ruled creases & sepia flecks (deterministic per panel)
+          // Subtle paper grain, ruled creases & flecks (deterministic per panel)
           for (let li = 1; li < 12; li++) {
             const ly = pan.y + Math.round((pan.h / 12) * li);
-            ctx.fillStyle = li % 2 === 0 ? 'rgba(222, 198, 152, 0.026)' : 'rgba(8, 5, 3, 0.12)';
+            ctx.fillStyle = li % 2 === 0 ? 'rgba(148, 163, 184, 0.022)' : 'rgba(4, 6, 14, 0.14)';
             ctx.fillRect(pan.x + 14, ly, pan.w - 28, 1);
           }
           for (let fi = 0; fi < 22; fi++) {
@@ -2532,26 +2534,26 @@
             const fx = pan.x + 10 + ((seed * 37) % Math.max(20, pan.w - 20));
             const fy = pan.y + 10 + ((seed * 53) % Math.max(20, pan.h - 20));
             const fw = 1 + (seed % 3);
-            ctx.fillStyle = fi % 3 === 0 ? 'rgba(218, 190, 140, 0.04)' : 'rgba(10, 7, 4, 0.24)';
+            ctx.fillStyle = fi % 3 === 0 ? 'rgba(148, 163, 184, 0.032)' : 'rgba(5, 8, 16, 0.22)';
             ctx.fillRect(fx, fy, fw, 1 + (fi % 2));
           }
 
-          // Faded antique inner book-page margin rule
-          ctx.strokeStyle = 'rgba(205, 174, 120, 0.14)';
+          // Subtle inner book-page margin rule
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.10)';
           ctx.lineWidth = 1;
           ctx.strokeRect(pan.x + 9.5, pan.y + 9.5, pan.w - 19, pan.h - 19);
-          ctx.strokeStyle = 'rgba(205, 174, 120, 0.075)';
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.05)';
           ctx.strokeRect(pan.x + 13.5, pan.y + 13.5, pan.w - 27, pan.h - 27);
 
-          // Large faint debossed gothic cross watermark embedded in the page
+          // Larger, extra-faint slate watermark cross embedded in the page (Proposed A)
           ctx.imageSmoothingEnabled = true;
           const cx = pan.x + pan.w / 2;
           const cy = pan.y + pan.h / 2;
-          const crossH = Math.round(Math.min(pan.h * 0.66, 156));
-          const crossW = Math.round(crossH * 0.64);
-          const armT = Math.max(12, Math.round(crossH * 0.125));
-          const armY = cy - Math.round(crossH * 0.13);
-          const flare = Math.max(4, Math.round(armT * 0.34));
+          const crossH = Math.round(Math.min(pan.h * 0.84, pan.w * 0.85));
+          const crossW = Math.round(crossH * 0.66);
+          const armT = Math.max(14, Math.round(crossH * 0.125));
+          const armY = cy - Math.round(crossH * 0.12);
+          const flare = Math.max(5, Math.round(armT * 0.34));
           const drawCrossPath = (ox, oy) => {
             const x0 = cx + ox;
             const topY = cy - crossH / 2 + oy;
@@ -2583,33 +2585,23 @@
             ctx.closePath();
           };
 
-          // Soft recessed inner shadow + faint watermark tint
-          drawCrossPath(1.5, 1.5);
-          ctx.fillStyle = 'rgba(7, 5, 3, 0.36)';
-          ctx.fill();
-          drawCrossPath(-0.5, -0.5);
-          ctx.fillStyle = 'rgba(214, 186, 134, 0.04)';
-          ctx.fill();
           drawCrossPath(0, 0);
-          ctx.fillStyle = 'rgba(196, 166, 114, 0.08)';
+          ctx.fillStyle = 'rgba(148, 163, 184, 0.022)';
           ctx.fill();
-          ctx.strokeStyle = 'rgba(214, 186, 134, 0.08)';
-          ctx.lineWidth = 1;
-          ctx.stroke();
 
           if (idx === cs.beatIndex + 1) {
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            ctx.shadowColor = 'rgba(8, 6, 3, 0.9)';
+            ctx.shadowColor = `rgba(5, 8, 16, ${(continuePulse * 0.9).toFixed(3)})`;
             ctx.shadowBlur = 4;
-            ctx.fillStyle = 'rgba(242, 212, 132, 0.86)';
+            ctx.fillStyle = `rgba(253, 224, 71, ${continuePulse.toFixed(3)})`;
             ctx.font = '600 12.5px "Crimson Pro", Georgia, serif';
             ctx.fillText('Press any key to continue', cx, cy);
             ctx.shadowBlur = 0;
           }
 
           ctx.restore();
-          ctx.strokeStyle = '#33291e';
+          ctx.strokeStyle = '#1e293b';
           ctx.lineWidth = 3;
           ctx.strokeRect(pan.x, pan.y, pan.w, pan.h);
           return;
@@ -2870,9 +2862,9 @@
           ctx.textBaseline = 'middle';
           const lbl = 'Press any key to continue';
           const tw = ctx.measureText(lbl).width;
-          ctx.fillStyle = 'rgba(7, 10, 18, 0.78)';
+          ctx.fillStyle = `rgba(7, 10, 18, ${(0.55 + continuePulse * 0.3).toFixed(3)})`;
           ctx.fillRect(pan.x + pan.w - tw - 20, pan.y + pan.h - 22, tw + 14, 16);
-          ctx.fillStyle = 'rgba(253, 224, 71, 0.9)';
+          ctx.fillStyle = `rgba(253, 224, 71, ${continuePulse.toFixed(3)})`;
           ctx.fillText(lbl, pan.x + pan.w - 13, pan.y + pan.h - 14);
           ctx.restore();
         }
