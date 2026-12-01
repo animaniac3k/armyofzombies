@@ -1230,7 +1230,7 @@
         p.invulnTimer = 1.6;
         SFX.armorBreak();
         this.spawnBurst(p.x, p.y + 20, '#94a3b8', 22);
-        if (this.unlockedWeapons.length > 0 || p.weapon !== 'fist') {
+        if (!this.inTraining && (this.unlockedWeapons.length > 0 || p.weapon !== 'fist')) {
           this.unlockedWeapons = [];
           p.weapon = 'fist';
         }
@@ -2439,7 +2439,7 @@
           ctx.textBaseline = 'middle';
 
           const preTeasers = [
-            "Beneath the kirk's rose window, sodden earth splits as the dead claw out.",
+            "Beneath the kirk's rose window, sodden earth splits as the dead rise.",
             'Crossmoor burns in orange smoke while infected villagers lurch from the doors.',
             'Through Caledonian pinewoods and peat moors, standing stones pulse emerald.',
             'Storms lash the flooded Firth viaduct as drowned dragoons rise from the surf.',
@@ -2896,10 +2896,8 @@
           if (wy >= 388) continue;
           for (let gx = 0; gx < GW; gx++) {
             const wx = gx * 4 + 2;
-            if (pointInPoly(wx, wy, coastPts)) {
+            if (pointInPoly(wx, wy, coastPts) || islands.some((isl) => pointInPoly(wx, wy, isl))) {
               landMask[gy * GW + gx] = 1;
-            } else if (islands.some((isl) => pointInPoly(wx, wy, isl))) {
-              landMask[gy * GW + gx] = 2;
             }
           }
         }
