@@ -708,15 +708,7 @@ window.PixelBackgrounds = (() => {
     blitTiledLayer(ctx, S1.ground, camX, GROUND_Y);
 
     // Pits & Chasm Bridges
-    const pits = pitsOverride || level.pits || [];
-    for (const pit of pits) {
-      const pxX = Math.round(pit.x - camX);
-      if (pxX + pit.w < -20 || pxX > w + 20) continue;
-      ctx.fillStyle = '#02040a';
-      ctx.fillRect(pxX, GROUND_Y, pit.w, h - GROUND_Y);
-      ctx.fillStyle = 'rgba(34, 211, 238, 0.16)';
-      ctx.fillRect(pxX, h - 18, pit.w, 18);
-    }
+    drawStagePits(ctx, w, h, camX, pitsOverride || level.pits || [], 1);
     drawStageBridges(ctx, w, h, camX, level);
 
     // Elevated Platforms
@@ -1775,6 +1767,62 @@ window.PixelBackgrounds = (() => {
     }
   }
 
+  const PIT_EDGE_PALETTES = {
+    1: { stone: '#243754', stoneDark: '#121e33', ledge: '#17233a', shade: '#0a101d', rim: '#16a34a', mist: 'rgba(34, 211, 238, 0.16)' },
+    2: { stone: '#3f2718', stoneDark: '#23140b', ledge: '#2b190e', shade: '#140a05', rim: '#ea580c', mist: 'rgba(249, 115, 22, 0.2)' },
+    3: { stone: '#1e3a2f', stoneDark: '#0f221b', ledge: '#142c22', shade: '#07130d', rim: '#22c55e', mist: 'rgba(74, 222, 128, 0.2)' },
+    4: { stone: '#274060', stoneDark: '#15253a', ledge: '#1a2d45', shade: '#09111d', rim: '#38bdf8', mist: 'rgba(56, 189, 248, 0.22)' },
+    5: { stone: '#3f1d2b', stoneDark: '#230d17', ledge: '#29121c', shade: '#12060b', rim: '#fb7185', mist: 'rgba(244, 63, 94, 0.2)' },
+    6: { stone: '#1b3a2c', stoneDark: '#0e2119', ledge: '#122a1f', shade: '#06120d', rim: '#34d399', mist: 'rgba(0, 230, 118, 0.2)' }
+  };
+
+  /** Render chasm abysses with minimalist broken capstones and stepped cliff edges. */
+  function drawStagePits(ctx, w, h, camX, pits, levelId) {
+    const pal = PIT_EDGE_PALETTES[levelId] || PIT_EDGE_PALETTES[1];
+    const rockSteps = [
+      [16, 30, 5],
+      [30, 48, 8],
+      [48, 68, 6],
+      [68, h - GROUND_Y, 9]
+    ];
+    for (const pit of pits) {
+      const pxX = Math.round(pit.x - camX);
+      if (pxX + pit.w < -20 || pxX > w + 20) continue;
+
+      ctx.fillStyle = '#02040a';
+      ctx.fillRect(pxX, GROUND_Y, pit.w, h - GROUND_Y);
+      ctx.fillStyle = pal.mist;
+      ctx.fillRect(pxX, h - 18, pit.w, 18);
+
+      // Stepped natural cliff edges on both left (inwardDir = 1) and right (inwardDir = -1) banks
+      for (const inwardDir of [1, -1]) {
+        const edgeX = inwardDir > 0 ? pxX : pxX + pit.w;
+        // Chipped top capstone corner
+        ctx.fillStyle = '#02040a';
+        ctx.fillRect(inwardDir > 0 ? edgeX - 2 : edgeX - 1, GROUND_Y, 3, 2);
+        const bevelX = inwardDir > 0 ? edgeX - 4 : edgeX;
+        ctx.fillStyle = pal.stone;
+        ctx.fillRect(bevelX, GROUND_Y + 2, 4, 14);
+        ctx.fillStyle = pal.stoneDark;
+        ctx.fillRect(inwardDir > 0 ? bevelX + 2 : bevelX, GROUND_Y + 3, 2, 13);
+        ctx.fillStyle = pal.rim;
+        ctx.fillRect(inwardDir > 0 ? edgeX - 3 : edgeX, GROUND_Y + 1, 3, 2);
+
+        // Stepped subterranean rock strata
+        for (const [sy0, sy1, sw] of rockSteps) {
+          const sh = sy1 - sy0;
+          if (sh <= 0) continue;
+          ctx.fillStyle = '#02040a';
+          ctx.fillRect(inwardDir > 0 ? edgeX - sw : edgeX - 1, GROUND_Y + sy0, sw + 1, sh);
+          ctx.fillStyle = pal.shade;
+          ctx.fillRect(inwardDir > 0 ? edgeX - sw - 5 : edgeX + sw - 2, GROUND_Y + sy0, 7, sh);
+          ctx.fillStyle = pal.ledge;
+          ctx.fillRect(inwardDir > 0 ? edgeX - sw - 3 : edgeX + sw - 1, GROUND_Y + sy0, 4, Math.min(4, sh));
+        }
+      }
+    }
+  }
+
   /** Render stage-themed intact and broken chasm bridges from level.bridges. */
   function drawStageBridges(ctx, w, h, camX, level) {
     const bridges = level.bridges || [];
@@ -1952,17 +2000,7 @@ window.PixelBackgrounds = (() => {
 
     blitTiledLayer(ctx, L.ground, camX, GROUND_Y);
 
-    const pits = pitsOverride || level.pits || [];
-    for (const pit of pits) {
-      const pxX = Math.round(pit.x - camX);
-      if (pxX + pit.w < -20 || pxX > w + 20) continue;
-      ctx.fillStyle = '#02040a';
-      ctx.fillRect(pxX, GROUND_Y, pit.w, h - GROUND_Y);
-      ctx.fillStyle = L.accent;
-      ctx.globalAlpha = 0.2;
-      ctx.fillRect(pxX, h - 16, pit.w, 16);
-      ctx.globalAlpha = 1;
-    }
+    drawStagePits(ctx, w, h, camX, pitsOverride || level.pits || [], level.id || 1);
     drawStageBridges(ctx, w, h, camX, level);
 
     const platforms = platformsOverride || level.platforms || [];
