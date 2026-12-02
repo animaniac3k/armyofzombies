@@ -1140,25 +1140,6 @@ window.GAME_CUTSCENES = {
     post: [
       {
         speaker: 'FATHER JOHNATHAN',
-        thought: true,
-        mood: 'victory',
-        cameraX: 5200,
-        showBoss: true,
-        bossDefeated: true,
-        sealDrop: true,
-        text: "Angus falls—and a glowing Sanctum Seal drops from his belt!"
-      },
-      {
-        speaker: 'FATHER JOHNATHAN',
-        thought: true,
-        mood: 'revelation',
-        cameraX: 5250,
-        showBoss: false,
-        sealShattered: true,
-        text: "Green rot stains it... I must break this curse. Odd, the gate was unbolted."
-      },
-      {
-        speaker: 'FATHER JOHNATHAN',
         mood: 'revelation',
         cameraX: 5300,
         showBoss: false,
@@ -1201,16 +1182,6 @@ window.GAME_CUTSCENES = {
       }
     ],
     post: [
-      {
-        speaker: 'FATHER JOHNATHAN',
-        thought: true,
-        mood: 'victory',
-        cameraX: 5450,
-        showBoss: true,
-        bossDefeated: true,
-        sealDrop: true,
-        text: "The Second Seal breaks—yet corpses swarm even harder."
-      },
       {
         speaker: 'FATHER JOHNATHAN',
         mood: 'revelation',
@@ -1257,16 +1228,6 @@ window.GAME_CUTSCENES = {
     post: [
       {
         speaker: 'FATHER JOHNATHAN',
-        thought: true,
-        mood: 'victory',
-        cameraX: 5700,
-        showBoss: true,
-        bossDefeated: true,
-        sealDrop: true,
-        text: "The Third Seal cracks... scorched outside, pure gold within."
-      },
-      {
-        speaker: 'FATHER JOHNATHAN',
         mood: 'revelation',
         cameraX: 5800,
         showBoss: false,
@@ -1311,16 +1272,6 @@ window.GAME_CUTSCENES = {
     post: [
       {
         speaker: 'FATHER JOHNATHAN',
-        thought: true,
-        mood: 'victory',
-        cameraX: 5950,
-        showBoss: true,
-        bossDefeated: true,
-        sealDrop: true,
-        text: "Hepburn's log reads: 'Blight surged north as southern Seals fell.'"
-      },
-      {
-        speaker: 'FATHER JOHNATHAN',
         mood: 'revelation',
         cameraX: 6050,
         showBoss: false,
@@ -1356,16 +1307,6 @@ window.GAME_CUTSCENES = {
       }
     ],
     post: [
-      {
-        speaker: 'FATHER JOHNATHAN',
-        thought: true,
-        mood: 'victory',
-        cameraX: 6220,
-        showBoss: true,
-        bossDefeated: true,
-        sealDrop: true,
-        text: "The Fifth Seal cracks—and a tremor shakes St. Giles Spire!"
-      },
       {
         speaker: 'FATHER JOHNATHAN',
         mood: 'revelation',
@@ -1411,16 +1352,6 @@ window.GAME_CUTSCENES = {
     ],
     post: [
       {
-        speaker: 'FATHER JOHNATHAN',
-        thought: true,
-        mood: 'victory',
-        cameraX: 6220,
-        showBoss: true,
-        bossDefeated: true,
-        sealDrop: true,
-        text: "The Sixth Seal shatters—and green fire rips up from below!"
-      },
-      {
         speaker: 'KNIGHT-PRECEPTOR CALLUM',
         mood: 'confrontation',
         cameraX: 6220,
@@ -1428,15 +1359,6 @@ window.GAME_CUTSCENES = {
         bossDefeated: true,
         sealShattered: true,
         text: "Look down... our Shields locked Malachi's vault..."
-      },
-      {
-        speaker: 'FATHER JOHNATHAN',
-        thought: true,
-        mood: 'confrontation',
-        cameraX: 6340,
-        showBoss: false,
-        sealShattered: true,
-        text: "A hidden stair! That dark voice below isn't Murdoch—it's Malachi!"
       }
     ]
   },
@@ -1508,15 +1430,6 @@ window.GAME_CUTSCENES = {
     post: [
       {
         speaker: 'FATHER JOHNATHAN',
-        thought: true,
-        mood: 'victory',
-        cameraX: 6410,
-        showBoss: true,
-        bossDefeated: true,
-        text: "Rosary light shatters Malachi, and emerald fire turns to gold."
-      },
-      {
-        speaker: 'FATHER JOHNATHAN',
         mood: 'victory',
         cameraX: 6500,
         showBoss: false,
@@ -1529,14 +1442,6 @@ window.GAME_CUTSCENES = {
         showBoss: false,
         showMurdoch: true,
         text: "Your mother's cross, Father. I saved it from that same fire."
-      },
-      {
-        speaker: 'FATHER JOHNATHAN',
-        thought: true,
-        mood: 'revelation',
-        cameraX: 120,
-        showBoss: false,
-        text: "Proud lords, a 'holy' mentor, a shadowed savior... Never judge a cover."
       }
     ]
   }
