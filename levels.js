@@ -86,7 +86,7 @@ window.GAME_LEVELS = [
     subtitle: 'Midnight Arrival at the Border Parish',
     location: 'Cheviot Borderland, Northern England',
     story:
-      'Sent north by Archbishop Malachi to investigate the rising dead and break six corrupted Sanctum Seals, Johnathan reaches St. Cuthbert’s Kirk—where the sexton fights beside the graves with his heavy iron spade and the First Seal.',
+      'Parish rolls at St. Cuthbert’s Kirk tie green grave-rot straight to the First Seal, where grasping sexton Angus hoards burial silver and bars the vault.',
     mockupCaption:
       'Johnathan in Iron-Clad Templar Cassock leaps past tilted Celtic crosses and catacomb stairs while hurling a Consecrated Crucifix at Angus the Risen Sexton.',
     stageLength: 5980,
@@ -154,7 +154,7 @@ window.GAME_LEVELS = [
       colorPrimary: '#475569',
       colorSecondary: '#4dd0e1',
       attacks: ['Spade-Bell Sweep', 'Gravestone Heave', 'Graveyard Leap'],
-      lore: 'St. Cuthbert’s grim sexton, fiercely guarding the churchyard and the First Seal against all who approach.'
+      lore: 'St. Cuthbert’s grasping sexton, pocketing burial coin while guarding the First Shield he insists protects his parish.'
     },
     platforms: [
 { x: 310, y: 295, w: 120, h: 16 },
@@ -202,7 +202,7 @@ window.GAME_LEVELS = [
     subtitle: 'Flames Over the Border Hamlet',
     location: 'Crossmoor Parish, Northumberland',
     story:
-      'Smoke hangs thick over burning Crossmoor, where Master Haldane bars every street with heavy iron cleavers and refuses to yield the Second Seal.',
+      'Escaped farmers swear blight burst out around Crossmoor’s market well, where ruthless Guildmaster Haldane hoards supplies and guards the Second Shield.',
     mockupCaption:
       'Johnathan tosses Holy Water Flasks creating blue sacred flames against Master Haldane the Butcher beside Crossmoor’s blazing charnel cart.',
     stageLength: 6240,
@@ -280,7 +280,7 @@ window.GAME_LEVELS = [
       colorPrimary: '#7f1d1d',
       colorSecondary: '#ff8f00',
       attacks: ['Boomerang Cleaver', 'Quarantine Fire-Pitch', 'Butcher Bull Charge'],
-      lore: 'Crossmoor’s grim butcher, holding the burning street barricade with twin cleavers beside the Second Seal.'
+      lore: 'Crossmoor’s profiteering butcher-master, rationing streets at blade-point behind his Second Shield.'
     },
     platforms: [
 { x: 290, y: 290, w: 140, h: 16 },
@@ -328,7 +328,7 @@ window.GAME_LEVELS = [
     subtitle: 'Flight North Toward Edinburgh',
     location: 'Scottish Borders Wilderness',
     story:
-      'Deep in the Caledonian Blackwood, ancient guardian Morholt battles bog horrors along the mist-choked trail—yet still refuses to surrender the Third Seal.',
+      'Border rangers trace emerald bog-rot spreading from Morholt’s stone cairn, while Highland warriors bar the Blackwood pass around the Third Shield.',
     mockupCaption:
       'Johnathan in Golden Archangel Vestments double-jumps over moss-clad clansmen and bog wisps to hurl the Consecrated Broadsword at Morholt the Wicker-Stag.',
     stageLength: 6500,
@@ -416,7 +416,7 @@ window.GAME_LEVELS = [
       colorPrimary: '#365314',
       colorSecondary: '#69f0ae',
       attacks: ['Antler Trampler Charge', 'Thorn-Root Eruption', 'Peat Wisp Swarm'],
-      lore: 'An ancient forest guardian fighting with brute antlered fury beside the Third Seal—not all in these woods seems cursed.'
+      lore: 'Proud Highland guardian clinging to the Third Shield in defiance of Edinburgh—though his stones look burned from below.'
     },
     platforms: [
 { x: 320, y: 295, w: 140, h: 16 },
@@ -465,7 +465,7 @@ window.GAME_LEVELS = [
     subtitle: 'Coastal Siege Before the Capital',
     location: 'Firth of Forth Viaduct & Sea Keep',
     story:
-      'On the storm-lashed Firth Viaduct, Lord Hepburn defends the bridge against drowned legions—raising doubts why Edinburgh demanded his Fourth Seal shattered.',
+      'Fleeing sailors report drowned hordes climbing Firth Viaduct beside Lord Hepburn’s toll-gate, raising sharp doubts over both Hepburn and Edinburgh’s orders.',
     mockupCaption:
       'Beneath lightning-lit viaduct arches and crashing North Sea waves, Johnathan performs a Sacred Dodge Roll past pistol fire from Lord Hepburn atop his skeletal warhorse.',
     stageLength: 6760,
@@ -553,7 +553,7 @@ window.GAME_LEVELS = [
       colorPrimary: '#1e3a8a',
       colorSecondary: '#80d8ff',
       attacks: ['Bridge Cavalry Gallop', 'Storm-Lance Lightning', 'Flintlock Pistol Spread'],
-      lore: 'A hardened border commander holding the Firth Viaduct with iron lance and the Fourth Seal.'
+      lore: 'Ambitious border commander levying river tolls behind the Fourth Shield, adamant the sea-dark rises from beneath.'
     },
     platforms: [
 { x: 310, y: 290, w: 140, h: 16 },
@@ -602,7 +602,7 @@ window.GAME_LEVELS = [
     subtitle: 'The Royal Mile Under a Blood Moon',
     location: 'Old Town & St. Giles Precinct, Edinburgh',
     story:
-      'Under a blood moon, Edinburgh’s Red Bailiff rides his stone gargoyle Vaelgor up the Royal Mile—smashing plague wraiths with brute force to defend the Fifth Seal.',
+      'Fever charts nail the Old Town plague to Bailiff Crichton’s Tolbooth barricade—yet the magistrate points a fearful finger straight toward St. Giles.',
     mockupCaption:
       'In tattered priestly drawers after an armor break, Johnathan unleashes a vertical Consecrated Crucifix upward at Vaelgor swooping above the Royal Mile.',
     stageLength: 7020,
@@ -690,7 +690,7 @@ window.GAME_LEVELS = [
       colorPrimary: '#701a75',
       colorSecondary: '#ff4081',
       attacks: ['Winged Dive Swoop', 'Sonic Tolbooth Bell Ring', 'Roof Slate Hail'],
-      lore: 'Edinburgh’s iron-willed magistrate astride his stone sentinel Vaelgor, hammering back Tolbooth wraiths to defend the Fifth Seal.'
+      lore: 'Ruthless Edinburgh magistrate hoarding the Fifth Shield to guard his district—and deeply suspicious of St. Giles.'
     },
     platforms: [
 { x: 320, y: 290, w: 140, h: 16 },
@@ -739,7 +739,7 @@ window.GAME_LEVELS = [
     subtitle: 'The Sixth Seal at the Sanctuary Threshold',
     location: 'Outer Cloister of St. Giles Cathedral',
     story:
-      'Outside the high stone gates of St. Giles Cathedral, Knight-Preceptor Callum—denounced by Malachi—stands guard beside the Sixth Sanctum Seal, begging Johnathan to turn back.',
+      'Preceptor Callum’s knights lock frightened clergy outside St. Giles Cloister while emerald sparks hiss from courtyard drains around the Sixth Seal.',
     mockupCaption:
       'Golden-vestment Johnathan clashes with Knight-Preceptor Callum beneath the lantern-lit bell cloister of St. Giles Cathedral.',
     stageLength: 6900,
@@ -826,7 +826,7 @@ window.GAME_LEVELS = [
       colorPrimary: '#1e3a8a',
       colorSecondary: '#fbbf24',
       attacks: ['Sanctuary Mace Cleave', 'Throwing Cross-Iron', 'Bell-Warden Charge'],
-      lore: 'Captain of St. Giles’ Cathedral Guard—standing between Johnathan and the Sixth Sanctum Seal with desperate warning.'
+      lore: 'Proud Captain of the Cathedral Guard holding the Sixth Shield by force—fearing St. Giles clergy are blind or mad.'
     },
     platforms: [
 { x: 300, y: 295, w: 140, h: 16 },
@@ -876,7 +876,7 @@ window.GAME_LEVELS = [
     subtitle: 'The Hidden Vault of Treachery',
     location: 'Forbidden Ossuary Beneath St. Giles Cathedral',
     story:
-      'With all six binding Seals shattered, Johnathan descends into the hidden ossuary beneath St. Giles to confront the true mastermind—Archbishop Malachi Sinclair—as Deacon Murdoch springs his own betrayal.',
+      'With all six binding Shields shattered, Johnathan descends into the hidden ossuary beneath St. Giles to confront Archbishop Malachi—where Deacon Murdoch’s true loyalty decides everything.',
     mockupCaption:
       'Golden-vestment Johnathan triggers a Celtic Cross Rosary Smite in the skull-lined ossuary against Archbishop Malachi Sinclair and his eldritch hellfire.',
     stageLength: 7280,
@@ -978,7 +978,7 @@ window.GAME_LEVELS = [
         'Green Hellfire Pillars',
         'Phase II: 6-Winged Ossuary Seraph'
       ],
-      lore: 'Your own church superior—who conspired to forge an immortal undead parish across Scotland and rule from beneath Edinburgh Cathedral.'
+      lore: 'Johnathan’s adoptive mentor, secretly mastering necromancy to raise his lost wife and son from the same fire that orphaned Johnathan.'
     },
     platforms: [
 { x: 310, y: 295, w: 140, h: 16 },
@@ -1026,31 +1026,31 @@ window.GAME_PROLOGUE = [
     speaker: 'ARCHBISHOP MALACHI',
     mood: 'omen',
     scene: 'hero_enter',
-    text: "Come forth, my son. A dark plague rises across Scotland."
+    text: "Come forward, my son. Dark letters pour in from the northern parishes."
   },
   {
     speaker: 'ARCHBISHOP MALACHI',
     mood: 'omen',
     scene: 'throne_quest',
-    text: "Six renegade wardens have seized our Sanctum Seals and turned them dark."
+    text: "The dead walk beside six Sanctum Seals, while proud local wardens bar our Church."
   },
   {
     speaker: 'ARCHBISHOP MALACHI',
     mood: 'omen',
     scene: 'throne_quest_2',
-    text: "Ride north from St. Cuthbert's Kirk, shatter all six Seals, and return to St. Giles."
+    text: "See the proof with your own eyes north of St. Cuthbert's—and break every tainted Seal."
   },
   {
     speaker: 'FATHER JOHNATHAN',
     mood: 'omen',
     scene: 'hero_vow',
-    text: "You raised me in the faith, Holy Father. Those traitors will answer!"
+    text: "You raised me after the fire took my family, Holy Father. I will not fail you."
   },
   {
     speaker: 'FATHER JOHNATHAN',
     mood: 'revelation',
     scene: 'hero_rise',
-    text: "By Rosary and Cross, I will shatter all six Seals—Scotland will never fall!"
+    text: "By Rosary and Cross, I will break every cursed Seal and return to St. Giles!"
   },
   {
     speaker: '',
@@ -1061,13 +1061,13 @@ window.GAME_PROLOGUE = [
   },
   {
     speaker: 'ARCHBISHOP MALACHI',
-    mood: 'confrontation',
+    mood: 'omen',
     scene: 'malachi_reveal',
-    text: "Blind as a lamb."
+    text: "Will the boy have strength enough for that northern road?"
   },
   {
     speaker: 'ARCHBISHOP MALACHI',
-    mood: 'confrontation',
+    mood: 'omen',
     scene: 'malachi_summon',
     text: "Step forth from the shadows, Murdoch."
   },
@@ -1075,31 +1075,31 @@ window.GAME_PROLOGUE = [
     speaker: 'DEACON MURDOCH',
     mood: 'omen',
     scene: 'murdoch_reply_1',
-    text: "The oak doors are barred behind him, Your Grace."
+    text: "The heavy doors are barred behind him, Your Grace."
   },
   {
     speaker: 'DEACON MURDOCH',
     mood: 'omen',
     scene: 'murdoch_reply_2',
-    text: "He rides north without a shadow of doubt."
+    text: "I tended his travel satchel myself. He rides without hesitation."
   },
   {
     speaker: 'ARCHBISHOP MALACHI',
-    mood: 'confrontation',
+    mood: 'omen',
     scene: 'betrayal_1',
-    text: "Let the boy strike down every stubborn warden along the road."
+    text: "Keep silent watch until those six stubborn wardens answer for their Seals."
   },
   {
     speaker: 'ARCHBISHOP MALACHI',
-    mood: 'confrontation',
+    mood: 'omen',
     scene: 'betrayal_2',
-    text: "Soon no keeper will stand between us and what sleeps beneath St. Giles."
+    text: "Wait beside my altar tonight while I pray for what this storm must mend."
   },
   {
     speaker: 'DEACON MURDOCH',
     mood: 'omen',
     scene: 'murdoch_bow',
-    text: "We await the hour, Your Grace."
+    text: "Always at your altar, Your Grace... until the hour is fulfilled."
   }
 ];
 
@@ -1111,7 +1111,7 @@ window.GAME_CUTSCENES = {
         mood: 'omen',
         cameraX: 0,
         showBoss: false,
-        text: "Malachi warned the First Seal was turned dark here. By the Cross, I will break its hold."
+        text: "The parish clerk's last ledger nails green frost to Angus's cellar—right beside the First Seal."
       }
     ],
     boss: [
@@ -1120,14 +1120,21 @@ window.GAME_CUTSCENES = {
         mood: 'omen',
         cameraX: 5150,
         showBoss: true,
-        text: "Drop your spade, Angus! By Malachi's decree, the First Seal must shatter!"
+        text: "Stolen silver lines your vault while corpses claw these graves! Surrender the First Seal!"
       },
       {
         speaker: 'ANGUS THE SEXTON',
         mood: 'confrontation',
         cameraX: 5150,
         showBoss: true,
-        text: "Stay back from these stones, priest! Keepers like us are all that hold this night at bay!"
+        text: "Pay for safe ground or keep out! My First Shield protects St. Cuthbert's—step back!"
+      },
+      {
+        speaker: 'FATHER JOHNATHAN',
+        mood: 'omen',
+        cameraX: 5150,
+        showBoss: true,
+        text: "The dead already walk beside your altar! That Seal is cursed—stand aside!"
       }
     ],
     post: [
@@ -1139,7 +1146,7 @@ window.GAME_CUTSCENES = {
         showBoss: true,
         bossDefeated: true,
         sealDrop: true,
-        text: "Angus falls beside the lychgate, and the First Seal cracks beneath my boot..."
+        text: "Angus falls, and the First Seal splits in two. Odd—the side gate was left unbolted from inside."
       },
       {
         speaker: 'FATHER JOHNATHAN',
@@ -1147,7 +1154,7 @@ window.GAME_CUTSCENES = {
         cameraX: 5300,
         showBoss: false,
         sealShattered: true,
-        text: "A strange fury... Why guard a cursed stone like his own flock? Onward to Crossmoor."
+        text: "He swore his Shield protected the kirk, yet corpses rose around it. On to Crossmoor."
       }
     ]
   },
@@ -1158,7 +1165,7 @@ window.GAME_CUTSCENES = {
         mood: 'omen',
         cameraX: 0,
         showBoss: false,
-        text: "Thick smoke hangs over Crossmoor... Yet these street barricades look built to trap the dead inside."
+        text: "Escaped farmers swear blight burst out around Haldane's well—right beside the Second Seal."
       }
     ],
     boss: [
@@ -1167,14 +1174,21 @@ window.GAME_CUTSCENES = {
         mood: 'omen',
         cameraX: 5400,
         showBoss: true,
-        text: "Yield the Second Seal, Haldane! Crossmoor burns on your watch!"
+        text: "You burned outlying huts and hoarded Crossmoor's trade, Haldane! Yield the Second Seal!"
       },
       {
         speaker: 'MASTER HALDANE',
         mood: 'confrontation',
         cameraX: 5400,
         showBoss: true,
-        text: "Blind church fool! Leave Crossmoor's barricades alone—without this Seal, the street falls before dawn!"
+        text: "Strong men keep what's theirs! While this Second Shield stands, Crossmoor endures!"
+      },
+      {
+        speaker: 'FATHER JOHNATHAN',
+        mood: 'omen',
+        cameraX: 5400,
+        showBoss: true,
+        text: "Your neighbors say rot pours out of your square! I won't leave this Seal whole!"
       }
     ],
     post: [
@@ -1186,7 +1200,7 @@ window.GAME_CUTSCENES = {
         showBoss: true,
         bossDefeated: true,
         sealDrop: true,
-        text: "Haldane's cleavers drop as the Second Seal shatters... and the villagers weep instead of cheering."
+        text: "Haldane falls and the Second Seal breaks—yet the dead rush Crossmoor's gate even harder."
       },
       {
         speaker: 'FATHER JOHNATHAN',
@@ -1194,7 +1208,7 @@ window.GAME_CUTSCENES = {
         cameraX: 5550,
         showBoss: false,
         sealShattered: true,
-        text: "Two Seals shattered, yet the plague hasn't ebbed at all. Deeper north into the Blackwood."
+        text: "Greedy and ruthless, yes... yet there was no dark altar in his hall. Something feels wrong."
       }
     ]
   },
@@ -1205,7 +1219,7 @@ window.GAME_CUTSCENES = {
         mood: 'omen',
         cameraX: 0,
         showBoss: false,
-        text: "Blackwood mist swirls around standing stones. Why did both wardens fight like protectors?"
+        text: "A border ranger's map traces green bog-rot radiating in a ring straight from Morholt's cairn."
       }
     ],
     boss: [
@@ -1214,14 +1228,21 @@ window.GAME_CUTSCENES = {
         mood: 'omen',
         cameraX: 5650,
         showBoss: true,
-        text: "Step aside, forest guardian! I am sworn to break the Third Seal!"
+        text: "Lowland couriers lie slain and green rot flares across your stones! Surrender the Third Seal!"
       },
       {
         speaker: 'MORHOLT',
         mood: 'confrontation',
         cameraX: 5650,
         showBoss: true,
-        text: "FOOL OF EDINBURGH! EVERY SEAL YOU CRACK LETS MORE SHADOW THROUGH! TURN BACK!"
+        text: "THESE HILLS BOW TO NO BISHOP! BREAK OUR THIRD SHIELD AND THE BOG SWALLOWS ALL!"
+      },
+      {
+        speaker: 'FATHER JOHNATHAN',
+        mood: 'omen',
+        cameraX: 5650,
+        showBoss: true,
+        text: "Your own cairn bleeds darkness, Chieftain! Stand aside!"
       }
     ],
     post: [
@@ -1233,7 +1254,7 @@ window.GAME_CUTSCENES = {
         showBoss: true,
         bossDefeated: true,
         sealDrop: true,
-        text: "Morholt bursts into embers as the Third Seal breaks—and distant howls grow louder behind me."
+        text: "The Third Seal shatters... Odd—its outer stone was scorched, yet the core burned clean gold."
       },
       {
         speaker: 'FATHER JOHNATHAN',
@@ -1241,7 +1262,7 @@ window.GAME_CUTSCENES = {
         cameraX: 5800,
         showBoss: false,
         sealShattered: true,
-        text: "Every Seal I break leaves the night colder and the dead bolder... What have I been unbarring?"
+        text: "Three Seals broken, yet the dead grow stronger. Could Father Malachi have misread this blight?"
       }
     ]
   },
@@ -1252,7 +1273,7 @@ window.GAME_CUTSCENES = {
         mood: 'omen',
         cameraX: 0,
         showBoss: false,
-        text: "Storm-lashed rain pounds Firth Viaduct. Three wardens dead—none of them fighting for the plague."
+        text: "Sailors on shore swear corpses climb Hepburn's viaduct piers while his cannons sink relief boats."
       }
     ],
     boss: [
@@ -1261,14 +1282,21 @@ window.GAME_CUTSCENES = {
         mood: 'omen',
         cameraX: 5900,
         showBoss: true,
-        text: "Lower your lance, Lord Hepburn! Archbishop Malachi ordered the Fourth Seal broken!"
+        text: "You seized river tolls and sank supply sloops, Hepburn! Yield the Fourth Seal!"
       },
       {
         speaker: 'LORD HEPBURN',
         mood: 'confrontation',
         cameraX: 5900,
         showBoss: true,
-        text: "Malachi signed that decree?! Look at this storm, priest—why does every road grow darker when a Seal falls?!"
+        text: "My tolls fund this fort! The rot came UP from the sea—crack my Fourth Shield and Edinburgh floods!"
+      },
+      {
+        speaker: 'FATHER JOHNATHAN',
+        mood: 'omen',
+        cameraX: 5900,
+        showBoss: true,
+        text: "Sailors watched it creep down your piers! Step back from the Fourth Seal!"
       }
     ],
     post: [
@@ -1280,7 +1308,7 @@ window.GAME_CUTSCENES = {
         showBoss: true,
         bossDefeated: true,
         sealDrop: true,
-        text: "Hepburn's spectral charger dissolves, and the Fourth Seal splinters across the stones."
+        text: "Hepburn's log reads: 'Blight surged north at midnight—the hour southern Seals broke.'"
       },
       {
         speaker: 'FATHER JOHNATHAN',
@@ -1288,7 +1316,7 @@ window.GAME_CUTSCENES = {
         cameraX: 6050,
         showBoss: false,
         sealShattered: true,
-        text: "Four defenders... all holding borders against the dead. Something in St. Giles isn't right."
+        text: "Wait... breaking earlier Seals pushed darkness north? Was Malachi misled—or terribly wrong?"
       }
     ]
   },
@@ -1299,7 +1327,7 @@ window.GAME_CUTSCENES = {
         mood: 'omen',
         cameraX: 0,
         showBoss: false,
-        text: "Old Town burns under a blood moon. If the Red Bailiff fights to keep the Fifth Seal intact... why?"
+        text: "Physicians' charts trace Old Town's fever to Crichton's gate—yet an unsigned warning lies beneath."
       }
     ],
     boss: [
@@ -1308,14 +1336,14 @@ window.GAME_CUTSCENES = {
         mood: 'omen',
         cameraX: 6170,
         showBoss: true,
-        text: "Wait, Bailiff! Tell me plainly why you guard the Fifth Seal from the Church!"
+        text: "You walled poor families inside burning wynds, Bailiff! Why cling to the Fifth Seal?!"
       },
       {
         speaker: 'THE RED BAILIFF & VAELGOR',
         mood: 'confrontation',
         cameraX: 6170,
         showBoss: true,
-        text: "Ask your master in St. Giles, blind hound! Break the Fifth Seal, and only one lock still holds!"
+        text: "Whoever holds a Shield survives! Every Seal you broke shook St. Giles—ask Murdoch what stirs below!"
       }
     ],
     post: [
@@ -1327,7 +1355,7 @@ window.GAME_CUTSCENES = {
         showBoss: true,
         bossDefeated: true,
         sealDrop: true,
-        text: "Vaelgor crashes to the cobbles as the Fifth Seal splits in two..."
+        text: "As the Fifth Seal breaks, a cold shockwave ripples straight outward from St. Giles Spire..."
       },
       {
         speaker: 'FATHER JOHNATHAN',
@@ -1335,7 +1363,7 @@ window.GAME_CUTSCENES = {
         cameraX: 6320,
         showBoss: false,
         sealShattered: true,
-        text: "Only one lock left? Preceptor Callum holds the Sixth at St. Giles—I must learn the truth from him."
+        text: "Why name Deacon Murdoch...? Is Malachi gravely mistaken, or is his dark servant guiding his hand?"
       }
     ]
   },
@@ -1346,7 +1374,7 @@ window.GAME_CUTSCENES = {
         mood: 'omen',
         cameraX: 0,
         showBoss: false,
-        text: "Cathedral bells toll above St. Giles Cloister. Callum stands before the Sixth Seal—tonight my doubts end."
+        text: "Callum's knights bar St. Giles while green sparks hiss from courtyard drains. What hides inside?"
       }
     ],
     boss: [
@@ -1355,14 +1383,21 @@ window.GAME_CUTSCENES = {
         mood: 'omen',
         cameraX: 6150,
         showBoss: true,
-        text: "Preceptor Callum! Stand down—tell me what these Sanctum Seals truly hold!"
+        text: "Preceptor Callum! Did Malachi misread these Seals, or are your knights seizing the Cathedral?"
       },
       {
         speaker: 'KNIGHT-PRECEPTOR CALLUM',
         mood: 'confrontation',
         cameraX: 6150,
         showBoss: true,
-        text: "There's no time while corpses batter our gates! You'll pass only over my body—for the Sixth keeps hell shut!"
+        text: "Mistaken or mad, no priest breaks the Sixth Shield while five wards lie in ruin! Stand down!"
+      },
+      {
+        speaker: 'FATHER JOHNATHAN',
+        mood: 'omen',
+        cameraX: 6150,
+        showBoss: true,
+        text: "Clergy sit locked in the rain while rot leaks at your gate! Until I reach the altar, move aside!"
       }
     ],
     post: [
@@ -1374,7 +1409,7 @@ window.GAME_CUTSCENES = {
         showBoss: true,
         bossDefeated: true,
         sealDrop: true,
-        text: "Callum drops to one knee—and as the Sixth Seal shatters, green fire erupts through the stones!"
+        text: "Callum falls—and the instant the Sixth Seal cracks, emerald fire rips up through St. Giles' stones!"
       },
       {
         speaker: 'KNIGHT-PRECEPTOR CALLUM',
@@ -1383,7 +1418,7 @@ window.GAME_CUTSCENES = {
         showBoss: true,
         bossDefeated: true,
         sealShattered: true,
-        text: "Forgive me... the Seals weren't cursed... they chained the Army beneath St. Giles... Malachi sent you to unbar them..."
+        text: "Look down... the rot never came from our Shields... all six locked Malachi's vault..."
       },
       {
         speaker: 'FATHER JOHNATHAN',
@@ -1392,7 +1427,7 @@ window.GAME_CUTSCENES = {
         cameraX: 6340,
         showBoss: false,
         sealShattered: true,
-        text: "Every guardian I slew was innocent... And that dark chanting beneath the altar—Archbishop Malachi!"
+        text: "A hidden stair opens below! That dark chanting beneath the nave isn't Murdoch—it's Father Malachi!"
       }
     ]
   },
@@ -1403,7 +1438,7 @@ window.GAME_CUTSCENES = {
         mood: 'confrontation',
         cameraX: 0,
         showBoss: false,
-        text: "Deep beneath St. Giles lies a hidden ossuary. Every guardian I slew died trying to stop Archbishop Malachi!"
+        text: "Each greedy warden protected their Shield while Malachi bled poison upward to make me shatter every lock."
       }
     ],
     boss: [
@@ -1412,14 +1447,21 @@ window.GAME_CUTSCENES = {
         mood: 'omen',
         cameraX: 6360,
         showBoss: true,
-        text: "Enough lies, Archbishop Malachi! Six innocent keepers fell for your treachery!"
+        text: "Archbishop Malachi! You poisoned every parish Seal and used my faith to open your vault!"
       },
       {
         speaker: 'ARCHBISHOP MALACHI',
         mood: 'confrontation',
         cameraX: 6360,
         showBoss: true,
-        text: "Poor lamb—you broke every chain yourself! Murdoch, bar the gate and raise my immortal ward!"
+        text: "That fire took my wife and son—and left you! I needed a pure hand to break six locks so death obeys me!"
+      },
+      {
+        speaker: 'ARCHBISHOP MALACHI',
+        mood: 'confrontation',
+        cameraX: 6360,
+        showBoss: true,
+        text: "All six Seals are broken—now kneel to my Crozier!"
       },
       {
         speaker: 'DEACON MURDOCH',
@@ -1427,7 +1469,7 @@ window.GAME_CUTSCENES = {
         cameraX: 6360,
         showBoss: true,
         showMurdoch: true,
-        text: "I fear not, Your Grace. I unhooked your blood-ward the instant the Sixth Seal cracked."
+        text: "Not today, Your Grace. I poured holy chrism into your Crozier's core before the Sixth Seal fell."
       },
       {
         speaker: 'ARCHBISHOP MALACHI',
@@ -1435,7 +1477,23 @@ window.GAME_CUTSCENES = {
         cameraX: 6360,
         showBoss: true,
         showMurdoch: true,
-        text: "Murdoch?! You traitor—you let the boy reach the vault alive?! No matter—burn together!"
+        text: "Murdoch?! All those years watching at my altar—you traitor?!"
+      },
+      {
+        speaker: 'DEACON MURDOCH',
+        mood: 'revelation',
+        cameraX: 6360,
+        showBoss: true,
+        showMurdoch: true,
+        text: "You judged a dark cloak for a dark heart, Malachi—just as he mistook your white robes for a saint."
+      },
+      {
+        speaker: 'ARCHBISHOP MALACHI',
+        mood: 'confrontation',
+        cameraX: 6360,
+        showBoss: true,
+        showMurdoch: true,
+        text: "Curse you both! Even fractured, my wrath will bury you!"
       }
     ],
     post: [
@@ -1446,22 +1504,22 @@ window.GAME_CUTSCENES = {
         cameraX: 6410,
         showBoss: true,
         bossDefeated: true,
-        text: "Rosary light shatters Malachi's six-winged form, and emerald hellfire collapses into pure gold."
+        text: "Rosary light shatters Malachi's six-winged form. Emerald fire turns to quiet gold as his broken Crozier crumbles."
       },
       {
         speaker: 'FATHER JOHNATHAN',
         mood: 'victory',
         cameraX: 6500,
         showBoss: false,
-        text: "Without Malachi's crozier, the risen dead turn back to quiet dust. Dawn breaks over Scotland."
+        text: "Without his dark power, the risen dead sink peacefully into rest. Dawn breaks over Scotland."
       },
       {
         speaker: 'DEACON MURDOCH',
-        mood: 'confrontation',
+        mood: 'revelation',
         cameraX: 6560,
         showBoss: false,
         showMurdoch: true,
-        text: "A sharp blade you made, priest. Malachi's throne is ash—and his dark grimoire rides north with me."
+        text: "Your mother's silver cross, Father. I saved it from the same fire—and kept watch from the dark."
       },
       {
         speaker: 'FATHER JOHNATHAN',
@@ -1469,7 +1527,7 @@ window.GAME_CUTSCENES = {
         mood: 'revelation',
         cameraX: 120,
         showBoss: false,
-        text: "Footsteps vanish into the dark stair... Murdoch played both of us. The hunt is not over yet."
+        text: "Proud lords, a 'holy' mentor, and a shadowed savior... Never again will I judge a soul by its cover."
       }
     ]
   }
