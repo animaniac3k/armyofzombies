@@ -883,192 +883,113 @@ window.SpriteRenderer = (() => {
     ctx.restore();
   }
 
-  // Circular Golden-Jade Winged Soul Crest Smite Medallion (animated shine when ready)
+  // Square Pixel-Art Spirit Smite Relic Slot (matches weapon slot fidelity, shine when ready)
   function drawSmiteMedallion(ctx, hud, t) {
     const smiteCharge = Math.max(0, Math.min(1, hud.smiteCharge ?? 1));
     const smiteReady = smiteCharge >= 1;
-    const rx = 84;
-    const ry = 23;
-    const rr = 12;
+    const x0 = 72;
+    const y0 = 11;
+    const sw = 24;
+    const rx = x0 + 12;
 
     ctx.save();
-    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingEnabled = false;
     ctx.textBaseline = 'top';
 
-    if (smiteReady) {
-      const pulse = 0.5 + 0.5 * Math.sin(t * 4.5);
-      const glow = ctx.createRadialGradient(rx, ry, rr * 0.55, rx, ry, rr + 5 + pulse * 2);
-      glow.addColorStop(0, `rgba(253, 224, 71, ${(0.36 + pulse * 0.18).toFixed(3)})`);
-      glow.addColorStop(0.6, `rgba(16, 185, 129, ${(0.24 + pulse * 0.12).toFixed(3)})`);
-      glow.addColorStop(1, 'rgba(16, 185, 129, 0)');
-      ctx.fillStyle = glow;
-      ctx.beginPath();
-      ctx.arc(rx, ry, rr + 7, 0, Math.PI * 2);
-      ctx.fill();
+    // Square slot background matching weapon slots
+    ctx.fillStyle = smiteReady ? 'rgba(15, 23, 42, 0.90)' : 'rgba(8, 12, 24, 0.65)';
+    ctx.fillRect(x0, y0, sw, sw);
+
+    // Rising pixel charge fill inside slot
+    const fillH = Math.round(22 * smiteCharge);
+    if (fillH > 0) {
+      ctx.fillStyle = smiteReady ? 'rgba(250, 204, 21, 0.24)' : 'rgba(16, 185, 129, 0.22)';
+      ctx.fillRect(x0 + 1, y0 + 23 - fillH, 22, fillH);
+      if (!smiteReady) {
+        ctx.fillStyle = '#34d399';
+        ctx.fillRect(x0 + 1, y0 + 23 - fillH, 22, 1);
+      }
     }
 
-    ctx.fillStyle = 'rgba(8, 12, 24, 0.9)';
-    ctx.beginPath();
-    ctx.arc(rx, ry, rr, 0, Math.PI * 2);
-    ctx.fill();
+    // Crisp 1px slot border (pulses pale gold when ready)
+    const borderCol = smiteReady
+      ? (Math.sin(t * 5) > 0 ? '#fef08a' : '#fde047')
+      : 'rgba(148, 163, 184, 0.42)';
+    ctx.fillStyle = borderCol;
+    ctx.fillRect(x0, y0, sw, 1);
+    ctx.fillRect(x0, y0 + sw - 1, sw, 1);
+    ctx.fillRect(x0, y0, 1, sw);
+    ctx.fillRect(x0 + sw - 1, y0, 1, sw);
 
-    if (smiteCharge > 0) {
-      const endAng = -Math.PI / 2 + Math.PI * 2 * smiteCharge;
-      ctx.fillStyle = smiteReady ? 'rgba(253, 224, 71, 0.38)' : 'rgba(250, 204, 21, 0.25)';
-      ctx.beginPath();
-      ctx.moveTo(rx, ry);
-      ctx.arc(rx, ry, rr - 1, -Math.PI / 2, endAng);
-      ctx.closePath();
-      ctx.fill();
+    // Simplified Golden-Jade Pixel Winged Soul Crest
+    const bob = smiteReady && Math.sin(t * 4.5) > 0.2 ? -1 : 0;
+    const emCol = smiteReady ? '#10b981' : '#059669';
+    const ywCol = smiteReady ? '#fde047' : '#eab308';
+    const tipCol = smiteReady ? '#fef9c3' : '#fde047';
 
-      ctx.strokeStyle = smiteReady ? '#fde047' : '#facc15';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(rx, ry, rr, -Math.PI / 2, endAng);
-      ctx.stroke();
-    }
+    // Left & right upturned emerald wings + bright yellow inner highlight
+    ctx.fillStyle = tipCol;
+    ctx.fillRect(x0 + 4, y0 + 8, 2, 3);
+    ctx.fillRect(x0 + 18, y0 + 8, 2, 3);
 
-    ctx.strokeStyle = smiteReady ? '#fef08a' : 'rgba(148, 163, 184, 0.45)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.arc(rx, ry, rr, 0, Math.PI * 2);
-    ctx.stroke();
+    ctx.fillStyle = emCol;
+    ctx.fillRect(x0 + 4, y0 + 10, 2, 4);
+    ctx.fillRect(x0 + 6, y0 + 13, 3, 4);
+    ctx.fillRect(x0 + 8, y0 + 15, 3, 3);
+    ctx.fillRect(x0 + 18, y0 + 10, 2, 4);
+    ctx.fillRect(x0 + 15, y0 + 13, 3, 4);
+    ctx.fillRect(x0 + 13, y0 + 15, 3, 3);
 
-    // Golden-Jade Winged Soul Crest (V2)
-    const bob = smiteReady ? Math.sin(t * 4.2) * 0.55 : 0;
-    const aura = ctx.createRadialGradient(rx, ry - 0.5, 1, rx, ry - 0.5, 9);
-    aura.addColorStop(0, smiteReady ? 'rgba(253, 224, 71, 0.72)' : 'rgba(253, 224, 71, 0.42)');
-    aura.addColorStop(0.55, smiteReady ? 'rgba(16, 185, 129, 0.40)' : 'rgba(16, 185, 129, 0.24)');
-    aura.addColorStop(1, 'rgba(16, 185, 129, 0)');
-    ctx.fillStyle = aura;
-    ctx.beginPath();
-    ctx.arc(rx, ry - 0.5, 9, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.fillStyle = ywCol;
+    ctx.fillRect(x0 + 6, y0 + 11, 2, 3);
+    ctx.fillRect(x0 + 8, y0 + 13, 2, 2);
+    ctx.fillRect(x0 + 16, y0 + 11, 2, 3);
+    ctx.fillRect(x0 + 14, y0 + 13, 2, 2);
 
-    // Emerald outer spirit wings
-    ctx.fillStyle = smiteReady ? '#10b981' : '#059669';
-    ctx.beginPath();
-    ctx.moveTo(rx, ry + 6.8);
-    ctx.quadraticCurveTo(rx - 9.0, ry + 4.0, rx - 8.2, ry - 3.8);
-    ctx.quadraticCurveTo(rx - 5.0, ry + 0.4, rx - 1.2, ry + 3.4);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.beginPath();
-    ctx.moveTo(rx, ry + 6.8);
-    ctx.quadraticCurveTo(rx + 9.0, ry + 4.0, rx + 8.2, ry - 3.8);
-    ctx.quadraticCurveTo(rx + 5.0, ry + 0.4, rx + 1.2, ry + 3.4);
-    ctx.closePath();
-    ctx.fill();
-
-    // Vivid yellow-gold inner feathers
-    ctx.fillStyle = smiteReady ? '#fde047' : '#eab308';
-    ctx.beginPath();
-    ctx.moveTo(rx - 1.3, ry + 4.2);
-    ctx.quadraticCurveTo(rx - 6.8, ry + 1.8, rx - 6.3, ry - 2.6);
-    ctx.quadraticCurveTo(rx - 3.8, ry + 0.5, rx - 1.0, ry + 2.4);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.beginPath();
-    ctx.moveTo(rx + 1.3, ry + 4.2);
-    ctx.quadraticCurveTo(rx + 6.8, ry + 1.8, rx + 6.3, ry - 2.6);
-    ctx.quadraticCurveTo(rx + 3.8, ry + 0.5, rx + 1.0, ry + 2.4);
-    ctx.closePath();
-    ctx.fill();
-
-    // Pale gold wingtip accents
-    ctx.fillStyle = smiteReady ? '#fef9c3' : '#fde047';
-    ctx.beginPath();
-    ctx.arc(rx - 7.4, ry - 3.0, 1.05, 0, Math.PI * 2);
-    ctx.arc(rx + 7.4, ry - 3.0, 1.05, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Multi-tone golden-white spirit soul flame
-    const wy = ry - 0.5 + bob;
+    // Clean central golden-white spirit flame & single rising spark
+    const fy = y0 + bob;
     ctx.fillStyle = '#f59e0b';
-    ctx.beginPath();
-    ctx.moveTo(rx, wy - 5.1);
-    ctx.quadraticCurveTo(rx + 3.6, wy + 0.4, rx, wy + 4.1);
-    ctx.quadraticCurveTo(rx - 3.6, wy + 0.4, rx, wy - 5.1);
-    ctx.fill();
-
+    ctx.fillRect(x0 + 10, fy + 8, 4, 7);
+    ctx.fillRect(x0 + 9, fy + 10, 6, 4);
     ctx.fillStyle = '#fef08a';
-    ctx.beginPath();
-    ctx.moveTo(rx, wy - 3.6);
-    ctx.quadraticCurveTo(rx + 2.3, wy + 0.4, rx, wy + 3.0);
-    ctx.quadraticCurveTo(rx - 2.3, wy + 0.4, rx, wy - 3.6);
-    ctx.fill();
-
+    ctx.fillRect(x0 + 10, fy + 9, 4, 5);
     ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.moveTo(rx, wy - 1.9);
-    ctx.quadraticCurveTo(rx + 1.2, wy + 0.5, rx, wy + 1.9);
-    ctx.quadraticCurveTo(rx - 1.2, wy + 0.5, rx, wy - 1.9);
-    ctx.fill();
+    ctx.fillRect(x0 + 11, fy + 10, 2, 3);
 
-    // Crown of 3 ascending yellow-gold soul motes
-    const motes = [
-      { x: rx, y: ry - 7.4 + bob * 0.6, r: 1.35, col: '#fef08a' },
-      { x: rx - 3.6, y: ry - 5.6 - bob * 0.5, r: 1.1, col: '#fde047' },
-      { x: rx + 3.6, y: ry - 5.6 - bob * 0.5, r: 1.1, col: '#fde047' }
-    ];
-    for (const m of motes) {
-      ctx.fillStyle = m.col;
-      ctx.beginPath();
-      ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.arc(m.x, m.y, m.r * 0.45, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    ctx.fillStyle = tipCol;
+    ctx.fillRect(x0 + 11, fy + 4, 2, 2);
 
-    // Ready-state shine sweep & corner star sparkle reminder
+    // Ready-state pixel diagonal shine sweep & corner twinkle
     if (smiteReady) {
-      const cycle = (t * 0.75) % 2.2;
+      const cycle = (t * 0.85) % 2.2;
       if (cycle < 1.0) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(rx, ry, rr - 0.5, 0, Math.PI * 2);
-        ctx.clip();
-
-        const sweepX = rx - rr * 1.8 + cycle * rr * 3.6;
-        const grad = ctx.createLinearGradient(sweepX - 6, ry - rr, sweepX + 6, ry + rr);
-        grad.addColorStop(0, 'rgba(255, 255, 255, 0)');
-        grad.addColorStop(0.5, 'rgba(255, 255, 255, 0.65)');
-        grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.moveTo(sweepX - 8, ry - rr - 2);
-        ctx.lineTo(sweepX - 2, ry - rr - 2);
-        ctx.lineTo(sweepX + 8, ry + rr + 2);
-        ctx.lineTo(sweepX + 2, ry + rr + 2);
-        ctx.closePath();
-        ctx.fill();
-        ctx.restore();
+        const band = Math.floor(cycle * 30) - 6;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.50)';
+        for (let py = 1; py < sw - 1; py++) {
+          for (let pxX = 1; pxX < sw - 1; pxX++) {
+            const d = pxX + py;
+            if (d >= band && d <= band + 3) {
+              ctx.fillRect(x0 + pxX, y0 + py, 1, 1);
+            }
+          }
+        }
       }
 
-      const sp = Math.max(0, Math.sin(t * 4.2));
-      if (sp > 0.15) {
-        const sx = rx + rr * 0.68;
-        const sy = ry - rr * 0.68;
-        const arm = 3.2 * sp;
-        ctx.fillStyle = `rgba(255, 255, 255, ${(0.95 * sp).toFixed(3)})`;
-        ctx.beginPath();
-        ctx.moveTo(sx, sy - arm);
-        ctx.lineTo(sx + 0.9, sy - 0.9);
-        ctx.lineTo(sx + arm, sy);
-        ctx.lineTo(sx + 0.9, sy + 0.9);
-        ctx.lineTo(sx, sy + arm);
-        ctx.lineTo(sx - 0.9, sy + 0.9);
-        ctx.lineTo(sx - arm, sy);
-        ctx.lineTo(sx - 0.9, sy - 0.9);
-        ctx.closePath();
-        ctx.fill();
+      const phase = Math.floor(t * 5) % 4;
+      if (phase === 0 || phase === 1) {
+        const sx = x0 + 19;
+        const sy = y0 + 3;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(sx, sy, 2, 2);
+        if (phase === 0) {
+          ctx.fillStyle = '#fef9c3';
+          ctx.fillRect(sx, sy - 2, 2, 6);
+          ctx.fillRect(sx - 2, sy, 6, 2);
+        }
       }
     }
 
+    ctx.imageSmoothingEnabled = true;
     ctx.font = 'bold 8px "Crimson Pro", Georgia, serif';
     ctx.textAlign = 'center';
     ctx.fillStyle = '#020617';
