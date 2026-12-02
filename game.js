@@ -3977,18 +3977,18 @@
 
     getWorldMapNodes() {
       const base = [
-        { x: 548, y: 336, label: "St. Cuthbert's Kirk" },
-        { x: 496, y: 282, label: 'Crossmoor' },
-        { x: 386, y: 232, label: 'Blackwood' },
-        { x: 444, y: 152, label: 'Firth Viaduct' },
-        { x: 506, y: 198, label: 'Old Town' },
-        { x: 568, y: 198, label: 'St. Giles Gates' }
+        { x: 546, y: 352, label: "St. Cuthbert's Kirk", jSide: 1 },
+        { x: 462, y: 312, label: 'Crossmoor', jSide: -1 },
+        { x: 364, y: 248, label: 'Blackwood', jSide: -1 },
+        { x: 444, y: 164, label: 'Firth Viaduct', jSide: -1 },
+        { x: 506, y: 204, label: 'Old Town', jSide: -1 },
+        { x: 568, y: 184, label: 'St. Giles Gates', jSide: 1 }
       ];
       const secretUnlocked =
         this.completedLevels.has(5) ||
         (this.worldMap && (this.worldMap.levelIndex >= 6 || this.worldMap.mode === 'debug'));
       if (secretUnlocked) {
-        base.push({ x: 632, y: 224, label: 'Abyssal Vault', secret: true });
+        base.push({ x: 576, y: 249, label: 'Abyssal Vault', secret: true, jSide: 1 });
       }
       return base;
     }
@@ -4000,112 +4000,56 @@
       const nodes = this.getWorldMapNodes();
 
       if (!this._mapStaticCanvas) {
-        // Build an authentic 8-bit low-res pixel map (400x225 => exact 2x upscale to 800x450)
-        // Terrain rasterized on a 200x112 grid (2x2 blocks in 400x225 = 4x4 screen pixels)
-        const MW = 400;
-        const MH = 225;
-        const GW = 200;
-        const GH = 112;
-        const bgCanvas = document.createElement('canvas');
-        bgCanvas.width = MW;
-        bgCanvas.height = MH;
-        const bctx = bgCanvas.getContext('2d');
-        bctx.imageSmoothingEnabled = false;
+        // Version 1: Crisp 8-to-16-bit Pixel Atlas styled as a 17th-century book plate
+        // Terrain rasterized on a 400x225 grid (2x2 screen pixels = 4x finer than before)
+        // with crisp 1x1 pixel details and antique folio margins on an 800x450 static canvas.
+        const GW = 400;
+        const GH = 225;
+        const terrainCanvas = document.createElement('canvas');
+        terrainCanvas.width = GW;
+        terrainCanvas.height = GH;
+        const mctx = terrainCanvas.getContext('2d');
+        mctx.imageSmoothingEnabled = false;
 
-        const px = (x, y, col) => {
-          bctx.fillStyle = col;
-          bctx.fillRect(Math.round(x), Math.round(y), 1, 1);
-        };
-        const blk = (gx, gy, col) => {
-          bctx.fillStyle = col;
-          bctx.fillRect(gx * 2, gy * 2, 2, 2);
-        };
-        const plotLine = (x0, y0, x1, y1, drawPt) => {
-          x0 = Math.round(x0);
-          y0 = Math.round(y0);
-          x1 = Math.round(x1);
-          y1 = Math.round(y1);
-          const dx = Math.abs(x1 - x0);
-          const dy = Math.abs(y1 - y0);
-          const sx = x0 < x1 ? 1 : -1;
-          const sy = y0 < y1 ? 1 : -1;
-          let err = dx - dy;
-          let step = 0;
-          while (true) {
-            drawPt(x0, y0, step++);
-            if (x0 === x1 && y0 === y1) break;
-            const e2 = 2 * err;
-            if (e2 > -dy) {
-              err -= dy;
-              x0 += sx;
-            }
-            if (e2 < dx) {
-              err += dx;
-              y0 += sy;
-            }
-          }
+        const pxM = (x, y, col) => {
+          mctx.fillStyle = col;
+          mctx.fillRect(Math.round(x), Math.round(y), 1, 1);
         };
 
-        // 1. Cleaner Midnight Sea Backdrop + Softened Horizon Bands (~50%+ fewer dots)
-        bctx.fillStyle = '#061128';
-        bctx.fillRect(0, 0, MW, MH);
-        for (let gy = 0; gy < GH; gy++) {
-          for (let gx = 0; gx < GW; gx++) {
-            if (gy < 8 || gy > 96) {
-              blk(gx, gy, '#050d1e');
-            } else if (gy > 26 && gy < 86) {
-              blk(gx, gy, '#07142e');
-            }
-          }
-        }
+        // 1. Midnight Sea Backdrop
+        mctx.fillStyle = '#061128';
+        mctx.fillRect(0, 0, GW, GH);
 
-        // Sparse muted cartographic tick lines (half density)
-        bctx.fillStyle = '#0c1c38';
-        for (let x = 80; x < MW; x += 80) {
-          for (let y = 24; y < 188; y += 8) bctx.fillRect(x, y, 1, 1);
-        }
-        for (let y = 48; y < 190; y += 48) {
-          for (let x = 12; x < MW - 12; x += 8) bctx.fillRect(x, y, 1, 1);
-        }
-
-        // Quiet darkened sea wave chevrons
-        const drawWave = (wx, wy) => {
-          px(wx, wy + 1, '#13326b');
-          px(wx + 1, wy, '#163b78');
-          px(wx + 2, wy, '#13326b');
-          px(wx + 3, wy + 1, '#13326b');
-          px(wx + 4, wy + 1, '#163b78');
-          px(wx + 5, wy, '#13326b');
-        };
-        [
-          [24, 152], [42, 118], [340, 62], [324, 146], [296, 42]
-        ].forEach(([wx, wy]) => drawWave(wx, wy));
-
-        // 2. Rasterize Northern England & Southern Scotland + Islands onto 200x112 grid (no smooth curves!)
+        // 2. Refined Northern England & Southern/Central Scotland + Islands
         const coastPts = [
-          [294, 382], [304, 368], [292, 358], [278, 366], [268, 348],
-          [254, 326], [266, 306], [294, 294], [326, 286], [296, 282],
-          [274, 292], [252, 288], [242, 302], [226, 290], [216, 298],
-          [196, 294], [184, 308], [174, 296], [182, 272], [192, 266],
-          [196, 248], [208, 232], [204, 212], [222, 188], [244, 186],
-          [222, 174], [206, 182], [190, 214], [178, 216], [180, 184],
-          [194, 152], [186, 128], [198, 98],  [216, 66],  [272, 74],
-          [318, 60],  [376, 68],  [434, 58],  [498, 66],  [554, 58],
-          [594, 58],
-          [580, 84],  [562, 98],  [516, 106], [552, 112], [596, 122],
-          [568, 144], [524, 152], [470, 156], [430, 152], [466, 166],
-          [516, 172], [566, 166], [592, 180], [612, 198], [598, 220],
-          [610, 236], [616, 254], [612, 280], [616, 310], [618, 334],
-          [622, 356], [604, 382]
+          // Lancashire -> Cumbria -> Solway Firth
+          [318, 386], [322, 374], [306, 368], [300, 356], [282, 344],
+          [278, 328], [292, 314], [332, 304], [312, 296], [274, 304],
+          // Galloway -> Ayrshire -> Firth of Clyde -> Kintyre
+          [246, 312], [224, 310], [216, 296], [224, 278], [232, 254],
+          [234, 228], [244, 208], [262, 198], [246, 186], [230, 198],
+          [212, 224], [198, 232], [194, 212], [204, 184],
+          // West Highlands -> Loch Linnhe -> Ardnamurchan -> Wester Ross -> Cape Wrath -> Caithness
+          [212, 156], [228, 140], [204, 130], [194, 118], [208, 102],
+          [204, 86],  [222, 70],  [248, 52],  [284, 54],  [324, 48],
+          [368, 52],  [398, 58],
+          // Moray Firth -> Buchan/Aberdeenshire -> Firth of Tay
+          [378, 82],  [398, 92],  [448, 84],  [498, 78],  [544, 80],
+          [556, 98],  [548, 116], [526, 126], [492, 132], [546, 136],
+          // Fife -> Firth of Forth -> Lothian -> St Abbs -> Berwick -> Northumberland -> Durham
+          [568, 146], [552, 156], [492, 158], [434, 162], [478, 174],
+          [554, 172], [598, 182], [618, 206], [620, 244], [616, 286],
+          [622, 314], [620, 342], [624, 364], [618, 386]
         ];
         const islands = [
-          [[176, 344], [186, 340], [190, 352], [180, 364], [170, 358]], // Isle of Man
-          [[184, 214], [192, 212], [194, 232], [186, 236], [180, 226]], // Arran
-          [[200, 194], [206, 196], [204, 206], [198, 202]],             // Bute
-          [[142, 174], [156, 166], [158, 186], [144, 190]],             // Islay
-          [[158, 148], [168, 142], [166, 164], [158, 162]],             // Jura
-          [[618, 228], [628, 229], [626, 237], [617, 234]],             // Holy Island (Lindisfarne)
-          [[596, 140], [606, 140], [604, 147], [595, 145]]              // Isle of May
+          [[204, 346], [216, 338], [222, 350], [212, 368], [198, 360]], // Isle of Man
+          [[210, 214], [222, 212], [224, 232], [212, 238], [206, 226]], // Arran
+          [[170, 174], [186, 166], [190, 188], [178, 194], [174, 186], [166, 186]], // Islay
+          [[188, 148], [196, 144], [194, 166], [186, 164]],             // Jura
+          [[166, 128], [186, 120], [196, 134], [186, 142], [172, 138]], // Mull
+          [[154, 86],  [172, 72],  [186, 78],  [184, 96],  [194, 104], [174, 108], [160, 98]], // Skye
+          [[626, 294], [636, 295], [634, 303], [625, 301]],             // Holy Island (Lindisfarne)
+          [[580, 158], [589, 158], [587, 164], [579, 162]]              // Isle of May
         ];
         const pointInPoly = (x, y, poly) => {
           let inside = false;
@@ -4122,32 +4066,38 @@
 
         const landMask = new Uint8Array(GW * GH);
         for (let gy = 0; gy < GH; gy++) {
-          const wy = gy * 4 + 2;
-          if (wy >= 388) continue;
+          const wy = gy * 2 + 1;
+          if (wy >= 384) continue;
           for (let gx = 0; gx < GW; gx++) {
-            const wx = gx * 4 + 2;
+            const wx = gx * 2 + 1;
             if (pointInPoly(wx, wy, coastPts) || islands.some((isl) => pointInPoly(wx, wy, isl))) {
               landMask[gy * GW + gx] = 1;
             }
           }
         }
         const isLand = (gx, gy) => gx >= 0 && gx < GW && gy >= 0 && gy < GH && landMask[gy * GW + gx] > 0;
-        const isSouthCutoff = (gy) => gy >= 96;
+        const isSouthCutoff = (gy) => gy >= 191;
 
-        // 8-bit dark ink coastline, two-step bathymetric sea contour, and layered elevation terrain
+        // 3-step bathymetric coastal contours & organic dithered biomes
         for (let gy = 0; gy < GH; gy++) {
           for (let gx = 0; gx < GW; gx++) {
-            const m = landMask[gy * GW + gx];
-            if (m === 0) {
+            if (landMask[gy * GW + gx] === 0) {
               if (isSouthCutoff(gy)) continue;
-              const adj1 = isLand(gx - 1, gy) || isLand(gx + 1, gy) || isLand(gx, gy - 1) || isLand(gx, gy + 1);
-              if (adj1) {
-                blk(gx, gy, '#0e2954');
+              const d1 = isLand(gx - 1, gy) || isLand(gx + 1, gy) || isLand(gx, gy - 1) || isLand(gx, gy + 1);
+              if (d1) {
+                pxM(gx, gy, '#133970');
               } else {
-                const adj2 =
+                const d2 =
                   isLand(gx - 2, gy) || isLand(gx + 2, gy) || isLand(gx, gy - 2) || isLand(gx, gy + 2) ||
                   isLand(gx - 1, gy - 1) || isLand(gx + 1, gy - 1) || isLand(gx - 1, gy + 1) || isLand(gx + 1, gy + 1);
-                if (adj2) blk(gx, gy, '#091b3b');
+                if (d2) {
+                  pxM(gx, gy, '#0c2752');
+                } else {
+                  const d3 =
+                    isLand(gx - 4, gy) || isLand(gx + 4, gy) || isLand(gx, gy - 4) || isLand(gx, gy + 4) ||
+                    isLand(gx - 3, gy - 2) || isLand(gx + 3, gy - 2) || isLand(gx - 3, gy + 2) || isLand(gx + 3, gy + 2);
+                  if (d3) pxM(gx, gy, '#081b3b');
+                }
               }
               continue;
             }
@@ -4158,185 +4108,375 @@
               !isLand(gx, gy - 1) ||
               (!isLand(gx, gy + 1) && !isSouthCutoff(gy + 1));
             if (isEdge) {
-              blk(gx, gy, '#060911');
+              pxM(gx, gy, '#050811');
+              continue;
+            }
+
+            const nwRim = !isLand(gx - 2, gy) || !isLand(gx, gy - 2);
+            const seShade = !isLand(gx + 2, gy) || (!isLand(gx, gy + 2) && !isSouthCutoff(gy + 2));
+            const deepInland =
+              isLand(gx - 5, gy) && isLand(gx + 5, gy) && isLand(gx, gy - 5) && (isLand(gx, gy + 5) || isSouthCutoff(gy + 5));
+            const hash = (((gx * 73856093) ^ (gy * 19349663)) >>> 0) % 37;
+            const dither = (gx + gy) % 2 === 0;
+            const borderCurveY = 148 - (gx - 160) * 0.08 + Math.sin(gx * 0.09) * 3.5;
+            const highlandCurveY = 74 + Math.sin(gx * 0.07) * 4;
+            const north = (gy + (dither ? 3 : -3)) < borderCurveY;
+            const highland = (gy + (dither ? 4 : -4)) < highlandCurveY && gx < 228;
+
+            if (nwRim) {
+              pxM(gx, gy, north ? '#355c4f' : '#34583c');
+            } else if (seShade) {
+              pxM(gx, gy, north ? '#152622' : '#16281a');
+            } else if (highland) {
+              pxM(gx, gy, hash < 5 ? '#352a45' : hash < 14 ? '#273a3b' : '#213334');
+            } else if (north) {
+              if (hash < 3) pxM(gx, gy, '#342742');
+              else if (deepInland) pxM(gx, gy, hash < 9 ? '#253f38' : '#203731');
+              else pxM(gx, gy, '#1c302b');
+            } else if (deepInland) {
+              pxM(gx, gy, hash < 8 ? '#27432d' : '#213927');
             } else {
-              const isCliffRim = !isLand(gx - 2, gy) || !isLand(gx, gy - 2);
-              const isInland =
-                isLand(gx - 2, gy) && isLand(gx + 2, gy) && isLand(gx, gy - 2) && (isLand(gx, gy + 2) || isSouthCutoff(gy + 2));
-              const northern = gy < 48;
-              const hash = (((gx * 73856093) ^ (gy * 19349663)) >>> 0) % 29;
-              if (isCliffRim) {
-                blk(gx, gy, northern ? '#2b473f' : '#2d4a34');
-              } else if (northern) {
-                if (hash === 0) blk(gx, gy, '#342742'); // subtle Scottish heather moorland tuft
-                else if (isInland) blk(gx, gy, hash < 5 ? '#243c36' : '#1f352f');
-                else blk(gx, gy, hash < 5 ? '#213530' : '#1b2c28');
-              } else {
-                if (isInland) blk(gx, gy, hash < 5 ? '#26402b' : '#213826');
-                else blk(gx, gy, hash < 5 ? '#223926' : '#1c3020');
-              }
+              pxM(gx, gy, hash < 7 ? '#223826' : '#1b2e20');
             }
           }
         }
 
-        // 3. Stepped Pixel Borders, Scottish Rivers & Lochs
-        const borderPts = [[326, 286], [378, 274], [432, 266], [484, 252], [538, 234], [598, 220]];
+        // Organic Meandering Rivers on the 400x225 pixel grid (sinusoidal splines tapering to sea)
+        const drawMeanderingRiver = (waypoints, phase, amp) => {
+          const pts = [];
+          for (let i = 0; i < waypoints.length - 1; i++) {
+            const p0 = waypoints[Math.max(0, i - 1)];
+            const p1 = waypoints[i];
+            const p2 = waypoints[i + 1];
+            const p3 = waypoints[Math.min(waypoints.length - 1, i + 2)];
+            const segSteps = 22;
+            for (let s = 0; s < segSteps; s++) {
+              const t = s / segSteps;
+              const t2 = t * t;
+              const t3 = t2 * t;
+              const bx = 0.5 * ((2 * p1[0]) + (-p0[0] + p2[0]) * t + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3);
+              const by = 0.5 * ((2 * p1[1]) + (-p0[1] + p2[1]) * t + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3);
+              pts.push([bx, by]);
+            }
+          }
+          pts.push(waypoints[waypoints.length - 1]);
+
+          const total = pts.length;
+          for (let i = 0; i < total; i++) {
+            const prog = i / Math.max(1, total - 1);
+            const prev = pts[Math.max(0, i - 1)];
+            const next = pts[Math.min(total - 1, i + 1)];
+            const tx = next[0] - prev[0];
+            const ty = next[1] - prev[1];
+            const len = Math.hypot(tx, ty) || 1;
+            const nx = -ty / len;
+            const ny = tx / len;
+            const wiggle = Math.sin(prog * Math.PI * 5.5 + phase) * amp * Math.sin(prog * Math.PI);
+            const rx = Math.round(pts[i][0] + nx * wiggle);
+            const ry = Math.round(pts[i][1] + ny * wiggle);
+            if (!isLand(rx, ry)) continue;
+
+            // Darken river bank slightly for crisp cartographic contrast
+            pxM(rx, ry + 1, '#0d2638');
+            pxM(rx, ry, prog > 0.45 ? '#38bdf8' : '#2563eb');
+            if (prog > 0.62 && isLand(rx, ry - 1)) {
+              pxM(rx, ry - 1, '#1d4ed8');
+            }
+          }
+        };
+
+        // River Tyne (Northumbria — meanders north of St. Cuthbert's Kirk & south of Northumberland label)
+        drawMeanderingRiver([[205, 171], [230, 169], [254, 166], [280, 160], [309, 162]], 0.4, 2.0);
+        // River Tweed (Scottish Borders -> Berwick, cleanly south of Abyssal Vault label)
+        drawMeanderingRiver([[214, 136], [238, 143], [262, 141], [286, 146], [308, 144]], 1.7, 2.2);
+        // River Forth (winding Links of Forth -> Firth of Forth)
+        drawMeanderingRiver([[168, 74], [186, 79], [201, 75], [212, 81], [220, 80]], 0.9, 1.8);
+        // River Clyde (winding NW -> Firth of Clyde)
+        drawMeanderingRiver([[172, 108], [159, 99], [145, 102], [131, 98]], 2.1, 1.9);
+        // River Tay (Highlands -> Firth of Tay)
+        drawMeanderingRiver([[192, 57], [212, 62], [231, 58], [247, 65]], 1.1, 1.7);
+
+        // Organic Loch Lomond & Loch Ness silhouettes (no flat rectangles)
+        [
+          [131, 73], [132, 74], [131, 75], [132, 76], [133, 77], [132, 78], [133, 79], [132, 80], [131, 81], [132, 82]
+        ].forEach(([lx, ly], idx) => {
+          pxM(lx - 1, ly, '#0d2638');
+          pxM(lx, ly, idx % 3 === 1 ? '#38bdf8' : '#1d4ed8');
+          if (idx > 4) pxM(lx + 1, ly, '#2563eb');
+        });
+        [
+          [165, 39], [167, 39], [169, 38], [171, 38], [173, 37], [175, 37]
+        ].forEach(([lx, ly], idx) => {
+          pxM(lx, ly + 1, '#0d2638');
+          pxM(lx, ly, idx % 2 === 0 ? '#38bdf8' : '#1d4ed8');
+          pxM(lx + 1, ly, '#2563eb');
+        });
+
+        // Quiet ocean wave chevrons
+        const drawWave = (wx, wy) => {
+          pxM(wx, wy + 1, '#174082');
+          pxM(wx + 1, wy, '#2563eb');
+          pxM(wx + 2, wy, '#174082');
+          pxM(wx + 3, wy + 1, '#174082');
+          pxM(wx + 4, wy + 1, '#2563eb');
+          pxM(wx + 5, wy, '#174082');
+        };
+        [
+          [24, 152], [44, 118], [344, 58], [326, 154], [298, 42], [72, 174], [358, 102]
+        ].forEach(([wx, wy]) => drawWave(wx, wy));
+
+        // Now assemble crisp 800x450 static book-map canvas
+        const bgCanvas = document.createElement('canvas');
+        bgCanvas.width = W;
+        bgCanvas.height = H;
+        const bctx = bgCanvas.getContext('2d');
+        bctx.imageSmoothingEnabled = false;
+        bctx.drawImage(terrainCanvas, 0, 0, W, H);
+
+        // Subtle 17th-century cartographic latitude/longitude hairlines over sea & land
+        bctx.fillStyle = 'rgba(56, 189, 248, 0.08)';
+        for (let x = 160; x < W; x += 160) {
+          for (let y = 44; y < 382; y += 12) bctx.fillRect(x, y, 1, 3);
+        }
+        for (let y = 96; y < 382; y += 96) {
+          for (let x = 24; x < W - 24; x += 12) bctx.fillRect(x, y, 3, 1);
+        }
+
+        // England–Scotland Border (warm antique-gold dashed Cheviot–Solway border)
+        const borderPts = [[332, 304], [386, 296], [438, 288], [496, 288], [552, 288], [616, 284]];
+        let bAcc = 0;
         for (let i = 0; i < borderPts.length - 1; i++) {
-          plotLine(
-            borderPts[i][0] / 2,
-            borderPts[i][1] / 2,
-            borderPts[i + 1][0] / 2,
-            borderPts[i + 1][1] / 2,
-            (x, y, s) => {
-              if (s % 2 === 0) px(x, y, '#38bdf8');
+          const x0 = borderPts[i][0];
+          const y0 = borderPts[i][1];
+          const x1 = borderPts[i + 1][0];
+          const y1 = borderPts[i + 1][1];
+          const steps = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0)));
+          for (let s = 0; s <= steps; s++) {
+            const t = s / steps;
+            const bx = Math.round(x0 + (x1 - x0) * t);
+            const by = Math.round(y0 + (y1 - y0) * t);
+            if (bAcc % 9 < 4) {
+              bctx.fillStyle = '#050811';
+              bctx.fillRect(bx, by + 1, 2, 2);
+              bctx.fillStyle = '#eab308';
+              bctx.fillRect(bx, by, 2, 2);
             }
-          );
-        }
-        // River Tyne (Northumbria)
-        plotLine(235, 156, 268, 155, (x, y) => px(x, y, '#2563eb'));
-        plotLine(268, 155, 307, 155, (x, y) => px(x, y, '#38bdf8'));
-        // River Tweed (Scottish Borders)
-        plotLine(216, 122, 250, 116, (x, y) => px(x, y, '#2563eb'));
-        plotLine(250, 116, 288, 110, (x, y) => px(x, y, '#38bdf8'));
-        // River Forth & River Clyde + Loch Lomond
-        plotLine(212, 85, 236, 84, (x, y) => px(x, y, '#2563eb'));
-        plotLine(236, 84, 258, 86, (x, y) => px(x, y, '#38bdf8'));
-        plotLine(196, 102, 168, 96, (x, y) => px(x, y, '#2563eb'));
-        plotLine(168, 96, 134, 94, (x, y) => px(x, y, '#38bdf8'));
-        bctx.fillStyle = '#1d4ed8';
-        bctx.fillRect(122, 68, 3, 7);
-        px(123, 70, '#38bdf8');
-
-        // 4. 8-Bit Stepped Mountain Peaks (Cheviots, Pennines, Highlands) & Pine Clusters
-        const drawPixelPeak = (cx, cy) => {
-          // 12x7 native pixel mountain peak with shadow & ridge highlight
-          bctx.fillStyle = '#060911';
-          bctx.fillRect(cx - 6, cy, 12, 1);
-          bctx.fillStyle = '#334155';
-          bctx.fillRect(cx - 5, cy - 1, 10, 1);
-          bctx.fillRect(cx - 4, cy - 2, 8, 1);
-          bctx.fillRect(cx - 3, cy - 3, 6, 1);
-          bctx.fillRect(cx - 2, cy - 4, 4, 1);
-          bctx.fillRect(cx - 1, cy - 5, 2, 1);
-          bctx.fillStyle = '#64748b';
-          bctx.fillRect(cx - 4, cy - 1, 4, 1);
-          bctx.fillRect(cx - 3, cy - 2, 3, 1);
-          bctx.fillRect(cx - 2, cy - 3, 2, 1);
-          bctx.fillStyle = '#94a3b8';
-          bctx.fillRect(cx - 2, cy - 4, 2, 1);
-          px(cx - 1, cy - 5, '#e2e8f0');
-          px(cx, cy - 5, '#cbd5e1');
-        };
-        [
-          [236, 130], [253, 125], [219, 163], [232, 172], [179, 126],
-          [165, 132], [148, 100], [167, 93], [140, 56], [176, 52], [202, 54]
-        ].forEach(([hx, hy]) => drawPixelPeak(hx, hy));
-
-        const drawPixelPine = (cx, cy) => {
-          px(cx, cy - 5, '#22c55e');
-          bctx.fillStyle = '#15803d';
-          bctx.fillRect(cx - 1, cy - 4, 3, 2);
-          bctx.fillStyle = '#166534';
-          bctx.fillRect(cx - 2, cy - 2, 5, 2);
-          px(cx, cy, '#451a03');
-        };
-        [
-          [184, 118], [190, 122], [178, 122], [244, 160], [250, 164],
-          [126, 86], [134, 88], [142, 64], [150, 66], [216, 108], [224, 110]
-        ].forEach(([tx, ty]) => drawPixelPine(tx, ty));
-
-        // 5. 8-Bit Pixel Compass Rose (Top-Left at 32, 54 in 400x225 => 64, 108 on screen)
-        const crx = 32;
-        const cry = 54;
-        // Octagonal dark medallion + stepped pixel ring
-        bctx.fillStyle = '#060911';
-        bctx.fillRect(crx - 10, cry - 10, 21, 21);
-        bctx.fillStyle = '#0b1830';
-        bctx.fillRect(crx - 9, cry - 9, 19, 19);
-        bctx.fillStyle = '#b45309';
-        bctx.fillRect(crx - 9, cry - 9, 19, 1);
-        bctx.fillRect(crx - 9, cry + 9, 19, 1);
-        bctx.fillRect(crx - 9, cry - 9, 1, 19);
-        bctx.fillRect(crx + 9, cry - 9, 1, 19);
-        // Diagonal & cardinal star spikes
-        plotLine(crx - 7, cry - 7, crx + 7, cry + 7, (x, y) => px(x, y, '#92400e'));
-        plotLine(crx - 7, cry + 7, crx + 7, cry - 7, (x, y) => px(x, y, '#92400e'));
-        for (let d = 1; d <= 12; d++) {
-          const w = Math.max(0, Math.floor((12 - d) / 4));
-          bctx.fillStyle = '#fde047';
-          bctx.fillRect(crx - w, cry - d, w + 1, 1);
-          bctx.fillRect(crx - w, cry + d, w + 1, 1);
-          bctx.fillRect(crx - d, cry - w, 1, w + 1);
-          bctx.fillRect(crx + d, cry - w, 1, w + 1);
-          bctx.fillStyle = '#b45309';
-          if (w > 0) {
-            bctx.fillRect(crx + 1, cry - d, w, 1);
-            bctx.fillRect(crx + 1, cry + d, w, 1);
-            bctx.fillRect(crx - d, cry + 1, 1, w);
-            bctx.fillRect(crx + d, cry + 1, 1, w);
+            bAcc++;
           }
+        }
+
+        // 16-bit Mountain Peaks (Cheviots, Pennines, Southern Uplands, Grampians)
+        const drawPeak16 = (cx, cy, size = 1) => {
+          bctx.save();
+          bctx.translate(Math.round(cx), Math.round(cy));
+          const pw = Math.round(13 * size);
+          const ph = Math.round(9 * size);
+          bctx.fillStyle = '#060911';
+          for (let r = 0; r <= ph; r++) {
+            const rw = Math.max(2, Math.round((r / ph) * pw));
+            bctx.fillRect(-rw - 1, r - ph, rw * 2 + 2, 1);
+          }
+          bctx.fillStyle = '#3b4a5e';
+          for (let r = 1; r < ph; r++) {
+            const rw = Math.max(1, Math.round((r / ph) * pw));
+            bctx.fillRect(0, r - ph, rw, 1);
+          }
+          bctx.fillStyle = '#64748b';
+          for (let r = 1; r < ph; r++) {
+            const rw = Math.max(1, Math.round((r / ph) * pw));
+            bctx.fillRect(-rw, r - ph, rw, 1);
+          }
+          bctx.fillStyle = '#94a3b8';
+          for (let r = 1; r < Math.ceil(ph * 0.65); r++) {
+            const rw = Math.max(1, Math.round((r / ph) * (pw * 0.45)));
+            bctx.fillRect(-rw, r - ph, rw, 1);
+          }
+          bctx.fillStyle = '#cbd5e1';
+          bctx.fillRect(-2, -ph + 1, 3, 2);
+          bctx.fillRect(-1, -ph, 2, 1);
+          bctx.restore();
+        };
+        [
+          [332, 330, 1.0], [350, 338, 0.85],
+          [410, 316, 1.0], [426, 324, 0.85],
+          [414, 268, 0.95], [434, 264, 0.85],
+          [314, 224, 1.0], [332, 218, 0.85],
+          [296, 134, 1.1], [320, 126, 1.0], [354, 118, 1.15], [382, 102, 1.0], [282, 82, 1.05], [326, 72, 1.1]
+        ].forEach(([mx, my, sc]) => drawPeak16(mx, my, sc));
+
+        // 16-bit Pine Clusters
+        const drawPine16 = (cx, cy) => {
+          const x = Math.round(cx);
+          const y = Math.round(cy);
+          bctx.fillStyle = '#04120c';
+          bctx.fillRect(x - 1, y - 10, 2, 2);
+          bctx.fillStyle = '#16a34a';
+          bctx.fillRect(x - 1, y - 9, 2, 2);
+          bctx.fillStyle = '#15803d';
+          bctx.fillRect(x - 3, y - 7, 6, 3);
+          bctx.fillStyle = '#166534';
+          bctx.fillRect(x - 4, y - 4, 8, 3);
+          bctx.fillStyle = '#451a03';
+          bctx.fillRect(x - 1, y - 1, 2, 2);
+        };
+        [
+          [324, 252], [332, 256], [394, 254], [402, 258],
+          [496, 356], [504, 360],
+          [276, 174], [286, 178], [396, 140], [406, 142], [456, 108], [466, 112]
+        ].forEach(([tx, ty]) => drawPine16(tx, ty));
+
+        // 16-bit Pixel Compass Rose (Top-Left at 64, 106)
+        bctx.save();
+        bctx.translate(64, 106);
+        const R = 22;
+        for (let dy = -R; dy <= R; dy += 2) {
+          for (let dx = -R; dx <= R; dx += 2) {
+            const d = Math.hypot(dx, dy);
+            if (d <= R && d >= R - 2.5) {
+              bctx.fillStyle = '#b45309';
+              bctx.fillRect(dx - 1, dy - 1, 2, 2);
+            } else if (d < R - 2.5) {
+              bctx.fillStyle = '#071126';
+              bctx.fillRect(dx - 1, dy - 1, 2, 2);
+            }
+          }
+        }
+        for (let i = 1; i <= 14; i++) {
+          bctx.fillStyle = '#92400e';
+          bctx.fillRect(-i, -i, 2, 2);
+          bctx.fillRect(i - 2, -i, 2, 2);
+          bctx.fillRect(-i, i - 2, 2, 2);
+          bctx.fillRect(i - 2, i - 2, 2, 2);
+        }
+        for (let d = 2; d <= 26; d += 2) {
+          const w = Math.max(2, Math.floor((28 - d) / 6) * 2);
+          bctx.fillStyle = '#fde047';
+          bctx.fillRect(-w, -d, w, 2);
+          bctx.fillRect(-w, d - 2, w, 2);
+          bctx.fillRect(-d, -w, 2, w);
+          bctx.fillRect(d - 2, -w, 2, w);
+          bctx.fillStyle = '#b45309';
+          bctx.fillRect(0, -d, w, 2);
+          bctx.fillRect(0, d - 2, w, 2);
+          bctx.fillRect(-d, 0, 2, w);
+          bctx.fillRect(d - 2, 0, 2, w);
         }
         bctx.fillStyle = '#fef08a';
-        bctx.fillRect(crx - 1, cry - 1, 3, 3);
-        // Crisp 5x5 pixel 'N' above compass
+        bctx.fillRect(-3, -3, 6, 6);
+        bctx.fillStyle = '#ffffff';
+        bctx.fillRect(-2, -2, 2, 2);
+        bctx.font = 'bold 12px "IM Fell English SC", "Cinzel", Georgia, serif';
+        bctx.textAlign = 'center';
+        bctx.textBaseline = 'middle';
+        bctx.fillStyle = '#020617';
+        bctx.fillText('N', 1, -33);
         bctx.fillStyle = '#fde047';
-        bctx.fillRect(crx - 2, cry - 19, 1, 5);
-        bctx.fillRect(crx + 2, cry - 19, 1, 5);
-        px(crx - 1, cry - 18, '#fde047');
-        px(crx, cry - 17, '#fde047');
-        px(crx + 1, cry - 16, '#fde047');
+        bctx.fillText('N', 0, -34);
+        bctx.restore();
 
-        // 6. 8-Bit Cartographic Sea Dragon in the North Sea (x=352, y=156 in 400x225)
-        const sdx = 342;
-        const sdy = 154;
-        // Coiled serpent humps & tail rising out of dark navy surf
-        bctx.fillStyle = '#060911';
-        bctx.fillRect(sdx + 1, sdy - 5, 6, 8);
-        bctx.fillRect(sdx + 8, sdy - 2, 7, 5);
-        bctx.fillRect(sdx + 16, sdy - 3, 6, 6);
-        bctx.fillRect(sdx + 23, sdy - 6, 4, 9);
-        // Dragon head & horns
-        bctx.fillStyle = '#065f46';
-        bctx.fillRect(sdx + 2, sdy - 4, 4, 6);
-        bctx.fillRect(sdx - 1, sdy - 4, 4, 3);
-        px(sdx + 3, sdy - 6, '#94a3b8'); // horn
-        px(sdx + 5, sdy - 6, '#94a3b8');
-        px(sdx + 1, sdy - 3, '#fde047'); // eye
-        px(sdx - 2, sdy - 3, '#fb923c'); // flame/spume spark
-        // Coiled body & crimson dorsal spines
-        bctx.fillStyle = '#047857';
-        bctx.fillRect(sdx + 9, sdy - 1, 5, 3);
-        bctx.fillRect(sdx + 17, sdy - 2, 4, 4);
-        bctx.fillStyle = '#10b981';
-        bctx.fillRect(sdx + 10, sdy - 1, 3, 1);
-        bctx.fillRect(sdx + 18, sdy - 2, 2, 1);
-        bctx.fillStyle = '#ef4444';
-        px(sdx + 4, sdy - 1, '#ef4444');
-        px(sdx + 11, sdy - 3, '#ef4444');
-        px(sdx + 18, sdy - 4, '#ef4444');
-        bctx.fillStyle = '#065f46';
-        bctx.fillRect(sdx + 24, sdy - 4, 2, 6); // raised tail
-        px(sdx + 25, sdy - 5, '#10b981');
-        // Sea foam ripples around dragon coils
-        bctx.fillStyle = '#38bdf8';
-        bctx.fillRect(sdx + 1, sdy + 3, 25, 1);
+        // 16-bit Sea Dragon in the North Sea (x=676, y=312)
+        bctx.save();
+        bctx.translate(676, 312);
+        const dp = (dx, dy, dw, dh, col) => {
+          bctx.fillStyle = col;
+          bctx.fillRect(dx * 2, dy * 2, dw * 2, dh * 2);
+        };
         bctx.fillStyle = '#1d4ed8';
-        bctx.fillRect(sdx - 1, sdy + 4, 29, 1);
+        bctx.fillRect(-4, 6, 66, 2);
+        bctx.fillStyle = '#38bdf8';
+        bctx.fillRect(0, 4, 56, 2);
+        dp(1, -6, 7, 9, '#060911');
+        dp(-2, -5, 5, 4, '#060911');
+        dp(9, -3, 8, 6, '#060911');
+        dp(18, -4, 7, 7, '#060911');
+        dp(25, -7, 4, 10, '#060911');
+        dp(2, -5, 5, 7, '#065f46');
+        dp(-1, -4, 4, 3, '#047857');
+        bctx.fillStyle = '#cbd5e1';
+        bctx.fillRect(6, -14, 2, 4);
+        bctx.fillRect(10, -14, 2, 4);
+        bctx.fillStyle = '#fde047';
+        bctx.fillRect(2, -6, 2, 2);
+        bctx.fillStyle = '#fb923c';
+        bctx.fillRect(-5, -6, 3, 2);
+        bctx.fillRect(-7, -8, 2, 1);
+        dp(10, -2, 6, 4, '#047857');
+        dp(19, -3, 5, 5, '#047857');
+        dp(11, -2, 4, 1, '#10b981');
+        dp(20, -3, 3, 1, '#10b981');
+        dp(5, -2, 1, 2, '#ef4444');
+        dp(12, -4, 2, 1, '#ef4444');
+        dp(20, -5, 2, 1, '#ef4444');
+        dp(26, -5, 2, 7, '#065f46');
+        dp(27, -7, 2, 2, '#10b981');
+        dp(25, -6, 1, 2, '#ef4444');
+        bctx.restore();
 
-        // 7. 8-Bit Double Frame, Gilded Corner Studs & Story Box Separator
+        // 17th-Century Engraved Folio Plate Border, Degree Scale Ticks & Chronicle Footer Frame
         bctx.fillStyle = '#040917';
-        bctx.fillRect(0, 195, MW, 30);
-        bctx.fillStyle = '#ca8a04';
-        bctx.fillRect(4, 194, MW - 8, 1);
-        bctx.fillStyle = '#1e293b';
-        bctx.fillRect(4, 196, MW - 8, 1);
+        bctx.fillRect(0, 388, W, H - 388);
+        bctx.fillRect(0, 0, W, 38);
+
+        // Graduated latitude/longitude degree border around map plate (keeps midnight-navy + gold palette)
+        const plateX = 12;
+        const plateY = 39;
+        const plateW = W - 24;
+        const plateH = 344;
         bctx.strokeStyle = '#ca8a04';
         bctx.lineWidth = 1;
-        bctx.strokeRect(2.5, 2.5, MW - 5, MH - 5);
-        [[4, 4], [MW - 7, 4], [4, 190], [MW - 7, 190]].forEach(([sx, sy]) => {
+        bctx.strokeRect(plateX + 0.5, plateY + 0.5, plateW - 1, plateH - 1);
+        bctx.strokeRect(plateX + 4.5, plateY + 4.5, plateW - 9, plateH - 9);
+
+        // Alternating degree bars along top & bottom plate margins
+        const stepX = 32;
+        for (let tx = plateX + 5, idx = 0; tx < plateX + plateW - 6; tx += stepX, idx++) {
+          const segW = Math.min(stepX, plateX + plateW - 5 - tx);
+          bctx.fillStyle = idx % 2 === 0 ? '#785109' : '#0b1830';
+          bctx.fillRect(tx, plateY + 1, segW, 3);
+          bctx.fillRect(tx, plateY + plateH - 4, segW, 3);
+        }
+        // Alternating degree bars along left & right plate margins
+        const stepY = 28;
+        for (let ty = plateY + 5, idx = 0; ty < plateY + plateH - 6; ty += stepY, idx++) {
+          const segH = Math.min(stepY, plateY + plateH - 5 - ty);
+          bctx.fillStyle = idx % 2 === 0 ? '#785109' : '#0b1830';
+          bctx.fillRect(plateX + 1, ty, 3, segH);
+          bctx.fillRect(plateX + plateW - 4, ty, 3, segH);
+        }
+
+        // Subtle 17th-century Scala Miliarium (Scale of Miles) in lower-left Irish Sea
+        bctx.save();
+        bctx.fillStyle = '#050c1d';
+        bctx.fillRect(28, 355, 86, 18);
+        bctx.strokeStyle = '#92630a';
+        bctx.lineWidth = 1;
+        bctx.strokeRect(28.5, 355.5, 85, 17);
+        for (let si = 0; si < 5; si++) {
+          bctx.fillStyle = si % 2 === 0 ? '#eab308' : '#1e293b';
+          bctx.fillRect(35 + si * 14, 366, 14, 3);
+        }
+        bctx.fillStyle = '#ca8a04';
+        bctx.fillRect(35, 365, 70, 1);
+        bctx.font = 'bold 8.5px "IM Fell English SC", "Cinzel", Georgia, serif';
+        bctx.fillStyle = '#cbd5e1';
+        bctx.textAlign = 'center';
+        bctx.textBaseline = 'middle';
+        bctx.fillText('SCALA MILIARIUM • L', 71, 361);
+        bctx.restore();
+
+        // Outer cabinet-gold frame & corner brass studs
+        bctx.fillStyle = '#ca8a04';
+        bctx.fillRect(6, 387, W - 12, 2);
+        bctx.fillStyle = '#1e293b';
+        bctx.fillRect(6, 390, W - 12, 1);
+        bctx.strokeStyle = '#ca8a04';
+        bctx.lineWidth = 2;
+        bctx.strokeRect(5, 5, W - 10, H - 10);
+        [[7, 7], [W - 13, 7], [7, 381], [W - 13, 381]].forEach(([sx, sy]) => {
           bctx.fillStyle = '#fbbf24';
-          bctx.fillRect(sx, sy, 3, 3);
-          px(sx + 1, sy + 1, '#fef08a');
+          bctx.fillRect(sx, sy, 6, 6);
+          bctx.fillStyle = '#fef08a';
+          bctx.fillRect(sx + 2, sy + 2, 2, 2);
         });
 
         this._mapStaticCanvas = bgCanvas;
@@ -4347,30 +4487,34 @@
       ctx.drawImage(this._mapStaticCanvas, 0, 0, W, H);
       ctx.restore();
 
-      // Geographic Cartography Labels (crisp shadow, placed cleanly over regions)
+      // 17th-Century Cartography Labels (engraved wide-tracked capitals for land, italic for seas)
       ctx.save();
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.font = 'bold 9.5px "Crimson Pro", Georgia, serif';
-      const drawGeoLabel = (txt, gx, gy, col) => {
+      const drawGeoLabel = (txt, gx, gy, col, isSea = false) => {
+        ctx.font = isSea
+          ? 'italic 10px "IM Fell English", "Crimson Pro", Georgia, serif'
+          : 'bold 9.5px "IM Fell English SC", "Cinzel", Georgia, serif';
+        const displayTxt = isSea ? txt : txt.split('').join(' ');
         ctx.fillStyle = '#020617';
-        ctx.fillText(txt, gx + 1, gy + 1);
+        ctx.fillText(displayTxt, gx + 1, gy + 1);
         ctx.fillStyle = col;
-        ctx.fillText(txt, gx, gy);
+        ctx.fillText(displayTxt, gx, gy);
       };
-      drawGeoLabel('NORTHUMBERLAND', 404, 322, 'rgba(148, 163, 184, 0.72)');
-      drawGeoLabel('CUMBRIA', 345, 352, 'rgba(148, 163, 184, 0.72)');
-      drawGeoLabel('SCOTTISH BORDERS', 318, 184, 'rgba(148, 163, 184, 0.72)');
-      drawGeoLabel('FIFE', 536, 128, 'rgba(148, 163, 184, 0.72)');
-      drawGeoLabel('SOLWAY FIRTH', 268, 316, 'rgba(125, 211, 252, 0.75)');
-      drawGeoLabel('FIRTH OF FORTH', 654, 152, 'rgba(125, 211, 252, 0.75)');
-      drawGeoLabel('NORTH SEA', 706, 238, 'rgba(125, 211, 252, 0.75)');
-      drawGeoLabel('IRISH SEA', 124, 346, 'rgba(125, 211, 252, 0.75)');
+      drawGeoLabel('NORTHUMBERLAND', 558, 304, 'rgba(203, 213, 225, 0.78)');
+      drawGeoLabel('CUMBRIA', 360, 354, 'rgba(203, 213, 225, 0.78)');
+      drawGeoLabel('BORDERS', 442, 248, 'rgba(203, 213, 225, 0.78)');
+      drawGeoLabel('FIFE', 524, 146, 'rgba(203, 213, 225, 0.78)');
+      drawGeoLabel('HIGHLANDS', 318, 104, 'rgba(203, 213, 225, 0.78)');
+      drawGeoLabel('Solway Firth', 256, 326, 'rgba(125, 211, 252, 0.84)', true);
+      drawGeoLabel('Firth of Forth', 642, 152, 'rgba(125, 211, 252, 0.84)', true);
+      drawGeoLabel('North Sea', 706, 238, 'rgba(125, 211, 252, 0.84)', true);
+      drawGeoLabel('Irish Sea', 124, 336, 'rgba(125, 211, 252, 0.84)', true);
       ctx.restore();
 
-      // Header Typography (Pilgrimage Map)
+      // Header Typography (17th-century book plate title)
       ctx.save();
-      ctx.font = 'bold 21px "Crimson Pro", Georgia, serif';
+      ctx.font = 'bold 20px "IM Fell English SC", "Cinzel", Georgia, serif';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
       const curLvl = levels[wm.levelIndex];
@@ -4379,20 +4523,20 @@
       const isDebug = wm.mode === 'debug';
       const mapTitle = isDebug ? 'DEBUG MAP — SELECT ANY STAGE' : 'PILGRIMAGE MAP';
       ctx.fillStyle = '#020617';
-      ctx.fillText(mapTitle, 26, 26);
+      ctx.fillText(mapTitle, 25, 23);
       ctx.fillStyle = '#fde047';
-      ctx.fillText(mapTitle, 24, 24);
+      ctx.fillText(mapTitle, 24, 22);
 
       const mapHint = isDebug ? '[←/→, 1–7, or Click Node] Launch  •  [Esc] Title' : 'Press any key to continue';
       ctx.textAlign = 'right';
-      ctx.font = 'bold 11px "Crimson Pro", Georgia, serif';
+      ctx.font = '600 11.5px "IM Fell English", "Crimson Pro", Georgia, serif';
       ctx.fillStyle = '#020617';
-      ctx.fillText(mapHint, W - 23, 25);
+      ctx.fillText(mapHint, W - 23, 23);
       ctx.fillStyle = '#cbd5e1';
-      ctx.fillText(mapHint, W - 24, 24);
+      ctx.fillText(mapHint, W - 24, 22);
       ctx.restore();
 
-      // 8-Bit Stepped Pixel Pilgrimage Trail (No Bezier curves!)
+      // 16-Bit Bowed Pilgrimage Trail (cleanly stepped beads, zero 90-degree corner clumps)
       ctx.save();
       ctx.imageSmoothingEnabled = false;
       for (let i = 0; i < nodes.length - 1; i++) {
@@ -4403,122 +4547,172 @@
         const blinkOn = Math.floor(this.elapsed * 4) % 2 === 0;
         const pipCol = legDone ? '#fbbf24' : legActive ? (blinkOn ? '#38bdf8' : '#7dd3fc') : '#64748b';
 
-        // Stepped Manhattan-elbow path: horizontal then vertical (or stepped staircase)
-        const midX = Math.round((a.x + b.x) / 2 / 4) * 4;
-        const pts = [];
-        const step = 10;
-        const pushSeg = (x0, y0, x1, y1) => {
-          const dist = Math.hypot(x1 - x0, y1 - y0);
-          const count = Math.max(1, Math.floor(dist / step));
-          for (let s = 1; s < count; s++) {
-            const t = s / count;
-            pts.push([Math.round((x0 + (x1 - x0) * t) / 4) * 4, Math.round((y0 + (y1 - y0) * t) / 4) * 4]);
-          }
-        };
-        pushSeg(a.x, a.y, midX, a.y);
-        pushSeg(midX, a.y, midX, b.y);
-        pushSeg(midX, b.y, b.x, b.y);
+        const mx = (a.x + b.x) * 0.5;
+        const my = (a.y + b.y) * 0.5;
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const len = Math.hypot(dx, dy) || 1;
+        const bendSign = i === 5 ? -1 : i % 2 === 0 ? 1 : -1;
+        const bend = bendSign * Math.min(18, len * 0.18);
+        const cx = mx - (dy / len) * bend;
+        const cy = my + (dx / len) * bend;
 
-        pts.forEach(([pxX, pxY]) => {
+        const steps = Math.max(4, Math.floor(len / 10));
+        for (let s = 1; s < steps; s++) {
+          const t = s / steps;
+          const omt = 1 - t;
+          const pxX = Math.round(omt * omt * a.x + 2 * omt * t * cx + t * t * b.x);
+          const pxY = Math.round(omt * omt * a.y + 2 * omt * t * cy + t * t * b.y);
+          if (Math.hypot(pxX - a.x, pxY - a.y) < 15 || Math.hypot(pxX - b.x, pxY - b.y) < 15) continue;
           ctx.fillStyle = '#020617';
-          ctx.fillRect(pxX - 2, pxY - 2, 6, 6);
+          ctx.fillRect(pxX - 2, pxY - 2, 5, 5);
           ctx.fillStyle = pipCol;
           ctx.fillRect(pxX - 2, pxY - 2, 4, 4);
-        });
+        }
       }
 
-      // 8-Bit Pixel-Art Story Landmarks (2x2 pixel blocks, zero curves)
+      // 16-Bit Pixel-Art Story Landmarks (compact & crisp, never overlapping adjacent labels)
       const drawLandmark = (idx, x, y) => {
         ctx.save();
         ctx.translate(Math.round(x), Math.round(y));
-        const p2 = (gx, gy, w, h, col) => {
+        const p = (x1, y1, w1, h1, col) => {
           ctx.fillStyle = col;
-          ctx.fillRect(gx * 2, gy * 2, w * 2, h * 2);
+          ctx.fillRect(x1, y1, w1, h1);
         };
         if (idx === 0) {
-          // I: St. Cuthbert's Kirk (stepped steeple + cyan pixel rose window + cross)
-          p2(-6, -13, 12, 9, '#060911');
-          p2(-5, -12, 10, 7, '#334155');
-          p2(-3, -15, 6, 3, '#475569');
-          p2(-2, -18, 4, 3, '#475569');
-          p2(-1, -21, 2, 3, '#64748b');
-          p2(-1, -24, 2, 3, '#fde047');
-          p2(-2, -23, 4, 1, '#fde047');
-          p2(-2, -10, 4, 4, '#4dd0e1');
-          p2(-1, -9, 2, 2, '#bae6fd');
-          p2(7, -12, 1, 7, '#94a3b8');
-          p2(6, -10, 3, 1, '#94a3b8');
+          // I: St. Cuthbert's Kirk (gabled nave, slate steeple, cyan rose window, golden cross)
+          p(-11, -13, 22, 12, '#060911');
+          p(-10, -12, 20, 10, '#334155');
+          p(-10, -12, 7, 10, '#475569');
+          p(-5, -19, 10, 7, '#475569');
+          p(-3, -24, 6, 5, '#64748b');
+          p(-1, -29, 2, 6, '#fde047');
+          p(-3, -27, 6, 2, '#fde047');
+          p(-3, -10, 6, 5, '#0891b2');
+          p(-2, -9, 4, 3, '#4dd0e1');
+          p(-1, -9, 2, 2, '#e0f2fe');
+          p(5, -8, 2, 6, '#1e293b');
+          p(13, -13, 2, 11, '#94a3b8');
+          p(11, -11, 6, 2, '#cbd5e1');
         } else if (idx === 1) {
-          // II: Blazing Crossmoor Tudor cottage & pixel flames
-          p2(-7, -12, 14, 8, '#060911');
-          p2(-6, -11, 12, 6, '#451a03');
-          p2(-7, -13, 14, 2, '#7f1d1d');
-          p2(-5, -15, 10, 2, '#991b1b');
-          p2(-3, -17, 6, 2, '#b91c1c');
-          p2(-4, -9, 3, 3, '#fb923c');
-          p2(1, -9, 3, 3, '#fbbf24');
+          // II: Blazing Crossmoor Tudor cottage & flickering flames
+          p(-12, -13, 24, 12, '#060911');
+          p(-11, -12, 22, 10, '#78350f');
+          p(-11, -12, 9, 10, '#92400e');
+          p(-11, -12, 22, 2, '#291206');
+          p(-1, -12, 2, 10, '#291206');
+          p(-13, -15, 26, 3, '#7f1d1d');
+          p(-10, -18, 20, 3, '#991b1b');
+          p(-6, -20, 12, 2, '#b91c1c');
+          p(-8, -9, 5, 4, '#fb923c');
+          p(-7, -8, 3, 2, '#fef08a');
+          p(3, -9, 5, 4, '#f97316');
+          p(4, -8, 3, 2, '#fde047');
           const fShift = Math.floor(this.elapsed * 6) % 2;
-          p2(-1, -20 - fShift, 3, 3, '#ea580c');
-          p2(0, -21 + fShift, 2, 2, '#fde047');
+          p(-3, -24 - fShift, 6, 4, '#dc2626');
+          p(-2, -26 + fShift, 4, 4, '#f97316');
+          p(-1, -28 - fShift, 2, 3, '#fde047');
+          p(2, -31 - fShift, 3, 2, 'rgba(148,163,184,0.55)');
         } else if (idx === 2) {
-          // III: Blackwood stepped pines + glowing emerald rune stone
-          p2(-8, -8, 6, 2, '#064e3b');
-          p2(-7, -11, 4, 3, '#15803d');
-          p2(-6, -14, 2, 3, '#16a34a');
-          p2(-3, -8, 7, 2, '#064e3b');
-          p2(-2, -12, 5, 4, '#15803d');
-          p2(-1, -16, 3, 4, '#16a34a');
-          p2(4, -15, 5, 10, '#060911');
-          p2(5, -14, 3, 8, '#475569');
-          p2(6, -12, 1, 4, '#69f0ae');
+          // III: Blackwood pines + glowing emerald rune monolith
+          p(-13, -5, 10, 4, '#064e3b');
+          p(-11, -10, 8, 5, '#14532d');
+          p(-9, -15, 4, 5, '#15803d');
+          p(-5, -5, 11, 4, '#064e3b');
+          p(-4, -11, 9, 6, '#15803d');
+          p(-2, -17, 5, 6, '#16a34a');
+          p(-1, -20, 3, 3, '#4ade80');
+          p(6, -21, 9, 20, '#060911');
+          p(7, -20, 7, 18, '#475569');
+          p(7, -20, 2, 18, '#64748b');
+          p(10, -17, 2, 10, '#00e676');
+          p(8, -14, 6, 2, '#69f0ae');
         } else if (idx === 3) {
-          // IV: Storm-lashed Firth Viaduct arches + pixel lightning bolt
-          p2(-10, -13, 20, 4, '#060911');
-          p2(-9, -12, 18, 2, '#3b82f6');
-          p2(-9, -11, 18, 1, '#1e3a5f');
-          p2(-8, -10, 3, 6, '#1e3a5f');
-          p2(-2, -10, 3, 6, '#1e3a5f');
-          p2(4, -10, 3, 6, '#1e3a5f');
-          p2(2, -21, 2, 3, '#bae6fd');
-          p2(0, -18, 3, 2, '#7dd3fc');
-          p2(1, -16, 2, 3, '#38bdf8');
+          // IV: Storm-lashed Firth Viaduct arches + lightning bolt
+          p(-13, -27, 20, 5, '#0f172a');
+          p(-10, -29, 14, 3, '#1e293b');
+          p(-16, -15, 32, 5, '#060911');
+          p(-15, -14, 30, 3, '#64748b');
+          p(-15, -14, 30, 1, '#cbd5e1');
+          p(-14, -10, 4, 9, '#334155');
+          p(-5, -10, 4, 9, '#334155');
+          p(4, -10, 4, 9, '#334155');
+          p(11, -10, 4, 9, '#334155');
+          p(-10, -10, 5, 2, '#1e293b');
+          p(-1, -10, 5, 2, '#1e293b');
+          p(8, -10, 3, 2, '#1e293b');
+          p(-16, -2, 32, 2, '#38bdf8');
+          p(3, -27, 3, 5, '#e0f2fe');
+          p(1, -22, 4, 2, '#bae6fd');
+          p(2, -20, 3, 5, '#38bdf8');
         } else if (idx === 4) {
-          // V: Old Town battlements + pixel blood moon
-          p2(2, -21, 6, 6, '#991b1b');
-          p2(3, -22, 4, 8, '#dc2626');
-          p2(1, -20, 8, 4, '#dc2626');
-          p2(-9, -13, 14, 8, '#060911');
-          p2(-8, -12, 12, 6, '#4c0519');
-          p2(-8, -14, 2, 2, '#881337');
-          p2(-4, -14, 3, 2, '#881337');
-          p2(1, -14, 3, 2, '#881337');
-          p2(-6, -10, 2, 2, '#f43f5e');
-          p2(-1, -10, 2, 2, '#f43f5e');
+          // V: Old Town battlements + blood moon
+          ctx.fillStyle = 'rgba(220, 38, 38, 0.28)';
+          ctx.beginPath();
+          ctx.arc(8, -21, 9, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#dc2626';
+          ctx.beginPath();
+          ctx.arc(8, -21, 6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#ef4444';
+          ctx.beginPath();
+          ctx.arc(6.5, -22.5, 3.8, 0, Math.PI * 2);
+          ctx.fill();
+          p(-13, -15, 24, 14, '#060911');
+          p(-12, -14, 22, 12, '#4c0519');
+          p(-12, -14, 8, 12, '#6b1028');
+          p(-12, -18, 4, 4, '#881337');
+          p(-5, -18, 4, 4, '#881337');
+          p(2, -18, 4, 4, '#881337');
+          p(-9, -11, 3, 5, '#f43f5e');
+          p(-2, -11, 3, 5, '#fb7185');
+          p(5, -11, 3, 5, '#f43f5e');
         } else if (idx === 5) {
-          // VI: St. Giles Cathedral twin spires & warm amber bell-tower lancets
-          p2(-7, -13, 14, 8, '#060911');
-          p2(-6, -12, 12, 6, '#334155');
-          p2(-6, -17, 3, 5, '#475569');
-          p2(-5, -21, 1, 4, '#94a3b8');
-          p2(3, -17, 3, 5, '#475569');
-          p2(4, -21, 1, 4, '#94a3b8');
-          p2(-1, -10, 2, 4, '#fbbf24');
+          // VI: St. Giles Cathedral (Scottish crown steeple + flanking turrets + amber lancet)
+          p(-12, -14, 24, 13, '#060911');
+          p(-11, -13, 22, 11, '#334155');
+          p(-11, -13, 9, 11, '#475569');
+          p(-11, -20, 4, 7, '#475569');
+          p(-10, -24, 2, 4, '#94a3b8');
+          p(7, -20, 4, 7, '#475569');
+          p(8, -24, 2, 4, '#94a3b8');
+          p(-4, -22, 8, 9, '#64748b');
+          p(-4, -25, 2, 3, '#94a3b8');
+          p(2, -25, 2, 3, '#94a3b8');
+          p(-2, -26, 4, 2, '#cbd5e1');
+          p(-1, -31, 2, 6, '#fde047');
+          p(-3, -29, 6, 2, '#fde047');
+          p(-2, -12, 4, 7, '#d97706');
+          p(-1, -18, 2, 8, '#fbbf24');
+          p(-1, -17, 2, 3, '#fef08a');
         } else {
-          // VII (Hidden): Cracked Abyssal Skull Vault glowing emerald below St. Giles
-          p2(-9, -15, 18, 10, 'rgba(0, 230, 118, 0.28)');
-          p2(-6, -13, 12, 8, '#060911');
-          p2(-5, -12, 10, 6, '#14532d');
-          p2(-2, -11, 4, 5, '#00e676');
-          p2(-3, -15, 6, 2, '#064e3b');
+          // VII (Hidden): Cracked Abyssal Ossuary Crypt beneath St. Giles
+          const g = ctx.createRadialGradient(0, -10, 2, 0, -10, 18);
+          g.addColorStop(0, 'rgba(0, 230, 118, 0.48)');
+          g.addColorStop(1, 'rgba(0, 230, 118, 0)');
+          ctx.fillStyle = g;
+          ctx.fillRect(-18, -28, 36, 30);
+          p(-11, -15, 22, 14, '#060911');
+          p(-10, -14, 20, 12, '#1e293b');
+          p(-8, -16, 16, 2, '#064e3b');
+          p(-3, -17, 6, 4, '#cbd5e1');
+          p(-2, -16, 1, 1, '#060911');
+          p(1, -16, 1, 1, '#060911');
+          p(-4, -10, 8, 8, '#059669');
+          p(-3, -9, 6, 7, '#00e676');
+          p(-2, -8, 4, 5, '#a7f3d0');
+          p(-14, -4, 4, 2, '#00e676');
+          p(10, -5, 4, 2, '#00e676');
         }
         ctx.restore();
       };
 
       const drawPixelDisc = (cx, cy, r, col) => {
         ctx.fillStyle = col;
-        for (let dy = -r; dy <= r; dy += 2) {
-          const dx = Math.floor(Math.sqrt(Math.max(0, r * r - dy * dy)) / 2) * 2;
-          if (dx > 0) ctx.fillRect(cx - dx, cy + dy - 1, dx * 2, 2);
+        for (let dy = -r; dy <= r; dy++) {
+          const dx = Math.round(Math.sqrt(Math.max(0, r * r - dy * dy)));
+          if (dx > 0) ctx.fillRect(cx - dx, cy + dy, dx * 2, 1);
         }
       };
 
@@ -4526,10 +4720,9 @@
         const x = Math.round(cx);
         const y = Math.round(cy);
         if (shouldFlash && Math.floor(this.elapsed * 3) % 2 === 0) {
-          drawPixelDisc(x, y, 18, isSecret ? 'rgba(0, 230, 118, 0.36)' : isNext ? 'rgba(56, 189, 248, 0.34)' : 'rgba(253, 224, 71, 0.34)');
+          drawPixelDisc(x, y, 16, isSecret ? 'rgba(0, 230, 118, 0.36)' : isNext ? 'rgba(56, 189, 248, 0.34)' : 'rgba(253, 224, 71, 0.34)');
         }
-        // Scalloped 8-bit wax-seal lobes around perimeter
-        const outerCol = '#060911';
+        const outerCol = '#050811';
         const rimCol = isSecret
           ? '#34d399'
           : isCompleted ? '#34d399' : isCurrent ? '#fde047' : isNext ? '#7dd3fc' : '#64748b';
@@ -4541,30 +4734,28 @@
           : isCompleted ? '#6ee7b7' : isCurrent ? '#dc2626' : isNext ? '#38bdf8' : '#334155';
 
         ctx.fillStyle = outerCol;
-        [[-14, -2], [10, -2], [-2, -14], [-2, 10], [-11, -11], [7, -11], [-11, 7], [7, 7]].forEach(([ox, oy]) => {
-          ctx.fillRect(x + ox, y + oy, 4, 4);
+        [[-13, -2], [10, -2], [-2, -13], [-2, 10], [-10, -10], [7, -10], [-10, 7], [7, 7]].forEach(([ox, oy]) => {
+          ctx.fillRect(x + ox, y + oy, 3, 3);
         });
-        drawPixelDisc(x, y, 14, outerCol);
-        drawPixelDisc(x, y, 12, rimCol);
-        drawPixelDisc(x, y, 10, faceCol);
-        // Inner wax bevel highlight & shadow
+        drawPixelDisc(x, y, 12, outerCol);
+        drawPixelDisc(x, y, 10, rimCol);
+        drawPixelDisc(x, y, 8, faceCol);
         ctx.fillStyle = hiCol;
-        ctx.fillRect(x - 6, y - 8, 8, 2);
-        ctx.fillRect(x - 8, y - 6, 2, 6);
+        ctx.fillRect(x - 5, y - 6, 6, 2);
+        ctx.fillRect(x - 6, y - 4, 2, 4);
         if (isCompleted) {
-          // Subtle diagonal shatter crack on broken/purified seals
           ctx.fillStyle = '#022c22';
-          ctx.fillRect(x - 8, y - 8, 2, 2);
-          ctx.fillRect(x - 6, y - 6, 2, 2);
-          ctx.fillRect(x + 4, y + 4, 2, 2);
-          ctx.fillRect(x + 6, y + 6, 2, 2);
+          ctx.fillRect(x - 7, y - 7, 2, 2);
+          ctx.fillRect(x - 5, y - 5, 2, 2);
+          ctx.fillRect(x + 3, y + 3, 2, 2);
+          ctx.fillRect(x + 5, y + 5, 2, 2);
         }
 
         ctx.fillStyle = isCompleted ? '#fde047' : '#f8fafc';
-        ctx.font = 'bold 10px "Crimson Pro", Georgia, serif';
+        ctx.font = 'bold 10px "IM Fell English SC", "Cinzel", Georgia, serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(label, x, y + 1);
+        ctx.fillText(label, x, y + 0.5);
       };
 
       nodes.forEach((nd, i) => {
@@ -4576,22 +4767,25 @@
         drawLandmark(i, nd.x, nd.y - 12);
         drawSanctumSeal(nd.x, nd.y, isCompleted, isCurrent, isNext, shouldFlash, isCompleted ? '✓' : levels[i].roman, Boolean(nd.secret));
 
-        // Node Label with pixel drop shadow
-        ctx.font = 'bold 9.5px "Crimson Pro", Georgia, serif';
+        // 17th-century book map node label with crisp shadow
+        ctx.font = 'bold 10.5px "IM Fell English", "Crimson Pro", Georgia, serif';
         ctx.fillStyle = '#020617';
-        ctx.fillText(nd.label, nd.x + 1, nd.y + 23);
-        ctx.fillStyle = isCurrent || isNext ? '#fde047' : isCompleted ? '#6ee7b7' : '#cbd5e1';
-        ctx.fillText(nd.label, nd.x, nd.y + 22);
+        ctx.fillText(nd.label, nd.x + 1, nd.y + 22);
+        ctx.fillStyle = isCurrent || isNext ? '#fde047' : nd.secret ? '#6ee7b7' : isCompleted ? '#6ee7b7' : '#e2e8f0';
+        ctx.fillText(nd.label, nd.x, nd.y + 21);
 
         if (isCurrent) {
           const targetNode = nodes[Math.min(i + 1, nodes.length - 1)];
           const lookDir = i === nodes.length - 1 ? -1 : (targetNode.x >= nd.x ? 1 : -1);
-          const jx = lookDir > 0 ? nd.x - 40 : nd.x + 42;
+          const jx = nd.x + (nd.jSide || (lookDir > 0 ? -1 : 1)) * 38;
+          ctx.save();
+          ctx.translate(jx, nd.y - 26);
+          ctx.scale(0.84, 0.84);
           window.SpriteRenderer.drawJohnathan(
             ctx,
             {
-              x: jx,
-              y: nd.y - 34,
+              x: 0,
+              y: 0,
               dir: lookDir,
               hero: this.options.hero || 'johnathan',
               armor: (this.player && this.player.armor) || this.options.armor || 'iron',
@@ -4601,17 +4795,20 @@
             },
             0
           );
+          ctx.restore();
         }
       });
       ctx.restore();
 
-      // Complete Story Sentence Cleanly in Lower 8-bit Footer Strip
+      // Complete Story Sentence Cleanly in Lower 17th-Century Chronicle Footer
       ctx.save();
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
-      const firstSentence = this.adaptHeroText((focusLvl.story || '').split('. ')[0].trim());
+      const rawStory = this.adaptHeroText((focusLvl.story || '').trim());
+      const maskedStory = rawStory.replace(/\b(St|Mr|Mrs|Dr|Rev|Fr)\.\s/g, '$1.\u00A0');
+      const firstSentence = maskedStory.split('. ')[0].replace(/\u00A0/g, ' ').trim();
       const loreLine = firstSentence.endsWith('.') ? firstSentence : `${firstSentence}.`;
-      ctx.font = 'italic 500 13.5px "Crimson Pro", Georgia, serif';
+      ctx.font = 'italic 14px "IM Fell English", "Crimson Pro", Georgia, serif';
       const maxLoreW = W - 56;
       if (ctx.measureText(loreLine).width <= maxLoreW) {
         ctx.fillStyle = '#020617';
