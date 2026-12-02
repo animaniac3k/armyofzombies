@@ -4325,53 +4325,110 @@
           [276, 174], [286, 178], [396, 140], [406, 142], [456, 108], [466, 112]
         ].forEach(([tx, ty]) => drawPine16(tx, ty));
 
-        // 16-bit Pixel Compass Rose (Top-Left at 64, 106)
+        // High-Resolution 16-Bit Engraved Compass Rose (Top-Left at 64, 104)
         bctx.save();
-        bctx.translate(64, 106);
-        const R = 22;
-        for (let dy = -R; dy <= R; dy += 2) {
-          for (let dx = -R; dx <= R; dx += 2) {
-            const d = Math.hypot(dx, dy);
-            if (d <= R && d >= R - 2.5) {
-              bctx.fillStyle = '#b45309';
-              bctx.fillRect(dx - 1, dy - 1, 2, 2);
-            } else if (d < R - 2.5) {
-              bctx.fillStyle = '#071126';
-              bctx.fillRect(dx - 1, dy - 1, 2, 2);
-            }
-          }
+        bctx.translate(64, 104);
+        const R = 25;
+        bctx.fillStyle = '#040814';
+        bctx.beginPath();
+        bctx.arc(0, 0, R + 3, 0, Math.PI * 2);
+        bctx.fill();
+
+        bctx.strokeStyle = '#b45309';
+        bctx.lineWidth = 2;
+        bctx.beginPath();
+        bctx.arc(0, 0, R, 0, Math.PI * 2);
+        bctx.stroke();
+
+        bctx.strokeStyle = '#fbbf24';
+        bctx.lineWidth = 1;
+        bctx.beginPath();
+        bctx.arc(0, 0, R - 4, 0, Math.PI * 2);
+        bctx.stroke();
+
+        for (let a = 0; a < 16; a++) {
+          const ang = (a * Math.PI) / 8;
+          const r0 = a % 4 === 0 ? R - 5.5 : a % 2 === 0 ? R - 4 : R - 2.5;
+          bctx.strokeStyle = a % 2 === 0 ? '#fde047' : '#78350f';
+          bctx.lineWidth = 1;
+          bctx.beginPath();
+          bctx.moveTo(Math.cos(ang) * r0, Math.sin(ang) * r0);
+          bctx.lineTo(Math.cos(ang) * (R - 0.5), Math.sin(ang) * (R - 0.5));
+          bctx.stroke();
         }
-        for (let i = 1; i <= 14; i++) {
+
+        // Secondary diagonal compass points
+        const diagLen = 17;
+        for (let i = 0; i < 4; i++) {
+          bctx.save();
+          bctx.rotate(Math.PI / 4 + (i * Math.PI) / 2);
+          bctx.fillStyle = '#fbbf24';
+          bctx.beginPath();
+          bctx.moveTo(0, -diagLen);
+          bctx.lineTo(0, 0);
+          bctx.lineTo(-3.2, -3.2);
+          bctx.closePath();
+          bctx.fill();
           bctx.fillStyle = '#92400e';
-          bctx.fillRect(-i, -i, 2, 2);
-          bctx.fillRect(i - 2, -i, 2, 2);
-          bctx.fillRect(-i, i - 2, 2, 2);
-          bctx.fillRect(i - 2, i - 2, 2, 2);
+          bctx.beginPath();
+          bctx.moveTo(0, -diagLen);
+          bctx.lineTo(3.2, -3.2);
+          bctx.lineTo(0, 0);
+          bctx.closePath();
+          bctx.fill();
+          bctx.restore();
         }
-        for (let d = 2; d <= 26; d += 2) {
-          const w = Math.max(2, Math.floor((28 - d) / 6) * 2);
-          bctx.fillStyle = '#fde047';
-          bctx.fillRect(-w, -d, w, 2);
-          bctx.fillRect(-w, d - 2, w, 2);
-          bctx.fillRect(-d, -w, 2, w);
-          bctx.fillRect(d - 2, -w, 2, w);
+
+        // Primary cardinal faceted needles
+        const cardLen = 28;
+        for (let i = 0; i < 4; i++) {
+          bctx.save();
+          bctx.rotate((i * Math.PI) / 2);
+          bctx.fillStyle = i === 0 ? '#fef08a' : '#fde047';
+          bctx.beginPath();
+          bctx.moveTo(0, -cardLen);
+          bctx.lineTo(0, 0);
+          bctx.lineTo(-4.8, -4.8);
+          bctx.closePath();
+          bctx.fill();
           bctx.fillStyle = '#b45309';
-          bctx.fillRect(0, -d, w, 2);
-          bctx.fillRect(0, d - 2, w, 2);
-          bctx.fillRect(-d, 0, 2, w);
-          bctx.fillRect(d - 2, 0, 2, w);
+          bctx.beginPath();
+          bctx.moveTo(0, -cardLen);
+          bctx.lineTo(4.8, -4.8);
+          bctx.lineTo(0, 0);
+          bctx.closePath();
+          bctx.fill();
+          bctx.strokeStyle = '#040814';
+          bctx.lineWidth = 0.7;
+          bctx.beginPath();
+          bctx.moveTo(0, -cardLen);
+          bctx.lineTo(4.8, -4.8);
+          bctx.lineTo(0, 0);
+          bctx.lineTo(-4.8, -4.8);
+          bctx.closePath();
+          bctx.stroke();
+          bctx.restore();
         }
-        bctx.fillStyle = '#fef08a';
-        bctx.fillRect(-3, -3, 6, 6);
+
+        // Center brass boss & jewel highlight
+        bctx.fillStyle = '#040814';
+        bctx.beginPath();
+        bctx.arc(0, 0, 4.5, 0, Math.PI * 2);
+        bctx.fill();
+        bctx.fillStyle = '#fde047';
+        bctx.beginPath();
+        bctx.arc(0, 0, 3.2, 0, Math.PI * 2);
+        bctx.fill();
         bctx.fillStyle = '#ffffff';
-        bctx.fillRect(-2, -2, 2, 2);
-        bctx.font = 'bold 12px "IM Fell English SC", "Cinzel", Georgia, serif';
+        bctx.fillRect(-1.5, -1.5, 1.5, 1.5);
+
+        bctx.font = 'bold 12px "IM Fell English", "Crimson Pro", Georgia, serif';
         bctx.textAlign = 'center';
         bctx.textBaseline = 'middle';
         bctx.fillStyle = '#020617';
-        bctx.fillText('N', 1, -33);
+        bctx.fillText('N', 1, -cardLen - 8);
         bctx.fillStyle = '#fde047';
-        bctx.fillText('N', 0, -34);
+        bctx.fillText('N', 0, -cardLen - 9);
         bctx.restore();
 
         // 16-bit Sea Dragon in the North Sea (x=676, y=312)
@@ -4412,59 +4469,9 @@
         dp(25, -6, 1, 2, '#ef4444');
         bctx.restore();
 
-        // 17th-Century Engraved Folio Plate Border, Degree Scale Ticks & Chronicle Footer Frame
+        // Clean Outer Gold Frame, Corner Studs & Chronicle Footer Separator
         bctx.fillStyle = '#040917';
         bctx.fillRect(0, 388, W, H - 388);
-        bctx.fillRect(0, 0, W, 38);
-
-        // Graduated latitude/longitude degree border around map plate (keeps midnight-navy + gold palette)
-        const plateX = 12;
-        const plateY = 39;
-        const plateW = W - 24;
-        const plateH = 344;
-        bctx.strokeStyle = '#ca8a04';
-        bctx.lineWidth = 1;
-        bctx.strokeRect(plateX + 0.5, plateY + 0.5, plateW - 1, plateH - 1);
-        bctx.strokeRect(plateX + 4.5, plateY + 4.5, plateW - 9, plateH - 9);
-
-        // Alternating degree bars along top & bottom plate margins
-        const stepX = 32;
-        for (let tx = plateX + 5, idx = 0; tx < plateX + plateW - 6; tx += stepX, idx++) {
-          const segW = Math.min(stepX, plateX + plateW - 5 - tx);
-          bctx.fillStyle = idx % 2 === 0 ? '#785109' : '#0b1830';
-          bctx.fillRect(tx, plateY + 1, segW, 3);
-          bctx.fillRect(tx, plateY + plateH - 4, segW, 3);
-        }
-        // Alternating degree bars along left & right plate margins
-        const stepY = 28;
-        for (let ty = plateY + 5, idx = 0; ty < plateY + plateH - 6; ty += stepY, idx++) {
-          const segH = Math.min(stepY, plateY + plateH - 5 - ty);
-          bctx.fillStyle = idx % 2 === 0 ? '#785109' : '#0b1830';
-          bctx.fillRect(plateX + 1, ty, 3, segH);
-          bctx.fillRect(plateX + plateW - 4, ty, 3, segH);
-        }
-
-        // Subtle 17th-century Scala Miliarium (Scale of Miles) in lower-left Irish Sea
-        bctx.save();
-        bctx.fillStyle = '#050c1d';
-        bctx.fillRect(28, 355, 86, 18);
-        bctx.strokeStyle = '#92630a';
-        bctx.lineWidth = 1;
-        bctx.strokeRect(28.5, 355.5, 85, 17);
-        for (let si = 0; si < 5; si++) {
-          bctx.fillStyle = si % 2 === 0 ? '#eab308' : '#1e293b';
-          bctx.fillRect(35 + si * 14, 366, 14, 3);
-        }
-        bctx.fillStyle = '#ca8a04';
-        bctx.fillRect(35, 365, 70, 1);
-        bctx.font = 'bold 8.5px "IM Fell English SC", "Cinzel", Georgia, serif';
-        bctx.fillStyle = '#cbd5e1';
-        bctx.textAlign = 'center';
-        bctx.textBaseline = 'middle';
-        bctx.fillText('SCALA MILIARIUM • L', 71, 361);
-        bctx.restore();
-
-        // Outer cabinet-gold frame & corner brass studs
         bctx.fillStyle = '#ca8a04';
         bctx.fillRect(6, 387, W - 12, 2);
         bctx.fillStyle = '#1e293b';
@@ -4512,28 +4519,28 @@
       drawGeoLabel('Irish Sea', 124, 336, 'rgba(125, 211, 252, 0.84)', true);
       ctx.restore();
 
-      // Header Typography (17th-century book plate title)
+      // Header Typography (17th-century book serif in sentence case)
       ctx.save();
-      ctx.font = 'bold 20px "IM Fell English SC", "Cinzel", Georgia, serif';
+      ctx.font = 'bold 21px "IM Fell English", "Crimson Pro", Georgia, serif';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
       const curLvl = levels[wm.levelIndex];
       const nextIdx = wm.levelIndex + 1;
       const focusLvl = wm.mode === 'end' && levels[nextIdx] ? levels[nextIdx] : curLvl;
       const isDebug = wm.mode === 'debug';
-      const mapTitle = isDebug ? 'DEBUG MAP — SELECT ANY STAGE' : 'PILGRIMAGE MAP';
+      const mapTitle = isDebug ? 'Debug map — select any stage' : 'Pilgrimage map';
       ctx.fillStyle = '#020617';
-      ctx.fillText(mapTitle, 25, 23);
+      ctx.fillText(mapTitle, 25, 25);
       ctx.fillStyle = '#fde047';
-      ctx.fillText(mapTitle, 24, 22);
+      ctx.fillText(mapTitle, 24, 24);
 
       const mapHint = isDebug ? '[←/→, 1–7, or Click Node] Launch  •  [Esc] Title' : 'Press any key to continue';
       ctx.textAlign = 'right';
       ctx.font = '600 11.5px "IM Fell English", "Crimson Pro", Georgia, serif';
       ctx.fillStyle = '#020617';
-      ctx.fillText(mapHint, W - 23, 23);
+      ctx.fillText(mapHint, W - 23, 24);
       ctx.fillStyle = '#cbd5e1';
-      ctx.fillText(mapHint, W - 24, 22);
+      ctx.fillText(mapHint, W - 24, 23);
       ctx.restore();
 
       // 16-Bit Bowed Pilgrimage Trail (cleanly stepped beads, zero 90-degree corner clumps)
@@ -4571,7 +4578,7 @@
         }
       }
 
-      // 16-Bit Pixel-Art Story Landmarks (compact & crisp, never overlapping adjacent labels)
+      // Higher-Resolution 16-Bit Pixel-Art Story Landmarks (crisp 1px bevels, arches & silhouettes)
       const drawLandmark = (idx, x, y) => {
         ctx.save();
         ctx.translate(Math.round(x), Math.round(y));
@@ -4580,112 +4587,184 @@
           ctx.fillRect(x1, y1, w1, h1);
         };
         if (idx === 0) {
-          // I: St. Cuthbert's Kirk (gabled nave, slate steeple, cyan rose window, golden cross)
-          p(-11, -13, 22, 12, '#060911');
-          p(-10, -12, 20, 10, '#334155');
-          p(-10, -12, 7, 10, '#475569');
-          p(-5, -19, 10, 7, '#475569');
-          p(-3, -24, 6, 5, '#64748b');
-          p(-1, -29, 2, 6, '#fde047');
-          p(-3, -27, 6, 2, '#fde047');
-          p(-3, -10, 6, 5, '#0891b2');
-          p(-2, -9, 4, 3, '#4dd0e1');
-          p(-1, -9, 2, 2, '#e0f2fe');
-          p(5, -8, 2, 6, '#1e293b');
-          p(13, -13, 2, 11, '#94a3b8');
-          p(11, -11, 6, 2, '#cbd5e1');
+          // I: St. Cuthbert's Kirk (gabled nave, tapered slate spire, rose window, golden cross, Celtic wheel cross)
+          p(-12, -11, 24, 10, '#060911');
+          p(-11, -10, 22, 8, '#334155');
+          p(-11, -10, 8, 8, '#475569');
+          // Pitched nave gable & roof eaves
+          p(-12, -12, 24, 2, '#1e293b');
+          p(-9, -14, 18, 2, '#334155');
+          // Tapered belfry & spire
+          p(-5, -20, 10, 8, '#060911');
+          p(-4, -19, 8, 7, '#475569');
+          p(-4, -19, 3, 7, '#64748b');
+          p(-3, -24, 6, 5, '#475569');
+          p(-2, -27, 4, 3, '#64748b');
+          p(-1, -29, 2, 2, '#94a3b8');
+          // Golden cross finial
+          p(-1, -34, 2, 6, '#fde047');
+          p(-3, -32, 6, 2, '#fde047');
+          // Glowing cyan rose window & gothic door
+          p(-3, -10, 6, 5, '#083344');
+          p(-2, -9, 4, 3, '#06b6d4');
+          p(-1, -9, 2, 3, '#67e8f9');
+          p(-2, -8, 4, 1, '#cffafe');
+          p(5, -8, 3, 6, '#0f172a');
+          p(6, -7, 1, 5, '#1e293b');
+          // Tilted Celtic wheel cross in churchyard
+          p(14, -14, 2, 12, '#64748b');
+          p(14, -14, 1, 12, '#cbd5e1');
+          p(12, -12, 6, 2, '#94a3b8');
+          p(13, -13, 4, 4, 'rgba(148,163,184,0.35)');
         } else if (idx === 1) {
-          // II: Blazing Crossmoor Tudor cottage & flickering flames
-          p(-12, -13, 24, 12, '#060911');
-          p(-11, -12, 22, 10, '#78350f');
-          p(-11, -12, 9, 10, '#92400e');
-          p(-11, -12, 22, 2, '#291206');
-          p(-1, -12, 2, 10, '#291206');
-          p(-13, -15, 26, 3, '#7f1d1d');
-          p(-10, -18, 20, 3, '#991b1b');
-          p(-6, -20, 12, 2, '#b91c1c');
-          p(-8, -9, 5, 4, '#fb923c');
-          p(-7, -8, 3, 2, '#fef08a');
-          p(3, -9, 5, 4, '#f97316');
-          p(4, -8, 3, 2, '#fde047');
+          // II: Blazing Crossmoor Tudor cottage (steep gable, timber framing, firelit panes, dynamic flames & smoke)
+          p(-13, -12, 26, 11, '#060911');
+          p(-12, -11, 24, 9, '#78350f');
+          p(-12, -11, 9, 9, '#92400e');
+          // Timber beams
+          p(-12, -11, 24, 1, '#291206');
+          p(-12, -6, 24, 1, '#291206');
+          p(-1, -11, 2, 9, '#291206');
+          // Steep stepped pitched roof + chimney
+          p(-14, -14, 28, 3, '#7f1d1d');
+          p(-12, -16, 24, 2, '#991b1b');
+          p(-9, -18, 18, 2, '#b91c1c');
+          p(-6, -20, 12, 2, '#dc2626');
+          p(-3, -21, 6, 1, '#ef4444');
+          p(6, -22, 3, 5, '#475569');
+          // Multi-pane glowing windows
+          p(-9, -10, 6, 4, '#451a03');
+          p(-8, -9, 4, 2, '#fb923c');
+          p(-7, -9, 2, 2, '#fef08a');
+          p(3, -10, 6, 4, '#451a03');
+          p(4, -9, 4, 2, '#f97316');
+          p(5, -9, 2, 2, '#fde047');
+          // Flickering flames & rising smoke
           const fShift = Math.floor(this.elapsed * 6) % 2;
-          p(-3, -24 - fShift, 6, 4, '#dc2626');
-          p(-2, -26 + fShift, 4, 4, '#f97316');
-          p(-1, -28 - fShift, 2, 3, '#fde047');
-          p(2, -31 - fShift, 3, 2, 'rgba(148,163,184,0.55)');
+          p(-4, -24 - fShift, 7, 4, '#dc2626');
+          p(-3, -26 + fShift, 5, 4, '#f97316');
+          p(-2, -28 - fShift, 3, 3, '#fde047');
+          p(-1, -29 - fShift, 1, 2, '#fef9c3');
+          p(2, -32 - fShift, 3, 2, 'rgba(148,163,184,0.55)');
+          p(5, -35 - fShift, 3, 2, 'rgba(148,163,184,0.35)');
         } else if (idx === 2) {
-          // III: Blackwood pines + glowing emerald rune monolith
-          p(-13, -5, 10, 4, '#064e3b');
-          p(-11, -10, 8, 5, '#14532d');
-          p(-9, -15, 4, 5, '#15803d');
-          p(-5, -5, 11, 4, '#064e3b');
-          p(-4, -11, 9, 6, '#15803d');
-          p(-2, -17, 5, 6, '#16a34a');
-          p(-1, -20, 3, 3, '#4ade80');
-          p(6, -21, 9, 20, '#060911');
-          p(7, -20, 7, 18, '#475569');
-          p(7, -20, 2, 18, '#64748b');
-          p(10, -17, 2, 10, '#00e676');
-          p(8, -14, 6, 2, '#69f0ae');
+          // III: Blackwood ancient pines + carved glowing emerald rune monolith
+          // Tapered multi-bough pine 1
+          p(-14, -4, 9, 2, '#064e3b');
+          p(-13, -7, 7, 3, '#14532d');
+          p(-12, -10, 5, 3, '#15803d');
+          p(-11, -13, 3, 3, '#16a34a');
+          p(-10, -15, 1, 2, '#22c55e');
+          p(-10, -2, 1, 2, '#451a03');
+          // Tapered multi-bough pine 2
+          p(-6, -3, 11, 2, '#064e3b');
+          p(-5, -6, 9, 3, '#065f46');
+          p(-4, -10, 7, 4, '#15803d');
+          p(-3, -14, 5, 4, '#16a34a');
+          p(-2, -17, 3, 3, '#22c55e');
+          p(-1, -19, 1, 2, '#4ade80');
+          p(-1, -1, 2, 2, '#451a03');
+          // Beveled standing rune monolith
+          p(6, -22, 10, 21, '#060911');
+          p(7, -21, 8, 19, '#334155');
+          p(7, -21, 5, 19, '#475569');
+          p(7, -21, 2, 19, '#64748b');
+          p(8, -22, 6, 1, '#94a3b8');
+          // Glowing emerald rune carving
+          p(10, -18, 2, 12, '#00e676');
+          p(8, -15, 6, 2, '#69f0ae');
+          p(9, -11, 4, 1, '#a7f3d0');
         } else if (idx === 3) {
-          // IV: Storm-lashed Firth Viaduct arches + lightning bolt
-          p(-13, -27, 20, 5, '#0f172a');
-          p(-10, -29, 14, 3, '#1e293b');
-          p(-16, -15, 32, 5, '#060911');
-          p(-15, -14, 30, 3, '#64748b');
-          p(-15, -14, 30, 1, '#cbd5e1');
-          p(-14, -10, 4, 9, '#334155');
-          p(-5, -10, 4, 9, '#334155');
-          p(4, -10, 4, 9, '#334155');
-          p(11, -10, 4, 9, '#334155');
-          p(-10, -10, 5, 2, '#1e293b');
-          p(-1, -10, 5, 2, '#1e293b');
-          p(8, -10, 3, 2, '#1e293b');
-          p(-16, -2, 32, 2, '#38bdf8');
-          p(3, -27, 3, 5, '#e0f2fe');
-          p(1, -22, 4, 2, '#bae6fd');
-          p(2, -20, 3, 5, '#38bdf8');
+          // IV: Storm-lashed Firth Viaduct (true curved stone arches, coping parapet, storm cloud & lightning)
+          p(-14, -27, 22, 4, '#0f172a');
+          p(-11, -30, 15, 3, '#1e293b');
+          p(-8, -31, 9, 2, '#334155');
+          // Viaduct deck & coping stone
+          p(-17, -15, 34, 5, '#060911');
+          p(-16, -14, 32, 3, '#475569');
+          p(-16, -14, 32, 1, '#cbd5e1');
+          // Stone piers & true curved arch cutouts
+          const piers = [-15, -6, 3, 12];
+          piers.forEach((pxP) => {
+            p(pxP, -11, 4, 10, '#060911');
+            p(pxP + 1, -11, 2, 10, '#475569');
+            p(pxP + 1, -11, 1, 10, '#64748b');
+          });
+          [-11, -2, 7].forEach((ax) => {
+            p(ax, -11, 5, 2, '#334155');
+            p(ax, -9, 1, 2, '#1e293b');
+            p(ax + 4, -9, 1, 2, '#1e293b');
+          });
+          // Firth waves at pier bases
+          p(-17, -2, 34, 1, '#38bdf8');
+          p(-15, -1, 30, 1, '#1d4ed8');
+          // Crisp forked lightning bolt
+          p(3, -27, 2, 4, '#e0f2fe');
+          p(1, -23, 3, 2, '#bae6fd');
+          p(2, -21, 2, 4, '#7dd3fc');
+          p(0, -17, 2, 3, '#38bdf8');
         } else if (idx === 4) {
-          // V: Old Town battlements + blood moon
+          // V: Old Town battlements + shaded cratered Blood Moon
           ctx.fillStyle = 'rgba(220, 38, 38, 0.28)';
           ctx.beginPath();
-          ctx.arc(8, -21, 9, 0, Math.PI * 2);
+          ctx.arc(9, -22, 9.5, 0, Math.PI * 2);
           ctx.fill();
-          ctx.fillStyle = '#dc2626';
+          ctx.fillStyle = '#b91c1c';
           ctx.beginPath();
-          ctx.arc(8, -21, 6, 0, Math.PI * 2);
+          ctx.arc(9, -22, 6.2, 0, Math.PI * 2);
           ctx.fill();
           ctx.fillStyle = '#ef4444';
-          ctx.beginPath();
-          ctx.arc(6.5, -22.5, 3.8, 0, Math.PI * 2);
-          ctx.fill();
-          p(-13, -15, 24, 14, '#060911');
-          p(-12, -14, 22, 12, '#4c0519');
-          p(-12, -14, 8, 12, '#6b1028');
-          p(-12, -18, 4, 4, '#881337');
-          p(-5, -18, 4, 4, '#881337');
-          p(2, -18, 4, 4, '#881337');
-          p(-9, -11, 3, 5, '#f43f5e');
-          p(-2, -11, 3, 5, '#fb7185');
-          p(5, -11, 3, 5, '#f43f5e');
+          bctxArcSafe(ctx, 7.5, -23.5, 4);
+          p(9, -21, 2, 2, '#991b1b');
+          p(6, -24, 1, 1, '#fca5a5');
+          // Edinburgh Tolbooth & Castle battlements
+          p(-14, -14, 26, 13, '#060911');
+          p(-13, -13, 24, 11, '#4c0519');
+          p(-13, -13, 9, 11, '#6b1028');
+          p(-13, -14, 24, 1, '#9f1239');
+          // Crenellations + watchtower turret
+          p(-13, -17, 3, 3, '#881337');
+          p(-8, -17, 3, 3, '#881337');
+          p(-3, -17, 3, 3, '#881337');
+          p(2, -17, 4, 3, '#881337');
+          p(8, -17, 3, 3, '#881337');
+          p(-10, -21, 5, 4, '#6b1028');
+          p(-9, -24, 3, 3, '#9f1239');
+          p(-8, -26, 1, 2, '#fda4af');
+          // Pointed crimson lancet windows
+          p(-10, -10, 3, 5, '#f43f5e');
+          p(-9, -11, 1, 1, '#fda4af');
+          p(-2, -10, 3, 5, '#fb7185');
+          p(-1, -11, 1, 1, '#fecdd3');
+          p(5, -10, 3, 5, '#f43f5e');
         } else if (idx === 5) {
-          // VI: St. Giles Cathedral (Scottish crown steeple + flanking turrets + amber lancet)
-          p(-12, -14, 24, 13, '#060911');
-          p(-11, -13, 22, 11, '#334155');
-          p(-11, -13, 9, 11, '#475569');
-          p(-11, -20, 4, 7, '#475569');
-          p(-10, -24, 2, 4, '#94a3b8');
-          p(7, -20, 4, 7, '#475569');
-          p(8, -24, 2, 4, '#94a3b8');
-          p(-4, -22, 8, 9, '#64748b');
-          p(-4, -25, 2, 3, '#94a3b8');
-          p(2, -25, 2, 3, '#94a3b8');
-          p(-2, -26, 4, 2, '#cbd5e1');
-          p(-1, -31, 2, 6, '#fde047');
-          p(-3, -29, 6, 2, '#fde047');
-          p(-2, -12, 4, 7, '#d97706');
+          // VI: St. Giles Cathedral (Iconic Scottish Crown Steeple + gothic lancets + golden finial)
+          p(-13, -13, 26, 12, '#060911');
+          p(-12, -12, 24, 10, '#334155');
+          p(-12, -12, 10, 10, '#475569');
+          // Flanking gothic buttresses + pinnacles
+          p(-12, -19, 4, 7, '#475569');
+          p(-11, -23, 2, 4, '#94a3b8');
+          p(-10, -25, 1, 2, '#cbd5e1');
+          p(8, -19, 4, 7, '#334155');
+          p(9, -23, 2, 4, '#64748b');
+          p(9, -25, 1, 2, '#94a3b8');
+          // Central lantern tower & Scottish open crown flying arches
+          p(-5, -21, 10, 9, '#475569');
+          p(-4, -21, 4, 9, '#64748b');
+          p(-5, -24, 2, 3, '#94a3b8');
+          p(3, -24, 2, 3, '#94a3b8');
+          p(-3, -26, 6, 2, '#cbd5e1');
+          p(-1, -28, 2, 3, '#e2e8f0');
+          // Golden crown-spire cross
+          p(-1, -33, 2, 6, '#fde047');
+          p(-3, -31, 6, 2, '#fde047');
+          // Glowing amber stained-glass lancet & arched doorway
+          p(-2, -11, 4, 7, '#b45309');
           p(-1, -18, 2, 8, '#fbbf24');
           p(-1, -17, 2, 3, '#fef08a');
+          p(-8, -9, 2, 4, '#f59e0b');
+          p(6, -9, 2, 4, '#f59e0b');
         } else {
           // VII (Hidden): Cracked Abyssal Ossuary Crypt beneath St. Giles
           const g = ctx.createRadialGradient(0, -10, 2, 0, -10, 18);
@@ -4693,35 +4772,48 @@
           g.addColorStop(1, 'rgba(0, 230, 118, 0)');
           ctx.fillStyle = g;
           ctx.fillRect(-18, -28, 36, 30);
-          p(-11, -15, 22, 14, '#060911');
-          p(-10, -14, 20, 12, '#1e293b');
-          p(-8, -16, 16, 2, '#064e3b');
-          p(-3, -17, 6, 4, '#cbd5e1');
+          p(-12, -15, 24, 14, '#060911');
+          p(-11, -14, 22, 12, '#1e293b');
+          p(-11, -14, 8, 12, '#334155');
+          p(-9, -16, 18, 2, '#064e3b');
+          // Skull keystone
+          p(-3, -18, 6, 5, '#cbd5e1');
+          p(-2, -17, 4, 3, '#e2e8f0');
           p(-2, -16, 1, 1, '#060911');
           p(1, -16, 1, 1, '#060911');
+          p(-1, -14, 2, 1, '#060911');
+          // Glowing emerald chasm archway
           p(-4, -10, 8, 8, '#059669');
-          p(-3, -9, 6, 7, '#00e676');
-          p(-2, -8, 4, 5, '#a7f3d0');
-          p(-14, -4, 4, 2, '#00e676');
-          p(10, -5, 4, 2, '#00e676');
+          p(-3, -11, 6, 9, '#00e676');
+          p(-2, -9, 4, 6, '#a7f3d0');
+          p(-15, -4, 4, 1, '#00e676');
+          p(11, -5, 4, 1, '#00e676');
         }
         ctx.restore();
       };
 
-      const drawPixelDisc = (cx, cy, r, col) => {
-        ctx.fillStyle = col;
-        for (let dy = -r; dy <= r; dy++) {
-          const dx = Math.round(Math.sqrt(Math.max(0, r * r - dy * dy)));
-          if (dx > 0) ctx.fillRect(cx - dx, cy + dy, dx * 2, 1);
-        }
+      const bctxArcSafe = (c, ax, ay, ar) => {
+        c.beginPath();
+        c.arc(ax, ay, ar, 0, Math.PI * 2);
+        c.fill();
       };
 
       const drawSanctumSeal = (cx, cy, isCompleted, isCurrent, isNext, shouldFlash, label, isSecret = false) => {
         const x = Math.round(cx);
         const y = Math.round(cy);
         if (shouldFlash && Math.floor(this.elapsed * 3) % 2 === 0) {
-          drawPixelDisc(x, y, 16, isSecret ? 'rgba(0, 230, 118, 0.36)' : isNext ? 'rgba(56, 189, 248, 0.34)' : 'rgba(253, 224, 71, 0.34)');
+          const glowCol = isSecret
+            ? 'rgba(0, 230, 118, 0.36)'
+            : isNext
+              ? 'rgba(56, 189, 248, 0.34)'
+              : 'rgba(253, 224, 71, 0.36)';
+          const g = ctx.createRadialGradient(x, y, 4, x, y, 20);
+          g.addColorStop(0, glowCol);
+          g.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = g;
+          bctxArcSafe(ctx, x, y, 20);
         }
+
         const outerCol = '#050811';
         const rimCol = isSecret
           ? '#34d399'
@@ -4733,28 +4825,55 @@
           ? '#00e676'
           : isCompleted ? '#6ee7b7' : isCurrent ? '#dc2626' : isNext ? '#38bdf8' : '#334155';
 
+        // 12-lobe scalloped 16-bit wax seal perimeter
         ctx.fillStyle = outerCol;
-        [[-13, -2], [10, -2], [-2, -13], [-2, 10], [-10, -10], [7, -10], [-10, 7], [7, 7]].forEach(([ox, oy]) => {
-          ctx.fillRect(x + ox, y + oy, 3, 3);
-        });
-        drawPixelDisc(x, y, 12, outerCol);
-        drawPixelDisc(x, y, 10, rimCol);
-        drawPixelDisc(x, y, 8, faceCol);
-        ctx.fillStyle = hiCol;
-        ctx.fillRect(x - 5, y - 6, 6, 2);
-        ctx.fillRect(x - 6, y - 4, 2, 4);
+        for (let a = 0; a < 12; a++) {
+          const ang = (a * Math.PI) / 6;
+          bctxArcSafe(ctx, x + Math.cos(ang) * 11, y + Math.sin(ang) * 11, 2.7);
+        }
+        bctxArcSafe(ctx, x, y, 12.6);
+
+        ctx.fillStyle = rimCol;
+        for (let a = 0; a < 12; a++) {
+          const ang = (a * Math.PI) / 6;
+          bctxArcSafe(ctx, x + Math.cos(ang) * 9.8, y + Math.sin(ang) * 9.8, 1.8);
+        }
+        bctxArcSafe(ctx, x, y, 10.6);
+
+        // Recessed inner groove + radial wax face
+        ctx.fillStyle = outerCol;
+        bctxArcSafe(ctx, x, y, 8.9);
+
+        const waxGrad = ctx.createRadialGradient(x - 2.5, y - 2.5, 1, x, y, 9);
+        waxGrad.addColorStop(0, hiCol);
+        waxGrad.addColorStop(1, faceCol);
+        ctx.fillStyle = waxGrad;
+        bctxArcSafe(ctx, x, y, 8.2);
+
+        // Crisp curved specular wax bevel
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.arc(x, y, 6.8, Math.PI * 1.08, Math.PI * 1.62);
+        ctx.stroke();
+
         if (isCompleted) {
-          ctx.fillStyle = '#022c22';
-          ctx.fillRect(x - 7, y - 7, 2, 2);
-          ctx.fillRect(x - 5, y - 5, 2, 2);
-          ctx.fillRect(x + 3, y + 3, 2, 2);
-          ctx.fillRect(x + 5, y + 5, 2, 2);
+          ctx.strokeStyle = '#022c22';
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.moveTo(x - 6.5, y - 6.5);
+          ctx.lineTo(x - 3, y - 3);
+          ctx.moveTo(x + 3.5, y + 3.5);
+          ctx.lineTo(x + 6.5, y + 6.5);
+          ctx.stroke();
         }
 
-        ctx.fillStyle = isCompleted ? '#fde047' : '#f8fafc';
         ctx.font = 'bold 10px "IM Fell English SC", "Cinzel", Georgia, serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#020617';
+        ctx.fillText(label, x + 0.7, y + 1.2);
+        ctx.fillStyle = isCompleted ? '#fde047' : '#f8fafc';
         ctx.fillText(label, x, y + 0.5);
       };
 
