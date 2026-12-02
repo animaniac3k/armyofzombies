@@ -653,7 +653,8 @@
       p.smiteTimer = 0.45;
       p.invulnTimer = Math.max(p.invulnTimer, 0.5);
       SFX.smite();
-      this.spawnBurst(p.x, p.y + 20, '#fde047', 28);
+      this.spawnBurst(p.x, p.y + 20, '#fde047', 24);
+      this.spawnBurst(p.x, p.y + 18, '#34d399', 12);
       // Destroy enemy projectiles & damage all visible enemies
       this.projectiles = this.projectiles.filter((pr) => pr.friendly);
       this.enemies.forEach((en) => {
@@ -2535,14 +2536,6 @@
               p.smiteCharge = Math.min(1, +(prev + 0.05).toFixed(4));
               if (prev >= 1) this.score += 150;
               this.spawnBurst(pk.x, pk.y, '#fde047', 12);
-              const collected = Math.min(20, Math.round(p.smiteCharge * 20));
-              this.floatingTexts.push({
-                x: pk.x,
-                y: pk.y - 12,
-                text: p.smiteCharge >= 1 ? 'SMITE READY!' : `+SMITE (${collected}/20)`,
-                color: '#fde047',
-                life: 0.9
-              });
             } else {
               this.equipPickedWeapon(pk.kind);
               this.score += pk.kind === 'daggers' ? 300 : 200;
@@ -4895,6 +4888,7 @@
           weapons: this.unlockedWeapons,
           timeLeft: Math.ceil(this.timeLeft),
           smiteCharge: this.player.smiteCharge,
+          time: this.elapsed,
           progress,
           bossHpRatio: this.bossActive && this.boss ? this.boss.hp / this.boss.maxHp : null
         },

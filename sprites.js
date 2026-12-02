@@ -306,7 +306,7 @@ window.SpriteRenderer = (() => {
       ctx.globalAlpha *= 0.45;
     }
 
-    // Rosary Smite radial burst: translucent expanding sacred aura only (no crisp outer rings)
+    // Spirit Smite radial burst: expanding golden-jade aura & freed companion wisps
     if (player.smiteTimer > 0 || player.state === 'smite') {
       const prog = player.smiteTimer > 0
         ? Math.max(0, Math.min(1, 1 - player.smiteTimer / 0.45))
@@ -317,13 +317,30 @@ window.SpriteRenderer = (() => {
 
       const auraR = 165 + prog * 115;
       const auraGrad = ctx.createRadialGradient(0, 0, 12, 0, 0, auraR);
-      auraGrad.addColorStop(0, `rgba(254, 240, 138, ${(0.22 * fade).toFixed(3)})`);
-      auraGrad.addColorStop(0.48, `rgba(253, 224, 71, ${(0.105 * fade).toFixed(3)})`);
+      auraGrad.addColorStop(0, `rgba(254, 240, 138, ${(0.24 * fade).toFixed(3)})`);
+      auraGrad.addColorStop(0.38, `rgba(52, 211, 153, ${(0.12 * fade).toFixed(3)})`);
+      auraGrad.addColorStop(0.7, `rgba(253, 224, 71, ${(0.08 * fade).toFixed(3)})`);
       auraGrad.addColorStop(1, 'rgba(253, 224, 71, 0)');
       ctx.fillStyle = auraGrad;
       ctx.beginPath();
       ctx.arc(0, 0, auraR, 0, Math.PI * 2);
       ctx.fill();
+
+      // Freed good spirits surging outward from Johnathan
+      const wispDist = 28 + prog * 115;
+      for (let i = 0; i < 6; i++) {
+        const ang = (Math.PI * 2 * i) / 6 + prog * 1.1;
+        const wx = Math.cos(ang) * wispDist;
+        const wy = Math.sin(ang) * wispDist * 0.72 - prog * 12;
+        const wg = ctx.createRadialGradient(wx, wy, 0.5, wx, wy, 9);
+        wg.addColorStop(0, `rgba(255, 255, 255, ${(0.85 * fade).toFixed(3)})`);
+        wg.addColorStop(0.45, i % 2 === 0 ? `rgba(253, 224, 71, ${(0.55 * fade).toFixed(3)})` : `rgba(52, 211, 153, ${(0.55 * fade).toFixed(3)})`);
+        wg.addColorStop(1, 'rgba(253, 224, 71, 0)');
+        ctx.fillStyle = wg;
+        ctx.beginPath();
+        ctx.arc(wx, wy, 9, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
     }
 
@@ -805,96 +822,6 @@ window.SpriteRenderer = (() => {
     ctx.textAlign = 'left';
     ctx.imageSmoothingEnabled = false;
 
-    // Circular Saint's Reliquary Gem Smite Medallion next to Weapon Slots
-    const smiteCharge = Math.max(0, Math.min(1, hud.smiteCharge ?? 1));
-    const smiteReady = smiteCharge >= 1;
-    const rx = 84;
-    const ry = 23;
-    const rr = 12;
-
-    ctx.save();
-    ctx.imageSmoothingEnabled = true;
-    ctx.fillStyle = 'rgba(8, 12, 24, 0.85)';
-    ctx.beginPath();
-    ctx.arc(rx, ry, rr, 0, Math.PI * 2);
-    ctx.fill();
-
-    if (smiteCharge > 0) {
-      const endAng = -Math.PI / 2 + Math.PI * 2 * smiteCharge;
-      ctx.fillStyle = smiteReady ? 'rgba(253, 224, 71, 0.56)' : 'rgba(180, 83, 9, 0.40)';
-      ctx.beginPath();
-      ctx.moveTo(rx, ry);
-      ctx.arc(rx, ry, rr - 1, -Math.PI / 2, endAng);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.strokeStyle = smiteReady ? '#fde047' : '#f59e0b';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(rx, ry, rr, -Math.PI / 2, endAng);
-      ctx.stroke();
-    }
-
-    ctx.strokeStyle = smiteReady ? '#fde047' : 'rgba(148, 163, 184, 0.45)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.arc(rx, ry, rr, 0, Math.PI * 2);
-    ctx.stroke();
-
-    // Ornate Reliquary Filigree Prongs & Faceted Crimson Saint's Gem (Zero Cross)
-    const prongCol = smiteReady ? '#fef08a' : '#ca8a04';
-    ctx.fillStyle = prongCol;
-    ctx.fillRect(rx - 1, ry - 8, 2, 2);
-    ctx.fillRect(rx - 1, ry + 6, 2, 2);
-    ctx.fillRect(rx - 8, ry - 1, 2, 2);
-    ctx.fillRect(rx + 6, ry - 1, 2, 2);
-
-    ctx.fillStyle = smiteReady ? '#b91c1c' : '#7f1d1d';
-    ctx.strokeStyle = smiteReady ? '#fef08a' : '#d97706';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(rx - 3, ry - 6);
-    ctx.lineTo(rx + 3, ry - 6);
-    ctx.lineTo(rx + 6, ry - 3);
-    ctx.lineTo(rx + 6, ry + 3);
-    ctx.lineTo(rx + 3, ry + 6);
-    ctx.lineTo(rx - 3, ry + 6);
-    ctx.lineTo(rx - 6, ry + 3);
-    ctx.lineTo(rx - 6, ry - 3);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Inner crystal facet & top-left highlight gleam
-    ctx.fillStyle = smiteReady ? '#ef4444' : '#991b1b';
-    ctx.beginPath();
-    ctx.moveTo(rx - 2, ry - 4);
-    ctx.lineTo(rx + 2, ry - 4);
-    ctx.lineTo(rx + 4, ry - 2);
-    ctx.lineTo(rx + 4, ry + 2);
-    ctx.lineTo(rx + 2, ry + 4);
-    ctx.lineTo(rx - 2, ry + 4);
-    ctx.lineTo(rx - 4, ry + 2);
-    ctx.lineTo(rx - 4, ry - 2);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.imageSmoothingEnabled = false;
-    ctx.fillStyle = smiteReady ? '#fca5a5' : '#dc2626';
-    ctx.fillRect(rx - 3, ry - 3, 3, 3);
-    ctx.fillStyle = smiteReady ? '#ffffff' : '#fecaca';
-    ctx.fillRect(rx - 2, ry - 2, 2, 2);
-
-    ctx.imageSmoothingEnabled = true;
-    ctx.font = 'bold 8px "Crimson Pro", Georgia, serif';
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#020617';
-    ctx.fillText('[E]', rx + 1, 38);
-    ctx.fillStyle = smiteReady ? '#fde047' : 'rgba(148, 163, 184, 0.55)';
-    ctx.fillText('[E]', rx, 37);
-    ctx.textAlign = 'left';
-    ctx.restore();
-
     // Uncluttered Lives Counter: Crimson Heart × N
     drawHeartIcon(ctx, 110, 17);
 
@@ -956,14 +883,207 @@ window.SpriteRenderer = (() => {
     ctx.restore();
   }
 
+  // Circular Golden-Jade Winged Soul Crest Smite Medallion (animated shine when ready)
+  function drawSmiteMedallion(ctx, hud, t) {
+    const smiteCharge = Math.max(0, Math.min(1, hud.smiteCharge ?? 1));
+    const smiteReady = smiteCharge >= 1;
+    const rx = 84;
+    const ry = 23;
+    const rr = 12;
+
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    ctx.textBaseline = 'top';
+
+    if (smiteReady) {
+      const pulse = 0.5 + 0.5 * Math.sin(t * 4.5);
+      const glow = ctx.createRadialGradient(rx, ry, rr * 0.55, rx, ry, rr + 5 + pulse * 2);
+      glow.addColorStop(0, `rgba(253, 224, 71, ${(0.36 + pulse * 0.18).toFixed(3)})`);
+      glow.addColorStop(0.6, `rgba(16, 185, 129, ${(0.24 + pulse * 0.12).toFixed(3)})`);
+      glow.addColorStop(1, 'rgba(16, 185, 129, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(rx, ry, rr + 7, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.fillStyle = 'rgba(8, 12, 24, 0.9)';
+    ctx.beginPath();
+    ctx.arc(rx, ry, rr, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (smiteCharge > 0) {
+      const endAng = -Math.PI / 2 + Math.PI * 2 * smiteCharge;
+      ctx.fillStyle = smiteReady ? 'rgba(253, 224, 71, 0.38)' : 'rgba(250, 204, 21, 0.25)';
+      ctx.beginPath();
+      ctx.moveTo(rx, ry);
+      ctx.arc(rx, ry, rr - 1, -Math.PI / 2, endAng);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = smiteReady ? '#fde047' : '#facc15';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(rx, ry, rr, -Math.PI / 2, endAng);
+      ctx.stroke();
+    }
+
+    ctx.strokeStyle = smiteReady ? '#fef08a' : 'rgba(148, 163, 184, 0.45)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(rx, ry, rr, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Golden-Jade Winged Soul Crest (V2)
+    const bob = smiteReady ? Math.sin(t * 4.2) * 0.55 : 0;
+    const aura = ctx.createRadialGradient(rx, ry - 0.5, 1, rx, ry - 0.5, 9);
+    aura.addColorStop(0, smiteReady ? 'rgba(253, 224, 71, 0.72)' : 'rgba(253, 224, 71, 0.42)');
+    aura.addColorStop(0.55, smiteReady ? 'rgba(16, 185, 129, 0.40)' : 'rgba(16, 185, 129, 0.24)');
+    aura.addColorStop(1, 'rgba(16, 185, 129, 0)');
+    ctx.fillStyle = aura;
+    ctx.beginPath();
+    ctx.arc(rx, ry - 0.5, 9, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Emerald outer spirit wings
+    ctx.fillStyle = smiteReady ? '#10b981' : '#059669';
+    ctx.beginPath();
+    ctx.moveTo(rx, ry + 6.8);
+    ctx.quadraticCurveTo(rx - 9.0, ry + 4.0, rx - 8.2, ry - 3.8);
+    ctx.quadraticCurveTo(rx - 5.0, ry + 0.4, rx - 1.2, ry + 3.4);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(rx, ry + 6.8);
+    ctx.quadraticCurveTo(rx + 9.0, ry + 4.0, rx + 8.2, ry - 3.8);
+    ctx.quadraticCurveTo(rx + 5.0, ry + 0.4, rx + 1.2, ry + 3.4);
+    ctx.closePath();
+    ctx.fill();
+
+    // Vivid yellow-gold inner feathers
+    ctx.fillStyle = smiteReady ? '#fde047' : '#eab308';
+    ctx.beginPath();
+    ctx.moveTo(rx - 1.3, ry + 4.2);
+    ctx.quadraticCurveTo(rx - 6.8, ry + 1.8, rx - 6.3, ry - 2.6);
+    ctx.quadraticCurveTo(rx - 3.8, ry + 0.5, rx - 1.0, ry + 2.4);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(rx + 1.3, ry + 4.2);
+    ctx.quadraticCurveTo(rx + 6.8, ry + 1.8, rx + 6.3, ry - 2.6);
+    ctx.quadraticCurveTo(rx + 3.8, ry + 0.5, rx + 1.0, ry + 2.4);
+    ctx.closePath();
+    ctx.fill();
+
+    // Pale gold wingtip accents
+    ctx.fillStyle = smiteReady ? '#fef9c3' : '#fde047';
+    ctx.beginPath();
+    ctx.arc(rx - 7.4, ry - 3.0, 1.05, 0, Math.PI * 2);
+    ctx.arc(rx + 7.4, ry - 3.0, 1.05, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Multi-tone golden-white spirit soul flame
+    const wy = ry - 0.5 + bob;
+    ctx.fillStyle = '#f59e0b';
+    ctx.beginPath();
+    ctx.moveTo(rx, wy - 5.1);
+    ctx.quadraticCurveTo(rx + 3.6, wy + 0.4, rx, wy + 4.1);
+    ctx.quadraticCurveTo(rx - 3.6, wy + 0.4, rx, wy - 5.1);
+    ctx.fill();
+
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath();
+    ctx.moveTo(rx, wy - 3.6);
+    ctx.quadraticCurveTo(rx + 2.3, wy + 0.4, rx, wy + 3.0);
+    ctx.quadraticCurveTo(rx - 2.3, wy + 0.4, rx, wy - 3.6);
+    ctx.fill();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.moveTo(rx, wy - 1.9);
+    ctx.quadraticCurveTo(rx + 1.2, wy + 0.5, rx, wy + 1.9);
+    ctx.quadraticCurveTo(rx - 1.2, wy + 0.5, rx, wy - 1.9);
+    ctx.fill();
+
+    // Crown of 3 ascending yellow-gold soul motes
+    const motes = [
+      { x: rx, y: ry - 7.4 + bob * 0.6, r: 1.35, col: '#fef08a' },
+      { x: rx - 3.6, y: ry - 5.6 - bob * 0.5, r: 1.1, col: '#fde047' },
+      { x: rx + 3.6, y: ry - 5.6 - bob * 0.5, r: 1.1, col: '#fde047' }
+    ];
+    for (const m of motes) {
+      ctx.fillStyle = m.col;
+      ctx.beginPath();
+      ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(m.x, m.y, m.r * 0.45, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Ready-state shine sweep & corner star sparkle reminder
+    if (smiteReady) {
+      const cycle = (t * 0.75) % 2.2;
+      if (cycle < 1.0) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(rx, ry, rr - 0.5, 0, Math.PI * 2);
+        ctx.clip();
+
+        const sweepX = rx - rr * 1.8 + cycle * rr * 3.6;
+        const grad = ctx.createLinearGradient(sweepX - 6, ry - rr, sweepX + 6, ry + rr);
+        grad.addColorStop(0, 'rgba(255, 255, 255, 0)');
+        grad.addColorStop(0.5, 'rgba(255, 255, 255, 0.65)');
+        grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(sweepX - 8, ry - rr - 2);
+        ctx.lineTo(sweepX - 2, ry - rr - 2);
+        ctx.lineTo(sweepX + 8, ry + rr + 2);
+        ctx.lineTo(sweepX + 2, ry + rr + 2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      const sp = Math.max(0, Math.sin(t * 4.2));
+      if (sp > 0.15) {
+        const sx = rx + rr * 0.68;
+        const sy = ry - rr * 0.68;
+        const arm = 3.2 * sp;
+        ctx.fillStyle = `rgba(255, 255, 255, ${(0.95 * sp).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy - arm);
+        ctx.lineTo(sx + 0.9, sy - 0.9);
+        ctx.lineTo(sx + arm, sy);
+        ctx.lineTo(sx + 0.9, sy + 0.9);
+        ctx.lineTo(sx, sy + arm);
+        ctx.lineTo(sx - 0.9, sy + 0.9);
+        ctx.lineTo(sx - arm, sy);
+        ctx.lineTo(sx - 0.9, sy - 0.9);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+
+    ctx.font = 'bold 8px "Crimson Pro", Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#020617';
+    ctx.fillText('[E]', rx + 1, 38);
+    ctx.fillStyle = smiteReady ? '#fde047' : 'rgba(148, 163, 184, 0.55)';
+    ctx.fillText('[E]', rx, 37);
+    ctx.textAlign = 'left';
+    ctx.restore();
+  }
+
   function drawArcadeHUD(ctx, w, h, hud, level) {
     const sc = Math.max(1, Math.min(3, (ctx.getTransform && ctx.getTransform().a) || 1));
     const slots = Array.isArray(hud.weapons) && hud.weapons.length > 0 ? hud.weapons.slice(0, 2) : ['fist'];
-    const smiteCharge = Math.max(0, Math.min(1, hud.smiteCharge ?? 1));
-    const smiteReady = smiteCharge >= 1;
-    const smiteKey = smiteReady ? 'R' : Math.round(smiteCharge * 48);
     const progPx = Math.round(152 * Math.max(0, Math.min(1, hud.progress ?? 0.5)));
-    const key = `${w}|${sc}|${level.roman}:${level.id}|${hud.weapon || 'fist'}|${slots.join(',')}|${hud.lives ?? 3}|${smiteKey}|${hud.showProgress !== false}|${progPx}|${hud.score || 0}|${hud.timeLeft ?? 180}`;
+    const key = `${w}|${sc}|${level.roman}:${level.id}|${hud.weapon || 'fist'}|${slots.join(',')}|${hud.lives ?? 3}|${hud.showProgress !== false}|${progPx}|${hud.score || 0}|${hud.timeLeft ?? 180}`;
     const cw = Math.round(w * sc);
     const ch = Math.round(50 * sc);
     if (!HUD_CACHE.canvas || HUD_CACHE.canvas.width !== cw || HUD_CACHE.canvas.height !== ch) {
@@ -982,6 +1102,7 @@ window.SpriteRenderer = (() => {
     ctx.save();
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(HUD_CACHE.canvas, 0, 0, w, 50);
+    drawSmiteMedallion(ctx, hud, hud.time ?? performance.now() * 0.001);
 
     // Bottom-Right: Framed Compact Boss Health Plate
     if (hud.bossHpRatio !== undefined && hud.bossHpRatio !== null) {

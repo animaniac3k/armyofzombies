@@ -1693,10 +1693,10 @@ window.TRAINING_LEVEL = {
       triggerX: 3100,
       pause: true,
       speaker: 'Father Johnathan',
-      storyText: 'Three more undead guard the North Gate! My Rosary burns with light.',
-      text: 'Press [E] to unleash Rosary Smite!',
-      padText: 'Press [△] to unleash Rosary Smite!',
-      touchText: 'Tap [SMITE] to unleash Rosary Smite!'
+      storyText: 'Three more undead guard the North Gate! The freed spirits answer my call.',
+      text: 'Press [E] to unleash Spirit Smite!',
+      padText: 'Press [△] to unleash Spirit Smite!',
+      touchText: 'Tap [SMITE] to unleash Spirit Smite!'
     }
   ]
 };

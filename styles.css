@@ -558,11 +558,47 @@ canvas {
   background: rgba(3, 105, 161, 0.52);
 }
 
+.touch-btn-smite {
+  position: relative;
+  overflow: hidden;
+}
+
 .touch-btn-smite.smite-ready {
-  opacity: 0.92;
+  opacity: 0.96;
   border-color: #fde047;
   color: #fde047;
-  box-shadow: 0 0 16px rgba(253, 224, 71, 0.55);
+  animation: smiteReadyPulse 1.8s ease-in-out infinite;
+}
+
+.touch-btn-smite.smite-ready::after {
+  content: '';
+  position: absolute;
+  top: -20%;
+  left: -75%;
+  width: 50%;
+  height: 140%;
+  background: linear-gradient(110deg, transparent 0%, rgba(255, 255, 255, 0.48) 50%, transparent 100%);
+  transform: skewX(-20deg);
+  pointer-events: none;
+  animation: smiteBtnShine 2.4s ease-in-out infinite;
+}
+
+@keyframes smiteReadyPulse {
+  0%, 100% {
+    box-shadow: 0 0 12px rgba(253, 224, 71, 0.55), 0 0 22px rgba(16, 185, 129, 0.25);
+  }
+  50% {
+    box-shadow: 0 0 20px rgba(253, 224, 71, 0.85), 0 0 30px rgba(16, 185, 129, 0.45);
+  }
+}
+
+@keyframes smiteBtnShine {
+  0%, 45% {
+    left: -75%;
+  }
+  100% {
+    left: 135%;
+  }
 }
 
 /* Portrait Mobile: Dual-Zone Handheld Split (Top Screen + Bottom Controller Deck) */
