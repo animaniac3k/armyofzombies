@@ -1096,12 +1096,12 @@
         if (cs.type !== 'prologue' && cs.beats[cs.beatIndex].mood === 'confrontation') {
           cs.lightning = 0.35;
           SFX.bellToll();
-        } else if (cs.type === 'prologue' && cs.beatIndex >= 6) {
-          if (!cs.darkMusicStarted && window.GameAudio) {
+        } else if (cs.type === 'prologue' && cs.beatIndex >= 7) {
+          if (cs.beatIndex >= 8 && !cs.darkMusicStarted && window.GameAudio) {
             cs.darkMusicStarted = true;
             window.GameAudio.startMusic('prologue_dark');
+            SFX.bellToll();
           }
-          if (cs.beatIndex === 6) SFX.bellToll();
         } else if (!(cs.type === 'prologue' && cs.beatIndex === 5)) {
           SFX.hit();
         }
@@ -2119,29 +2119,26 @@
                 else SFX.hit();
               }
             }
-            if (cs.doorClose >= 0.35) {
-              cs.emeraldShift = Math.min(1, cs.emeraldShift + dt * 0.72);
-            }
-            if (cs.doorClose >= 1 && cs.emeraldShift >= 0.92 && cs.timer >= 2.2) {
+            if (cs.doorClose >= 1 && cs.timer >= 1.55) {
               cs.beatIndex = 6;
               cs.charIndex = 0;
               cs.timer = 0;
-              if (!cs.darkMusicStarted && window.GameAudio) {
-                cs.darkMusicStarted = true;
-                window.GameAudio.startMusic('prologue_dark');
-              }
-              SFX.bellToll();
             }
           } else if (cs.beatIndex >= 6) {
             if (cs.doorClose < 1) {
               cs.doorClose = Math.min(1, cs.doorClose + dt * 2.4);
             }
-            cs.emeraldShift = Math.min(1, cs.emeraldShift + dt * 0.85);
             if ((cs.beatIndex === 7 && cs.timer >= 1.5) || cs.beatIndex >= 8) {
               const speed = cs.beatIndex === 7 ? 0.42 : 0.78;
               cs.murdochReveal = Math.min(1, (cs.murdochReveal || 0) + dt * speed);
               const ease = 1 - Math.pow(1 - cs.murdochReveal, 3);
               cs.murdochX = 500 - 42 * ease;
+              cs.emeraldShift = Math.min(1, cs.emeraldShift + dt * 0.65);
+              if (!cs.darkMusicStarted && window.GameAudio) {
+                cs.darkMusicStarted = true;
+                window.GameAudio.startMusic('prologue_dark');
+                SFX.bellToll();
+              }
             }
           }
           const readyToSpeak =

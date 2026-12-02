@@ -86,7 +86,7 @@ window.GAME_LEVELS = [
     subtitle: 'Midnight Arrival at the Border Parish',
     location: 'Cheviot Borderland, Northern England',
     story:
-      'Parish rolls at St. Cuthbert’s Kirk tie green grave-rot straight to the First Seal, where grasping sexton Angus hoards burial silver and bars the vault.',
+      'Rumors of rising dead draw young Father Johnathan north to St. Cuthbert’s Kirk, where grasping sexton Angus guards the churchyard and hoards kirk silver.',
     mockupCaption:
       'Johnathan in Iron-Clad Templar Cassock leaps past tilted Celtic crosses and catacomb stairs while hurling a Consecrated Crucifix at Angus the Risen Sexton.',
     stageLength: 5980,
@@ -1026,31 +1026,31 @@ window.GAME_PROLOGUE = [
     speaker: 'ARCHBISHOP MALACHI',
     mood: 'omen',
     scene: 'hero_enter',
-    text: "Come forward, my son. A dark plague rises north."
+    text: "Come forth, my son. Trouble has fallen upon the northern shires."
   },
   {
     speaker: 'ARCHBISHOP MALACHI',
     mood: 'omen',
     scene: 'throne_quest',
-    text: "Six proud wardens hoard our Seals while the dead walk."
+    text: "Dark forces stir in the parish kirks—word says they raise the dead."
   },
   {
     speaker: 'ARCHBISHOP MALACHI',
     mood: 'omen',
     scene: 'throne_quest_2',
-    text: "Ride from St. Cuthbert's—and break every tainted Seal."
+    text: "Ride north from St. Cuthbert's, investigate this blight, and purge it."
   },
   {
     speaker: 'FATHER JOHNATHAN',
     mood: 'omen',
     scene: 'hero_vow',
-    text: "You took me in after the fire. I won't fail you."
+    text: "You took me in after the fire, Holy Father. I will go."
   },
   {
     speaker: 'FATHER JOHNATHAN',
     mood: 'revelation',
     scene: 'hero_rise',
-    text: "By the Cross, I'll shatter all six!"
+    text: "By Rosary and Cross, I will uncover what dark hand wakes the dead!"
   },
   {
     speaker: '',
@@ -1063,7 +1063,7 @@ window.GAME_PROLOGUE = [
     speaker: 'ARCHBISHOP MALACHI',
     mood: 'omen',
     scene: 'malachi_reveal',
-    text: "Pray the boy has strength for that road."
+    text: "The north grows grim... Heaven watch over him."
   },
   {
     speaker: 'ARCHBISHOP MALACHI',
@@ -1075,31 +1075,31 @@ window.GAME_PROLOGUE = [
     speaker: 'DEACON MURDOCH',
     mood: 'omen',
     scene: 'murdoch_reply_1',
-    text: "The heavy doors are barred, Your Grace."
+    text: "The doors are shut. Six Sanctum Seals stir across the north."
   },
   {
     speaker: 'DEACON MURDOCH',
     mood: 'omen',
     scene: 'murdoch_reply_2',
-    text: "His travel satchel is ready."
+    text: "Holy stones once, now cursed. Must they not all be broken?"
   },
   {
     speaker: 'ARCHBISHOP MALACHI',
     mood: 'omen',
     scene: 'betrayal_1',
-    text: "Keep silent watch till the six wardens answer."
-  },
-  {
-    speaker: 'ARCHBISHOP MALACHI',
-    mood: 'omen',
-    scene: 'betrayal_2',
-    text: "Wait by my altar while I pray tonight."
+    text: "Alas... yes. Even holy Seals must shatter if evil stains them."
   },
   {
     speaker: 'DEACON MURDOCH',
     mood: 'omen',
+    scene: 'betrayal_2',
+    text: "Then the boy will find the first beneath St. Cuthbert's."
+  },
+  {
+    speaker: 'ARCHBISHOP MALACHI',
+    mood: 'omen',
     scene: 'murdoch_bow',
-    text: "Always at your altar, Your Grace."
+    text: "God spare him. Keep quiet watch by my altar tonight."
   }
 ];
 
@@ -1111,7 +1111,7 @@ window.GAME_CUTSCENES = {
         mood: 'omen',
         cameraX: 0,
         showBoss: false,
-        text: "Green frost creeps from Angus's cellar—right beside the First Seal."
+        text: "Dark rumors led me to St. Cuthbert's. Angus bars the graves and hoards silver."
       }
     ],
     boss: [
@@ -1120,7 +1120,7 @@ window.GAME_CUTSCENES = {
         mood: 'omen',
         cameraX: 5150,
         showBoss: true,
-        text: "Stolen silver and open graves, Angus! Give up the Seal!"
+        text: "Open graves and stolen silver, Angus! What dark work is this?"
       },
       {
         speaker: 'ANGUS THE SEXTON',
@@ -1134,7 +1134,7 @@ window.GAME_CUTSCENES = {
         mood: 'omen',
         cameraX: 5150,
         showBoss: true,
-        text: "Dead claw at your boots! That Seal is cursed!"
+        text: "Dead claw at your own boots! Step aside!"
       }
     ],
     post: [
@@ -1146,7 +1146,16 @@ window.GAME_CUTSCENES = {
         showBoss: true,
         bossDefeated: true,
         sealDrop: true,
-        text: "The First Seal splits... Odd, the side gate was unbolted."
+        text: "Angus falls—and a glowing Sanctum Seal drops from his belt!"
+      },
+      {
+        speaker: 'FATHER JOHNATHAN',
+        thought: true,
+        mood: 'revelation',
+        cameraX: 5250,
+        showBoss: false,
+        sealShattered: true,
+        text: "Green rot stains it... I must break this curse. Odd, the gate was unbolted."
       },
       {
         speaker: 'FATHER JOHNATHAN',
@@ -1154,7 +1163,7 @@ window.GAME_CUTSCENES = {
         cameraX: 5300,
         showBoss: false,
         sealShattered: true,
-        text: "He swore it saved the kirk, yet graves burst. On to Crossmoor."
+        text: "If cursed Seals fuel the dead, more must lie north. On to Crossmoor!"
       }
     ]
   },
