@@ -760,6 +760,38 @@ window.SpriteRenderer = (() => {
     ctx.restore();
   }
 
+  function drawCheckpointMarker(ctx, x, lit, t, isSanctuary = false) {
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    // Gothic stone waystone / brazier post at checkpoint
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(x - 7, GROUND_Y - 28, 14, 28);
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(x - 5, GROUND_Y - 26, 10, 24);
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(x - 8, GROUND_Y - 6, 16, 6);
+    ctx.fillRect(x - 7, GROUND_Y - 29, 14, 3);
+    // Tiny cross / lantern housing
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(x - 4, GROUND_Y - 38, 8, 9);
+    if (lit) {
+      const pulse = 0.72 + 0.28 * Math.sin(t * 10);
+      const col = isSanctuary ? '#fde047' : '#34d399';
+      ctx.fillStyle = isSanctuary ? 'rgba(253, 224, 71, 0.22)' : 'rgba(52, 211, 153, 0.22)';
+      ctx.beginPath();
+      ctx.arc(x, GROUND_Y - 34, 13 + pulse * 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = col;
+      ctx.fillRect(x - 2, GROUND_Y - 36, 4, 5);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(x - 1, GROUND_Y - 35, 2, 3);
+    } else {
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(x - 1, GROUND_Y - 36, 2, 5);
+    }
+    ctx.restore();
+  }
+
   function drawBossHazards(ctx, hazards, t) {
     if (!hazards || !hazards.length) return;
     for (let i = 0; i < hazards.length; i++) {
@@ -1019,6 +1051,16 @@ window.SpriteRenderer = (() => {
       const pct = Math.max(0, Math.min(1, hud.progress ?? 0.5));
       ctx.fillStyle = level.palette.accentColor;
       ctx.fillRect(barX, barY, Math.round(barW * pct), 3);
+      if (hud.cpRatio !== null && hud.cpRatio !== undefined) {
+        const cxTick = barX + Math.round(barW * hud.cpRatio);
+        ctx.fillStyle = hud.cpLit ? '#34d399' : '#94a3b8';
+        ctx.fillRect(cxTick - 1, barY - 2, 2, 7);
+      }
+      if (hud.bossCpRatio !== null && hud.bossCpRatio !== undefined) {
+        const bcxTick = barX + Math.round(barW * hud.bossCpRatio);
+        ctx.fillStyle = hud.bossCpLit ? '#fde047' : '#94a3b8';
+        ctx.fillRect(bcxTick - 1, barY - 2, 2, 7);
+      }
       ctx.fillStyle = '#fde047';
       ctx.fillRect(barX + Math.round(barW * pct) - 2, barY - 3, 5, 9);
       ctx.fillStyle = '#ef4444';
@@ -1248,6 +1290,7 @@ window.SpriteRenderer = (() => {
     drawParallaxBackground,
     drawForegroundWeather,
     drawChest,
+    drawCheckpointMarker,
     drawNorthGate,
     drawJohnathan,
     drawProjectile,

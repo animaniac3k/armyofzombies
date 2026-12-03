@@ -88,7 +88,8 @@ window.GAME_LEVELS = [
     story:
       'Rumors of rising dead draw young Father Johnathan north to St. Cuthbert’s Kirk, where the risen sexton Angus bars the churchyard gates.',
     stageLength: 5980,
-    checkpointX: 2990,
+    checkpointX: 3010,
+    bossCheckpointX: 4950,
     bossArenaX: 5330,
     palette: {
       skyBottom: '#162742',
@@ -187,6 +188,7 @@ window.GAME_LEVELS = [
       'Escaped farmers speak of fire and blight gripping Crossmoor, where iron-masked Inquisitor Haldane seals the burning market square.',
     stageLength: 6240,
     checkpointX: 3120,
+    bossCheckpointX: 5130,
     bossArenaX: 5510,
     palette: {
       skyBottom: '#571b0d',
@@ -295,6 +297,7 @@ window.GAME_LEVELS = [
       'Thickening hordes of the dead choke the Caledonian Blackwood, where the ancient antlered cairn-beast Morholt bars the northern pass.',
     stageLength: 6500,
     checkpointX: 3250,
+    bossCheckpointX: 5450,
     bossArenaX: 5770,
     palette: {
       skyBottom: '#0f362c',
@@ -414,6 +417,7 @@ window.GAME_LEVELS = [
       'Drowned legions claw up the storm-lashed Firth Viaduct, where armored border commander Lord Hepburn holds the bridge toward the capital.',
     stageLength: 6760,
     checkpointX: 3380,
+    bossCheckpointX: 5670,
     bossArenaX: 6030,
     palette: {
       skyBottom: '#152e52',
@@ -533,6 +537,7 @@ window.GAME_LEVELS = [
       'Old Town Edinburgh burns beneath a blood moon as the dead overrun the Royal Mile and winged stone fiend Vaelgor descends from the spires.',
     stageLength: 7020,
     checkpointX: 3510,
+    bossCheckpointX: 5910,
     bossArenaX: 6290,
     palette: {
       skyBottom: '#521520',
@@ -651,7 +656,8 @@ window.GAME_LEVELS = [
     story:
       'At the gates of St. Giles Cathedral, Knight-Preceptor Callum locks out the fleeing faithful and defends the threshold with steel and shield.',
     stageLength: 6900,
-    checkpointX: 3450,
+    checkpointX: 3520,
+    bossCheckpointX: 5930,
     bossArenaX: 6150,
     palette: {
       skyBottom: '#172554',
@@ -772,6 +778,7 @@ window.GAME_LEVELS = [
       'Beyond St. Giles’s fallen gates, a forgotten stair opens into an abyssal ossuary below the altar—where the true source of the blight awaits.',
     stageLength: 7280,
     checkpointX: 3640,
+    bossCheckpointX: 6120,
     bossArenaX: 6500,
     palette: {
       skyBottom: '#1c0b36',

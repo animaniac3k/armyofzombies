@@ -757,13 +757,31 @@
         { x: 985, arch: backlineThreat }
       ];
 
-      // Organic clusters of 2-3 foes + 1 extra cannon-fodder shambler without altering pack cadence
+      // Pacing beats across ~6000px stages: Act 1 -> Midpoint Breather -> Act 2 -> Quiet Pre-Boss Approach
+      const midBreatherStart = Math.max(1300, (lvl.checkpointX || 3000) - 240);
+      const midBreatherEnd = (lvl.checkpointX || 3000) + 180;
+      const preBossApproachX = lvl.bossCheckpointX ? lvl.bossCheckpointX - 50 : lvl.bossArenaX - 420;
+      let addedMidScout = false;
+
+      // Organic clusters of 2-3 foes + 1 extra cannon-fodder shambler with distinct midpoint & pre-boss breathers
       let cursorX = 1135;
       let lastType = null;
-      while (cursorX < lvl.bossArenaX - 180) {
+      while (cursorX < preBossApproachX) {
+        if (cursorX >= midBreatherStart && cursorX < midBreatherEnd) {
+          if (!addedMidScout && openingFlyer) {
+            addedMidScout = true;
+            spawnEntries.push({
+              x: Math.round((lvl.checkpointX || 3000) - 110),
+              arch: openingFlyer,
+              airY: 185
+            });
+          }
+          cursorX = midBreatherEnd;
+          continue;
+        }
         const packStartX = cursorX;
         const packSize = nextRand() < 0.35 ? 3 : 2;
-        for (let k = 0; k < packSize && cursorX < lvl.bossArenaX - 180; k++) {
+        for (let k = 0; k < packSize && cursorX < preBossApproachX; k++) {
           let pick = archetypes[Math.floor(nextRand() * archetypes.length)];
           if (pick.type === lastType && archetypes.length > 1) {
             pick = archetypes[(archetypes.indexOf(pick) + 1 + Math.floor(nextRand() * (archetypes.length - 1))) % archetypes.length];
@@ -774,13 +792,13 @@
         }
         // Extra in-pack cannon fodder placed between cluster members
         const fodderX = Math.round(packStartX + 42 + nextRand() * 26);
-        if (fodderX < lvl.bossArenaX - 180) {
+        if (fodderX < preBossApproachX) {
           spawnEntries.push({ x: fodderX, arch: fodderArch, isFodder: true });
         }
         const gapBase = lvl.id === 1 ? 185 : lvl.id === 2 ? 172 : 160;
         const gap = gapBase + nextRand() * 80;
         // Occasional wandering fodder in wider breathing gaps
-        if (nextRand() < 0.35 && cursorX + gap * 0.5 < lvl.bossArenaX - 200) {
+        if (nextRand() < 0.35 && cursorX + gap * 0.5 < preBossApproachX - 20) {
           spawnEntries.push({ x: Math.round(cursorX + gap * 0.5), arch: fodderArch, isFodder: true });
         }
         cursorX += gap;
@@ -853,6 +871,7 @@
       this.bossDialogue = null;
       this.stageIntro = null;
       this.bossIntroSeen = Boolean(jumpToBoss);
+      this.furthestCheckpointX = jumpToBoss ? (lvl.bossCheckpointX || lvl.checkpointX || 90) : 90;
       this.projectiles = [];
       this.particles = [];
       this.floatingTexts = [];
@@ -2282,7 +2301,9 @@
           if (this.dyingFinal) {
             this.gameOver = true;
           } else {
-            const respawnX = p.x >= lvl.checkpointX ? lvl.checkpointX : 90;
+            const respawnX = this.inTraining
+              ? 90
+              : Math.max(90, this.furthestCheckpointX || (p.x >= lvl.checkpointX ? lvl.checkpointX : 90));
             const respawnArmor = this.options.armor || 'iron';
             const basicWep = this.getBasicWeaponForArmor(respawnArmor);
             this.unlockedWeapons = basicWep !== 'fist' ? [basicWep] : [];
@@ -2611,6 +2632,32 @@
         SFX.chest();
         this.start(0, false, false, false, true);
         return;
+      }
+      if (!this.inTraining && !this.bossActive) {
+        if (lvl.checkpointX && p.x >= lvl.checkpointX && (this.furthestCheckpointX || 90) < lvl.checkpointX) {
+          this.furthestCheckpointX = lvl.checkpointX;
+          SFX.bellToll(392);
+          this.spawnBurst(lvl.checkpointX, GROUND_Y - 28, '#34d399', 16);
+          this.floatingTexts.push({
+            x: lvl.checkpointX,
+            y: GROUND_Y - 56,
+            text: 'MIDPOINT CHECKPOINT',
+            color: '#34d399',
+            life: 1.8
+          });
+        }
+        if (lvl.bossCheckpointX && p.x >= lvl.bossCheckpointX && (this.furthestCheckpointX || 90) < lvl.bossCheckpointX) {
+          this.furthestCheckpointX = lvl.bossCheckpointX;
+          SFX.bellToll(440);
+          this.spawnBurst(lvl.bossCheckpointX, GROUND_Y - 28, '#fde047', 18);
+          this.floatingTexts.push({
+            x: lvl.bossCheckpointX,
+            y: GROUND_Y - 56,
+            text: 'SANCTUARY CHECKPOINT',
+            color: '#fde047',
+            life: 1.8
+          });
+        }
       }
       if (!this.inTraining && !this.bossActive && p.x >= lvl.bossArenaX) {
         this.bossActive = true;
@@ -5785,6 +5832,27 @@
       ctx.save();
       ctx.translate(-camX, 0);
 
+      if (!this.inTraining && window.SpriteRenderer.drawCheckpointMarker) {
+        if (lvl.checkpointX && lvl.checkpointX > camX - 50 && lvl.checkpointX < camX + W + 50) {
+          window.SpriteRenderer.drawCheckpointMarker(
+            ctx,
+            lvl.checkpointX,
+            (this.furthestCheckpointX || 90) >= lvl.checkpointX,
+            this.elapsed,
+            false
+          );
+        }
+        if (lvl.bossCheckpointX && lvl.bossCheckpointX > camX - 50 && lvl.bossCheckpointX < camX + W + 50) {
+          window.SpriteRenderer.drawCheckpointMarker(
+            ctx,
+            lvl.bossCheckpointX,
+            (this.furthestCheckpointX || 90) >= lvl.bossCheckpointX,
+            this.elapsed,
+            true
+          );
+        }
+      }
+
       for (const ch of this.chests) {
         if (ch.x < camX - 60 || ch.x > camX + W + 60) continue;
         window.SpriteRenderer.drawChest(ctx, ch.x, ch.y, ch.opened, this.elapsed, ch.trapped);
@@ -6027,6 +6095,8 @@
       }
 
       const progress = Math.min(1, this.player.x / lvl.bossArenaX);
+      const cpRatio = !this.inTraining && lvl.checkpointX ? Math.min(1, lvl.checkpointX / lvl.bossArenaX) : null;
+      const bossCpRatio = !this.inTraining && lvl.bossCheckpointX ? Math.min(1, lvl.bossCheckpointX / lvl.bossArenaX) : null;
       window.SpriteRenderer.drawArcadeHUD(
         ctx,
         W,
@@ -6041,6 +6111,10 @@
           smiteCharge: this.player.smiteCharge,
           time: this.elapsed,
           progress,
+          cpRatio,
+          cpLit: (this.furthestCheckpointX || 90) >= (lvl.checkpointX || 999999),
+          bossCpRatio,
+          bossCpLit: (this.furthestCheckpointX || 90) >= (lvl.bossCheckpointX || 999999),
           bossHpRatio: this.bossActive && this.boss ? this.boss.hp / this.boss.maxHp : null
         },
         lvl
