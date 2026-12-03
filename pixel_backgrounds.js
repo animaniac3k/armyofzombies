@@ -64,6 +64,29 @@ window.PixelBackgrounds = (() => {
     }
   }
 
+  const TORCH_GLOW_CACHE = {};
+  function getTorchGlowSprite(isBone) {
+    const key = isBone ? 'bone' : 'warm';
+    if (TORCH_GLOW_CACHE[key]) return TORCH_GLOW_CACHE[key];
+    const size = 40;
+    const r = size / 2;
+    const { c, ctx: gctx } = makeCanvas(size, size);
+    const grad = gctx.createRadialGradient(r, r, 1.5, r, r, r);
+    if (isBone) {
+      grad.addColorStop(0, 'rgba(110, 231, 183, 1)');
+      grad.addColorStop(0.45, 'rgba(16, 185, 129, 0.48)');
+      grad.addColorStop(1, 'rgba(16, 185, 129, 0)');
+    } else {
+      grad.addColorStop(0, 'rgba(253, 224, 71, 1)');
+      grad.addColorStop(0.45, 'rgba(249, 115, 22, 0.48)');
+      grad.addColorStop(1, 'rgba(249, 115, 22, 0)');
+    }
+    gctx.fillStyle = grad;
+    gctx.fillRect(0, 0, size, size);
+    TORCH_GLOW_CACHE[key] = c;
+    return c;
+  }
+
   /**
    * Draw an authentic 8-bit flickering (or extinguished/unlit) torch, hanging pitch-brazier, storm lantern, or bone sconce.
    * Uses crisp pixel-aligned blocks and staggered phases so flames never pulse in unison.
@@ -79,27 +102,16 @@ window.PixelBackgrounds = (() => {
     ctx.imageSmoothingEnabled = false;
 
     if (!unlit) {
-      // Soft circular flickering aura around flame (gentle, non-distracting)
+      // Soft circular flickering aura around flame (cached radial glow sprite)
       const gy = kind === 'lantern' ? py - 2 : py - 6;
       const wave =
         Math.sin(t * (5.6 + (seed % 5) * 0.65) + seed * 1.9) * 0.55 +
         Math.cos(t * (8.9 + (seed % 3) * 0.95) + seed * 3.1) * 0.45;
       const glowR = 17 + wave * 2.0;
       const glowA = 0.21 + wave * 0.03;
-      const grad = ctx.createRadialGradient(px, gy, 1.5, px, gy, glowR);
-      if (isBone) {
-        grad.addColorStop(0, `rgba(110, 231, 183, ${(glowA * 1.05).toFixed(3)})`);
-        grad.addColorStop(0.45, `rgba(16, 185, 129, ${(glowA * 0.5).toFixed(3)})`);
-        grad.addColorStop(1, 'rgba(16, 185, 129, 0)');
-      } else {
-        grad.addColorStop(0, `rgba(253, 224, 71, ${(glowA * 1.05).toFixed(3)})`);
-        grad.addColorStop(0.45, `rgba(249, 115, 22, ${(glowA * 0.5).toFixed(3)})`);
-        grad.addColorStop(1, 'rgba(249, 115, 22, 0)');
-      }
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.arc(px, gy, glowR, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.globalAlpha = glowA;
+      ctx.drawImage(getTorchGlowSprite(isBone), px - glowR, gy - glowR, glowR * 2, glowR * 2);
+      ctx.globalAlpha = 1;
     }
 
     if (kind === 'brazier') {

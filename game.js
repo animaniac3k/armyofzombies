@@ -8,6 +8,24 @@
   const H = 450;
   const GROUND_Y = window.SpriteRenderer.GROUND_Y;
 
+  let _smiteWispGlow = null;
+  function getSmiteWispGlow() {
+    if (_smiteWispGlow) return _smiteWispGlow;
+    const c = document.createElement('canvas');
+    c.width = 40;
+    c.height = 40;
+    const gctx = c.getContext('2d');
+    const g = gctx.createRadialGradient(20, 20, 1, 20, 20, 20);
+    g.addColorStop(0, 'rgba(254, 249, 195, 0.52)');
+    g.addColorStop(0.4, 'rgba(253, 224, 71, 0.28)');
+    g.addColorStop(0.75, 'rgba(245, 158, 11, 0.10)');
+    g.addColorStop(1, 'rgba(245, 158, 11, 0)');
+    gctx.fillStyle = g;
+    gctx.fillRect(0, 0, 40, 40);
+    _smiteWispGlow = c;
+    return _smiteWispGlow;
+  }
+
   /** Return the open chasm rect { x, w } beneath x, accounting for intact/broken bridges, or false if solid. */
   function isOverOpenChasm(lvl, x, pad = 0) {
     if (!lvl || !lvl.pits) return false;
@@ -2221,7 +2239,7 @@
             this.unlockedWeapons = basicWep !== 'fist' ? [basicWep] : [];
             this.timeLeft = 300;
             this.projectiles = [];
-            this.pickups = [];
+            this.pickups = this.pickups.filter((pk) => pk.life > 0);
             this.player = this.makeFreshPlayer(respawnArmor);
             this.player.weapon = basicWep;
             this.player.x = respawnX;
@@ -4964,7 +4982,7 @@
         return;
       }
       const lvl = this.getActiveLevel();
-      const camX = this.cameraX || 0;
+      const camX = Math.round(this.cameraX || 0);
       const shakeX = this.screenShakeTimer > 0 ? Math.round((Math.random() - 0.5) * 7) : 0;
       const shakeY = this.screenShakeTimer > 0 ? Math.round((Math.random() - 0.5) * 5) : 0;
       ctx.save();
@@ -4976,10 +4994,12 @@
       ctx.translate(-camX, 0);
 
       for (const ch of this.chests) {
+        if (ch.x < camX - 60 || ch.x > camX + W + 60) continue;
         window.SpriteRenderer.drawChest(ctx, ch.x, ch.y, ch.opened, this.elapsed, ch.trapped);
       }
 
       for (const pk of this.pickups) {
+        if (pk.x < camX - 48 || pk.x > camX + W + 48) continue;
         const bob = pk.kind === 'smite' ? 0 : Math.sin(this.elapsed * 6) * 3;
         ctx.save();
         ctx.translate(pk.x, pk.y + bob);
@@ -4996,20 +5016,48 @@
           const ph = pk.windPhase || pk.x * 0.1;
           const t = this.elapsed;
           const flicker = 0.65 + 0.35 * Math.sin(t * 17 + ph) * Math.cos(t * 8.5 - ph);
-          const haloR = 13 + flicker * 6;
-          const g = ctx.createRadialGradient(0, 0, 1, 0, 0, haloR);
-          g.addColorStop(0, `rgba(254, 249, 195, ${(0.88 * flicker).toFixed(3)})`);
-          g.addColorStop(0.35, `rgba(253, 224, 71, ${(0.48 * flicker).toFixed(3)})`);
-          g.addColorStop(0.72, `rgba(245, 158, 11, ${(0.18 * flicker).toFixed(3)})`);
-          g.addColorStop(1, 'rgba(245, 158, 11, 0)');
-          ctx.fillStyle = g;
-          ctx.beginPath(); ctx.arc(0, 0, haloR, 0, Math.PI * 2); ctx.fill();
-          // Bright flickering wisp core & trailing wind sparks
-          ctx.fillStyle = `rgba(255, 255, 255, ${(0.85 * flicker).toFixed(3)})`;
-          ctx.beginPath(); ctx.arc(0, 0, 2.2 + flicker * 1.4, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = `rgba(254, 240, 138, ${(0.72 * flicker).toFixed(3)})`;
-          ctx.fillRect(Math.sin(t * 9 + ph) * 3 - 1, 5, 2, 2);
-          ctx.fillRect(Math.cos(t * 11 - ph) * 4 - 1, 8 + Math.sin(t * 7) * 2, 1.5, 1.5);
+          const stepFrame = Math.floor(t * 9 + ph) % 4;
+          const expand = (stepFrame === 0 || stepFrame === 2) ? 1 : 0;
+
+          // Soft atmospheric gradient wisp behind the blocky pixel soul (pre-baked sprite)
+          const haloR = 12 + flicker * 5;
+          ctx.globalAlpha = flicker;
+          ctx.drawImage(getSmiteWispGlow(), -haloR, -haloR, haloR * 2, haloR * 2);
+
+          // Stepped blocky pixel cross-wisp core & trailing wind sparks
+          ctx.imageSmoothingEnabled = false;
+          ctx.globalAlpha = 0.75 * flicker;
+          ctx.fillStyle = '#f59e0b';
+          ctx.fillRect(-1, -7 - expand, 2, 2);
+          ctx.fillRect(-1, 5 + expand, 2, 2);
+          ctx.fillRect(-7 - expand, -1, 2, 2);
+          ctx.fillRect(5 + expand, -1, 2, 2);
+
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = '#f59e0b';
+          ctx.fillRect(-3, -5, 6, 10);
+          ctx.fillRect(-5, -3, 10, 6);
+          ctx.fillStyle = '#fde047';
+          ctx.fillRect(-3, -3, 6, 6);
+          ctx.fillStyle = '#fef08a';
+          ctx.fillRect(-2, -4, 4, 8);
+          ctx.fillRect(-4, -2, 8, 4);
+
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(-2, -2, 4, 4);
+          if (stepFrame % 2 === 0) {
+            ctx.fillRect(-1, -3, 2, 6);
+          }
+
+          const sx1 = Math.round(Math.sin(t * 8 + ph) * 3) - 1;
+          const sx2 = Math.round(Math.cos(t * 10 - ph) * 4) - 1;
+          const sy2 = 7 + Math.round(Math.sin(t * 6 + ph) * 2);
+          ctx.globalAlpha = 0.85 * flicker;
+          ctx.fillStyle = '#fef08a';
+          ctx.fillRect(sx1, 5, 2, 2);
+          ctx.globalAlpha = 0.75 * flicker;
+          ctx.fillStyle = '#f59e0b';
+          ctx.fillRect(sx2, sy2, 2, 2);
         } else {
           ctx.fillStyle = pk.kind === 'daggers' ? 'rgba(244, 114, 182, 0.32)' : pk.kind === 'goldcross' ? 'rgba(226, 232, 240, 0.32)' : 'rgba(251, 191, 36, 0.28)';
           ctx.beginPath(); ctx.arc(0, 0, 13, 0, Math.PI * 2); ctx.fill();
@@ -5021,6 +5069,7 @@
       }
 
       for (const ft of this.floatingTexts) {
+        if (ft.x < camX - 140 || ft.x > camX + W + 140) continue;
         ctx.save();
         ctx.globalAlpha = Math.max(0, Math.min(1, ft.life));
         ctx.font = 'bold 12px "Crimson Pro", Georgia, serif';
@@ -5033,6 +5082,7 @@
       }
 
       for (const en of this.enemies) {
+        if (en.x < camX - 110 || en.x > camX + W + 110) continue;
         window.SpriteRenderer.drawEnemy(ctx, en, lvl.id, this.elapsed);
       }
 
@@ -5053,6 +5103,7 @@
       }
 
       for (const pr of this.projectiles) {
+        if (pr.x < camX - 60 || pr.x > camX + W + 60) continue;
         window.SpriteRenderer.drawProjectile(ctx, pr, this.elapsed);
       }
 
@@ -5157,6 +5208,7 @@
       }
 
       for (const pt of this.particles) {
+        if (pt.x < camX - 30 || pt.x > camX + W + 30) continue;
         ctx.fillStyle = pt.color;
         ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
         ctx.fillRect(pt.x, pt.y, pt.size, pt.size);

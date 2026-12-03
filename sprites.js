@@ -196,20 +196,37 @@ window.SpriteRenderer = (() => {
     return { back: _northGateBack, front: _northGateRightFront };
   }
 
+  const GLOW_SPRITES = {};
+  function getGlowSprite(key, size, stops) {
+    if (GLOW_SPRITES[key]) return GLOW_SPRITES[key];
+    const c = document.createElement('canvas');
+    c.width = size;
+    c.height = size;
+    const gctx = c.getContext('2d');
+    const r = size / 2;
+    const g = gctx.createRadialGradient(r, r, Math.max(0.5, r * 0.06), r, r, r);
+    for (const [offset, col] of stops) g.addColorStop(offset, col);
+    gctx.fillStyle = g;
+    gctx.fillRect(0, 0, size, size);
+    GLOW_SPRITES[key] = c;
+    return c;
+  }
+
   function drawGateTorch(ctx, fx, fy, flicker, idx, t = 0) {
     const wave =
       Math.sin(t * (5.8 + idx * 1.3) + idx * 2.4) * 0.55 +
       Math.cos(t * 9.2 + idx * 3.7) * 0.45;
     const glowR = 15 + wave * 1.8;
     const glowA = 0.21 + wave * 0.03;
-    const grad = ctx.createRadialGradient(fx, fy - 3, 1.5, fx, fy - 3, glowR);
-    grad.addColorStop(0, `rgba(253, 224, 71, ${(glowA * 1.05).toFixed(3)})`);
-    grad.addColorStop(0.45, `rgba(249, 115, 22, ${(glowA * 0.5).toFixed(3)})`);
-    grad.addColorStop(1, 'rgba(249, 115, 22, 0)');
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.arc(fx, fy - 3, glowR, 0, Math.PI * 2);
-    ctx.fill();
+    const sprite = getGlowSprite('torchWarm', 36, [
+      [0, 'rgba(253, 224, 71, 1)'],
+      [0.45, 'rgba(249, 115, 22, 0.48)'],
+      [1, 'rgba(249, 115, 22, 0)']
+    ]);
+    const prevAlpha = ctx.globalAlpha;
+    ctx.globalAlpha = prevAlpha * glowA;
+    ctx.drawImage(sprite, fx - glowR, fy - 3 - glowR, glowR * 2, glowR * 2);
+    ctx.globalAlpha = prevAlpha;
     ctx.fillStyle = '#ea580c';
     ctx.fillRect(fx - 2, fy - 4 - ((flicker + idx) % 2), 5, 5);
     ctx.fillStyle = '#fbbf24';
@@ -313,15 +330,24 @@ window.SpriteRenderer = (() => {
       ctx.translate(player.x, player.y + 22);
 
       const auraR = 165 + prog * 115;
-      const auraGrad = ctx.createRadialGradient(0, 0, 12, 0, 0, auraR);
-      auraGrad.addColorStop(0, `rgba(254, 240, 138, ${(0.24 * fade).toFixed(3)})`);
-      auraGrad.addColorStop(0.38, `rgba(52, 211, 153, ${(0.12 * fade).toFixed(3)})`);
-      auraGrad.addColorStop(0.7, `rgba(253, 224, 71, ${(0.08 * fade).toFixed(3)})`);
-      auraGrad.addColorStop(1, 'rgba(253, 224, 71, 0)');
-      ctx.fillStyle = auraGrad;
-      ctx.beginPath();
-      ctx.arc(0, 0, auraR, 0, Math.PI * 2);
-      ctx.fill();
+      const auraSprite = getGlowSprite('smiteAura', 128, [
+        [0, 'rgba(254, 240, 138, 0.24)'],
+        [0.38, 'rgba(52, 211, 153, 0.12)'],
+        [0.7, 'rgba(253, 224, 71, 0.08)'],
+        [1, 'rgba(253, 224, 71, 0)']
+      ]);
+      const goldWispSprite = getGlowSprite('smiteWispGold', 20, [
+        [0, 'rgba(255, 255, 255, 0.85)'],
+        [0.45, 'rgba(253, 224, 71, 0.55)'],
+        [1, 'rgba(253, 224, 71, 0)']
+      ]);
+      const jadeWispSprite = getGlowSprite('smiteWispJade', 20, [
+        [0, 'rgba(255, 255, 255, 0.85)'],
+        [0.45, 'rgba(52, 211, 153, 0.55)'],
+        [1, 'rgba(52, 211, 153, 0)']
+      ]);
+      ctx.globalAlpha *= fade;
+      ctx.drawImage(auraSprite, -auraR, -auraR, auraR * 2, auraR * 2);
 
       // Freed good spirits surging outward from Johnathan
       const wispDist = 28 + prog * 115;
@@ -329,14 +355,7 @@ window.SpriteRenderer = (() => {
         const ang = (Math.PI * 2 * i) / 6 + prog * 1.1;
         const wx = Math.cos(ang) * wispDist;
         const wy = Math.sin(ang) * wispDist * 0.72 - prog * 12;
-        const wg = ctx.createRadialGradient(wx, wy, 0.5, wx, wy, 9);
-        wg.addColorStop(0, `rgba(255, 255, 255, ${(0.85 * fade).toFixed(3)})`);
-        wg.addColorStop(0.45, i % 2 === 0 ? `rgba(253, 224, 71, ${(0.55 * fade).toFixed(3)})` : `rgba(52, 211, 153, ${(0.55 * fade).toFixed(3)})`);
-        wg.addColorStop(1, 'rgba(253, 224, 71, 0)');
-        ctx.fillStyle = wg;
-        ctx.beginPath();
-        ctx.arc(wx, wy, 9, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.drawImage(i % 2 === 0 ? goldWispSprite : jadeWispSprite, wx - 9, wy - 9, 18, 18);
       }
       ctx.restore();
     }
@@ -918,43 +937,69 @@ window.SpriteRenderer = (() => {
     ctx.fillRect(x0, y0, 1, sw);
     ctx.fillRect(x0 + sw - 1, y0, 1, sw);
 
-    // Simplified Golden-Jade Pixel Winged Soul Crest
-    const bob = smiteReady && Math.sin(t * 4.5) > 0.2 ? -1 : 0;
-    const emCol = smiteReady ? '#10b981' : '#059669';
-    const ywCol = smiteReady ? '#fde047' : '#eab308';
-    const tipCol = smiteReady ? '#fef9c3' : '#fde047';
+    // Trefoil / Budded Rounded Gold Cross with Central Emerald Gem
+    const outline = '#060911';
+    const goldDark = smiteReady ? '#d97706' : '#92400e';
+    const goldMid = smiteReady ? '#facc15' : '#ca8a04';
+    const goldLight = smiteReady ? '#fef08a' : '#fde047';
+    const spec = smiteReady ? '#ffffff' : '#fef9c3';
+    const jadeDark = smiteReady ? '#059669' : '#047857';
+    const jadeBright = smiteReady ? '#34d399' : '#10b981';
+    const pulse = smiteReady && Math.sin(t * 4.5) > 0.2;
 
-    // Left & right upturned emerald wings + bright yellow inner highlight
-    ctx.fillStyle = tipCol;
-    ctx.fillRect(x0 + 4, y0 + 8, 2, 3);
-    ctx.fillRect(x0 + 18, y0 + 8, 2, 3);
+    // Subtle rounded pixel nimbus ring behind cross
+    const haloCol = smiteReady ? 'rgba(52, 211, 153, 0.34)' : 'rgba(16, 185, 129, 0.20)';
+    ctx.fillStyle = haloCol;
+    ctx.fillRect(x0 + 7, y0 + 5, 10, 1);
+    ctx.fillRect(x0 + 6, y0 + 6, 12, 1);
+    ctx.fillRect(x0 + 5, y0 + 7, 1, 8);
+    ctx.fillRect(x0 + 18, y0 + 7, 1, 8);
+    ctx.fillRect(x0 + 6, y0 + 15, 12, 1);
+    ctx.fillRect(x0 + 7, y0 + 16, 10, 1);
 
-    ctx.fillStyle = emCol;
-    ctx.fillRect(x0 + 4, y0 + 10, 2, 4);
-    ctx.fillRect(x0 + 6, y0 + 13, 3, 4);
-    ctx.fillRect(x0 + 8, y0 + 15, 3, 3);
-    ctx.fillRect(x0 + 18, y0 + 10, 2, 4);
-    ctx.fillRect(x0 + 15, y0 + 13, 3, 4);
-    ctx.fillRect(x0 + 13, y0 + 15, 3, 3);
+    // 1px dark outline for shaft, intersection setting & 4 rounded trefoil buds
+    ctx.fillStyle = outline;
+    ctx.fillRect(x0 + 10, y0 + 4, 4, 16);
+    ctx.fillRect(x0 + 4, y0 + 9, 16, 4);
+    ctx.fillRect(x0 + 9, y0 + 8, 6, 6);
+    // Top & bottom rounded buds
+    ctx.fillRect(x0 + 9, y0 + 3, 6, 3);
+    ctx.fillRect(x0 + 10, y0 + 2, 4, 5);
+    ctx.fillRect(x0 + 9, y0 + 17, 6, 3);
+    ctx.fillRect(x0 + 10, y0 + 16, 4, 5);
+    // Left & right rounded buds
+    ctx.fillRect(x0 + 3, y0 + 8, 3, 6);
+    ctx.fillRect(x0 + 2, y0 + 9, 5, 4);
+    ctx.fillRect(x0 + 18, y0 + 8, 3, 6);
+    ctx.fillRect(x0 + 17, y0 + 9, 5, 4);
 
-    ctx.fillStyle = ywCol;
-    ctx.fillRect(x0 + 6, y0 + 11, 2, 3);
-    ctx.fillRect(x0 + 8, y0 + 13, 2, 2);
-    ctx.fillRect(x0 + 16, y0 + 11, 2, 3);
-    ctx.fillRect(x0 + 14, y0 + 13, 2, 2);
+    // Gold base & shaded bud lobes
+    ctx.fillStyle = goldDark;
+    ctx.fillRect(x0 + 11, y0 + 3, 2, 18);
+    ctx.fillRect(x0 + 3, y0 + 10, 18, 2);
+    ctx.fillRect(x0 + 10, y0 + 9, 4, 4);
 
-    // Clean central golden-white spirit flame & single rising spark
-    const fy = y0 + bob;
-    ctx.fillStyle = '#f59e0b';
-    ctx.fillRect(x0 + 10, fy + 8, 4, 7);
-    ctx.fillRect(x0 + 9, fy + 10, 6, 4);
-    ctx.fillStyle = '#fef08a';
-    ctx.fillRect(x0 + 10, fy + 9, 4, 5);
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(x0 + 11, fy + 10, 2, 3);
+    ctx.fillStyle = goldMid;
+    ctx.fillRect(x0 + 10, y0 + 4, 4, 2);
+    ctx.fillRect(x0 + 10, y0 + 17, 4, 2);
+    ctx.fillRect(x0 + 4, y0 + 9, 2, 4);
+    ctx.fillRect(x0 + 18, y0 + 9, 2, 4);
 
-    ctx.fillStyle = tipCol;
-    ctx.fillRect(x0 + 11, fy + 4, 2, 2);
+    // Bright gold inner cross highlights
+    ctx.fillStyle = goldLight;
+    ctx.fillRect(x0 + 11, y0 + 4, 2, 15);
+    ctx.fillRect(x0 + 4, y0 + 10, 16, 2);
+    ctx.fillStyle = spec;
+    ctx.fillRect(x0 + 11, y0 + 4, 1, 2);
+    ctx.fillRect(x0 + 4, y0 + 10, 2, 1);
+
+    // Central faceted emerald gem
+    ctx.fillStyle = jadeDark;
+    ctx.fillRect(x0 + 10, y0 + 9, 4, 4);
+    ctx.fillStyle = pulse ? '#6ee7b7' : jadeBright;
+    ctx.fillRect(x0 + 11, y0 + 10, 2, 2);
+    ctx.fillStyle = spec;
+    ctx.fillRect(x0 + 11, y0 + 10, 1, 1);
 
     // Ready-state pixel diagonal shine sweep & corner twinkle
     if (smiteReady) {
@@ -963,11 +1008,10 @@ window.SpriteRenderer = (() => {
         const band = Math.floor(cycle * 30) - 6;
         ctx.fillStyle = 'rgba(255, 255, 255, 0.50)';
         for (let py = 1; py < sw - 1; py++) {
-          for (let pxX = 1; pxX < sw - 1; pxX++) {
-            const d = pxX + py;
-            if (d >= band && d <= band + 3) {
-              ctx.fillRect(x0 + pxX, y0 + py, 1, 1);
-            }
+          const sx = Math.max(1, band - py);
+          const ex = Math.min(sw - 2, band + 3 - py);
+          if (ex >= sx) {
+            ctx.fillRect(x0 + sx, y0 + py, ex - sx + 1, 1);
           }
         }
       }
