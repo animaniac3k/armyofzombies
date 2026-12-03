@@ -1055,62 +1055,65 @@ window.PixelSprites = (() => {
     const stride = frameIdx === 1 ? -3 : frameIdx === 3 ? 3 : 0;
 
     if (levelId === 2) {
-      // Master Haldane: Hulking Blood-Aproned Butcher with Twin Serrated Cleavers
-      // Broad shoulders & tattered crimson jerkin
-      rect(g, 24, 28 + bob, 48, 54, '#450a0a');
-      rect(g, 27, 30 + bob, 42, 48, '#7f1d1d');
-      rect(g, 30, 32 + bob, 36, 44, '#991b1b');
-      // Butcher apron with folds, straps & iron buckles
-      rect(g, 33, 35 + bob, 30, 40, '#cbd5e1');
-      rect(g, 35, 36 + bob, 26, 36, '#f1f5f9');
-      rect(g, 34, 28 + bob, 5, 10, '#78350f');
-      rect(g, 57, 28 + bob, 5, 10, '#78350f');
-      rect(g, 34, 34 + bob, 5, 3, '#fbbf24');
-      rect(g, 57, 34 + bob, 5, 3, '#fbbf24');
-      // Blood splatters & apron shading
-      rect(g, 37, 42 + bob, 14, 18, '#b91c1c');
-      rect(g, 41, 46 + bob, 8, 12, '#dc2626');
-      rect(g, 52, 54 + bob, 6, 10, '#991b1b');
-      rect(g, 36, 68 + bob, 24, 5, '#94a3b8');
-      // Heavy leather belt & meat hooks
-      rect(g, 28, 66 + bob, 40, 6, '#451a03');
+      // Inquisitor Haldane: Iron-Masked Pyre-Warden with Twin Serrated War-Cleavers
+      // Broad charcoal-and-crimson inquisitor mantle & armored shoulders
+      rect(g, 22, 26 + bob, 52, 56, '#1e1b24');
+      rect(g, 26, 28 + bob, 44, 52, '#450a0a');
+      rect(g, 29, 30 + bob, 38, 46, '#7f1d1d');
+      // Riveted iron shoulder pauldrons
+      rect(g, 20, 24 + bob, 14, 13, '#334155');
+      rect(g, 22, 26 + bob, 10, 9, '#64748b');
+      rect(g, 62, 24 + bob, 14, 13, '#334155');
+      rect(g, 64, 26 + bob, 10, 9, '#64748b');
+      // Dark iron cuirass & crimson inquisitor tabard
+      rect(g, 33, 33 + bob, 30, 38, '#1e293b');
+      rect(g, 36, 35 + bob, 24, 34, '#334155');
+      rect(g, 41, 36 + bob, 14, 34, '#991b1b');
+      // Glowing amber Pyre-Seal chest emblem
+      rect(g, 43, 41 + bob, 10, 12, '#d97706');
+      rect(g, 45, 43 + bob, 6, 8, '#ff8f00');
+      rect(g, 47, 45 + bob, 2, 4, '#fef08a');
+      // Heavy iron-buckled belt & censor chain
+      rect(g, 28, 66 + bob, 40, 6, '#1c1917');
       rect(g, 44, 65 + bob, 8, 8, '#94a3b8');
-      rect(g, 46, 67 + bob, 4, 4, '#1e293b');
-      // Stitched Pig-Mask / Scarred Head
-      rect(g, 34, 9 + bob, 28, 22, '#f87171');
-      rect(g, 36, 11 + bob, 24, 18, '#fca5a5');
-      rect(g, 37, 10 + bob, 22, 4, '#fecaca'); // brow highlight
-      rect(g, 47, 11 + bob, 2, 16, '#7f1d1d'); // central stitch seam
-      for (let sy = 13; sy <= 23; sy += 4) rect(g, 45, sy + bob, 6, 1, '#450a0a');
-      rect(g, 39, 15 + bob, 6, 5, '#1e293b'); // eye sockets
-      rect(g, 51, 15 + bob, 6, 5, '#1e293b');
-      rect(g, 40, 16 + bob, 4, 3, '#fde047'); // glowing eyes
-      rect(g, 52, 16 + bob, 4, 3, '#fde047');
-      rect(g, 42, 22 + bob, 12, 6, '#f43f5e'); // snout
-      rect(g, 44, 24 + bob, 2, 2, '#450a0a');
-      rect(g, 50, 24 + bob, 2, 2, '#450a0a');
-      // Muscular arms & Twin Cleavers
+      rect(g, 46, 67 + bob, 4, 4, '#fbbf24');
+      // Forged Iron Plague-Mask / Inquisitor Helm with Glowing Furnace Eyes
+      rect(g, 35, 7 + bob, 26, 22, '#334155');
+      rect(g, 37, 9 + bob, 22, 18, '#64748b');
+      rect(g, 39, 10 + bob, 18, 4, '#94a3b8'); // brow plate
+      rect(g, 47, 9 + bob, 2, 18, '#1e293b'); // central iron ridge
+      rect(g, 38, 14 + bob, 7, 5, '#0f172a'); // eye slits
+      rect(g, 51, 14 + bob, 7, 5, '#0f172a');
+      rect(g, 39, 15 + bob, 5, 3, '#ff8f00'); // furnace glow
+      rect(g, 52, 15 + bob, 5, 3, '#ff8f00');
+      rect(g, 40, 16 + bob, 3, 1, '#fef08a');
+      rect(g, 53, 16 + bob, 3, 1, '#fef08a');
+      // Riveted iron mouth grille & crimson hood cowl
+      rect(g, 40, 21 + bob, 16, 6, '#1e293b');
+      for (let gx = 42; gx <= 52; gx += 3) rect(g, gx, 22 + bob, 1, 4, '#64748b');
+      rect(g, 33, 4 + bob, 30, 5, '#7f1d1d'); // crimson hood crest
+      // Gauntlets & Twin Serrated Pyre-Cleavers
       const swing = frameIdx === 1 ? -10 : frameIdx === 3 ? 8 : 0;
-      rect(g, 18, 32 + bob + swing * 0.4, 8, 18, '#b91c1c');
-      rect(g, 70, 32 + bob - swing * 0.4, 8, 18, '#b91c1c');
-      // Left cleaver
-      rect(g, 8, 30 + bob + swing, 16, 30, '#94a3b8');
-      rect(g, 10, 32 + bob + swing, 12, 26, '#e2e8f0');
-      rect(g, 8, 34 + bob + swing, 3, 24, '#f8fafc'); // edge glint
-      rect(g, 12, 46 + bob + swing, 8, 10, '#dc2626'); // blood
-      rect(g, 15, 24 + bob + swing, 4, 8, '#451a03'); // handle
-      // Right cleaver
-      rect(g, 72, 34 + bob - swing, 16, 28, '#94a3b8');
-      rect(g, 74, 36 + bob - swing, 12, 24, '#e2e8f0');
-      rect(g, 85, 36 + bob - swing, 3, 24, '#f8fafc');
-      rect(g, 76, 48 + bob - swing, 7, 9, '#dc2626');
+      rect(g, 18, 32 + bob + swing * 0.4, 8, 18, '#334155');
+      rect(g, 70, 32 + bob - swing * 0.4, 8, 18, '#334155');
+      // Left war-cleaver with ember-hot edge
+      rect(g, 8, 30 + bob + swing, 16, 30, '#475569');
+      rect(g, 10, 32 + bob + swing, 12, 26, '#cbd5e1');
+      rect(g, 8, 34 + bob + swing, 3, 24, '#fbbf24');
+      rect(g, 12, 46 + bob + swing, 8, 10, '#b91c1c');
+      rect(g, 15, 24 + bob + swing, 4, 8, '#451a03');
+      // Right war-cleaver with ember-hot edge
+      rect(g, 72, 34 + bob - swing, 16, 28, '#475569');
+      rect(g, 74, 36 + bob - swing, 12, 24, '#cbd5e1');
+      rect(g, 85, 36 + bob - swing, 3, 24, '#fbbf24');
+      rect(g, 76, 48 + bob - swing, 7, 9, '#b91c1c');
       rect(g, 77, 28 + bob - swing, 4, 8, '#451a03');
-      // Studded Butcher Boots
+      // Iron-Shod Inquisitor Greaves & Boots
       rect(g, 29 + stride, 80, 15, 28, '#1e293b');
-      rect(g, 31 + stride, 82, 11, 6, '#475569');
+      rect(g, 31 + stride, 82, 11, 6, '#64748b');
       rect(g, 27 + stride, 102, 17, 6, '#0f172a');
       rect(g, 52 - stride, 80, 15, 28, '#1e293b');
-      rect(g, 54 - stride, 82, 11, 6, '#475569');
+      rect(g, 54 - stride, 82, 11, 6, '#64748b');
       rect(g, 52 - stride, 102, 17, 6, '#0f172a');
     } else if (levelId === 3) {
       // Morholt the Wicker-Stag: Towering Antlered Briar-Colossus
