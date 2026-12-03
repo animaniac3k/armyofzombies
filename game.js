@@ -75,6 +75,8 @@
         armorBreak: () => {},
         chest: () => {},
         chestTrap: () => {},
+        soulCollect: () => {},
+        smiteReady: () => {},
         smite: () => {},
         bossSlam: () => {},
         bossDefeat: () => {},
@@ -2598,8 +2600,8 @@
         }
         if (pk.pickupDelay <= 0 || pk.pickupDelay === undefined) {
           if (Math.abs(p.x - pk.x) < 25 && Math.abs(p.y + p.h * 0.5 - pk.y) < 29) {
-            SFX.chest();
             if (pk.kind === 'health') {
+              SFX.chest();
               if (p.armor === 'drawers') p.armor = 'iron';
               else if (p.armor === 'iron') p.armor = 'golden';
               else this.score += 250;
@@ -2607,9 +2609,17 @@
             } else if (pk.kind === 'smite') {
               const prev = p.smiteCharge || 0;
               p.smiteCharge = Math.min(1, +(prev + 0.05).toFixed(4));
+              if (prev < 1 && p.smiteCharge >= 1) {
+                if (SFX.smiteReady) SFX.smiteReady();
+                else SFX.chest();
+              } else {
+                if (SFX.soulCollect) SFX.soulCollect(p.smiteCharge);
+                else SFX.chest();
+              }
               if (prev >= 1) this.score += 150;
               this.spawnBurst(pk.x, pk.y, '#fde047', 12);
             } else {
+              SFX.chest();
               this.equipPickedWeapon(pk.kind);
               this.score += pk.kind === 'daggers' ? 300 : 200;
               this.spawnBurst(pk.x, pk.y, pk.kind === 'daggers' ? '#f472b6' : pk.kind === 'goldcross' ? '#e2e8f0' : '#fbbf24', 16);

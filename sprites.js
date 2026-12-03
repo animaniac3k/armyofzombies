@@ -1107,13 +1107,13 @@ window.SpriteRenderer = (() => {
     ctx.fillStyle = smiteReady ? 'rgba(15, 23, 42, 0.90)' : 'rgba(8, 12, 24, 0.65)';
     ctx.fillRect(x0, y0, sw, sw);
 
-    // Rising pixel charge fill inside slot
+    // Rising yellowish pixel charge fill matching collectable souls
     const fillH = Math.round(22 * smiteCharge);
     if (fillH > 0) {
-      ctx.fillStyle = smiteReady ? 'rgba(250, 204, 21, 0.24)' : 'rgba(16, 185, 129, 0.22)';
+      ctx.fillStyle = smiteReady ? 'rgba(250, 204, 21, 0.28)' : 'rgba(250, 204, 21, 0.22)';
       ctx.fillRect(x0 + 1, y0 + 23 - fillH, 22, fillH);
       if (!smiteReady) {
-        ctx.fillStyle = '#34d399';
+        ctx.fillStyle = '#fde047';
         ctx.fillRect(x0 + 1, y0 + 23 - fillH, 22, 1);
       }
     }
@@ -1128,69 +1128,70 @@ window.SpriteRenderer = (() => {
     ctx.fillRect(x0, y0, 1, sw);
     ctx.fillRect(x0 + sw - 1, y0, 1, sw);
 
-    // Trefoil / Budded Rounded Gold Cross with Central Emerald Gem
+    // Aegis Emerald Heater Shield (Silver-Gold Rim & Faceted Emerald Soul Core)
     const outline = '#060911';
-    const goldDark = smiteReady ? '#d97706' : '#92400e';
     const goldMid = smiteReady ? '#facc15' : '#ca8a04';
     const goldLight = smiteReady ? '#fef08a' : '#fde047';
     const spec = smiteReady ? '#ffffff' : '#fef9c3';
     const jadeDark = smiteReady ? '#059669' : '#047857';
     const jadeBright = smiteReady ? '#34d399' : '#10b981';
+    const steelDark = smiteReady ? '#475569' : '#334155';
+    const steelMid = smiteReady ? '#94a3b8' : '#64748b';
+    const steelLight = smiteReady ? '#e2e8f0' : '#cbd5e1';
     const pulse = smiteReady && Math.sin(t * 4.5) > 0.2;
 
-    // Subtle rounded pixel nimbus ring behind cross
-    const haloCol = smiteReady ? 'rgba(52, 211, 153, 0.34)' : 'rgba(16, 185, 129, 0.20)';
-    ctx.fillStyle = haloCol;
-    ctx.fillRect(x0 + 7, y0 + 5, 10, 1);
-    ctx.fillRect(x0 + 6, y0 + 6, 12, 1);
-    ctx.fillRect(x0 + 5, y0 + 7, 1, 8);
-    ctx.fillRect(x0 + 18, y0 + 7, 1, 8);
-    ctx.fillRect(x0 + 6, y0 + 15, 12, 1);
-    ctx.fillRect(x0 + 7, y0 + 16, 10, 1);
-
-    // 1px dark outline for shaft, intersection setting & 4 rounded trefoil buds
+    // 1px dark outer shield silhouette
     ctx.fillStyle = outline;
-    ctx.fillRect(x0 + 10, y0 + 4, 4, 16);
-    ctx.fillRect(x0 + 4, y0 + 9, 16, 4);
-    ctx.fillRect(x0 + 9, y0 + 8, 6, 6);
-    // Top & bottom rounded buds
-    ctx.fillRect(x0 + 9, y0 + 3, 6, 3);
-    ctx.fillRect(x0 + 10, y0 + 2, 4, 5);
-    ctx.fillRect(x0 + 9, y0 + 17, 6, 3);
-    ctx.fillRect(x0 + 10, y0 + 16, 4, 5);
-    // Left & right rounded buds
-    ctx.fillRect(x0 + 3, y0 + 8, 3, 6);
-    ctx.fillRect(x0 + 2, y0 + 9, 5, 4);
-    ctx.fillRect(x0 + 18, y0 + 8, 3, 6);
-    ctx.fillRect(x0 + 17, y0 + 9, 5, 4);
+    ctx.fillRect(x0 + 5, y0 + 3, 14, 1);
+    ctx.fillRect(x0 + 4, y0 + 4, 16, 9);
+    ctx.fillRect(x0 + 5, y0 + 13, 14, 3);
+    ctx.fillRect(x0 + 6, y0 + 16, 12, 2);
+    ctx.fillRect(x0 + 8, y0 + 18, 8, 2);
+    ctx.fillRect(x0 + 10, y0 + 20, 4, 1);
 
-    // Gold base & shaded bud lobes
-    ctx.fillStyle = goldDark;
-    ctx.fillRect(x0 + 11, y0 + 3, 2, 18);
-    ctx.fillRect(x0 + 3, y0 + 10, 18, 2);
-    ctx.fillRect(x0 + 10, y0 + 9, 4, 4);
+    // Steel-silver beveled shield rim
+    ctx.fillStyle = steelMid;
+    ctx.fillRect(x0 + 5, y0 + 4, 14, 9);
+    ctx.fillStyle = steelDark;
+    ctx.fillRect(x0 + 6, y0 + 13, 12, 3);
+    ctx.fillRect(x0 + 7, y0 + 16, 10, 2);
+    ctx.fillRect(x0 + 9, y0 + 18, 6, 2);
+    ctx.fillStyle = steelLight;
+    ctx.fillRect(x0 + 5, y0 + 4, 14, 2);
+    ctx.fillRect(x0 + 5, y0 + 4, 2, 9);
+    ctx.fillStyle = steelMid;
+    ctx.fillRect(x0 + 6, y0 + 13, 1, 3);
+
+    // Gold corner rivets & top crest stud
+    ctx.fillStyle = goldMid;
+    ctx.fillRect(x0 + 5, y0 + 4, 2, 2);
+    ctx.fillRect(x0 + 17, y0 + 4, 2, 2);
+    ctx.fillStyle = goldLight;
+    ctx.fillRect(x0 + 11, y0 + 3, 2, 2);
+
+    // Deep slate inner field & gold cross straps
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(x0 + 7, y0 + 6, 10, 7);
+    ctx.fillRect(x0 + 8, y0 + 13, 8, 3);
+    ctx.fillRect(x0 + 9, y0 + 16, 6, 1);
+    ctx.fillRect(x0 + 10, y0 + 17, 4, 1);
 
     ctx.fillStyle = goldMid;
-    ctx.fillRect(x0 + 10, y0 + 4, 4, 2);
-    ctx.fillRect(x0 + 10, y0 + 17, 4, 2);
-    ctx.fillRect(x0 + 4, y0 + 9, 2, 4);
-    ctx.fillRect(x0 + 18, y0 + 9, 2, 4);
+    ctx.fillRect(x0 + 11, y0 + 6, 2, 12);
+    ctx.fillRect(x0 + 7, y0 + 9, 10, 2);
 
-    // Bright gold inner cross highlights
-    ctx.fillStyle = goldLight;
-    ctx.fillRect(x0 + 11, y0 + 4, 2, 15);
-    ctx.fillRect(x0 + 4, y0 + 10, 16, 2);
-    ctx.fillStyle = spec;
-    ctx.fillRect(x0 + 11, y0 + 4, 1, 2);
-    ctx.fillRect(x0 + 4, y0 + 10, 2, 1);
-
-    // Central faceted emerald gem
+    // Faceted glowing emerald soul core
+    ctx.fillStyle = outline;
+    ctx.fillRect(x0 + 9, y0 + 7, 6, 7);
     ctx.fillStyle = jadeDark;
-    ctx.fillRect(x0 + 10, y0 + 9, 4, 4);
-    ctx.fillStyle = pulse ? '#6ee7b7' : jadeBright;
-    ctx.fillRect(x0 + 11, y0 + 10, 2, 2);
+    ctx.fillRect(x0 + 10, y0 + 7, 4, 7);
+    ctx.fillRect(x0 + 9, y0 + 8, 6, 5);
+    ctx.fillStyle = jadeBright;
+    ctx.fillRect(x0 + 10, y0 + 8, 4, 5);
+    ctx.fillStyle = pulse ? '#a7f3d0' : '#6ee7b7';
+    ctx.fillRect(x0 + 11, y0 + 9, 2, 3);
     ctx.fillStyle = spec;
-    ctx.fillRect(x0 + 11, y0 + 10, 1, 1);
+    ctx.fillRect(x0 + 10, y0 + 8, 2, 2);
 
     // Ready-state pixel diagonal shine sweep & corner twinkle
     if (smiteReady) {

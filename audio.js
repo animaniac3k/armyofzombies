@@ -396,6 +396,26 @@ window.GameAudio = (() => {
       });
     },
 
+    soulCollect(chargeRatio = 0.05) {
+      if (sfxMuted) return;
+      ensureContext();
+      const ratio = Math.max(0, Math.min(1, chargeRatio));
+      // Smooth 1-octave ascending pitch (A4 -> A5) so each soul signals progress toward full
+      const baseFreq = 440 * Math.pow(2, ratio);
+      playTone(sfxGain, baseFreq, 0.12, 'triangle', 0.12, baseFreq * 1.06);
+      playTone(sfxGain, baseFreq * 1.5, 0.09, 'sine', 0.075, null, null, 0.025);
+    },
+
+    smiteReady() {
+      if (sfxMuted) return;
+      ensureContext();
+      // Distinct bright sacred bell-chime fanfare notifying the player Spirit Smite is full
+      [587.33, 880.0, 1174.66, 1760.0].forEach((f, idx) => {
+        playTone(sfxGain, f, 0.24, 'triangle', 0.14, null, 3400, idx * 0.055);
+        playTone(sfxGain, f * 2, 0.16, 'sine', 0.06, null, null, idx * 0.055);
+      });
+    },
+
     chestTrap() {
       if (sfxMuted) return;
       ensureContext();
