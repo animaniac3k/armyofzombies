@@ -8,6 +8,7 @@ window.GameAudio = (() => {
   let masterGain = null;
   let musicGain = null;
   let sfxGain = null;
+  let reverbSend = null;
   let noiseBuf = null;
 
   let musicMuted = false;
@@ -70,6 +71,33 @@ window.GameAudio = (() => {
       sfxGain = ctx.createGain();
       sfxGain.gain.value = sfxMuted ? 0 : 0.62;
       sfxGain.connect(masterGain);
+
+      // Filtered stereo-like dual-tap stone cathedral reverb bus for sacred bell tails
+      reverbSend = ctx.createGain();
+      reverbSend.gain.value = 0.55;
+      const revWet = ctx.createGain();
+      revWet.gain.value = 0.44;
+      const revLp = ctx.createBiquadFilter();
+      revLp.type = 'lowpass';
+      revLp.frequency.value = 880;
+      const d1 = ctx.createDelay(0.5);
+      d1.delayTime.value = 0.089;
+      const d2 = ctx.createDelay(0.5);
+      d2.delayTime.value = 0.143;
+      const fb1 = ctx.createGain();
+      fb1.gain.value = 0.46;
+      const fb2 = ctx.createGain();
+      fb2.gain.value = 0.44;
+      reverbSend.connect(d1);
+      reverbSend.connect(d2);
+      d1.connect(revLp);
+      d2.connect(revLp);
+      revLp.connect(revWet);
+      revWet.connect(sfxGain);
+      d1.connect(fb1);
+      fb1.connect(d2);
+      d2.connect(fb2);
+      fb2.connect(d1);
 
       // Pre-build 1.2s white/pink noise buffer for percussive & shatter effects
       const sr = ctx.sampleRate;
@@ -239,19 +267,24 @@ window.GameAudio = (() => {
 
     smite() {
       if (sfxMuted) return;
-      ensureContext();
-      // Resonant bronze cathedral church bell toll + gentle holy shockwave air
+      const c = ensureContext();
+      if (!c) return;
+      // High-pitched sanctuary church bell toll with long decay & deep cathedral reverb
+      const bellBus = c.createGain();
+      bellBus.gain.value = 0.85;
+      bellBus.connect(sfxGain);
+      if (reverbSend) bellBus.connect(reverbSend);
+
       const toll = (base, delay, vol = 1) => {
-        playTone(sfxGain, base * 0.5, 1.9, 'sine', 0.16 * vol, null, null, delay);
-        playTone(sfxGain, base, 1.65, 'triangle', 0.28 * vol, null, 2600, delay);
-        playTone(sfxGain, base * 1.189, 1.35, 'sine', 0.14 * vol, null, null, delay);
-        playTone(sfxGain, base * 1.5, 1.15, 'sine', 0.12 * vol, null, null, delay);
-        playTone(sfxGain, base * 2.0, 1.1, 'triangle', 0.18 * vol, null, 3200, delay);
-        playTone(sfxGain, base * 2.76, 0.65, 'sine', 0.09 * vol, null, null, delay);
+        playTone(bellBus, base * 0.5, 3.2, 'sine', 0.14 * vol, null, null, delay);
+        playTone(bellBus, base, 2.9, 'triangle', 0.24 * vol, null, 3400, delay);
+        playTone(bellBus, base * 1.189, 2.35, 'sine', 0.12 * vol, null, null, delay);
+        playTone(bellBus, base * 1.5, 1.95, 'sine', 0.10 * vol, null, null, delay);
+        playTone(bellBus, base * 2.0, 1.85, 'triangle', 0.15 * vol, null, 4200, delay);
+        playTone(bellBus, base * 2.756, 0.95, 'sine', 0.08 * vol, null, null, delay);
       };
-      toll(293.66, 0.0, 1.0);
-      toll(220.0, 0.16, 0.78);
-      playNoise(sfxGain, 0.35, 'lowpass', 720, 0.14);
+      toll(783.99, 0.0, 1.0);    // G5 bright sanctuary bell strike
+      toll(587.33, 0.14, 0.72);  // D5 resonant harmonic follow-up
     },
 
     zombieGroan() {

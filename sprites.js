@@ -320,42 +320,41 @@ window.SpriteRenderer = (() => {
       ctx.globalAlpha *= 0.45;
     }
 
-    // Spirit Smite radial burst: expanding golden-jade aura & freed companion wisps
+    // Sanctuary Bell Smite: clean expanding golden-white sound-wave arcs up to 200px left & right
     if (player.smiteTimer > 0 || player.state === 'smite') {
       const prog = player.smiteTimer > 0
-        ? Math.max(0, Math.min(1, 1 - player.smiteTimer / 0.45))
-        : 0.42 + 0.14 * Math.sin(t * 4);
-      const fade = player.smiteTimer > 0 ? Math.max(0.15, 1 - prog * 0.72) : 0.75;
+        ? Math.max(0, Math.min(1, 1 - player.smiteTimer / 0.55))
+        : 0.45;
       ctx.save();
       ctx.translate(player.x, player.y + 22);
-
-      const auraR = 165 + prog * 115;
-      const auraSprite = getGlowSprite('smiteAura', 128, [
-        [0, 'rgba(254, 240, 138, 0.24)'],
-        [0.38, 'rgba(52, 211, 153, 0.12)'],
-        [0.7, 'rgba(253, 224, 71, 0.08)'],
-        [1, 'rgba(253, 224, 71, 0)']
-      ]);
-      const goldWispSprite = getGlowSprite('smiteWispGold', 20, [
-        [0, 'rgba(255, 255, 255, 0.85)'],
-        [0.45, 'rgba(253, 224, 71, 0.55)'],
-        [1, 'rgba(253, 224, 71, 0)']
-      ]);
-      const jadeWispSprite = getGlowSprite('smiteWispJade', 20, [
-        [0, 'rgba(255, 255, 255, 0.85)'],
-        [0.45, 'rgba(52, 211, 153, 0.55)'],
-        [1, 'rgba(52, 211, 153, 0)']
-      ]);
-      ctx.globalAlpha *= fade;
-      ctx.drawImage(auraSprite, -auraR, -auraR, auraR * 2, auraR * 2);
-
-      // Freed good spirits surging outward from Johnathan
-      const wispDist = 28 + prog * 115;
-      for (let i = 0; i < 6; i++) {
-        const ang = (Math.PI * 2 * i) / 6 + prog * 1.1;
-        const wx = Math.cos(ang) * wispDist;
-        const wy = Math.sin(ang) * wispDist * 0.72 - prog * 12;
-        ctx.drawImage(i % 2 === 0 ? goldWispSprite : jadeWispSprite, wx - 9, wy - 9, 18, 18);
+      const maxR = 200;
+      const waves = [
+        { start: 0.0, span: 0.68, color: '#fef08a', width: 3 },
+        { start: 0.18, span: 0.68, color: '#fde047', width: 2.5 },
+        { start: 0.36, span: 0.64, color: '#ffffff', width: 2 }
+      ];
+      for (const wv of waves) {
+        if (prog < wv.start || prog > wv.start + wv.span) continue;
+        const wp = (prog - wv.start) / wv.span;
+        const r = 14 + wp * (maxR - 14);
+        ctx.globalAlpha = Math.max(0, 1 - wp) * 0.88;
+        ctx.strokeStyle = wv.color;
+        ctx.lineWidth = Math.max(1.2, wv.width * (1 - wp * 0.45));
+        ctx.beginPath();
+        ctx.arc(0, 0, r, -0.78, 0.78);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(0, 0, r, Math.PI - 0.78, Math.PI + 0.78);
+        ctx.stroke();
+      }
+      if (prog < 0.35) {
+        const ringR = 16 + (prog / 0.35) * 44;
+        ctx.globalAlpha = (1 - prog / 0.35) * 0.65;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, ringR, 0, Math.PI * 2);
+        ctx.stroke();
       }
       ctx.restore();
     }

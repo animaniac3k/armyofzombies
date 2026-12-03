@@ -544,7 +544,7 @@
             }
             return;
           } else if (step.id === 'smite' && code === 'KeyE') {
-            this.advanceTrainingStep();
+            this.advanceTrainingStep(true);
             this.triggerRosarySmite();
             return;
           } else {
@@ -661,19 +661,18 @@
       const p = this.player;
       if (p.smiteCharge < 1) return;
       p.smiteCharge = 0;
-      p.smiteTimer = 0.45;
+      p.smiteTimer = 0.55;
       p.invulnTimer = Math.max(p.invulnTimer, 0.5);
       SFX.smite();
-      this.spawnBurst(p.x, p.y + 20, '#fde047', 24);
-      this.spawnBurst(p.x, p.y + 18, '#34d399', 12);
-      // Destroy enemy projectiles & damage all visible enemies
-      this.projectiles = this.projectiles.filter((pr) => pr.friendly);
+      // Destroy enemy projectiles & damage enemies within half the screen total width (200px left & right)
+      const smiteRange = W * 0.25;
+      this.projectiles = this.projectiles.filter((pr) => pr.friendly || Math.abs(pr.x - p.x) > smiteRange);
       this.enemies.forEach((en) => {
-        if (Math.abs(en.x - p.x) < 440) {
+        if (Math.abs(en.x - p.x) <= smiteRange) {
           en.hp -= 4;
         }
       });
-      if (this.boss && this.bossActive) {
+      if (this.boss && this.bossActive && Math.abs(this.boss.x - p.x) <= smiteRange + (this.boss.width || 80) * 0.4) {
         this.damageBoss(4);
       }
     }
@@ -1614,10 +1613,10 @@
       this.trainingPaused = Boolean(step.pause);
     }
 
-    advanceTrainingStep() {
+    advanceTrainingStep(silent = false) {
       const lvl = this.getActiveLevel();
       const p = this.player;
-      SFX.chest();
+      if (!silent) SFX.chest();
       this.trainingPaused = false;
       this.trainingStepIdx += 1;
 
@@ -2608,7 +2607,8 @@
               this.spawnBurst(pk.x, pk.y, '#34d399', 14);
             } else if (pk.kind === 'smite') {
               const prev = p.smiteCharge || 0;
-              p.smiteCharge = Math.min(1, +(prev + 0.05).toFixed(4));
+              const next = prev + 1 / 12;
+              p.smiteCharge = next >= 0.999 ? 1 : +next.toFixed(5);
               if (prev < 1 && p.smiteCharge >= 1) {
                 if (SFX.smiteReady) SFX.smiteReady();
                 else SFX.chest();
