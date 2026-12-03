@@ -52,7 +52,6 @@
     : {
         jump: () => {},
         doubleJump: () => {},
-        dodge: () => {},
         hit: () => {},
         kill: () => {},
         armorBreak: () => {},
@@ -333,16 +332,6 @@
         code === 'CapsLock' ||
         code === 'NumLock' ||
         code === 'ScrollLock'
-      );
-    }
-
-    isDialogueConfirmKey(code) {
-      return (
-        code === 'Enter' ||
-        code === 'NumpadEnter' ||
-        code === 'Space' ||
-        code === 'KeyJ' ||
-        code === 'KeyZ'
       );
     }
 
@@ -924,6 +913,7 @@
       this.score = 0;
       this.lives = 3;
       this.unlockedWeapons = [];
+      this.setArmor(this.options.armor || 'iron');
       this.stageCleared = false;
       this.gameOver = false;
       this.showScreen('title');
@@ -1017,7 +1007,6 @@
         heroCrouch: false,
         heroMoving: type === 'prologue' || type === 'pre',
         doorClose: 0,
-        doorSlammed: false,
         doorAudioPlayed: false,
         darkMusicStarted: false,
         emeraldShift: 0,
@@ -1495,7 +1484,10 @@
       if (!jumpToBoss && levelIdx === 0) {
         if (this._keepStartingWeapons) {
           this._keepStartingWeapons = false;
-          if (!this.unlockedWeapons.includes(this.player.weapon)) {
+          const optWep = this.options.weapon || 'fist';
+          if (optWep !== 'fist') {
+            this.setWeapon(optWep);
+          } else if (!this.unlockedWeapons.includes(this.player.weapon)) {
             this.player.weapon = this.unlockedWeapons[0] || 'fist';
           }
         } else {
@@ -1982,9 +1974,7 @@
       const circlePressed = edge(1);  // PS Circle (○)
       const squarePressed = edge(2);  // PS Square (□)
       const trianglePressed = edge(3); // PS Triangle (△)
-      const l1Pressed = edge(4);      // PS L1
       const r1Pressed = edge(5);      // PS R1
-      const l2Pressed = edge(6);      // PS L2
       const r2Pressed = edge(7);      // PS R2
       const sharePressed = edge(8);   // PS Share / Create
       const optionsPressed = edge(9); // PS Options / Start
@@ -3113,7 +3103,7 @@
             }
           }
           if (!dropped && !en.noDrop && Math.random() < 0.5) {
-            const smiteY = Math.min(GROUND_Y - 18, Math.max(150, en.y + (en.h ? en.h * 0.35 : 10)));
+            const smiteY = Math.min(GROUND_Y - 18, Math.max(150, en.y + (en.height ? en.height * 0.35 : 10)));
             this.pickups.push({
               x: en.x + (Math.random() - 0.5) * 14,
               y: smiteY,
@@ -3718,9 +3708,7 @@
       const showHero = cs.beatIndex < 5 || (cs.beatIndex === 5 && cs.heroX > 106);
       if (showHero) {
         let heroAlpha = 1;
-        if (cs.beatIndex === 0 && cs.heroX < 138) {
-          heroAlpha = Math.max(0, Math.min(1, (cs.heroX - 106) / 32));
-        } else if (cs.beatIndex === 5 && cs.heroX < 138) {
+        if ((cs.beatIndex === 0 || cs.beatIndex === 5) && cs.heroX < 138) {
           heroAlpha = Math.max(0, Math.min(1, (cs.heroX - 106) / 32));
         }
         if (heroAlpha > 0.01) {
@@ -5791,6 +5779,7 @@
       optArmor.addEventListener('click', () => {
         aIdx = (aIdx + 1) % armorCycle.length;
         game.options.armor = armorCycle[aIdx].id;
+        game.setArmor(game.options.armor);
         optArmor.textContent = armorCycle[aIdx].label;
       });
     }

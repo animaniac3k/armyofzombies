@@ -258,16 +258,13 @@ window.SpriteRenderer = (() => {
 
     let handX = player.x + dir * 13;
     let handY = player.y + (isCrouching ? 29 : 20) + bob;
-    let rot = dir === 1 ? 0 : Math.PI;
 
     if (aim === 'up') {
       handX = player.x + dir * 6;
       handY = player.y + (isCrouching ? 14 : 6) + bob;
-      rot = -Math.PI / 2;
     } else if (aim === 'down') {
       handX = player.x + dir * 12;
       handY = player.y + (isCrouching ? 33 : 25) + bob;
-      rot = dir === 1 ? 0.35 : Math.PI - 0.35;
     }
 
     ctx.save();

@@ -195,13 +195,6 @@ window.GameAudio = (() => {
       });
     },
 
-    dodge() {
-      if (sfxMuted) return;
-      ensureContext();
-      playNoise(sfxGain, 0.16, 'bandpass', 1400, 0.16);
-      playTone(sfxGain, 480, 0.14, 'sine', 0.09, 210);
-    },
-
     throwCrucifix() {
       if (sfxMuted) return;
       ensureContext();
@@ -987,14 +980,6 @@ window.GameAudio = (() => {
     return !sfxMuted;
   }
 
-  function isMusicOn() {
-    return !musicMuted;
-  }
-
-  function isSfxOn() {
-    return !sfxMuted;
-  }
-
   function setPaused(paused) {
     gamePaused = Boolean(paused);
     if (!ctx) return;
@@ -1007,19 +992,12 @@ window.GameAudio = (() => {
     }
   }
 
-  function getCurrentTrack() {
-    return currentTrack || 'kirk';
-  }
-
   return {
     sfx,
     startMusic,
     stopMusic,
     setPaused,
     toggleMusic,
-    toggleSfx,
-    isMusicOn,
-    isSfxOn,
-    getCurrentTrack
+    toggleSfx
   };
 })();

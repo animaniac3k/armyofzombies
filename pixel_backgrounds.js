@@ -2966,8 +2966,6 @@ window.PixelBackgrounds = (() => {
   }
 
   return {
-    drawStage1Background,
-    drawStage1Foreground,
     drawStageBackground,
     drawStageForeground
   };

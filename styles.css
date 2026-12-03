@@ -1,13 +1,8 @@
 :root {
   --bg: #070910;
-  --surface: #0f1422;
   --surface-2: #161d30;
   --border: #283452;
   --text: #e2e8f0;
-  --muted: #94a3b8;
-  --gold: #fbbf24;
-  --crimson: #ef4444;
-  --cyan: #38bdf8;
 }
 
 * {
@@ -171,10 +166,6 @@ canvas {
   z-index: 5;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-}
-
-.cabinet-overlay.hidden {
-  display: none;
 }
 
 .title-card {

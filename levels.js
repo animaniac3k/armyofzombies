@@ -87,32 +87,14 @@ window.GAME_LEVELS = [
     location: 'Cheviot Borderland, Northern England',
     story:
       'Rumors of rising dead draw young Father Johnathan north to St. Cuthbert’s Kirk, where grasping sexton Angus guards the churchyard and hoards kirk silver.',
-    mockupCaption:
-      'Johnathan in Iron-Clad Templar Cassock leaps past tilted Celtic crosses and catacomb stairs while hurling a Consecrated Crucifix at Angus the Risen Sexton.',
     stageLength: 5980,
     checkpointX: 2990,
     bossArenaX: 5330,
     palette: {
-      skyTop: '#070d18',
       skyBottom: '#162742',
-      moonColor: '#dbeafe',
-      moonType: 'full_pale',
-      farColor: '#101d32',
-      midColor: '#182b47',
-      nearColor: '#233b5c',
-      groundTop: '#334e68',
       groundFill: '#0e1726',
-      accentColor: '#4dd0e1',
-      fogColor: 'rgba(77, 208, 225, 0.18)',
-      weatherType: 'mist'
+      accentColor: '#4dd0e1'
     },
-    parallaxTags: [
-      '0.05x Pale Harvest Moon & Drifting Clouds',
-      '0.15x Cheviot Crags & Old Kirk Rose Window',
-      '0.35x Ruined Abbey Arches & Yew Trees',
-      '0.65x Tilted Celtic Crosses & Crypt Stairs',
-      '1.20x Rolling Cyan Graveyard Ground Fog'
-    ],
     enemies: [
       {
         type: 'grave_zombie',
@@ -203,32 +185,14 @@ window.GAME_LEVELS = [
     location: 'Crossmoor Parish, Northumberland',
     story:
       'Escaped farmers swear blight burst out around Crossmoor’s market well, where ruthless Guildmaster Haldane hoards supplies and guards the Second Shield.',
-    mockupCaption:
-      'Johnathan tosses Holy Water Flasks creating blue sacred flames against Master Haldane the Butcher beside Crossmoor’s blazing charnel cart.',
     stageLength: 6240,
     checkpointX: 3120,
     bossArenaX: 5510,
     palette: {
-      skyTop: '#1a0707',
       skyBottom: '#571b0d',
-      moonColor: '#fb923c',
-      moonType: 'smoke_sun',
-      farColor: '#36110a',
-      midColor: '#4c180f',
-      nearColor: '#662417',
-      groundTop: '#92400e',
       groundFill: '#240b06',
-      accentColor: '#ff8f00',
-      fogColor: 'rgba(255, 143, 0, 0.16)',
-      weatherType: 'embers'
+      accentColor: '#ff8f00'
     },
-    parallaxTags: [
-      '0.05x Ember-Lit Sky & Rolling Smoke Plumes',
-      '0.15x Burning Windmill & Village Belltower',
-      '0.35x Blazing Tudor Cottages & Tavern Signs',
-      '0.65x Overturned Plague Carts & Market Stalls',
-      '1.20x Rising Sparks & Drifting Ash Embers'
-    ],
     enemies: [
       {
         type: 'plague_hound',
@@ -329,32 +293,14 @@ window.GAME_LEVELS = [
     location: 'Scottish Borders Wilderness',
     story:
       'Border rangers trace emerald bog-rot spreading from Morholt’s stone cairn, while Highland warriors bar the Blackwood pass around the Third Shield.',
-    mockupCaption:
-      'Johnathan in Golden Archangel Vestments double-jumps over moss-clad clansmen and bog wisps to hurl the Consecrated Broadsword at Morholt the Wicker-Stag.',
     stageLength: 6500,
     checkpointX: 3250,
     bossArenaX: 5770,
     palette: {
-      skyTop: '#041411',
       skyBottom: '#0f362c',
-      moonColor: '#a7f3d0',
-      moonType: 'aurora',
-      farColor: '#09241e',
-      midColor: '#123b31',
-      nearColor: '#1b5043',
-      groundTop: '#2e6f5b',
       groundFill: '#071a15',
-      accentColor: '#69f0ae',
-      fogColor: 'rgba(105, 240, 174, 0.16)',
-      weatherType: 'fireflies'
+      accentColor: '#69f0ae'
     },
-    parallaxTags: [
-      '0.05x Emerald Aurora Ribbons & Starfield',
-      '0.15x Jagged Highland Crags & Distant Loch',
-      '0.35x Towering Scots Pines & Rune Standing Stones',
-      '0.65x Timber Bog Bridges & Gnarled Brambles',
-      '1.20x Glowing Peat Fireflies & Canopy Mist'
-    ],
     enemies: [
       {
         type: 'moss_clansman',
@@ -466,32 +412,14 @@ window.GAME_LEVELS = [
     location: 'Firth of Forth Viaduct & Sea Keep',
     story:
       'Fleeing sailors report drowned hordes climbing Firth Viaduct beside Lord Hepburn’s toll-gate, raising sharp doubts over both Hepburn and Edinburgh’s orders.',
-    mockupCaption:
-      'Beneath lightning-lit viaduct arches and crashing North Sea waves, Johnathan performs a Sacred Dodge Roll past pistol fire from Lord Hepburn atop his skeletal warhorse.',
     stageLength: 6760,
     checkpointX: 3380,
     bossArenaX: 6030,
     palette: {
-      skyTop: '#050b1a',
       skyBottom: '#152e52',
-      moonColor: '#bae6fd',
-      moonType: 'storm_lightning',
-      farColor: '#0c1c36',
-      midColor: '#163159',
-      nearColor: '#214575',
-      groundTop: '#3b648f',
       groundFill: '#081326',
-      accentColor: '#80d8ff',
-      fogColor: 'rgba(128, 216, 255, 0.16)',
-      weatherType: 'rain'
+      accentColor: '#80d8ff'
     },
-    parallaxTags: [
-      '0.05x Forked Lightning & Storm Clouds',
-      '0.15x Wrecked Galleon & Crashing Firth Surf',
-      '0.35x Towering Roman-Scottish Viaduct Arches',
-      '0.65x Flooded Causeway & Mooring Chains',
-      '1.20x Driving Rain Sheets & Sea Spray'
-    ],
     enemies: [
       {
         type: 'kelpie_crawler',
@@ -603,32 +531,14 @@ window.GAME_LEVELS = [
     location: 'Old Town & St. Giles Precinct, Edinburgh',
     story:
       'Fever charts nail the Old Town plague to Bailiff Crichton’s Tolbooth barricade—yet the magistrate points a fearful finger straight toward St. Giles.',
-    mockupCaption:
-      'In tattered priestly drawers after an armor break, Johnathan unleashes a vertical Consecrated Crucifix upward at Vaelgor swooping above the Royal Mile.',
     stageLength: 7020,
     checkpointX: 3510,
     bossArenaX: 6290,
     palette: {
-      skyTop: '#100409',
       skyBottom: '#521520',
-      moonColor: '#dc2626',
-      moonType: 'blood_moon',
-      farColor: '#1d0910',
-      midColor: '#2a1c20',
-      nearColor: '#3d282f',
-      groundTop: '#4d3035',
       groundFill: '#120b0e',
-      accentColor: '#f59e0b',
-      fogColor: 'rgba(220, 38, 38, 0.14)',
-      weatherType: 'ash'
+      accentColor: '#f59e0b'
     },
-    parallaxTags: [
-      '0.05x Giant Blood Moon & St. Giles Crown Beam',
-      '0.15x Edinburgh Castle Rock & Royal Mile Ridge',
-      '0.35x 1689 Jettied "Lands" & Crow-Step Gables',
-      '0.65x Stone Pends, Plague Doors & Cresset Torches',
-      '1.20x Chimney Soot & Hearth Sparks'
-    ],
     enemies: [
       {
         type: 'lantern_wraith',
@@ -740,31 +650,14 @@ window.GAME_LEVELS = [
     location: 'Outer Cloister of St. Giles Cathedral',
     story:
       'Preceptor Callum’s knights lock frightened clergy outside St. Giles Cloister while emerald sparks hiss from courtyard drains around the Sixth Seal.',
-    mockupCaption:
-      'Golden-vestment Johnathan clashes with Knight-Preceptor Callum beneath the lantern-lit bell cloister of St. Giles Cathedral.',
     stageLength: 6900,
     checkpointX: 3450,
     bossArenaX: 6150,
     palette: {
-      skyTop: '#040817',
       skyBottom: '#172554',
-      moonColor: '#fbbf24',
-      moonType: 'bell_tower',
-      farColor: '#0c152b',
-      midColor: '#13203d',
-      nearColor: '#1e293b',
-      groundTop: '#475569',
       groundFill: '#090e1c',
-      accentColor: '#fbbf24',
-      fogColor: 'rgba(251, 191, 36, 0.14)',
-      weatherType: 'embers'
+      accentColor: '#fbbf24'
     },
-    parallaxTags: [
-      '0.05x Moonlit St. Giles Spires & Amber Lancets',
-      '0.11x Cloister Gothic Stone Arcades & Flying Buttresses',
-      '0.21x Lantern Plinths & Iron Sanctuary Fence',
-      '1.00x Dressed Cathedral Flagstones & Cloister Steps'
-    ],
     enemies: [
       {
         type: 'risen_knight',
@@ -877,32 +770,14 @@ window.GAME_LEVELS = [
     location: 'Forbidden Ossuary Beneath St. Giles Cathedral',
     story:
       'With all six binding Shields shattered, Johnathan descends into the hidden ossuary beneath St. Giles to confront Archbishop Malachi—where Deacon Murdoch’s true loyalty decides everything.',
-    mockupCaption:
-      'Golden-vestment Johnathan triggers a Celtic Cross Rosary Smite in the skull-lined ossuary against Archbishop Malachi Sinclair and his eldritch hellfire.',
     stageLength: 7280,
     checkpointX: 3640,
     bossArenaX: 6500,
     palette: {
-      skyTop: '#070310',
       skyBottom: '#1c0b36',
-      moonColor: '#00e676',
-      moonType: 'catacomb_rift',
-      farColor: '#110621',
-      midColor: '#1d0d38',
-      nearColor: '#2c1552',
-      groundTop: '#4c1d95',
       groundFill: '#080312',
-      accentColor: '#00e676',
-      fogColor: 'rgba(0, 230, 118, 0.16)',
-      weatherType: 'wisps'
+      accentColor: '#00e676'
     },
-    parallaxTags: [
-      '0.05x Vaulted Cavern Ceiling & Eldritch Rift',
-      '0.15x Endless Subterranean Soul-River Arches',
-      '0.35x Floor-to-Ceiling Skull Ossuary Walls',
-      '0.65x Weeping Saint Statues & Green Braziers',
-      '1.20x Rising Emerald Soul-Wisps & Bone Dust'
-    ],
     enemies: [
       {
         type: 'necro_acolyte',
@@ -1025,80 +900,67 @@ window.GAME_PROLOGUE = [
   {
     speaker: 'ARCHBISHOP MALACHI',
     mood: 'omen',
-    scene: 'hero_enter',
     text: "Come forth, my son. Trouble has fallen upon the northern shires."
   },
   {
     speaker: 'ARCHBISHOP MALACHI',
     mood: 'omen',
-    scene: 'throne_quest',
     text: "Dark forces stir in the parish kirks—word says they raise the dead."
   },
   {
     speaker: 'ARCHBISHOP MALACHI',
     mood: 'omen',
-    scene: 'throne_quest_2',
     text: "Ride north from St. Cuthbert's, investigate this blight, and purge it."
   },
   {
     speaker: 'FATHER JOHNATHAN',
     mood: 'omen',
-    scene: 'hero_vow',
     text: "You took me in after the fire, Holy Father. I will go."
   },
   {
     speaker: 'FATHER JOHNATHAN',
     mood: 'revelation',
-    scene: 'hero_rise',
     text: "By Rosary and Cross, I will uncover what dark hand wakes the dead!"
   },
   {
     speaker: '',
     mood: 'omen',
-    scene: 'door_close',
     silent: true,
     text: ''
   },
   {
     speaker: 'ARCHBISHOP MALACHI',
     mood: 'omen',
-    scene: 'malachi_reveal',
     text: "The north grows grim... Heaven watch over him."
   },
   {
     speaker: 'ARCHBISHOP MALACHI',
     mood: 'omen',
-    scene: 'malachi_summon',
     text: "Step forth, Murdoch."
   },
   {
     speaker: 'DEACON MURDOCH',
     mood: 'omen',
-    scene: 'murdoch_reply_1',
     text: "The doors are shut. Six Sanctum Seals stir across the north."
   },
   {
     speaker: 'DEACON MURDOCH',
     mood: 'omen',
-    scene: 'murdoch_reply_2',
     text: "Holy stones once, now cursed. Must they not all be broken?"
   },
   {
     speaker: 'ARCHBISHOP MALACHI',
     mood: 'omen',
-    scene: 'betrayal_1',
     text: "Alas... yes. Even holy Seals must shatter if evil stains them."
   },
   {
     speaker: 'DEACON MURDOCH',
     mood: 'omen',
-    scene: 'betrayal_2',
     text: "Then the boy will find the first beneath St. Cuthbert's."
   },
   {
     speaker: 'ARCHBISHOP MALACHI',
     mood: 'omen',
-    scene: 'murdoch_bow',
     text: "God spare him. Keep quiet watch by my altar tonight."
   }
 ];
@@ -1458,18 +1320,9 @@ window.TRAINING_LEVEL = {
   checkpointX: 90,
   bossArenaX: 3650,
   palette: {
-    skyTop: '#041210',
     skyBottom: '#144439',
-    moonColor: '#d1fae5',
-    moonType: 'crescent',
-    farColor: '#09241e',
-    midColor: '#0f2b22',
-    nearColor: '#132a22',
-    groundTop: '#2d6a52',
     groundFill: '#0b1914',
-    accentColor: '#69f0ae',
-    fogColor: 'rgba(105, 240, 174, 0.14)',
-    weatherType: 'fireflies'
+    accentColor: '#69f0ae'
   },
   enemies: [
     {
@@ -1530,7 +1383,6 @@ window.TRAINING_LEVEL = {
       triggerX: 760,
       pause: true,
       speaker: 'Father Johnathan',
-      storyText: 'A risen corpse shambles from the mist! My hands are bare, though my relics hang at my belt.',
       text: 'Press [Q] to equip your Holy Water!',
       padText: 'Press [R1] to equip your Holy Water!',
       touchText: 'Tap [RELIC] to equip your Holy Water!'
@@ -1549,7 +1401,6 @@ window.TRAINING_LEVEL = {
       triggerX: 1450,
       pause: true,
       speaker: 'Father Johnathan',
-      storyText: 'A fallen woodland ridge bars the trail ahead.',
       text: 'Press [SPACE] to Jump onto the platform!',
       padText: 'Press [✕] to Jump onto the platform!',
       touchText: 'Tap [JUMP] to Jump onto the platform!'
@@ -1559,7 +1410,6 @@ window.TRAINING_LEVEL = {
       triggerX: 1650,
       pause: true,
       speaker: 'Training',
-      storyText: 'The upper cliff holds a consecrated chest—too high for one leap.',
       text: 'Tap [SPACE] twice midair to Double Jump!',
       padText: 'Tap [✕] twice midair to Double Jump!',
       touchText: 'Tap [JUMP] twice midair to Double Jump!'
@@ -1569,7 +1419,6 @@ window.TRAINING_LEVEL = {
       triggerX: 2040,
       pause: true,
       speaker: 'Father Johnathan',
-      storyText: 'Keep low when bone and cursed fire cross the path.',
       text: 'Hold [S] or [↓] to Kneel (or +[SPACE] on a ledge to drop).',
       padText: 'Hold [↓] to Kneel (or +[✕] on a ledge to drop).',
       touchText: 'Hold D-Pad [↓] to Kneel (or +[JUMP] on a ledge to drop).'
@@ -1579,7 +1428,6 @@ window.TRAINING_LEVEL = {
       triggerX: 2480,
       pause: true,
       speaker: 'Father Johnathan',
-      storyText: 'A Plague Crow circles above! Holy Water arcs low—I need a straighter strike.',
       text: 'Press [Q] to switch to your Iron Crucifix!',
       padText: 'Press [R1] to switch to your Iron Crucifix!',
       touchText: 'Tap [RELIC] to switch to your Iron Crucifix!'
@@ -1598,7 +1446,6 @@ window.TRAINING_LEVEL = {
       triggerX: 3100,
       pause: true,
       speaker: 'Father Johnathan',
-      storyText: 'Three more undead guard the North Gate! The freed spirits answer my call.',
       text: 'Press [E] to unleash Spirit Smite!',
       padText: 'Press [△] to unleash Spirit Smite!',
       touchText: 'Tap [SMITE] to unleash Spirit Smite!'

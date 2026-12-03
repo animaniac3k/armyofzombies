@@ -1903,10 +1903,6 @@ window.PixelSprites = (() => {
     }
   }
 
-  function hasEnemyBank(type) {
-    return Boolean(BANKS[type] || ENEMY_FACTORIES[type]);
-  }
-
   function drawAnimatedEnemy(ctx, e, t = 0) {
     const bank = getEnemyBank(e.type);
     if (!bank) return false;
@@ -1967,13 +1963,9 @@ window.PixelSprites = (() => {
 
   return {
     BANKS,
-    hasEnemyBank,
-    getEnemyBank,
-    getBossBank,
     preloadStage,
     drawAnimatedEnemy,
     drawAnimatedBoss,
-    drawAnimatedJohnathan,
-    drawPixelSprite
+    drawAnimatedJohnathan
   };
 })();
