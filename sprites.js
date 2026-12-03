@@ -1128,70 +1128,62 @@ window.SpriteRenderer = (() => {
     ctx.fillRect(x0, y0, 1, sw);
     ctx.fillRect(x0 + sw - 1, y0, 1, sw);
 
-    // Aegis Emerald Heater Shield (Silver-Gold Rim & Faceted Emerald Soul Core)
+    // Sanctuary Bronze-Gold Church Bell (Gold Top Loop, Flared Skirt & Gold Clapper Rope)
     const outline = '#060911';
+    const goldDark = smiteReady ? '#b45309' : '#78350f';
     const goldMid = smiteReady ? '#facc15' : '#ca8a04';
     const goldLight = smiteReady ? '#fef08a' : '#fde047';
     const spec = smiteReady ? '#ffffff' : '#fef9c3';
-    const jadeDark = smiteReady ? '#059669' : '#047857';
-    const jadeBright = smiteReady ? '#34d399' : '#10b981';
-    const steelDark = smiteReady ? '#475569' : '#334155';
-    const steelMid = smiteReady ? '#94a3b8' : '#64748b';
-    const steelLight = smiteReady ? '#e2e8f0' : '#cbd5e1';
-    const pulse = smiteReady && Math.sin(t * 4.5) > 0.2;
+    const swing = smiteReady ? (Math.sin(t * 6.5) > 0.25 ? 1 : Math.sin(t * 6.5) < -0.25 ? -1 : 0) : 0;
 
-    // 1px dark outer shield silhouette
+    // 1px dark outer bell silhouette (crown loop from Option B + flared Option A bell + clapper rope)
     ctx.fillStyle = outline;
-    ctx.fillRect(x0 + 5, y0 + 3, 14, 1);
-    ctx.fillRect(x0 + 4, y0 + 4, 16, 9);
-    ctx.fillRect(x0 + 5, y0 + 13, 14, 3);
-    ctx.fillRect(x0 + 6, y0 + 16, 12, 2);
-    ctx.fillRect(x0 + 8, y0 + 18, 8, 2);
-    ctx.fillRect(x0 + 10, y0 + 20, 4, 1);
+    ctx.fillRect(x0 + 10, y0 + 2, 4, 3);
+    ctx.fillRect(x0 + 8, y0 + 5, 8, 2);
+    ctx.fillRect(x0 + 7, y0 + 7, 10, 6);
+    ctx.fillRect(x0 + 6, y0 + 12, 12, 3);
+    ctx.fillRect(x0 + 4, y0 + 15, 16, 4);
+    ctx.fillRect(x0 + 10 + swing, y0 + 18, 4, 4);
 
-    // Steel-silver beveled shield rim
-    ctx.fillStyle = steelMid;
-    ctx.fillRect(x0 + 5, y0 + 4, 14, 9);
-    ctx.fillStyle = steelDark;
-    ctx.fillRect(x0 + 6, y0 + 13, 12, 3);
-    ctx.fillRect(x0 + 7, y0 + 16, 10, 2);
-    ctx.fillRect(x0 + 9, y0 + 18, 6, 2);
-    ctx.fillStyle = steelLight;
-    ctx.fillRect(x0 + 5, y0 + 4, 14, 2);
-    ctx.fillRect(x0 + 5, y0 + 4, 2, 9);
-    ctx.fillStyle = steelMid;
-    ctx.fillRect(x0 + 6, y0 + 13, 1, 3);
-
-    // Gold corner rivets & top crest stud
+    // Gold crown loop at top
     ctx.fillStyle = goldMid;
-    ctx.fillRect(x0 + 5, y0 + 4, 2, 2);
-    ctx.fillRect(x0 + 17, y0 + 4, 2, 2);
-    ctx.fillStyle = goldLight;
     ctx.fillRect(x0 + 11, y0 + 3, 2, 2);
+    ctx.fillStyle = spec;
+    ctx.fillRect(x0 + 11, y0 + 3, 1, 1);
 
-    // Deep slate inner field & gold cross straps
-    ctx.fillStyle = '#0f172a';
-    ctx.fillRect(x0 + 7, y0 + 6, 10, 7);
-    ctx.fillRect(x0 + 8, y0 + 13, 8, 3);
-    ctx.fillRect(x0 + 9, y0 + 16, 6, 1);
-    ctx.fillRect(x0 + 10, y0 + 17, 4, 1);
+    // Bronze-gold bell body (shadow base -> mid gold -> left specular rib)
+    ctx.fillStyle = goldDark;
+    ctx.fillRect(x0 + 9, y0 + 6, 6, 2);
+    ctx.fillRect(x0 + 8, y0 + 8, 8, 5);
+    ctx.fillRect(x0 + 7, y0 + 13, 10, 3);
+    ctx.fillRect(x0 + 5, y0 + 16, 14, 2);
 
     ctx.fillStyle = goldMid;
-    ctx.fillRect(x0 + 11, y0 + 6, 2, 12);
-    ctx.fillRect(x0 + 7, y0 + 9, 10, 2);
+    ctx.fillRect(x0 + 9, y0 + 6, 5, 2);
+    ctx.fillRect(x0 + 8, y0 + 8, 6, 5);
+    ctx.fillRect(x0 + 7, y0 + 13, 8, 3);
+    ctx.fillRect(x0 + 5, y0 + 16, 12, 2);
 
-    // Faceted glowing emerald soul core
-    ctx.fillStyle = outline;
-    ctx.fillRect(x0 + 9, y0 + 7, 6, 7);
-    ctx.fillStyle = jadeDark;
-    ctx.fillRect(x0 + 10, y0 + 7, 4, 7);
-    ctx.fillRect(x0 + 9, y0 + 8, 6, 5);
-    ctx.fillStyle = jadeBright;
-    ctx.fillRect(x0 + 10, y0 + 8, 4, 5);
-    ctx.fillStyle = pulse ? '#a7f3d0' : '#6ee7b7';
-    ctx.fillRect(x0 + 11, y0 + 9, 2, 3);
+    // Bright vertical highlight rib & top shoulder shine
+    ctx.fillStyle = goldLight;
+    ctx.fillRect(x0 + 9, y0 + 6, 2, 10);
+    ctx.fillRect(x0 + 8, y0 + 13, 2, 3);
+    ctx.fillRect(x0 + 6, y0 + 16, 4, 2);
     ctx.fillStyle = spec;
-    ctx.fillRect(x0 + 10, y0 + 8, 2, 2);
+    ctx.fillRect(x0 + 9, y0 + 7, 1, 5);
+    ctx.fillRect(x0 + 6, y0 + 16, 2, 1);
+
+    // Decorative sound-bow rim groove
+    ctx.fillStyle = goldDark;
+    ctx.fillRect(x0 + 6, y0 + 15, 12, 1);
+
+    // Gold clapper & hanging rope beneath the mouth
+    ctx.fillStyle = goldMid;
+    ctx.fillRect(x0 + 11 + swing, y0 + 18, 2, 3);
+    ctx.fillStyle = goldLight;
+    ctx.fillRect(x0 + 11 + swing, y0 + 18, 2, 2);
+    ctx.fillStyle = spec;
+    ctx.fillRect(x0 + 11 + swing, y0 + 18, 1, 1);
 
     // Ready-state pixel diagonal shine sweep & corner twinkle
     if (smiteReady) {

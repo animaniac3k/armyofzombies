@@ -240,12 +240,18 @@ window.GameAudio = (() => {
     smite() {
       if (sfxMuted) return;
       ensureContext();
-      // Cathedral organ chord + thunderous holy blast
-      [293.66, 440.0, 587.33, 880.0].forEach((f) => {
-        playTone(sfxGain, f, 0.55, 'sawtooth', 0.09, null, 2400);
-      });
-      playNoise(sfxGain, 0.45, 'lowpass', 1200, 0.24);
-      sfx.bellToll(220);
+      // Resonant bronze cathedral church bell toll + gentle holy shockwave air
+      const toll = (base, delay, vol = 1) => {
+        playTone(sfxGain, base * 0.5, 1.9, 'sine', 0.16 * vol, null, null, delay);
+        playTone(sfxGain, base, 1.65, 'triangle', 0.28 * vol, null, 2600, delay);
+        playTone(sfxGain, base * 1.189, 1.35, 'sine', 0.14 * vol, null, null, delay);
+        playTone(sfxGain, base * 1.5, 1.15, 'sine', 0.12 * vol, null, null, delay);
+        playTone(sfxGain, base * 2.0, 1.1, 'triangle', 0.18 * vol, null, 3200, delay);
+        playTone(sfxGain, base * 2.76, 0.65, 'sine', 0.09 * vol, null, null, delay);
+      };
+      toll(293.66, 0.0, 1.0);
+      toll(220.0, 0.16, 0.78);
+      playNoise(sfxGain, 0.35, 'lowpass', 720, 0.14);
     },
 
     zombieGroan() {
