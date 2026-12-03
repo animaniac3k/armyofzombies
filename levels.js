@@ -989,15 +989,7 @@ window.GAME_CUTSCENES = {
         text: "Back to the earth with you! Then I ride north for answers."
       }
     ],
-    post: [
-      {
-        speaker: 'FATHER JOHNATHAN',
-        mood: 'victory',
-        cameraX: 5300,
-        showBoss: false,
-        text: "St. Cuthbert's is quiet, yet the blight spreads deeper into Northumberland. On to Crossmoor."
-      }
-    ]
+    post: []
   },
   2: {
     pre: [
@@ -1032,15 +1024,7 @@ window.GAME_CUTSCENES = {
         text: "Madman! Your streets rot while you guard your own gates!"
       }
     ],
-    post: [
-      {
-        speaker: 'FATHER JOHNATHAN',
-        mood: 'victory',
-        cameraX: 5550,
-        showBoss: false,
-        text: "Crossmoor's gates are open—yet the dead only grow thicker further north."
-      }
-    ]
+    post: []
   },
   3: {
     pre: [
@@ -1075,15 +1059,7 @@ window.GAME_CUTSCENES = {
         text: "By the Cross, you fall like the rest!"
       }
     ],
-    post: [
-      {
-        speaker: 'FATHER JOHNATHAN',
-        mood: 'victory',
-        cameraX: 5800,
-        showBoss: false,
-        text: "More dead with every mile... I must be closing in on whoever unleashed them."
-      }
-    ]
+    post: []
   },
   4: {
     pre: [
@@ -1092,7 +1068,7 @@ window.GAME_CUTSCENES = {
         mood: 'omen',
         cameraX: 0,
         showBoss: false,
-        text: "The sea wind reeks of graves. Heavy armor holds the Firth bridge ahead."
+        text: "The dead multiply with every mile north... Now heavy armor holds the Firth bridge."
       }
     ],
     boss: [
@@ -1118,22 +1094,7 @@ window.GAME_CUTSCENES = {
         text: "Lies! Every gate on this road hid rot behind it—stand aside!"
       }
     ],
-    post: [
-      {
-        speaker: 'FATHER JOHNATHAN',
-        mood: 'revelation',
-        cameraX: 6050,
-        showBoss: false,
-        text: "'Holding the north...' Why would a border commander swear he fought the same plague?"
-      },
-      {
-        speaker: 'FATHER JOHNATHAN',
-        mood: 'victory',
-        cameraX: 6050,
-        showBoss: false,
-        text: "Pride and panic make men blind. The road to Edinburgh lies open."
-      }
-    ]
+    post: []
   },
   5: {
     pre: [
@@ -1168,15 +1129,7 @@ window.GAME_CUTSCENES = {
         text: "Nothing bars me from St. Giles now!"
       }
     ],
-    post: [
-      {
-        speaker: 'FATHER JOHNATHAN',
-        mood: 'victory',
-        cameraX: 6320,
-        showBoss: false,
-        text: "The High Kirk gates stand just ahead. Malachi will know what stirred this nightmare."
-      }
-    ]
+    post: []
   },
   6: {
     pre: [
@@ -1218,30 +1171,7 @@ window.GAME_CUTSCENES = {
         text: "Open your eyes! We weren't raising the dead—we were holding the line against what stirs BELOW St. Giles!"
       }
     ],
-    post: [
-      {
-        speaker: 'KNIGHT-PRECEPTOR CALLUM',
-        mood: 'confrontation',
-        cameraX: 6220,
-        showBoss: true,
-        bossDefeated: true,
-        text: "No... the last guard... broken... Now nothing bars the vault beneath the altar..."
-      },
-      {
-        speaker: 'FATHER JOHNATHAN',
-        mood: 'revelation',
-        cameraX: 6220,
-        showBoss: false,
-        text: "A panicked knight's excuse... or were the lords on this road never my enemies?"
-      },
-      {
-        speaker: 'FATHER JOHNATHAN',
-        mood: 'omen',
-        cameraX: 6220,
-        showBoss: false,
-        text: "A stair lies open beneath the altar. Whatever sleeps down there, I end it now."
-      }
-    ]
+    post: []
   },
   7: {
     pre: [
@@ -1250,7 +1180,7 @@ window.GAME_CUTSCENES = {
         mood: 'omen',
         cameraX: 0,
         showBoss: false,
-        text: "An ossuary buried beneath St. Giles... Who commands the dead from here?"
+        text: "Behind Callum's fallen gate, a stair yawns beneath the altar... Who commands the dead from below?"
       }
     ],
     boss: [
