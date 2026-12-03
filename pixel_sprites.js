@@ -1165,50 +1165,52 @@ window.PixelSprites = (() => {
       rect(g, 53 - stride, 82, 12, 22, '#3f2e18');
       rect(g, 52 - stride, 102, 14, 6, '#1c1917');
     } else if (levelId === 4) {
-      // Lord Hepburn: Drowned Dragoon on Skeletal Warhorse
-      // Skeletal Warhorse Body & Tattered Caparison
-      rect(g, 18, 50 + bob, 58, 28, '#94a3b8');
-      rect(g, 21, 52 + bob, 52, 24, '#cbd5e1');
-      rect(g, 24, 56 + bob, 46, 16, '#1e293b');
-      for (let r = 27; r < 66; r += 7) {
-        rect(g, r, 57 + bob, 4, 14, '#f8fafc');
-        rect(g, r + 1, 59 + bob, 2, 10, '#cbd5e1');
-      }
-      // Tattered sea-green saddlecloth
-      rect(g, 32, 49 + bob, 28, 16, '#0f766e');
-      rect(g, 35, 51 + bob, 22, 10, '#115e59');
+      // Lord Hepburn: Living Border Dragoon Commander on Armored Midnight Warhorse
+      // Living Warhorse Body & Steel-Riveted Barding
+      rect(g, 18, 50 + bob, 58, 28, '#0f172a');
+      rect(g, 21, 52 + bob, 52, 24, '#1e293b');
+      rect(g, 22, 53 + bob, 16, 20, '#475569'); // steel chest barding
+      rect(g, 24, 55 + bob, 12, 14, '#64748b');
+      // Flowing Midnight Tail
+      rect(g, 74, 52 + bob, 8, 16, '#020617');
+      rect(g, 77, 56 + bob, 6, 14, '#1e293b');
+      // Royal Navy & Gold Saddlecloth
+      rect(g, 32, 49 + bob, 28, 16, '#1e3a8a');
+      rect(g, 35, 51 + bob, 22, 10, '#1d4ed8');
       rect(g, 34, 63 + bob, 24, 3, '#fbbf24');
-      // Horse Skull, Neck Vertebrae & Glowing Cyan Eye
-      rect(g, 16, 44 + bob, 10, 12, '#cbd5e1');
-      rect(g, 8, 36 + bob, 19, 15, '#e2e8f0');
-      rect(g, 6, 42 + bob, 10, 7, '#cbd5e1'); // muzzle
-      rect(g, 12, 39 + bob, 5, 4, '#0284c7');
-      rect(g, 13, 40 + bob, 3, 2, '#7dd3fc');
-      // Animated 4 Skeletal Horse Legs
+      // Living Warhorse Neck, Steel Chanfron & Bridle
+      rect(g, 16, 42 + bob, 11, 14, '#1e293b');
+      rect(g, 18, 40 + bob, 6, 10, '#020617'); // mane
+      rect(g, 8, 35 + bob, 19, 15, '#1e293b');
+      rect(g, 9, 36 + bob, 14, 7, '#64748b'); // steel chanfron
+      rect(g, 6, 42 + bob, 10, 7, '#334155'); // muzzle
+      rect(g, 12, 39 + bob, 4, 3, '#fbbf24'); // sharp bridle/eye glint
+      // Animated 4 Living Warhorse Legs & Iron-Shod Hooves
       const trot = frameIdx % 2 === 0 ? 5 : -5;
-      rect(g, 21 + trot, 78, 6, 26, '#cbd5e1');
-      rect(g, 20 + trot, 102, 8, 6, '#334155');
-      rect(g, 31 - trot, 78, 5, 24, '#94a3b8');
-      rect(g, 60 - trot, 78, 6, 26, '#cbd5e1');
-      rect(g, 59 - trot, 102, 8, 6, '#334155');
-      rect(g, 68 + trot, 78, 5, 24, '#94a3b8');
+      rect(g, 21 + trot, 78, 6, 26, '#1e293b');
+      rect(g, 20 + trot, 102, 8, 6, '#0f172a');
+      rect(g, 31 - trot, 78, 5, 24, '#334155');
+      rect(g, 60 - trot, 78, 6, 26, '#1e293b');
+      rect(g, 59 - trot, 102, 8, 6, '#0f172a');
+      rect(g, 68 + trot, 78, 5, 24, '#334155');
       // Dragoon Rider (Crimson Coat, Gold Epaulettes, Plumed Helm)
       rect(g, 36, 22 + bob, 24, 32, '#7f1d1d');
       rect(g, 39, 24 + bob, 18, 26, '#991b1b');
       rect(g, 34, 22 + bob, 7, 5, '#fbbf24'); // epaulettes
       rect(g, 55, 22 + bob, 7, 5, '#fbbf24');
       rect(g, 45, 26 + bob, 6, 22, '#cbd5e1'); // cross-belt
-      // Helm & Sea-Plume
+      // Helm & Steel Visor with Human Eyes
       rect(g, 39, 7 + bob, 18, 15, '#0f172a');
-      rect(g, 41, 9 + bob, 14, 11, '#1e293b');
-      rect(g, 43, 14 + bob, 10, 6, '#0284c7');
-      rect(g, 45, 15 + bob, 6, 4, '#7dd3fc'); // visor glow
+      rect(g, 41, 9 + bob, 14, 11, '#334155');
+      rect(g, 42, 14 + bob, 12, 4, '#0f172a');
+      rect(g, 43, 15 + bob, 4, 2, '#fde047'); // determined human eyes behind visor
+      rect(g, 49, 15 + bob, 4, 2, '#fde047');
       rect(g, 44, 2 + bob, 10, 6, '#38bdf8'); // plume
-      // Spectral Lance with crossguard
-      rect(g, 4, 29 + bob, 70, 4, '#38bdf8');
-      rect(g, 8, 30 + bob, 62, 2, '#e0f2fe');
+      // Storm-Forged Steel Lance with gold crossguard
+      rect(g, 4, 29 + bob, 70, 4, '#64748b');
+      rect(g, 8, 30 + bob, 62, 2, '#e2e8f0');
       rect(g, 20, 24 + bob, 4, 14, '#fbbf24');
-      rect(g, 0, 27 + bob, 8, 8, '#bae6fd');
+      rect(g, 0, 27 + bob, 8, 8, '#cbd5e1');
     } else if (levelId === 5) {
       // Vaelgor: Winged Cathedral Gargoyle Terror
       const flap = frameIdx % 2 === 0 ? -8 : 8;
