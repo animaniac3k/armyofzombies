@@ -410,6 +410,8 @@
               this.worldMap.levelIndex = idx;
               this.advanceWorldMap();
             }
+          } else if (code === 'KeyB') {
+            this.advanceWorldMap(true);
           } else if (code === 'Enter' || code === 'Space' || code === 'KeyJ' || code === 'KeyZ') {
             this.advanceWorldMap();
           }
@@ -859,23 +861,12 @@
       this.platforms = lvl.platforms.map((pl) => ({ ...pl }));
       this.chests = lvl.chests.map((c) => ({ ...c, opened: false, trapped: this.inTraining ? false : Math.random() < 0.2 }));
 
-      this.populateStageEnemies(lvl, 0);
+      if (!jumpToBoss) {
+        this.populateStageEnemies(lvl, 0);
+      }
 
       // Initialize Boss at Boss Arena (none in Training stage)
-      this.boss = this.inTraining
-        ? null
-        : {
-            ...lvl.boss,
-            hp: lvl.boss.maxHp,
-            x: lvl.bossArenaX + 420,
-            y: GROUND_Y - lvl.boss.height,
-            dir: -1,
-            phase: 1,
-            attackTimer: 1.4,
-            patternIdx: 0,
-            vx: 0,
-            vy: 0
-          };
+      this.boss = this.inTraining ? null : this.createBossState(lvl);
 
       if (jumpToBoss) {
         this.player.x = lvl.bossArenaX - 60;
@@ -962,28 +953,28 @@
       this.worldMap = {
         mode, // 'start' | 'end' | 'debug'
         levelIndex: levelIdx,
-        onComplete: onComplete || ((selectedIdx) => {
+        onComplete: onComplete || ((selectedIdx, jumpToBoss = false) => {
           this.inTraining = false;
           const armor = this.options.armor || 'iron';
           const wep = this.getStartingWeapon(armor);
           this.unlockedWeapons = wep !== 'fist' ? [wep] : [];
           this.score = 0;
           this.lives = 3;
-          this.beginStage(selectedIdx ?? levelIdx, false, armor);
+          this.beginStage(selectedIdx ?? levelIdx, Boolean(jumpToBoss), armor);
           this.setWeapon(wep);
         })
       };
       this.ensureLoop();
     }
 
-    advanceWorldMap() {
+    advanceWorldMap(jumpToBoss = false) {
       const wm = this.worldMap;
       if (!wm) return;
       const done = wm.onComplete;
       const selectedIdx = wm.levelIndex;
       this.worldMap = null;
       SFX.hit();
-      done(selectedIdx);
+      done(selectedIdx, jumpToBoss);
     }
 
     ensureLoop() {
@@ -1896,22 +1887,80 @@
       }
     }
 
+    createBossState(lvl) {
+      if (!lvl || !lvl.boss) return null;
+      return {
+        ...lvl.boss,
+        hp: lvl.boss.maxHp,
+        x: lvl.bossArenaX + 420,
+        y: GROUND_Y - lvl.boss.height,
+        baseY: GROUND_Y - lvl.boss.height,
+        dir: -1,
+        phase: 1,
+        attackTimer: 1.1,
+        patternIdx: 0,
+        state: 'idle',
+        stateTimer: 0.75,
+        action: null,
+        lastAction: null,
+        actionStep: 0,
+        actionCount: 0,
+        targetX: lvl.bossArenaX + 200,
+        targetY: GROUND_Y - lvl.boss.height,
+        vx: 0,
+        vy: 0,
+        onGround: true,
+        hitFlash: 0,
+        shielded: false,
+        shieldFlash: 0,
+        hazards: []
+      };
+    }
+
     damageBoss(amount) {
       if (!this.boss || !this.bossActive || this.stageCleared) return;
-      this.boss.hp -= amount;
-      this.spawnBurst(this.boss.x, this.boss.y + 35, window.GAME_LEVELS[this.levelIndex].palette.accentColor, 6);
-      if (this.levelIndex === 6 && this.boss.phase === 1 && this.boss.hp <= this.boss.maxHp * 0.5) {
-        this.boss.phase = 2;
-        this.bannerTitle = 'PHASE II: THE OSSUARY SERAPH AWAKENS!';
-        this.bannerTimer = 2.6;
-        this.spawnBurst(this.boss.x, this.boss.y + 40, '#00e676', 30);
+      const b = this.boss;
+      const lvl = window.GAME_LEVELS[this.levelIndex];
+      b.hp -= amount;
+      b.hitFlash = 0.12;
+      this.spawnBurst(b.x, b.y + 35, lvl.palette.accentColor, 6);
+      if (b.phase === 1 && b.hp > 0 && b.hp <= b.maxHp * 0.5) {
+        b.phase = 2;
+        b.shielded = false;
+        b.state = 'recover';
+        b.stateTimer = 0.55;
+        b.action = null;
+        b.vx = 0;
+        if (lvl.id !== 5 && lvl.id !== 7) {
+          b.vy = 0;
+          b.y = Math.min(b.y, GROUND_Y - b.height);
+          b.onGround = b.y >= GROUND_Y - b.height;
+        }
+        const phase2Banners = {
+          1: 'ANGUS ENRAGED: GRAVEYARD FRENZY!',
+          2: 'HALDANE ENRAGED: PYRE OVERDRIVE!',
+          3: 'MORHOLT ENRAGED: WILDWOOD WRATH!',
+          4: 'HEPBURN ENRAGED: FULL STORM CHARGE!',
+          5: 'VAELGOR ENRAGED: SPIRE TEMPEST!',
+          6: 'CALLUM ENRAGED: SANCTUM BULWARK!',
+          7: 'PHASE II: THE OSSUARY SERAPH AWAKENS!'
+        };
+        this.bannerTitle = phase2Banners[lvl.id] || `${b.name.toUpperCase()} ENRAGED!`;
+        this.bannerTimer = 2.4;
+        this.screenShakeTimer = Math.max(this.screenShakeTimer, 0.24);
+        SFX.bossSlam();
+        this.spawnBurst(b.x, b.y + b.height * 0.45, lvl.id === 7 ? '#00e676' : lvl.palette.accentColor, 28);
       }
-      if (this.boss.hp <= 0) {
-        this.boss.hp = 0;
+      if (b.hp <= 0) {
+        b.hp = 0;
+        b.hazards = [];
+        b.shielded = false;
+        this.enemies = this.enemies.filter((en) => !en.isBossMinion);
+        this.projectiles = this.projectiles.filter((pr) => pr.friendly);
         this.score += 5000;
         this.completedLevels.add(this.levelIndex);
         SFX.bossDefeat();
-        this.spawnBurst(this.boss.x, this.boss.y + 40, '#fde047', 45);
+        this.spawnBurst(b.x, b.y + 40, '#fde047', 45);
         this.postCutsceneTimer = 1.05;
       }
     }
@@ -2264,12 +2313,7 @@
             }
 
             if (this.boss && !this.inTraining) {
-              this.boss.hp = this.boss.maxHp;
-              this.boss.phase = 1;
-              this.boss.x = lvl.bossArenaX + 420;
-              this.boss.y = GROUND_Y - this.boss.height;
-              this.boss.vx = 0;
-              this.boss.attackTimer = 1.4;
+              this.boss = this.createBossState(lvl);
             }
             if (window.GameAudio) {
               window.GameAudio.startMusic(this.inTraining ? 'stage3' : `stage${lvl.id}`);
@@ -2570,6 +2614,8 @@
       }
       if (!this.inTraining && !this.bossActive && p.x >= lvl.bossArenaX) {
         this.bossActive = true;
+        this.enemies = this.enemies.filter((en) => en.isBossMinion);
+        this.projectiles = this.projectiles.filter((pr) => pr.friendly);
         if (window.GameAudio) {
           window.GameAudio.startMusic('boss');
           SFX.bellToll();
@@ -2682,7 +2728,9 @@
             }
           }
         } else {
-          if (pr.weapon === 'enemy_bone' || pr.weapon === 'enemy_cleaver') {
+          if (pr.gravity !== undefined) {
+            pr.vy += pr.gravity * dt;
+          } else if (pr.weapon === 'enemy_bone' || pr.weapon === 'enemy_cleaver') {
             pr.vy += 580 * dt;
           } else if (pr.weapon === 'crucifix' || pr.weapon === 'goldcross') {
             pr.vy += (pr.weapon === 'goldcross' ? 58 : 240) * dt;
@@ -2697,6 +2745,39 @@
             pr.destroyed = true;
             this.spawnBurst(pr.x, GROUND_Y - 4, pr.weapon === 'goldcross' ? '#e2e8f0' : '#90e0ef', 5);
             continue;
+          }
+          if (!pr.friendly && pr.y >= GROUND_Y - 6 && !isOverOpenChasm(lvl, pr.x, 0)) {
+            if (pr.splitOnGround) {
+              pr.destroyed = true;
+              SFX.kill('bone');
+              this.spawnBurst(pr.x, GROUND_Y - 6, '#cbd5e1', 10);
+              for (const sDir of [-1, 1]) {
+                prs.push({
+                  friendly: false,
+                  weapon: 'enemy_bone',
+                  x: pr.x + sDir * 8,
+                  y: GROUND_Y - 12,
+                  vx: sDir * 190,
+                  vy: -185,
+                  gravity: 540,
+                  life: 1.25
+                });
+              }
+              continue;
+            }
+            if (pr.spawnFirePool && this.boss && this.boss.hazards) {
+              pr.destroyed = true;
+              SFX.holyWaterShatter();
+              this.spawnBurst(pr.x, GROUND_Y - 8, '#ff8f00', 14);
+              this.boss.hazards.push({
+                kind: 'fire_pool',
+                x: Math.max(lvl.bossArenaX - 150, Math.min(lvl.bossArenaX + 550, pr.x)),
+                w: 58,
+                timer: 3.1,
+                maxTimer: 3.1
+              });
+              continue;
+            }
           }
         }
 
@@ -2749,18 +2830,33 @@
             }
           }
           if (!hitSomething && this.bossActive && this.boss && this.boss.hp > 0) {
+            const b = this.boss;
             const onBossCooldown = pr.hitTimers && this.elapsed < (pr.hitTimers.get('boss') || 0);
             if (
               !onBossCooldown &&
               (!pr.hitIds || !pr.hitIds.has('boss')) &&
-              Math.abs(pr.x - this.boss.x) < this.boss.width * 0.55 + hitPad &&
-              Math.abs(pr.y - (this.boss.y + this.boss.height * 0.5)) < this.boss.height * 0.58 + hitPad
+              Math.abs(pr.x - b.x) < b.width * 0.55 + hitPad &&
+              Math.abs(pr.y - (b.y + b.height * 0.5)) < b.height * 0.58 + hitPad
             ) {
               if (pr.hitIds) pr.hitIds.add('boss');
               if (pr.hitTimers) pr.hitTimers.set('boss', this.elapsed + 0.28);
-              this.damageBoss(pr.damage);
-              SFX.hit();
-              if (!pr.pierce) hitSomething = true;
+              const hitFromFront = (b.dir < 0 && pr.x < b.x + 8) || (b.dir > 0 && pr.x > b.x - 8);
+              const blockedByShield =
+                b.shielded &&
+                hitFromFront &&
+                !pr.melee &&
+                pr.weapon !== 'holywater' &&
+                pr.weapon !== 'holyfire';
+              if (blockedByShield) {
+                b.shieldFlash = 0.22;
+                SFX.hit();
+                this.spawnBurst(pr.x, pr.y, '#fde047', 8);
+                if (!pr.pierce) hitSomething = true;
+              } else {
+                this.damageBoss(pr.damage);
+                SFX.hit();
+                if (!pr.pierce) hitSomething = true;
+              }
             }
           }
           if (hitSomething) continue;
@@ -3141,69 +3237,765 @@
       });
     }
 
+    clampBossX(lvl, x) {
+      return Math.max(lvl.bossArenaX - 130, Math.min(lvl.bossArenaX + 530, x));
+    }
+
+    spawnBossHazardPillar(b, lvl, x, style, delay, w = 36, h = 130) {
+      if (!b.hazards) b.hazards = [];
+      b.hazards.push({
+        kind: 'pillar_warn',
+        style,
+        x: this.clampBossX(lvl, x),
+        w,
+        h,
+        timer: delay,
+        maxTimer: delay
+      });
+    }
+
+    spawnBossMinion(lvl, archIdx, x, y, hpOverride = 1) {
+      const activeMinions = this.enemies.filter((en) => en.isBossMinion && en.hp > 0).length;
+      if (activeMinions >= 2 || !lvl.enemies || !lvl.enemies.length) return false;
+      const arch = lvl.enemies[archIdx % lvl.enemies.length];
+      const isAir = arch.behavior === 'swoop' || arch.behavior === 'homing_wisp' || arch.behavior === 'diagonal_ring';
+      const sx = this.clampBossX(lvl, x);
+      const sy = y !== undefined ? y : isAir ? GROUND_Y - 125 : GROUND_Y - arch.height;
+      this.spawnBurst(sx, sy + arch.height * 0.5, lvl.palette.accentColor, 12);
+      this.enemies.push({
+        ...arch,
+        hp: hpOverride,
+        x: sx,
+        y: sy,
+        baseY: sy,
+        dir: this.player.x < sx ? -1 : 1,
+        vx: 0,
+        vy: 0,
+        onGround: !isAir,
+        canJumpGaps: false,
+        fireTimer: 1.5,
+        isBossMinion: true,
+        isSummoned: true,
+        noDrop: true,
+        frame: Math.random()
+      });
+      return true;
+    }
+
+    updateBossHazards(dt, b, lvl) {
+      if (!b.hazards || !b.hazards.length) return;
+      const p = this.player;
+      const hb = this.getPlayerHurtbox();
+      const next = [];
+      for (let i = 0; i < b.hazards.length; i++) {
+        const hz = b.hazards[i];
+        hz.timer -= dt;
+        if (hz.kind === 'pillar_warn') {
+          if (hz.timer <= 0) {
+            const eruptDur = hz.style === 'lightning' ? 0.34 : 0.48;
+            if (hz.style === 'lightning') SFX.musketShot();
+            else SFX.golemSmash();
+            this.screenShakeTimer = Math.max(this.screenShakeTimer, 0.12);
+            const burstColor =
+              hz.style === 'thorn' ? '#69f0ae' : hz.style === 'lightning' ? '#80d8ff' : '#00e676';
+            this.spawnBurst(hz.x, GROUND_Y - 16, burstColor, 14);
+            next.push({
+              kind: 'pillar_erupt',
+              style: hz.style,
+              x: hz.x,
+              w: hz.w,
+              h: hz.h,
+              timer: eruptDur,
+              maxTimer: eruptDur
+            });
+          } else {
+            next.push(hz);
+          }
+        } else if (hz.kind === 'pillar_erupt') {
+          if (hz.timer > 0) {
+            if (
+              hz.timer > 0.06 &&
+              Math.abs(p.x - hz.x) < hz.w * 0.48 &&
+              hb.bottom > GROUND_Y - hz.h &&
+              hb.top < GROUND_Y
+            ) {
+              this.hurtPlayer();
+            }
+            next.push(hz);
+          }
+        } else if (hz.kind === 'fire_pool') {
+          if (hz.timer > 0) {
+            if (
+              hz.timer > 0.18 &&
+              Math.abs(p.x - hz.x) < hz.w * 0.46 &&
+              hb.bottom >= GROUND_Y - 14 &&
+              hb.top < GROUND_Y
+            ) {
+              this.hurtPlayer();
+            }
+            next.push(hz);
+          }
+        }
+      }
+      b.hazards = next;
+    }
+
+    chooseBossAction(b, p, lvl) {
+      const dist = Math.abs(p.x - b.x);
+      const id = lvl.id;
+      const activeMinions = this.enemies.filter((en) => en.isBossMinion && en.hp > 0).length;
+      let pool = [];
+      if (id === 1) {
+        pool = dist < 190
+          ? ['spade_sweep', 'spade_sweep', 'graveyard_leap', 'gravestone_heave']
+          : ['gravestone_heave', 'gravestone_heave', 'graveyard_leap', 'spade_sweep'];
+      } else if (id === 2) {
+        pool = dist < 210
+          ? ['pyre_cleaver', 'bull_charge', 'bull_charge', 'fire_pitch']
+          : ['fire_pitch', 'fire_pitch', 'bull_charge', 'pyre_cleaver'];
+      } else if (id === 3) {
+        pool = ['antler_charge', 'thorn_eruption', 'thorn_eruption'];
+        if (activeMinions < 2) pool.push('wisp_swarm', 'wisp_swarm');
+        if (dist < 190) pool.push('antler_charge');
+      } else if (id === 4) {
+        pool = dist < 200
+          ? ['flintlock_spread', 'flintlock_spread', 'cavalry_gallop', 'storm_lightning']
+          : ['cavalry_gallop', 'storm_lightning', 'storm_lightning', 'flintlock_spread'];
+      } else if (id === 5) {
+        pool = dist < 185
+          ? ['sonic_ring', 'sonic_ring', 'dive_swoop', 'slate_hail']
+          : ['dive_swoop', 'dive_swoop', 'slate_hail', 'sonic_ring'];
+      } else if (id === 6) {
+        pool = dist < 165
+          ? ['mace_cleave', 'mace_cleave', 'mace_cleave', 'cross_iron']
+          : ['cross_iron', 'bell_charge', 'bell_charge', 'mace_cleave'];
+      } else {
+        if (b.phase >= 2) {
+          pool = ['seraph_warp', 'seraph_barrage', 'hellfire_pillars', 'seraph_barrage'];
+        } else {
+          pool = ['skull_fan', 'hellfire_pillars', 'hellfire_pillars'];
+          if (activeMinions < 2) pool.push('raise_thralls');
+        }
+      }
+      const filtered = pool.filter((act) => act !== b.lastAction);
+      const choices = filtered.length ? filtered : pool;
+      return choices[Math.floor(Math.random() * choices.length)];
+    }
+
+    beginBossTelegraph(b, p, lvl, action) {
+      b.state = 'telegraph';
+      b.action = action;
+      b.lastAction = action;
+      b.actionStep = 0;
+      b.actionCount = 0;
+      b.vx = 0;
+      b.targetX = p.x;
+      b.targetY = p.y;
+      if (Math.abs(p.x - b.x) > 12) b.dir = p.x < b.x ? -1 : 1;
+
+      const p2 = b.phase >= 2;
+      const spdMult = p2 ? 0.84 : 1.0;
+
+      // Stage 6 shield rules: raised during bell_charge, dropped during mace_cleave & cross_iron
+      if (lvl.id === 6) {
+        b.shielded = action === 'bell_charge';
+      } else {
+        b.shielded = false;
+      }
+
+      const durations = {
+        spade_sweep: 0.42,
+        gravestone_heave: 0.46,
+        graveyard_leap: 0.48,
+        pyre_cleaver: 0.42,
+        fire_pitch: 0.46,
+        bull_charge: 0.56,
+        antler_charge: 0.48,
+        thorn_eruption: 0.46,
+        wisp_swarm: 0.44,
+        cavalry_gallop: 0.54,
+        storm_lightning: 0.48,
+        flintlock_spread: 0.42,
+        dive_swoop: 0.48,
+        sonic_ring: 0.46,
+        slate_hail: 0.45,
+        mace_cleave: 0.5,
+        cross_iron: 0.42,
+        bell_charge: 0.54,
+        skull_fan: 0.44,
+        hellfire_pillars: 0.48,
+        raise_thralls: 0.48,
+        seraph_warp: 0.36,
+        seraph_barrage: 0.42
+      };
+      b.stateTimer = (durations[action] || 0.46) * spdMult;
+
+      if (action === 'bull_charge' || action === 'antler_charge') {
+        if (SFX.houndSnarl) SFX.houndSnarl();
+      } else if (action === 'dive_swoop' || action === 'sonic_ring' || action === 'slate_hail') {
+        if (SFX.gargoyleStone) SFX.gargoyleStone();
+      } else if (action === 'thorn_eruption' || action === 'storm_lightning' || action === 'hellfire_pillars' || action === 'raise_thralls' || action === 'wisp_swarm') {
+        if (SFX.cultCast) SFX.cultCast();
+      } else if (action === 'cavalry_gallop' || action === 'bell_charge' || action === 'graveyard_leap') {
+        SFX.bellToll(164.81);
+      }
+    }
+
+    executeBossAction(b, p, lvl) {
+      const act = b.action;
+      const p2 = b.phase >= 2;
+      b.state = 'active';
+      b.actionStep = 0;
+
+      if (act === 'spade_sweep') {
+        SFX.bossSlam();
+        b.vx = b.dir * (p2 ? 360 : 310);
+        b.stateTimer = 0.48;
+      } else if (act === 'gravestone_heave') {
+        SFX.bossSlam();
+        const stones = p2 ? 2 : 1;
+        for (let i = 0; i < stones; i++) {
+          this.projectiles.push({
+            friendly: false,
+            weapon: 'enemy_bone',
+            x: b.x + b.dir * 24,
+            y: b.y + 26,
+            vx: b.dir * (215 + i * 95),
+            vy: -315 - i * 55,
+            gravity: 580,
+            splitOnGround: true,
+            life: 2.6
+          });
+        }
+        b.state = 'recover';
+        b.stateTimer = p2 ? 0.46 : 0.6;
+      } else if (act === 'graveyard_leap') {
+        SFX.bossSlam();
+        const dx = this.clampBossX(lvl, p.x) - b.x;
+        b.vy = -590;
+        b.vx = Math.max(-340, Math.min(340, dx * 1.12));
+        b.onGround = false;
+        b.stateTimer = 1.6;
+      } else if (act === 'pyre_cleaver') {
+        SFX.bossSlam();
+        const count = p2 ? 3 : 2;
+        for (let i = 0; i < count; i++) {
+          this.projectiles.push({
+            friendly: false,
+            weapon: 'enemy_cleaver',
+            x: b.x + b.dir * 22,
+            y: b.y + 34,
+            vx: b.dir * (240 + i * 55),
+            vy: -205 - i * 80,
+            gravity: 580,
+            life: 2.4
+          });
+        }
+        b.state = 'recover';
+        b.stateTimer = p2 ? 0.44 : 0.56;
+      } else if (act === 'fire_pitch') {
+        if (SFX.apothecaryThrow) SFX.apothecaryThrow();
+        const flasks = p2 ? 3 : 2;
+        for (let i = 0; i < flasks; i++) {
+          const offset = flasks === 2 ? (i === 0 ? -45 : 65) : (i - 1) * 95;
+          const aimX = this.clampBossX(lvl, p.x + offset);
+          const flightT = 0.72 + i * 0.1;
+          this.projectiles.push({
+            friendly: false,
+            weapon: 'enemy_lantern',
+            x: b.x + b.dir * 20,
+            y: b.y + 28,
+            vx: (aimX - b.x) / flightT,
+            vy: -255 - i * 35,
+            gravity: 680,
+            spawnFirePool: true,
+            life: 2.2
+          });
+        }
+        b.state = 'recover';
+        b.stateTimer = p2 ? 0.45 : 0.56;
+      } else if (act === 'bull_charge') {
+        SFX.bossSlam();
+        b.vx = b.dir * (p2 ? 430 : 385);
+        b.stateTimer = 0.76;
+        b.actionCount = 0;
+      } else if (act === 'antler_charge') {
+        SFX.bossSlam();
+        this.screenShakeTimer = Math.max(this.screenShakeTimer, 0.14);
+        b.vx = b.dir * (p2 ? 380 : 340);
+        b.stateTimer = 0.66;
+      } else if (act === 'thorn_eruption') {
+        const count = p2 ? 4 : 3;
+        const spread = p2 ? 84 : 92;
+        const startOffset = -((count - 1) * spread) * 0.5;
+        for (let i = 0; i < count; i++) {
+          this.spawnBossHazardPillar(b, lvl, p.x + startOffset + i * spread, 'thorn', 0.68 + (p2 ? i * 0.1 : 0), 36, 122);
+        }
+        b.state = 'recover';
+        b.stateTimer = p2 ? 0.5 : 0.64;
+      } else if (act === 'wisp_swarm') {
+        this.spawnBossMinion(lvl, 2, b.x + b.dir * 52, GROUND_Y - 120, 1);
+        if (p2) {
+          this.spawnBossMinion(lvl, 2, b.x - b.dir * 52, GROUND_Y - 145, 1);
+        }
+        const ang = Math.atan2(p.y + 20 - (b.y + 36), p.x - b.x);
+        this.projectiles.push({
+          friendly: false,
+          weapon: 'enemy_wisp',
+          x: b.x + b.dir * 20,
+          y: b.y + 36,
+          vx: Math.cos(ang) * 235,
+          vy: Math.sin(ang) * 235,
+          life: 2.3
+        });
+        b.state = 'recover';
+        b.stateTimer = p2 ? 0.48 : 0.6;
+      } else if (act === 'cavalry_gallop') {
+        SFX.bossSlam();
+        b.vx = b.dir * (p2 ? 450 : 410);
+        b.stateTimer = 0.85;
+        b.actionCount = p2 ? 1 : 0;
+      } else if (act === 'storm_lightning') {
+        const bolts = p2 ? 3 : 2;
+        for (let i = 0; i < bolts; i++) {
+          const bx = bolts === 2 ? p.x + (i === 0 ? -45 : 75) : p.x + (i - 1) * 105;
+          this.spawnBossHazardPillar(b, lvl, bx, 'lightning', 0.68 + i * 0.12, 32, 340);
+        }
+        b.state = 'recover';
+        b.stateTimer = p2 ? 0.44 : 0.58;
+      } else if (act === 'flintlock_spread') {
+        if (SFX.musketShot) SFX.musketShot();
+        const shots = p2 ? 4 : 3;
+        const baseAng = Math.atan2(p.y + 20 - (b.y + 38), p.x - b.x);
+        for (let i = 0; i < shots; i++) {
+          const spread = (i - (shots - 1) * 0.5) * 0.2;
+          this.projectiles.push({
+            friendly: false,
+            weapon: 'enemy_musket',
+            x: b.x + b.dir * 26,
+            y: b.y + 38,
+            vx: Math.cos(baseAng + spread) * 335,
+            vy: Math.sin(baseAng + spread) * 335,
+            life: 2.1
+          });
+        }
+        b.state = 'recover';
+        b.stateTimer = p2 ? 0.46 : 0.58;
+      } else if (act === 'dive_swoop') {
+        SFX.bossSlam();
+        const destX = this.clampBossX(lvl, p.x + b.dir * 135);
+        b.targetX = destX;
+        b.targetY = GROUND_Y - b.height - 4;
+        b.vx = (destX - b.x) / 0.64;
+        b.stateTimer = 0.64;
+      } else if (act === 'sonic_ring') {
+        SFX.bellToll(196);
+        const count = p2 ? 8 : 6;
+        for (let i = 0; i < count; i++) {
+          const ang = (Math.PI * 2 * i) / count;
+          this.projectiles.push({
+            friendly: false,
+            weapon: 'enemy_sonic',
+            x: b.x,
+            y: b.y + b.height * 0.45,
+            vx: Math.cos(ang) * 235,
+            vy: Math.sin(ang) * 235,
+            life: 2.2
+          });
+        }
+        b.state = 'recover';
+        b.stateTimer = p2 ? 0.48 : 0.62;
+      } else if (act === 'slate_hail') {
+        b.stateTimer = 0.62;
+        b.actionCount = p2 ? 6 : 4;
+        b.actionStep = 0;
+        b.vx = b.dir * 165;
+      } else if (act === 'mace_cleave') {
+        b.shielded = false;
+        SFX.bossSlam();
+        this.screenShakeTimer = Math.max(this.screenShakeTimer, 0.18);
+        b.vx = b.dir * 190;
+        const dirs = p2 ? [-1, 1] : [b.dir];
+        for (const sDir of dirs) {
+          this.projectiles.push({
+            friendly: false,
+            weapon: 'enemy_shockwave',
+            x: b.x + sDir * 24,
+            y: GROUND_Y - 8,
+            vx: sDir * 245,
+            vy: 0,
+            life: 1.6
+          });
+        }
+        b.state = 'recover';
+        b.stateTimer = p2 ? 0.58 : 0.75;
+      } else if (act === 'cross_iron') {
+        b.shielded = false;
+        SFX.bossSlam();
+        const blades = p2 ? 3 : 2;
+        for (let i = 0; i < blades; i++) {
+          this.projectiles.push({
+            friendly: false,
+            weapon: 'enemy_cleaver',
+            x: b.x + b.dir * 22,
+            y: b.y + 34 + i * 10,
+            vx: b.dir * (265 + i * 45),
+            vy: -135 - i * 85,
+            gravity: 480,
+            life: 2.3
+          });
+        }
+        b.state = 'recover';
+        b.stateTimer = p2 ? 0.42 : 0.54;
+      } else if (act === 'bell_charge') {
+        b.shielded = true;
+        SFX.bossSlam();
+        b.vx = b.dir * (p2 ? 395 : 355);
+        b.stateTimer = 0.68;
+      } else if (act === 'skull_fan') {
+        SFX.bossSlam();
+        const baseAng = Math.atan2(p.y + 20 - (b.y + 44), p.x - b.x);
+        const count = 4;
+        for (let i = 0; i < count; i++) {
+          const ang = baseAng + (i - 1.5) * 0.22;
+          this.projectiles.push({
+            friendly: false,
+            weapon: i % 2 === 0 ? 'enemy_hellfire' : 'enemy_lantern',
+            x: b.x + b.dir * 24,
+            y: b.y + 44,
+            vx: Math.cos(ang) * 265,
+            vy: Math.sin(ang) * 265,
+            life: 2.4
+          });
+        }
+        b.state = 'recover';
+        b.stateTimer = 0.54;
+      } else if (act === 'hellfire_pillars') {
+        const pillars = p2 ? 5 : 3;
+        if (p2) {
+          const startX = lvl.bossArenaX - 60;
+          const stepX = 115;
+          for (let i = 0; i < pillars; i++) {
+            this.spawnBossHazardPillar(b, lvl, startX + i * stepX, 'hellfire', 0.62 + i * 0.14, 38, 172);
+          }
+        } else {
+          for (let i = 0; i < pillars; i++) {
+            this.spawnBossHazardPillar(b, lvl, p.x + (i - 1) * 95, 'hellfire', 0.72, 36, 165);
+          }
+        }
+        b.state = 'recover';
+        b.stateTimer = p2 ? 0.5 : 0.62;
+      } else if (act === 'raise_thralls') {
+        this.spawnBossMinion(lvl, 4, b.x - b.dir * 55, GROUND_Y - 118, 1);
+        const ang = Math.atan2(p.y + 20 - (b.y + 44), p.x - b.x);
+        this.projectiles.push({
+          friendly: false,
+          weapon: 'enemy_hellfire',
+          x: b.x + b.dir * 24,
+          y: b.y + 44,
+          vx: Math.cos(ang) * 255,
+          vy: Math.sin(ang) * 255,
+          life: 2.4
+        });
+        b.state = 'recover';
+        b.stateTimer = 0.62;
+      } else if (act === 'seraph_warp') {
+        const anchors = [lvl.bossArenaX - 65, lvl.bossArenaX + 200, lvl.bossArenaX + 465];
+        let pick = anchors[Math.floor(Math.random() * anchors.length)];
+        if (Math.abs(pick - b.x) < 90) pick = anchors[(anchors.indexOf(pick) + 1) % anchors.length];
+        this.spawnBurst(b.x, b.y + b.height * 0.5, '#00e676', 18);
+        b.x = pick;
+        b.y = GROUND_Y - b.height - (Math.abs(pick - (lvl.bossArenaX + 200)) < 20 ? 55 : 10);
+        b.dir = p.x < b.x ? -1 : 1;
+        this.spawnBurst(b.x, b.y + b.height * 0.5, '#00e676', 20);
+        SFX.bossSlam();
+        const baseAng = Math.atan2(p.y + 20 - (b.y + 44), p.x - b.x);
+        for (let i = -1; i <= 1; i++) {
+          this.projectiles.push({
+            friendly: false,
+            weapon: 'enemy_hellfire',
+            x: b.x + b.dir * 24,
+            y: b.y + 44,
+            vx: Math.cos(baseAng + i * 0.24) * 270,
+            vy: Math.sin(baseAng + i * 0.24) * 270,
+            life: 2.3
+          });
+        }
+        b.state = 'recover';
+        b.stateTimer = 0.56;
+      } else if (act === 'seraph_barrage') {
+        b.stateTimer = 0.44;
+        b.actionStep = 0;
+        b.targetY = GROUND_Y - b.height - 10;
+      }
+    }
+
+    updateBossActive(dt, b, p, lvl) {
+      const act = b.action;
+      const p2 = b.phase >= 2;
+      b.stateTimer -= dt;
+
+      if (act === 'graveyard_leap') {
+        b.x = this.clampBossX(lvl, b.x + b.vx * dt);
+        b.vy += 1280 * dt;
+        b.y += b.vy * dt;
+        const floorY = GROUND_Y - b.height;
+        if (b.y >= floorY) {
+          b.y = floorY;
+          b.vy = 0;
+          b.vx = 0;
+          b.onGround = true;
+          SFX.bossSlam();
+          this.screenShakeTimer = Math.max(this.screenShakeTimer, 0.22);
+          this.spawnBurst(b.x, GROUND_Y - 8, '#cbd5e1', 16);
+          for (const sDir of [-1, 1]) {
+            this.projectiles.push({
+              friendly: false,
+              weapon: 'enemy_shockwave',
+              x: b.x + sDir * 24,
+              y: GROUND_Y - 8,
+              vx: sDir * (p2 ? 245 : 210),
+              vy: 0,
+              life: 1.5
+            });
+          }
+          b.state = 'recover';
+          b.stateTimer = p2 ? 0.5 : 0.68;
+        }
+        return;
+      }
+
+      if (act === 'bull_charge') {
+        b.x = this.clampBossX(lvl, b.x + b.vx * dt);
+        if (p2 && b.actionCount < 2 && b.stateTimer < (b.actionCount === 0 ? 0.52 : 0.26)) {
+          b.actionCount += 1;
+          if (!b.hazards) b.hazards = [];
+          b.hazards.push({ kind: 'fire_pool', x: b.x, w: 46, timer: 2.3, maxTimer: 2.3 });
+        }
+        const hitWall = (b.dir < 0 && b.x <= lvl.bossArenaX - 126) || (b.dir > 0 && b.x >= lvl.bossArenaX + 526);
+        if (hitWall || b.stateTimer <= 0) {
+          if (hitWall) {
+            SFX.bossSlam();
+            this.screenShakeTimer = Math.max(this.screenShakeTimer, 0.14);
+          }
+          b.vx = 0;
+          b.state = 'recover';
+          b.stateTimer = p2 ? 0.58 : 0.76;
+        }
+        return;
+      }
+
+      if (act === 'antler_charge') {
+        b.x = this.clampBossX(lvl, b.x + b.vx * dt);
+        const hitWall = (b.dir < 0 && b.x <= lvl.bossArenaX - 126) || (b.dir > 0 && b.x >= lvl.bossArenaX + 526);
+        if (hitWall || b.stateTimer <= 0) {
+          b.vx = 0;
+          if (p2) {
+            SFX.golemSmash();
+            this.projectiles.push({
+              friendly: false,
+              weapon: 'enemy_shockwave',
+              x: b.x + b.dir * 22,
+              y: GROUND_Y - 8,
+              vx: b.dir * 225,
+              vy: 0,
+              life: 1.4
+            });
+          }
+          b.state = 'recover';
+          b.stateTimer = p2 ? 0.52 : 0.66;
+        }
+        return;
+      }
+
+      if (act === 'cavalry_gallop') {
+        b.x = this.clampBossX(lvl, b.x + b.vx * dt);
+        const hitWall = (b.dir < 0 && b.x <= lvl.bossArenaX - 124) || (b.dir > 0 && b.x >= lvl.bossArenaX + 524);
+        if (hitWall || b.stateTimer <= 0) {
+          if (b.actionCount > 0) {
+            b.actionCount -= 1;
+            b.dir = p.x < b.x ? -1 : -b.dir;
+            b.vx = b.dir * 450;
+            b.stateTimer = 0.72;
+            SFX.bossSlam();
+          } else {
+            b.vx = 0;
+            b.state = 'recover';
+            b.stateTimer = p2 ? 0.54 : 0.68;
+          }
+        }
+        return;
+      }
+
+      if (act === 'dive_swoop') {
+        b.x = this.clampBossX(lvl, b.x + b.vx * dt);
+        const perchY = GROUND_Y - b.height - 4;
+        b.y += (perchY - b.y) * Math.min(1, dt * 6.5);
+        if (b.stateTimer <= 0) {
+          b.vx = 0;
+          b.y = perchY;
+          b.state = 'recover';
+          b.stateTimer = p2 ? 0.68 : 0.88;
+        }
+        return;
+      }
+
+      if (act === 'slate_hail') {
+        b.x = this.clampBossX(lvl, b.x + b.vx * dt);
+        const total = b.actionCount || 4;
+        const progress = Math.max(0, 1 - b.stateTimer / 0.62);
+        const needed = Math.min(total, Math.floor(progress * total) + 1);
+        while (b.actionStep < needed) {
+          const i = b.actionStep++;
+          const dropX = this.clampBossX(lvl, p.x + (i - (total - 1) * 0.5) * 72);
+          this.projectiles.push({
+            friendly: false,
+            weapon: 'enemy_cleaver',
+            x: dropX,
+            y: 55,
+            vx: (i % 2 === 0 ? -1 : 1) * 32,
+            vy: 155,
+            gravity: 340,
+            life: 2.1
+          });
+        }
+        if (b.stateTimer <= 0) {
+          b.vx = 0;
+          b.state = 'recover';
+          b.stateTimer = p2 ? 0.45 : 0.56;
+        }
+        return;
+      }
+
+      if (act === 'seraph_barrage') {
+        const lowY = GROUND_Y - b.height - 10;
+        b.y += (lowY - b.y) * Math.min(1, dt * 7);
+        if (b.actionStep === 0 && b.stateTimer <= 0.36) {
+          b.actionStep = 1;
+          SFX.cultCast();
+          const ang = Math.atan2(p.y + 20 - (b.y + 44), p.x - b.x);
+          for (let i = -1; i <= 1; i++) {
+            this.projectiles.push({
+              friendly: false,
+              weapon: 'enemy_hellfire',
+              x: b.x + b.dir * 22,
+              y: b.y + 44,
+              vx: Math.cos(ang + i * 0.25) * 280,
+              vy: Math.sin(ang + i * 0.25) * 280,
+              life: 2.2
+            });
+          }
+        } else if (b.actionStep === 1 && b.stateTimer <= 0.14) {
+          b.actionStep = 2;
+          SFX.cultCast();
+          const ang = Math.atan2(p.y + 20 - (b.y + 44), p.x - b.x);
+          for (const off of [-0.14, 0.14]) {
+            this.projectiles.push({
+              friendly: false,
+              weapon: 'enemy_lantern',
+              x: b.x + b.dir * 22,
+              y: b.y + 44,
+              vx: Math.cos(ang + off) * 255,
+              vy: Math.sin(ang + off) * 255,
+              life: 2.2
+            });
+          }
+        }
+        if (b.stateTimer <= 0) {
+          b.state = 'recover';
+          b.stateTimer = 0.64;
+        }
+        return;
+      }
+
+      // Default horizontal dash/sweep active handling (spade_sweep, bell_charge)
+      b.x = this.clampBossX(lvl, b.x + b.vx * dt);
+      if (b.stateTimer <= 0) {
+        b.vx = 0;
+        b.shielded = false;
+        b.state = 'recover';
+        b.stateTimer = act === 'bell_charge' ? (p2 ? 0.56 : 0.72) : (p2 ? 0.42 : 0.54);
+      }
+    }
+
     updateBoss(dt, lvl) {
       const b = this.boss;
       const p = this.player;
       if (!b || b.hp <= 0) return;
 
-      if (Math.abs(p.x - b.x) > 18) {
-        b.dir = p.x < b.x ? -1 : 1;
+      b.hitFlash = Math.max(0, (b.hitFlash || 0) - dt);
+      b.shieldFlash = Math.max(0, (b.shieldFlash || 0) - dt);
+      this.updateBossHazards(dt, b, lvl);
+
+      const isFlyer = lvl.id === 5 || (lvl.id === 7 && b.phase >= 2);
+      if (b.state === 'idle' || b.state === 'telegraph') {
+        if (Math.abs(p.x - b.x) > 16) {
+          b.dir = p.x < b.x ? -1 : 1;
+        }
       }
-      b.attackTimer -= dt;
 
-      // Arena movement & floating for Vaelgor (5) & Malachi (7)
-      if (lvl.id === 5 || lvl.id === 7) {
-        b.y = GROUND_Y - b.height - 45 + Math.sin(this.elapsed * 2.4) * 32;
-      }
-      b.x += b.vx * dt;
-      b.vx *= Math.pow(0.15, dt);
-      b.x = Math.max(lvl.bossArenaX - 130, Math.min(lvl.bossArenaX + 530, b.x));
-
-      if (b.attackTimer <= 0) {
-        b.attackTimer = b.phase === 2 ? 0.78 : (lvl.id === 1 ? 0.96 : 1.05);
-        b.patternIdx = (b.patternIdx + 1) % 3;
-
-        if (b.patternIdx === 0) {
-          // Charge / swoop toward Johnathan
-          b.vx = b.dir * (lvl.id >= 4 ? 360 : lvl.id === 1 ? 310 : 275);
-          SFX.bossSlam();
-        } else if (b.patternIdx === 1) {
-          // Signature ranged fan
-          const count = b.phase === 2 ? 4 : 3;
-          const projWeapon =
-            lvl.id === 1 ? 'enemy_bone' : (lvl.id === 2 || lvl.id === 6) ? 'enemy_cleaver' : lvl.id === 5 ? 'enemy_sonic' : 'enemy_hellfire';
-          SFX.bossSlam();
-          for (let i = 0; i < count; i++) {
-            this.projectiles.push({
-              friendly: false,
-              weapon: projWeapon,
-              x: b.x + b.dir * 24,
-              y: b.y + 32 + i * 16,
-              vx: b.dir * (250 + i * 38),
-              vy: (lvl.id <= 2 || lvl.id === 6) ? -235 - i * 40 : (i - 1) * 58,
-              life: 2.5
-            });
-          }
+      if (b.state === 'idle') {
+        b.shielded = lvl.id === 6;
+        const dist = Math.abs(p.x - b.x);
+        const moveSpd = lvl.id === 6 ? 78 : lvl.id === 4 ? 82 : lvl.id === 5 ? 64 : 66;
+        if (dist > (lvl.id === 5 ? 140 : 88)) {
+          b.x = this.clampBossX(lvl, b.x + b.dir * moveSpd * dt);
+        }
+        if (isFlyer) {
+          const hoverY = GROUND_Y - b.height - (lvl.id === 5 ? 66 : 44) + Math.sin(this.elapsed * 2.6) * 18;
+          b.y += (hoverY - b.y) * Math.min(1, dt * 5.5);
         } else {
-          // Summon stage enemy reinforcement or lightning/hellfire
-          const projWeapon = lvl.id === 4 ? 'enemy_musket' : lvl.id === 7 ? 'enemy_hellfire' : 'enemy_wisp';
-          this.projectiles.push({
-            friendly: false,
-            weapon: projWeapon,
-            x: p.x + (Math.random() > 0.5 ? 60 : -60),
-            y: 70,
-            vx: 0,
-            vy: 315,
-            life: 2.0
-          });
+          b.y = GROUND_Y - b.height;
+        }
+        b.stateTimer -= dt;
+        if (b.stateTimer <= 0) {
+          const nextAction = this.chooseBossAction(b, p, lvl);
+          this.beginBossTelegraph(b, p, lvl, nextAction);
+        }
+      } else if (b.state === 'telegraph') {
+        b.stateTimer -= dt;
+        if (isFlyer && b.action !== 'seraph_barrage') {
+          const hoverY = GROUND_Y - b.height - (lvl.id === 5 ? 66 : 44);
+          b.y += (hoverY - b.y) * Math.min(1, dt * 6);
+        }
+        if (b.stateTimer <= 0) {
+          this.executeBossAction(b, p, lvl);
+        }
+      } else if (b.state === 'active') {
+        this.updateBossActive(dt, b, p, lvl);
+      } else if (b.state === 'recover') {
+        b.shielded = false;
+        b.vx *= Math.pow(0.05, dt);
+        b.x = this.clampBossX(lvl, b.x + b.vx * dt);
+        if (!isFlyer) {
+          if (b.y < GROUND_Y - b.height) {
+            b.vy += 1280 * dt;
+            b.y = Math.min(GROUND_Y - b.height, b.y + b.vy * dt);
+          } else {
+            b.y = GROUND_Y - b.height;
+            b.vy = 0;
+          }
+        } else if (lvl.id === 5 && b.action === 'dive_swoop') {
+          // Stay perched low during dive_swoop recovery so melee players can punish
+          const perchY = GROUND_Y - b.height - 4;
+          b.y += (perchY - b.y) * Math.min(1, dt * 8);
+        } else if (lvl.id === 7 && b.phase >= 2 && b.action === 'seraph_barrage') {
+          const lowY = GROUND_Y - b.height - 10;
+          b.y += (lowY - b.y) * Math.min(1, dt * 6);
+        }
+        b.stateTimer -= dt;
+        if (b.stateTimer <= 0) {
+          b.state = 'idle';
+          b.stateTimer = b.phase >= 2 ? 0.36 : 0.56;
+          if (lvl.id === 6) b.shielded = true;
         }
       }
 
       // Boss body collision with Johnathan (2-tier torso/head hurtbox so single-jump stays unsafe while accurate double-jumps clear)
       const hb = this.getPlayerHurtbox();
       const dx = Math.abs(b.x - p.x);
-      const hitTorso = dx < b.width * 0.45 && b.y + b.height > hb.top && b.y + 32 < hb.bottom;
-      const hitHead = dx < b.width * 0.26 && b.y + 32 >= hb.top && b.y < hb.bottom;
+      const hitTorso = dx < b.width * 0.44 && b.y + b.height > hb.top && b.y + 32 < hb.bottom;
+      const hitHead = dx < b.width * 0.25 && b.y + 32 >= hb.top && b.y < hb.bottom;
       if (hitTorso || hitHead) {
         this.hurtPlayer();
       }
@@ -4540,7 +5332,7 @@
       ctx.fillStyle = '#fde047';
       ctx.fillText(mapTitle, 24, 24);
 
-      const mapHint = isDebug ? '[←/→, 1–7, or Click Node] Launch  •  [Esc] Title' : 'Press any key to continue';
+      const mapHint = isDebug ? '[←/→, 1–7, or Click Node] Launch  •  [B] Boss  •  [Esc] Title' : 'Press any key to continue';
       ctx.textAlign = 'right';
       ctx.font = '600 11.5px "IM Fell English", "Crimson Pro", Georgia, serif';
       ctx.fillStyle = '#020617';
@@ -5087,6 +5879,9 @@
       }
 
       if (this.boss && this.boss.hp > 0) {
+        if (this.boss.hazards && this.boss.hazards.length && window.SpriteRenderer.drawBossHazards) {
+          window.SpriteRenderer.drawBossHazards(ctx, this.boss.hazards, this.elapsed);
+        }
         window.SpriteRenderer.drawBoss(ctx, this.boss, lvl.id, this.elapsed);
         if (this.bossCutsceneDelay > 0) {
           ctx.save();

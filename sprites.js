@@ -760,17 +760,166 @@ window.SpriteRenderer = (() => {
     ctx.restore();
   }
 
-  function drawBoss(ctx, boss, levelId, t) {
-    if (window.PixelSprites && window.PixelSprites.drawAnimatedBoss(ctx, boss, levelId, t)) {
-      return;
+  function drawBossHazards(ctx, hazards, t) {
+    if (!hazards || !hazards.length) return;
+    for (let i = 0; i < hazards.length; i++) {
+      const hz = hazards[i];
+      ctx.save();
+      if (hz.kind === 'fire_pool') {
+        const fade = Math.min(1, hz.timer / 0.45);
+        ctx.globalAlpha = fade * 0.9;
+        const half = hz.w * 0.5;
+        ctx.fillStyle = 'rgba(234, 88, 12, 0.45)';
+        ctx.fillRect(hz.x - half, GROUND_Y - 6, hz.w, 6);
+        for (let f = -2; f <= 2; f++) {
+          const fx = hz.x + f * (hz.w * 0.18);
+          const fh = 14 + Math.sin(t * 18 + f * 1.7) * 5;
+          ctx.fillStyle = f % 2 === 0 ? '#f97316' : '#fbbf24';
+          ctx.beginPath();
+          ctx.moveTo(fx - 7, GROUND_Y);
+          ctx.quadraticCurveTo(fx, GROUND_Y - fh, fx + 7, GROUND_Y);
+          ctx.fill();
+        }
+      } else if (hz.kind === 'pillar_warn') {
+        const pct = 1 - Math.max(0, hz.timer / (hz.maxTimer || 0.7));
+        const col = hz.style === 'thorn' ? '#69f0ae' : hz.style === 'lightning' ? '#80d8ff' : '#00e676';
+        ctx.globalAlpha = 0.35 + pct * 0.55;
+        ctx.fillStyle = col;
+        ctx.fillRect(hz.x - hz.w * 0.5, GROUND_Y - 5, hz.w, 5);
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(hz.x - hz.w * 0.45, GROUND_Y - 2);
+        ctx.lineTo(hz.x + hz.w * 0.45, GROUND_Y - 2);
+        ctx.stroke();
+        if (hz.style === 'lightning' || hz.style === 'hellfire') {
+          ctx.globalAlpha = 0.12 + pct * 0.25;
+          ctx.fillRect(hz.x - 2, GROUND_Y - hz.h, 4, hz.h);
+        }
+      } else if (hz.kind === 'pillar_erupt') {
+        const fade = Math.min(1, hz.timer / 0.14);
+        ctx.globalAlpha = fade;
+        if (hz.style === 'thorn') {
+          ctx.fillStyle = '#14532d';
+          ctx.beginPath();
+          ctx.moveTo(hz.x - hz.w * 0.48, GROUND_Y);
+          ctx.lineTo(hz.x - 4, GROUND_Y - hz.h);
+          ctx.lineTo(hz.x + hz.w * 0.48, GROUND_Y);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#69f0ae';
+          ctx.beginPath();
+          ctx.moveTo(hz.x - hz.w * 0.22, GROUND_Y);
+          ctx.lineTo(hz.x, GROUND_Y - hz.h * 0.92);
+          ctx.lineTo(hz.x + hz.w * 0.22, GROUND_Y);
+          ctx.closePath();
+          ctx.fill();
+        } else if (hz.style === 'lightning') {
+          ctx.fillStyle = 'rgba(128, 216, 255, 0.35)';
+          ctx.fillRect(hz.x - hz.w * 0.5, GROUND_Y - hz.h, hz.w, hz.h);
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(hz.x, GROUND_Y - hz.h);
+          for (let seg = 1; seg <= 6; seg++) {
+            const sy = GROUND_Y - hz.h + (hz.h * seg) / 6;
+            const jx = seg === 6 ? 0 : Math.sin(t * 60 + seg * 3) * 8;
+            ctx.lineTo(hz.x + jx, sy);
+          }
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = 'rgba(0, 230, 118, 0.38)';
+          ctx.fillRect(hz.x - hz.w * 0.5, GROUND_Y - hz.h, hz.w, hz.h);
+          ctx.fillStyle = '#00e676';
+          ctx.fillRect(hz.x - hz.w * 0.28, GROUND_Y - hz.h * 0.94, hz.w * 0.56, hz.h * 0.94);
+          ctx.fillStyle = '#dcfce7';
+          ctx.fillRect(hz.x - 4, GROUND_Y - hz.h * 0.85, 8, hz.h * 0.85);
+        }
+      }
+      ctx.restore();
     }
-    ctx.save();
-    ctx.translate(boss.x, boss.y);
-    ctx.fillStyle = boss.colorPrimary || '#334155';
-    ctx.fillRect(-Math.round((boss.width || 80) / 2), 0, boss.width || 80, boss.height || 100);
-    ctx.fillStyle = boss.colorSecondary || '#4dd0e1';
-    ctx.fillRect((boss.dir || -1) * 12, 16, 8, 6);
-    ctx.restore();
+  }
+
+  function drawBoss(ctx, boss, levelId, t) {
+    const dir = boss.dir || -1;
+    const bw = boss.width || 80;
+    const bh = boss.height || 100;
+    const jitterX = boss.hitFlash > 0 ? Math.round(Math.sin(t * 75) * 2.5) : 0;
+
+    if (boss.phase >= 2) {
+      ctx.save();
+      ctx.globalAlpha = 0.16 + 0.08 * Math.sin(t * 9);
+      ctx.fillStyle = boss.colorSecondary || '#ef4444';
+      ctx.beginPath();
+      ctx.ellipse(boss.x + jitterX, boss.y + bh * 0.52, bw * 0.62, bh * 0.56, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    const drewPixel = window.PixelSprites && window.PixelSprites.drawAnimatedBoss(
+      ctx,
+      jitterX ? { ...boss, x: boss.x + jitterX } : boss,
+      levelId,
+      t
+    );
+    if (!drewPixel) {
+      ctx.save();
+      ctx.translate(boss.x + jitterX, boss.y);
+      ctx.fillStyle = boss.colorPrimary || '#334155';
+      ctx.fillRect(-Math.round(bw / 2), 0, bw, bh);
+      ctx.fillStyle = boss.colorSecondary || '#4dd0e1';
+      ctx.fillRect(dir * 12, 16, 8, 6);
+      ctx.restore();
+    }
+
+    if (boss.hitFlash > 0) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(0.45, boss.hitFlash * 3.5);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(boss.x + jitterX - bw * 0.36, boss.y + 8, bw * 0.72, bh - 12);
+      ctx.restore();
+    }
+
+    if (boss.shielded) {
+      ctx.save();
+      const sx = boss.x + dir * (bw * 0.42);
+      const sy = boss.y + bh * 0.48;
+      ctx.strokeStyle = boss.shieldFlash > 0 ? '#fef08a' : '#fbbf24';
+      ctx.lineWidth = boss.shieldFlash > 0 ? 4.5 : 3;
+      ctx.globalAlpha = boss.shieldFlash > 0 ? 0.95 : 0.72;
+      ctx.beginPath();
+      if (dir > 0) ctx.arc(sx - 6, sy, 26, -1.1, 1.1);
+      else ctx.arc(sx + 6, sy, 26, Math.PI - 1.1, Math.PI + 1.1);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    if (boss.state === 'telegraph') {
+      ctx.save();
+      const pulse = 0.55 + 0.45 * Math.sin(t * 32);
+      const col = boss.colorSecondary || '#fde047';
+      ctx.globalAlpha = pulse;
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(boss.x + dir * 16, boss.y + 22, 11 + Math.sin(t * 24) * 3, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.arc(boss.x + dir * 16, boss.y + 22, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    } else if (boss.state === 'recover' && (boss.stateTimer || 0) > 0.12) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(253, 224, 71, 0.78)';
+      for (let s = 0; s < 3; s++) {
+        const ang = t * 6 + (s * Math.PI * 2) / 3;
+        const rx = boss.x + Math.cos(ang) * 18;
+        const ry = boss.y - 6 + Math.sin(ang) * 4;
+        ctx.fillRect(rx - 1.5, ry - 1.5, 3, 3);
+      }
+      ctx.restore();
+    }
   }
 
   function drawHeartIcon(ctx, x, y) {
@@ -1104,6 +1253,7 @@ window.SpriteRenderer = (() => {
     drawProjectile,
     drawEnemy,
     drawBoss,
+    drawBossHazards,
     drawArcadeHUD
   };
 })();
