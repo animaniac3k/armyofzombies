@@ -43,6 +43,18 @@ window.SpriteRenderer = (() => {
     ctx.save();
     ctx.translate(x, y);
     if (!opened) {
+      // Uniform golden halo around chest (balanced between soft gradient & clear visibility)
+      const chestGlow = getGlowSprite('chestGlow', 64, [
+        [0, 'rgba(254, 240, 138, 0.78)'],
+        [0.45, 'rgba(253, 224, 71, 0.50)'],
+        [0.72, 'rgba(250, 204, 21, 0.22)'],
+        [1, 'rgba(250, 204, 21, 0)']
+      ]);
+      const pulse = Math.sin(t * 5);
+      ctx.globalAlpha = 0.62 + 0.32 * pulse;
+      ctx.drawImage(chestGlow, -32, -46, 64, 64);
+      ctx.globalAlpha = 1;
+
       // Chest base
       ctx.fillStyle = '#78350f';
       ctx.fillRect(-16, -22, 32, 22);
@@ -56,12 +68,10 @@ window.SpriteRenderer = (() => {
       ctx.fillStyle = '#fde047';
       ctx.fillRect(-3, -24, 6, 12);
       ctx.fillRect(-6, -20, 12, 4);
-      // Uniform golden shimmer so trap chests look identical until opened
-      ctx.globalAlpha = 0.32 + 0.28 * Math.sin(t * 5);
-      ctx.fillStyle = '#fef08a';
-      ctx.beginPath();
-      ctx.arc(0, -16, 22, 0, Math.PI * 2);
-      ctx.fill();
+      // Subtle soft shimmer over front so chest catches the golden light
+      ctx.globalAlpha = 0.16 + 0.12 * pulse;
+      ctx.drawImage(chestGlow, -22, -37, 44, 44);
+      ctx.globalAlpha = 1;
     } else if (trapped) {
       // Sprung mimic trap: charred crimson-violet jaws + bone fangs + glowing red eyes
       ctx.fillStyle = '#2e1065';
@@ -105,175 +115,152 @@ window.SpriteRenderer = (() => {
     ctx.restore();
   }
 
-  let _northGateSprite = null;
   let _northGateBack = null;
+  let _northGateRightFront = null;
+
   function getNorthGateSprites() {
-    if (_northGateSprite && _northGateBack) return { front: _northGateSprite, back: _northGateBack };
-    // 58x74 native pixel-art medieval stone gatehouse (drawn 2x => 116x148, bottom at GROUND_Y + 8)
+    if (_northGateBack && _northGateRightFront) {
+      return { back: _northGateBack, front: _northGateRightFront };
+    }
+    // 48x64 minimalist 8-bit stone gatehouse (2x => 96x128 world px, matching background architecture)
+    const GW = 48;
+    const GH = 64;
+    const mk = () => {
+      const c = document.createElement('canvas');
+      c.width = GW;
+      c.height = GH;
+      const g = c.getContext('2d');
+      g.imageSmoothingEnabled = false;
+      return {
+        c,
+        g,
+        rect: (x, y, w, h, col) => {
+          g.fillStyle = col;
+          g.fillRect(x, y, w, h);
+        }
+      };
+    };
+
+    // Back layer: symmetrical mossy Blackwood gatehouse & pure black archway (rendered BEHIND hero)
+    const b = mk();
+    // Symmetrical stepped outer silhouette around center x = 24
+    b.rect(4, 2, 8, 8, '#040a09');
+    b.rect(20, 2, 8, 8, '#040a09');
+    b.rect(36, 2, 8, 8, '#040a09');
+    b.rect(4, 8, 40, 52, '#040a09');
+    b.rect(2, 57, 44, 7, '#040a09');
+
+    // Symmetrical 8-bit battlements & mossy forest-slate coping
+    [5, 21, 37].forEach((mx) => {
+      b.rect(mx, 3, 6, 5, '#1d3630');
+      b.rect(mx, 3, 6, 1, '#31594f');
+    });
+    b.rect(5, 8, 38, 4, '#24423b');
+    b.rect(5, 8, 38, 1, '#366358');
+
+    // Symmetrical Blackwood forest-slate stonework matching Stage 3 environment lighting
+    b.rect(6, 12, 36, 46, '#142622');
+    b.rect(6, 12, 2, 46, '#234039');
+    b.rect(40, 12, 2, 46, '#0d1a17');
+    [22, 34, 46].forEach((by) => b.rect(6, by, 36, 1, '#0b1614'));
+    // Subtle symmetrical moss tufts on battlements & lower plinth
+    b.rect(6, 11, 4, 2, '#15803d');
+    b.rect(38, 11, 4, 2, '#15803d');
+    b.rect(4, 57, 5, 2, '#14532d');
+    b.rect(39, 57, 5, 2, '#14532d');
+
+    // Symmetrical ground plinth
+    b.rect(3, 58, 42, 5, '#101f1b');
+    b.rect(3, 58, 42, 1, '#294a42');
+
+    // Pure black arched entrance (symmetrical x = 15..33, centered at 24)
+    b.rect(15, 25, 18, 36, '#020305');
+    b.rect(17, 21, 14, 4, '#020305');
+    b.rect(20, 19, 8, 2, '#020305');
+    b.rect(15, 25, 1, 35, '#25423b');
+    b.rect(32, 25, 1, 35, '#25423b');
+
+    // Symmetrical cross sigil above keystone
+    b.rect(23, 12, 2, 5, '#a3e635');
+    b.rect(21, 14, 6, 1, '#a3e635');
+
+    // Front layer: ONLY the right pier (x >= 33) so hero enters smoothly inside the black doorway
+    const f = mk();
+    f.rect(36, 2, 8, 7, '#040a09');
+    f.rect(33, 8, 11, 52, '#040a09');
+    f.rect(33, 57, 13, 7, '#040a09');
+    f.rect(37, 3, 6, 5, '#1d3630');
+    f.rect(37, 3, 6, 1, '#31594f');
+    f.rect(34, 8, 9, 4, '#24423b');
+    f.rect(34, 8, 9, 1, '#366358');
+    f.rect(34, 12, 8, 46, '#142622');
+    f.rect(40, 12, 2, 46, '#0d1a17');
+    [22, 34, 46].forEach((by) => f.rect(34, by, 8, 1, '#0b1614'));
+    f.rect(33, 25, 1, 34, '#25423b');
+    f.rect(38, 11, 4, 2, '#15803d');
+    f.rect(33, 58, 12, 5, '#101f1b');
+    f.rect(33, 58, 12, 1, '#294a42');
+
+    _northGateBack = b.c;
+    _northGateRightFront = f.c;
+    return { back: _northGateBack, front: _northGateRightFront };
+  }
+
+  const GLOW_SPRITES = {};
+  function getGlowSprite(key, size, stops) {
+    if (GLOW_SPRITES[key]) return GLOW_SPRITES[key];
     const c = document.createElement('canvas');
-    c.width = 58;
-    c.height = 74;
-    const g = c.getContext('2d');
-    g.imageSmoothingEnabled = false;
+    c.width = size;
+    c.height = size;
+    const gctx = c.getContext('2d');
+    const r = size / 2;
+    const g = gctx.createRadialGradient(r, r, Math.max(0.5, r * 0.06), r, r, r);
+    for (const [offset, col] of stops) g.addColorStop(offset, col);
+    gctx.fillStyle = g;
+    gctx.fillRect(0, 0, size, size);
+    GLOW_SPRITES[key] = c;
+    return c;
+  }
 
-    const px = (x, y, col) => {
-      g.fillStyle = col;
-      g.fillRect(x, y, 1, 1);
-    };
-    const rect = (x, y, w, h, col) => {
-      g.fillStyle = col;
-      g.fillRect(x, y, w, h);
-    };
-
-    // Dark outer silhouette & crenellated battlements (4 merlons)
-    rect(4, 2, 10, 8, '#060911');
-    rect(18, 2, 10, 8, '#060911');
-    rect(30, 2, 10, 8, '#060911');
-    rect(44, 2, 10, 8, '#060911');
-    rect(4, 8, 50, 62, '#060911');
-    // Flared stone plinth at bottom (covers ground lip cleanly to GROUND_Y + 8)
-    rect(1, 66, 56, 8, '#060911');
-
-    // Battlement merlons & parapet coping
-    [5, 19, 31, 45].forEach((mx) => {
-      rect(mx, 3, 8, 6, '#334155');
-      rect(mx, 3, 8, 1, '#94a3b8');
-      rect(mx, 4, 7, 1, '#64748b');
-      rect(mx + 6, 4, 2, 5, '#1e293b');
-    });
-    rect(5, 9, 48, 5, '#475569');
-    rect(5, 9, 48, 1, '#94a3b8');
-    rect(5, 13, 48, 1, '#1e293b');
-
-    // Main ashlar stone facade
-    rect(6, 14, 46, 53, '#334155');
-    rect(6, 14, 4, 53, '#475569');
-    rect(48, 14, 4, 53, '#1e293b');
-
-    // Stone brick mortar lines & weathered blocks
-    for (let by = 18; by < 66; by += 6) {
-      rect(6, by, 46, 1, '#1e293b');
-      const offset = ((by / 6) % 2) * 5;
-      for (let bx = 10 + offset; bx < 48; bx += 10) {
-        rect(bx, by - 5, 1, 5, '#1e293b');
-        px(bx + 1, by - 4, '#475569');
-      }
-    }
-
-    // Flared medieval plinth base
-    rect(2, 67, 54, 6, '#1e293b');
-    rect(2, 67, 54, 1, '#64748b');
-    rect(4, 68, 50, 4, '#334155');
-    rect(3, 72, 52, 1, '#0f172a');
-
-    // Separate back layer for dark arched doorway interior (drawn behind the hero!)
-    const bc = document.createElement('canvas');
-    bc.width = 58;
-    bc.height = 74;
-    const bg = bc.getContext('2d');
-    bg.imageSmoothingEnabled = false;
-    const punchOpening = (ctx2, col) => {
-      ctx2.fillStyle = col;
-      ctx2.fillRect(18, 31, 22, 40);
-      ctx2.fillRect(16, 29, 26, 2);
-      ctx2.fillRect(16, 25, 26, 4);
-      ctx2.fillRect(17, 22, 24, 3);
-      ctx2.fillRect(20, 20, 18, 2);
-      ctx2.fillRect(24, 19, 10, 1);
-    };
-    punchOpening(bg, '#050911');
-    bg.fillStyle = 'rgba(253, 224, 71, 0.08)';
-    bg.fillRect(21, 30, 16, 38);
-
-    // Clear the central doorway opening on the front stone frame so the hero enters inside cleanly
-    g.save();
-    g.globalCompositeOperation = 'destination-out';
-    punchOpening(g, '#000000');
-    g.restore();
-
-    // Stone voussoir arch ring around the pointed doorway
-    rect(12, 29, 2, 40, '#64748b');
-    rect(44, 29, 2, 40, '#475569');
-    rect(13, 25, 2, 4, '#64748b');
-    rect(43, 25, 2, 4, '#475569');
-    rect(15, 22, 2, 3, '#94a3b8');
-    rect(41, 22, 2, 3, '#475569');
-    rect(17, 20, 3, 2, '#94a3b8');
-    rect(38, 20, 3, 2, '#64748b');
-    rect(20, 18, 4, 2, '#94a3b8');
-    rect(34, 18, 4, 2, '#64748b');
-    // Keystone with consecrated cross sigil
-    rect(26, 16, 6, 4, '#94a3b8');
-    rect(27, 17, 4, 2, '#cbd5e1');
-    px(28, 12, '#fde047');
-    rect(27, 13, 3, 1, '#fde047');
-    px(28, 14, '#fde047');
-
-    // Raised iron portcullis grate tucked inside top of arch
-    for (let pxX = 16; pxX <= 41; pxX += 4) {
-      rect(pxX, 22, 1, 9, '#475569');
-      px(pxX, 31, '#94a3b8');
-    }
-    rect(15, 25, 28, 1, '#64748b');
-    rect(14, 29, 30, 1, '#475569');
-
-    // Iron-studded oak gate wings swung open against inner piers
-    rect(14, 32, 4, 37, '#451a03');
-    rect(17, 32, 1, 37, '#78350f');
-    rect(40, 32, 4, 37, '#451a03');
-    rect(40, 32, 1, 37, '#78350f');
-    [36, 48, 60].forEach((hy) => {
-      rect(14, hy, 4, 2, '#94a3b8');
-      rect(40, hy, 4, 2, '#94a3b8');
-    });
-
-    // Subtle forest moss & ivy accents matching Cheviot Blackwood
-    [[6, 14], [7, 15], [8, 14], [49, 15], [50, 14], [10, 66], [46, 66], [19, 9], [35, 9]].forEach(([mx, my]) => {
-      rect(mx, my, 3, 2, '#065f46');
-      px(mx + 1, my, '#10b981');
-    });
-
-    // Wrought-iron torch brackets on left & right stone piers
-    [9, 47].forEach((tx) => {
-      rect(tx, 39, 2, 5, '#0f172a');
-      rect(tx - 1, 38, 4, 2, '#475569');
-    });
-
-    _northGateSprite = c;
-    _northGateBack = bc;
-    return { front: _northGateSprite, back: _northGateBack };
+  function drawGateTorch(ctx, fx, fy, flicker, idx, t = 0) {
+    const wave =
+      Math.sin(t * (5.8 + idx * 1.3) + idx * 2.4) * 0.55 +
+      Math.cos(t * 9.2 + idx * 3.7) * 0.45;
+    const glowR = 15 + wave * 1.8;
+    const glowA = 0.21 + wave * 0.03;
+    const sprite = getGlowSprite('torchWarm', 36, [
+      [0, 'rgba(253, 224, 71, 1)'],
+      [0.45, 'rgba(249, 115, 22, 0.48)'],
+      [1, 'rgba(249, 115, 22, 0)']
+    ]);
+    const prevAlpha = ctx.globalAlpha;
+    ctx.globalAlpha = prevAlpha * glowA;
+    ctx.drawImage(sprite, fx - glowR, fy - 3 - glowR, glowR * 2, glowR * 2);
+    ctx.globalAlpha = prevAlpha;
+    ctx.fillStyle = '#ea580c';
+    ctx.fillRect(fx - 2, fy - 4 - ((flicker + idx) % 2), 5, 5);
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillRect(fx - 1, fy - 5 + ((flicker + idx) % 2), 3, 4);
   }
 
   function drawNorthGate(ctx, x, t = 0, layer = 'full') {
-    const { front, back } = getNorthGateSprites();
+    const { back, front } = getNorthGateSprites();
     const scale = 2;
-    const drawW = front.width * scale;   // 116px
-    const drawH = front.height * scale;  // 148px
+    const drawW = back.width * scale;   // 96px
+    const drawH = back.height * scale;  // 128px
     const left = Math.round(x - drawW / 2);
-    const top = Math.round(GROUND_Y + 8 - drawH); // Bottom sits at GROUND_Y + 8
+    const top = Math.round(GROUND_Y + 8 - drawH);
+    const flicker = Math.floor(t * 10) % 2;
 
     ctx.save();
     ctx.imageSmoothingEnabled = false;
     if (layer === 'back' || layer === 'full') {
       ctx.drawImage(back, left, top, drawW, drawH);
+      drawGateTorch(ctx, Math.round(x - 28), top + 64, flicker, 0, t);
     }
     if (layer === 'front' || layer === 'full') {
       ctx.drawImage(front, left, top, drawW, drawH);
-
-      // Animated medieval sconce flames on both stone piers
-      const flicker = Math.floor(t * 10) % 2;
-      [-38, 38].forEach((ox, idx) => {
-        const fx = Math.round(x + ox);
-        const fy = top + 72;
-        ctx.fillStyle = 'rgba(251, 146, 60, 0.22)';
-        ctx.fillRect(fx - 8, fy - 10, 16, 16);
-        ctx.fillStyle = '#ea580c';
-        ctx.fillRect(fx - 3, fy - 4 - ((flicker + idx) % 2), 6, 6);
-        ctx.fillStyle = '#fbbf24';
-        ctx.fillRect(fx - 2, fy - 6 + ((flicker + idx) % 2), 4, 5);
-        ctx.fillStyle = '#fef08a';
-        ctx.fillRect(fx - 1, fy - 3, 2, 3);
-      });
+      drawGateTorch(ctx, Math.round(x + 28), top + 64, flicker, 1, t);
 
       ctx.imageSmoothingEnabled = true;
       ctx.font = 'bold 10px "Crimson Pro", Georgia, serif';
@@ -298,16 +285,13 @@ window.SpriteRenderer = (() => {
 
     let handX = player.x + dir * 13;
     let handY = player.y + (isCrouching ? 29 : 20) + bob;
-    let rot = dir === 1 ? 0 : Math.PI;
 
     if (aim === 'up') {
       handX = player.x + dir * 6;
       handY = player.y + (isCrouching ? 14 : 6) + bob;
-      rot = -Math.PI / 2;
     } else if (aim === 'down') {
       handX = player.x + dir * 12;
       handY = player.y + (isCrouching ? 33 : 25) + bob;
-      rot = dir === 1 ? 0.35 : Math.PI - 0.35;
     }
 
     ctx.save();
@@ -346,36 +330,56 @@ window.SpriteRenderer = (() => {
       ctx.globalAlpha *= 0.45;
     }
 
-    // Rosary Smite radial burst: soft faded sacred aura + widening faded concentric rings
+    // Sanctuary Bell Smite: smooth, delicate semi-transparent sound waves & subtle wash up to 200px left & right
     if (player.smiteTimer > 0 || player.state === 'smite') {
       const prog = player.smiteTimer > 0
-        ? Math.max(0, Math.min(1, 1 - player.smiteTimer / 0.45))
-        : 0.42 + 0.14 * Math.sin(t * 4);
-      const fade = player.smiteTimer > 0 ? Math.max(0.15, 1 - prog * 0.72) : 0.75;
+        ? Math.max(0, Math.min(1, 1 - player.smiteTimer / 0.90))
+        : 0.45;
       ctx.save();
+      ctx.imageSmoothingEnabled = true;
+      ctx.lineCap = 'round';
       ctx.translate(player.x, player.y + 22);
+      const maxR = 200;
 
-      const auraR = 165 + prog * 115;
-      const auraGrad = ctx.createRadialGradient(0, 0, 12, 0, 0, auraR);
-      auraGrad.addColorStop(0, `rgba(254, 240, 138, ${(0.14 * fade).toFixed(3)})`);
-      auraGrad.addColorStop(0.5, `rgba(253, 224, 71, ${(0.065 * fade).toFixed(3)})`);
-      auraGrad.addColorStop(1, 'rgba(253, 224, 71, 0)');
-      ctx.fillStyle = auraGrad;
-      ctx.beginPath();
-      ctx.arc(0, 0, auraR, 0, Math.PI * 2);
-      ctx.fill();
+      // Subtle atmospheric golden radial wash fading smoothly outward
+      const washR = 36 + (1 - Math.pow(1 - prog, 2)) * (maxR - 36);
+      const washSprite = getGlowSprite('smiteWaveWash', 128, [
+        [0, 'rgba(254, 240, 138, 0.16)'],
+        [0.55, 'rgba(253, 224, 71, 0.08)'],
+        [1, 'rgba(253, 224, 71, 0)']
+      ]);
+      ctx.globalAlpha = Math.max(0, 1 - prog) * 0.9;
+      ctx.drawImage(washSprite, -washR, -washR, washR * 2, washR * 2);
 
-      const rings = [
-        [44 + prog * 95, 2.0, 0.26],
-        [92 + prog * 125, 1.5, 0.16],
-        [152 + prog * 145, 1.1, 0.085],
-        [222 + prog * 155, 0.85, 0.04]
+      // Three sleek, thin anti-aliased wave arcs easing smoothly outward
+      const waves = [
+        { start: 0.0, span: 0.68, color: 'rgba(254, 240, 138, 0.52)', width: 2.0 },
+        { start: 0.16, span: 0.68, color: 'rgba(253, 224, 71, 0.44)', width: 1.6 },
+        { start: 0.32, span: 0.68, color: 'rgba(255, 255, 255, 0.38)', width: 1.3 }
       ];
-      for (const [rad, lw, baseAlpha] of rings) {
-        ctx.strokeStyle = `rgba(253, 224, 71, ${(baseAlpha * fade).toFixed(3)})`;
-        ctx.lineWidth = lw;
+      for (const wv of waves) {
+        if (prog < wv.start || prog > wv.start + wv.span) continue;
+        const wp = (prog - wv.start) / wv.span;
+        const ease = 1 - Math.pow(1 - wp, 2);
+        const r = 16 + ease * (maxR - 16);
+        ctx.globalAlpha = Math.pow(Math.max(0, 1 - wp), 1.35);
+        ctx.strokeStyle = wv.color;
+        ctx.lineWidth = Math.max(0.8, wv.width * (1 - wp * 0.4));
         ctx.beginPath();
-        ctx.arc(0, 0, rad, 0, Math.PI * 2);
+        ctx.arc(0, 0, r, -0.85, 0.85);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(0, 0, r, Math.PI - 0.85, Math.PI + 0.85);
+        ctx.stroke();
+      }
+      if (prog < 0.32) {
+        const rp = prog / 0.32;
+        const ringR = 16 + (1 - Math.pow(1 - rp, 2)) * 46;
+        ctx.globalAlpha = Math.pow(1 - rp, 1.4) * 0.36;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(0, 0, ringR, 0, Math.PI * 2);
         ctx.stroke();
       }
       ctx.restore();
@@ -760,6 +764,22 @@ window.SpriteRenderer = (() => {
         ctx.stroke();
         ctx.restore();
       }
+      if (e.behavior === 'ground_grab' && e.grabState === 'warn') {
+        ctx.save();
+        ctx.fillStyle = '#fb7185';
+        ctx.globalAlpha = 0.45 + 0.35 * Math.sin(t * 28);
+        ctx.fillRect(e.x - 8, GROUND_Y - 2, 16, 2);
+        ctx.restore();
+      } else if (e.behavior === 'ground_grab' && e.grabState === 'grabbing') {
+        ctx.save();
+        ctx.strokeStyle = '#fb7185';
+        ctx.lineWidth = 1.5;
+        ctx.globalAlpha = 0.45 + 0.35 * Math.sin(t * 24);
+        ctx.beginPath();
+        ctx.arc(e.x, GROUND_Y - 14, 13 + Math.sin(t * 18) * 2, Math.PI, 0);
+        ctx.stroke();
+        ctx.restore();
+      }
       if (e.telegraphTimer > 0) {
         ctx.save();
         ctx.fillStyle = e.behavior === 'musket_shot' ? '#fde047' : e.behavior === 'summon' ? '#00e676' : '#fb7185';
@@ -781,33 +801,257 @@ window.SpriteRenderer = (() => {
     ctx.restore();
   }
 
-  function drawBoss(ctx, boss, levelId, t) {
-    if (window.PixelSprites && window.PixelSprites.drawAnimatedBoss(ctx, boss, levelId, t)) {
-      return;
-    }
+  function drawCheckpointMarker(ctx, x, lit, t, isSanctuary = false) {
     ctx.save();
-    ctx.translate(boss.x, boss.y);
-    ctx.fillStyle = boss.colorPrimary || '#334155';
-    ctx.fillRect(-Math.round((boss.width || 80) / 2), 0, boss.width || 80, boss.height || 100);
-    ctx.fillStyle = boss.colorSecondary || '#4dd0e1';
-    ctx.fillRect((boss.dir || -1) * 12, 16, 8, 6);
+    ctx.imageSmoothingEnabled = false;
+    // Gothic stone waystone / brazier post at checkpoint
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(x - 7, GROUND_Y - 28, 14, 28);
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(x - 5, GROUND_Y - 26, 10, 24);
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(x - 8, GROUND_Y - 6, 16, 6);
+    ctx.fillRect(x - 7, GROUND_Y - 29, 14, 3);
+    // Tiny cross / lantern housing
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(x - 4, GROUND_Y - 38, 8, 9);
+    if (lit) {
+      const pulse = 0.72 + 0.28 * Math.sin(t * 10);
+      const col = isSanctuary ? '#fde047' : '#34d399';
+      ctx.fillStyle = isSanctuary ? 'rgba(253, 224, 71, 0.22)' : 'rgba(52, 211, 153, 0.22)';
+      ctx.beginPath();
+      ctx.arc(x, GROUND_Y - 34, 13 + pulse * 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = col;
+      ctx.fillRect(x - 2, GROUND_Y - 36, 4, 5);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(x - 1, GROUND_Y - 35, 2, 3);
+    } else {
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(x - 1, GROUND_Y - 36, 2, 5);
+    }
     ctx.restore();
   }
 
-  function drawShieldIcon(ctx, x, y, fill, border, active) {
+  function drawSubBoss(ctx, sb, levelId, t) {
+    const bw = sb.width || 60;
+    const bh = sb.height || 72;
+    const jitterX = sb.hitFlash > 0 ? Math.round(Math.sin(t * 75) * 2) : 0;
+    const origX = sb.x;
+    if (jitterX) sb.x = origX + jitterX;
+    const drewPixel = window.PixelSprites && window.PixelSprites.drawAnimatedSubBoss(ctx, sb, levelId, t);
+    sb.x = origX;
+    if (!drewPixel) {
+      ctx.save();
+      ctx.translate(sb.x + jitterX, sb.y);
+      ctx.fillStyle = sb.colorPrimary || '#312e81';
+      ctx.fillRect(-Math.round(bw / 2), 0, bw, bh);
+      ctx.restore();
+    }
+    if (sb.hitFlash > 0) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(0.45, sb.hitFlash * 3.5);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(sb.x + jitterX - bw * 0.35, sb.y + 6, bw * 0.7, bh - 10);
+      ctx.restore();
+    }
+    if (sb.state === 'telegraph') {
+      ctx.save();
+      ctx.globalAlpha = 0.55 + 0.45 * Math.sin(t * 30);
+      ctx.strokeStyle = sb.colorSecondary || '#fde047';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(sb.x + (sb.dir || -1) * 12, sb.y + 18, 9 + Math.sin(t * 22) * 2.5, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  function drawBossHazards(ctx, hazards, t) {
+    if (!hazards || !hazards.length) return;
+    for (let i = 0; i < hazards.length; i++) {
+      const hz = hazards[i];
+      ctx.save();
+      if (hz.kind === 'fire_pool') {
+        const fade = Math.min(1, hz.timer / 0.45);
+        ctx.globalAlpha = fade * 0.9;
+        const half = hz.w * 0.5;
+        ctx.fillStyle = 'rgba(234, 88, 12, 0.45)';
+        ctx.fillRect(hz.x - half, GROUND_Y - 6, hz.w, 6);
+        for (let f = -2; f <= 2; f++) {
+          const fx = hz.x + f * (hz.w * 0.18);
+          const fh = 14 + Math.sin(t * 18 + f * 1.7) * 5;
+          ctx.fillStyle = f % 2 === 0 ? '#f97316' : '#fbbf24';
+          ctx.beginPath();
+          ctx.moveTo(fx - 7, GROUND_Y);
+          ctx.quadraticCurveTo(fx, GROUND_Y - fh, fx + 7, GROUND_Y);
+          ctx.fill();
+        }
+      } else if (hz.kind === 'pillar_warn') {
+        const pct = 1 - Math.max(0, hz.timer / (hz.maxTimer || 0.7));
+        const col = hz.style === 'thorn' ? '#69f0ae' : hz.style === 'lightning' ? '#80d8ff' : '#00e676';
+        ctx.globalAlpha = 0.35 + pct * 0.55;
+        ctx.fillStyle = col;
+        ctx.fillRect(hz.x - hz.w * 0.5, GROUND_Y - 5, hz.w, 5);
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(hz.x - hz.w * 0.45, GROUND_Y - 2);
+        ctx.lineTo(hz.x + hz.w * 0.45, GROUND_Y - 2);
+        ctx.stroke();
+        if (hz.style === 'lightning' || hz.style === 'hellfire') {
+          ctx.globalAlpha = 0.12 + pct * 0.25;
+          ctx.fillRect(hz.x - 2, GROUND_Y - hz.h, 4, hz.h);
+        }
+      } else if (hz.kind === 'pillar_erupt') {
+        const fade = Math.min(1, hz.timer / 0.14);
+        ctx.globalAlpha = fade;
+        if (hz.style === 'thorn') {
+          ctx.fillStyle = '#14532d';
+          ctx.beginPath();
+          ctx.moveTo(hz.x - hz.w * 0.48, GROUND_Y);
+          ctx.lineTo(hz.x - 4, GROUND_Y - hz.h);
+          ctx.lineTo(hz.x + hz.w * 0.48, GROUND_Y);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#69f0ae';
+          ctx.beginPath();
+          ctx.moveTo(hz.x - hz.w * 0.22, GROUND_Y);
+          ctx.lineTo(hz.x, GROUND_Y - hz.h * 0.92);
+          ctx.lineTo(hz.x + hz.w * 0.22, GROUND_Y);
+          ctx.closePath();
+          ctx.fill();
+        } else if (hz.style === 'lightning') {
+          ctx.fillStyle = 'rgba(128, 216, 255, 0.35)';
+          ctx.fillRect(hz.x - hz.w * 0.5, GROUND_Y - hz.h, hz.w, hz.h);
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(hz.x, GROUND_Y - hz.h);
+          for (let seg = 1; seg <= 6; seg++) {
+            const sy = GROUND_Y - hz.h + (hz.h * seg) / 6;
+            const jx = seg === 6 ? 0 : Math.sin(t * 60 + seg * 3) * 8;
+            ctx.lineTo(hz.x + jx, sy);
+          }
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = 'rgba(0, 230, 118, 0.38)';
+          ctx.fillRect(hz.x - hz.w * 0.5, GROUND_Y - hz.h, hz.w, hz.h);
+          ctx.fillStyle = '#00e676';
+          ctx.fillRect(hz.x - hz.w * 0.28, GROUND_Y - hz.h * 0.94, hz.w * 0.56, hz.h * 0.94);
+          ctx.fillStyle = '#dcfce7';
+          ctx.fillRect(hz.x - 4, GROUND_Y - hz.h * 0.85, 8, hz.h * 0.85);
+        }
+      }
+      ctx.restore();
+    }
+  }
+
+  function drawBoss(ctx, boss, levelId, t) {
+    const dir = boss.dir || -1;
+    const bw = boss.width || 80;
+    const bh = boss.height || 100;
+    const jitterX = boss.hitFlash > 0 ? Math.round(Math.sin(t * 75) * 2.5) : 0;
+
+    if (boss.phase >= 2) {
+      ctx.save();
+      ctx.globalAlpha = 0.16 + 0.08 * Math.sin(t * 9);
+      ctx.fillStyle = boss.colorSecondary || '#ef4444';
+      ctx.beginPath();
+      ctx.ellipse(boss.x + jitterX, boss.y + bh * 0.52, bw * 0.62, bh * 0.56, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    const origX = boss.x;
+    if (jitterX) boss.x = origX + jitterX;
+    const drewPixel = window.PixelSprites && window.PixelSprites.drawAnimatedBoss(ctx, boss, levelId, t);
+    boss.x = origX;
+    if (!drewPixel) {
+      ctx.save();
+      ctx.translate(boss.x + jitterX, boss.y);
+      ctx.fillStyle = boss.colorPrimary || '#334155';
+      ctx.fillRect(-Math.round(bw / 2), 0, bw, bh);
+      ctx.fillStyle = boss.colorSecondary || '#4dd0e1';
+      ctx.fillRect(dir * 12, 16, 8, 6);
+      ctx.restore();
+    }
+
+    if (boss.hitFlash > 0) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(0.45, boss.hitFlash * 3.5);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(boss.x + jitterX - bw * 0.36, boss.y + 8, bw * 0.72, bh - 12);
+      ctx.restore();
+    }
+
+    if (boss.shielded) {
+      ctx.save();
+      const sx = boss.x + dir * (bw * 0.42);
+      const sy = boss.y + bh * 0.48;
+      ctx.strokeStyle = boss.shieldFlash > 0 ? '#fef08a' : '#fbbf24';
+      ctx.lineWidth = boss.shieldFlash > 0 ? 4.5 : 3;
+      ctx.globalAlpha = boss.shieldFlash > 0 ? 0.95 : 0.72;
+      ctx.beginPath();
+      if (dir > 0) ctx.arc(sx - 6, sy, 26, -1.1, 1.1);
+      else ctx.arc(sx + 6, sy, 26, Math.PI - 1.1, Math.PI + 1.1);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    if (boss.state === 'telegraph') {
+      ctx.save();
+      const pulse = 0.55 + 0.45 * Math.sin(t * 32);
+      const col = boss.colorSecondary || '#fde047';
+      ctx.globalAlpha = pulse;
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(boss.x + dir * 16, boss.y + 22, 11 + Math.sin(t * 24) * 3, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.arc(boss.x + dir * 16, boss.y + 22, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    } else if (boss.state === 'recover' && (boss.stateTimer || 0) > 0.12) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(253, 224, 71, 0.78)';
+      for (let s = 0; s < 3; s++) {
+        const ang = t * 6 + (s * Math.PI * 2) / 3;
+        const rx = boss.x + Math.cos(ang) * 18;
+        const ry = boss.y - 6 + Math.sin(ang) * 4;
+        ctx.fillRect(rx - 1.5, ry - 1.5, 3, 3);
+      }
+      ctx.restore();
+    }
+  }
+
+  function drawHeartIcon(ctx, x, y) {
     ctx.save();
-    ctx.fillStyle = active ? fill : '#111827';
-    ctx.strokeStyle = active ? border : '#334155';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.lineTo(x + 12, y);
-    ctx.lineTo(x + 12, y + 8);
-    ctx.lineTo(x + 6, y + 14);
-    ctx.lineTo(x, y + 8);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
+    ctx.imageSmoothingEnabled = false;
+    // Crisp 13x12 crimson pixel heart for extra lives counter
+    ctx.fillStyle = '#020617';
+    ctx.fillRect(x + 1, y, 4, 1);
+    ctx.fillRect(x + 8, y, 4, 1);
+    ctx.fillRect(x, y + 1, 13, 5);
+    ctx.fillRect(x + 1, y + 6, 11, 2);
+    ctx.fillRect(x + 3, y + 8, 7, 2);
+    ctx.fillRect(x + 5, y + 10, 3, 2);
+
+    ctx.fillStyle = '#e11d48';
+    ctx.fillRect(x + 2, y + 1, 3, 1);
+    ctx.fillRect(x + 8, y + 1, 3, 1);
+    ctx.fillRect(x + 1, y + 2, 11, 4);
+    ctx.fillRect(x + 2, y + 6, 9, 2);
+    ctx.fillRect(x + 4, y + 8, 5, 2);
+    ctx.fillRect(x + 6, y + 10, 1, 1);
+
+    ctx.fillStyle = '#fb7185';
+    ctx.fillRect(x + 2, y + 2, 3, 2);
+    ctx.fillRect(x + 2, y + 4, 2, 1);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(x + 2, y + 2, 1, 1);
     ctx.restore();
   }
 
@@ -848,108 +1092,16 @@ window.SpriteRenderer = (() => {
     ctx.textAlign = 'left';
     ctx.imageSmoothingEnabled = false;
 
-    // Circular Saint's Reliquary Gem Smite Medallion next to Weapon Slots
-    const smiteCharge = Math.max(0, Math.min(1, hud.smiteCharge ?? 1));
-    const smiteReady = smiteCharge >= 1;
-    const rx = 84;
-    const ry = 23;
-    const rr = 12;
-
-    ctx.save();
-    ctx.imageSmoothingEnabled = true;
-    ctx.fillStyle = 'rgba(8, 12, 24, 0.85)';
-    ctx.beginPath();
-    ctx.arc(rx, ry, rr, 0, Math.PI * 2);
-    ctx.fill();
-
-    if (smiteCharge > 0) {
-      const endAng = -Math.PI / 2 + Math.PI * 2 * smiteCharge;
-      ctx.fillStyle = smiteReady ? 'rgba(253, 224, 71, 0.56)' : 'rgba(180, 83, 9, 0.40)';
-      ctx.beginPath();
-      ctx.moveTo(rx, ry);
-      ctx.arc(rx, ry, rr - 1, -Math.PI / 2, endAng);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.strokeStyle = smiteReady ? '#fde047' : '#f59e0b';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(rx, ry, rr, -Math.PI / 2, endAng);
-      ctx.stroke();
-    }
-
-    ctx.strokeStyle = smiteReady ? '#fde047' : 'rgba(148, 163, 184, 0.45)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.arc(rx, ry, rr, 0, Math.PI * 2);
-    ctx.stroke();
-
-    // Ornate Reliquary Filigree Prongs & Faceted Crimson Saint's Gem (Zero Cross)
-    const prongCol = smiteReady ? '#fef08a' : '#ca8a04';
-    ctx.fillStyle = prongCol;
-    ctx.fillRect(rx - 1, ry - 8, 2, 2);
-    ctx.fillRect(rx - 1, ry + 6, 2, 2);
-    ctx.fillRect(rx - 8, ry - 1, 2, 2);
-    ctx.fillRect(rx + 6, ry - 1, 2, 2);
-
-    ctx.fillStyle = smiteReady ? '#b91c1c' : '#7f1d1d';
-    ctx.strokeStyle = smiteReady ? '#fef08a' : '#d97706';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(rx - 3, ry - 6);
-    ctx.lineTo(rx + 3, ry - 6);
-    ctx.lineTo(rx + 6, ry - 3);
-    ctx.lineTo(rx + 6, ry + 3);
-    ctx.lineTo(rx + 3, ry + 6);
-    ctx.lineTo(rx - 3, ry + 6);
-    ctx.lineTo(rx - 6, ry + 3);
-    ctx.lineTo(rx - 6, ry - 3);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Inner crystal facet & top-left highlight gleam
-    ctx.fillStyle = smiteReady ? '#ef4444' : '#991b1b';
-    ctx.beginPath();
-    ctx.moveTo(rx - 2, ry - 4);
-    ctx.lineTo(rx + 2, ry - 4);
-    ctx.lineTo(rx + 4, ry - 2);
-    ctx.lineTo(rx + 4, ry + 2);
-    ctx.lineTo(rx + 2, ry + 4);
-    ctx.lineTo(rx - 2, ry + 4);
-    ctx.lineTo(rx - 4, ry + 2);
-    ctx.lineTo(rx - 4, ry - 2);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.imageSmoothingEnabled = false;
-    ctx.fillStyle = smiteReady ? '#fca5a5' : '#dc2626';
-    ctx.fillRect(rx - 3, ry - 3, 3, 3);
-    ctx.fillStyle = smiteReady ? '#ffffff' : '#fecaca';
-    ctx.fillRect(rx - 2, ry - 2, 2, 2);
-
-    ctx.imageSmoothingEnabled = true;
-    ctx.font = 'bold 8px "Crimson Pro", Georgia, serif';
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#020617';
-    ctx.fillText('[E]', rx + 1, 38);
-    ctx.fillStyle = smiteReady ? '#fde047' : 'rgba(148, 163, 184, 0.55)';
-    ctx.fillText('[E]', rx, 37);
-    ctx.textAlign = 'left';
-    ctx.restore();
-
-    const armor = hud.armor || 'iron';
-    drawShieldIcon(ctx, 108, 15, '#fb7185', '#fecdd3', true);
-    drawShieldIcon(ctx, 125, 15, '#60a5fa', '#dbeafe', armor === 'iron' || armor === 'golden');
-    drawShieldIcon(ctx, 142, 15, '#fbbf24', '#fef08a', armor === 'golden');
+    // Uncluttered Lives Counter: Crimson Heart × N
+    drawHeartIcon(ctx, 110, 17);
 
     ctx.imageSmoothingEnabled = true;
     const livesTxt = `×${hud.lives ?? 3}`;
-    ctx.font = 'bold 12px "Crimson Pro", Georgia, serif';
+    ctx.font = 'bold 13px "Crimson Pro", Georgia, serif';
     ctx.fillStyle = '#020617';
-    ctx.fillText(livesTxt, 162, 17);
+    ctx.fillText(livesTxt, 128, 17);
     ctx.fillStyle = '#fde047';
-    ctx.fillText(livesTxt, 161, 16);
+    ctx.fillText(livesTxt, 127, 16);
     ctx.imageSmoothingEnabled = false;
 
     if (hud.showProgress !== false) {
@@ -972,6 +1124,16 @@ window.SpriteRenderer = (() => {
       const pct = Math.max(0, Math.min(1, hud.progress ?? 0.5));
       ctx.fillStyle = level.palette.accentColor;
       ctx.fillRect(barX, barY, Math.round(barW * pct), 3);
+      if (hud.cpRatio !== null && hud.cpRatio !== undefined) {
+        const cxTick = barX + Math.round(barW * hud.cpRatio);
+        ctx.fillStyle = hud.cpLit ? '#34d399' : '#94a3b8';
+        ctx.fillRect(cxTick - 1, barY - 2, 2, 7);
+      }
+      if (hud.bossCpRatio !== null && hud.bossCpRatio !== undefined) {
+        const bcxTick = barX + Math.round(barW * hud.bossCpRatio);
+        ctx.fillStyle = hud.bossCpLit ? '#fde047' : '#94a3b8';
+        ctx.fillRect(bcxTick - 1, barY - 2, 2, 7);
+      }
       ctx.fillStyle = '#fde047';
       ctx.fillRect(barX + Math.round(barW * pct) - 2, barY - 3, 5, 9);
       ctx.fillStyle = '#ef4444';
@@ -1001,14 +1163,146 @@ window.SpriteRenderer = (() => {
     ctx.restore();
   }
 
+  // Square Pixel-Art Spirit Smite Relic Slot (matches weapon slot fidelity, shine when ready)
+  function drawSmiteMedallion(ctx, hud, t) {
+    const smiteCharge = Math.max(0, Math.min(1, hud.smiteCharge ?? 1));
+    const smiteReady = smiteCharge >= 1;
+    const x0 = 72;
+    const y0 = 11;
+    const sw = 24;
+    const rx = x0 + 12;
+
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.textBaseline = 'top';
+
+    // Square slot background matching weapon slots
+    ctx.fillStyle = smiteReady ? 'rgba(15, 23, 42, 0.90)' : 'rgba(8, 12, 24, 0.65)';
+    ctx.fillRect(x0, y0, sw, sw);
+
+    // Rising yellowish pixel charge fill matching collectable souls
+    const fillH = Math.round(22 * smiteCharge);
+    if (fillH > 0) {
+      ctx.fillStyle = smiteReady ? 'rgba(250, 204, 21, 0.28)' : 'rgba(250, 204, 21, 0.22)';
+      ctx.fillRect(x0 + 1, y0 + 23 - fillH, 22, fillH);
+      if (!smiteReady) {
+        ctx.fillStyle = '#fde047';
+        ctx.fillRect(x0 + 1, y0 + 23 - fillH, 22, 1);
+      }
+    }
+
+    // Crisp 1px slot border (pulses pale gold when ready)
+    const borderCol = smiteReady
+      ? (Math.sin(t * 5) > 0 ? '#fef08a' : '#fde047')
+      : 'rgba(148, 163, 184, 0.42)';
+    ctx.fillStyle = borderCol;
+    ctx.fillRect(x0, y0, sw, 1);
+    ctx.fillRect(x0, y0 + sw - 1, sw, 1);
+    ctx.fillRect(x0, y0, 1, sw);
+    ctx.fillRect(x0 + sw - 1, y0, 1, sw);
+
+    // Sanctuary Bronze-Gold Church Bell (Gold Top Loop, Flared Skirt & Gold Clapper Rope)
+    const outline = '#060911';
+    const goldDark = smiteReady ? '#b45309' : '#78350f';
+    const goldMid = smiteReady ? '#facc15' : '#ca8a04';
+    const goldLight = smiteReady ? '#fef08a' : '#fde047';
+    const spec = smiteReady ? '#ffffff' : '#fef9c3';
+    const swing = smiteReady ? (Math.sin(t * 6.5) > 0.25 ? 1 : Math.sin(t * 6.5) < -0.25 ? -1 : 0) : 0;
+
+    // 1px dark outer bell silhouette (crown loop from Option B + flared Option A bell + clapper rope)
+    ctx.fillStyle = outline;
+    ctx.fillRect(x0 + 10, y0 + 2, 4, 3);
+    ctx.fillRect(x0 + 8, y0 + 5, 8, 2);
+    ctx.fillRect(x0 + 7, y0 + 7, 10, 6);
+    ctx.fillRect(x0 + 6, y0 + 12, 12, 3);
+    ctx.fillRect(x0 + 4, y0 + 15, 16, 4);
+    ctx.fillRect(x0 + 10 + swing, y0 + 18, 4, 4);
+
+    // Gold crown loop at top
+    ctx.fillStyle = goldMid;
+    ctx.fillRect(x0 + 11, y0 + 3, 2, 2);
+    ctx.fillStyle = spec;
+    ctx.fillRect(x0 + 11, y0 + 3, 1, 1);
+
+    // Bronze-gold bell body (shadow base -> mid gold -> left specular rib)
+    ctx.fillStyle = goldDark;
+    ctx.fillRect(x0 + 9, y0 + 6, 6, 2);
+    ctx.fillRect(x0 + 8, y0 + 8, 8, 5);
+    ctx.fillRect(x0 + 7, y0 + 13, 10, 3);
+    ctx.fillRect(x0 + 5, y0 + 16, 14, 2);
+
+    ctx.fillStyle = goldMid;
+    ctx.fillRect(x0 + 9, y0 + 6, 5, 2);
+    ctx.fillRect(x0 + 8, y0 + 8, 6, 5);
+    ctx.fillRect(x0 + 7, y0 + 13, 8, 3);
+    ctx.fillRect(x0 + 5, y0 + 16, 12, 2);
+
+    // Bright vertical highlight rib & top shoulder shine
+    ctx.fillStyle = goldLight;
+    ctx.fillRect(x0 + 9, y0 + 6, 2, 10);
+    ctx.fillRect(x0 + 8, y0 + 13, 2, 3);
+    ctx.fillRect(x0 + 6, y0 + 16, 4, 2);
+    ctx.fillStyle = spec;
+    ctx.fillRect(x0 + 9, y0 + 7, 1, 5);
+    ctx.fillRect(x0 + 6, y0 + 16, 2, 1);
+
+    // Decorative sound-bow rim groove
+    ctx.fillStyle = goldDark;
+    ctx.fillRect(x0 + 6, y0 + 15, 12, 1);
+
+    // Gold clapper & hanging rope beneath the mouth
+    ctx.fillStyle = goldMid;
+    ctx.fillRect(x0 + 11 + swing, y0 + 18, 2, 3);
+    ctx.fillStyle = goldLight;
+    ctx.fillRect(x0 + 11 + swing, y0 + 18, 2, 2);
+    ctx.fillStyle = spec;
+    ctx.fillRect(x0 + 11 + swing, y0 + 18, 1, 1);
+
+    // Ready-state pixel diagonal shine sweep & corner twinkle
+    if (smiteReady) {
+      const cycle = (t * 0.85) % 2.2;
+      if (cycle < 1.0) {
+        const band = Math.floor(cycle * 30) - 6;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.50)';
+        for (let py = 1; py < sw - 1; py++) {
+          const sx = Math.max(1, band - py);
+          const ex = Math.min(sw - 2, band + 3 - py);
+          if (ex >= sx) {
+            ctx.fillRect(x0 + sx, y0 + py, ex - sx + 1, 1);
+          }
+        }
+      }
+
+      const phase = Math.floor(t * 5) % 4;
+      if (phase === 0 || phase === 1) {
+        const sx = x0 + 19;
+        const sy = y0 + 3;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(sx, sy, 2, 2);
+        if (phase === 0) {
+          ctx.fillStyle = '#fef9c3';
+          ctx.fillRect(sx, sy - 2, 2, 6);
+          ctx.fillRect(sx - 2, sy, 6, 2);
+        }
+      }
+    }
+
+    ctx.imageSmoothingEnabled = true;
+    ctx.font = 'bold 8px "Crimson Pro", Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#020617';
+    ctx.fillText('[E]', rx + 1, 38);
+    ctx.fillStyle = smiteReady ? '#fde047' : 'rgba(148, 163, 184, 0.55)';
+    ctx.fillText('[E]', rx, 37);
+    ctx.textAlign = 'left';
+    ctx.restore();
+  }
+
   function drawArcadeHUD(ctx, w, h, hud, level) {
     const sc = Math.max(1, Math.min(3, (ctx.getTransform && ctx.getTransform().a) || 1));
     const slots = Array.isArray(hud.weapons) && hud.weapons.length > 0 ? hud.weapons.slice(0, 2) : ['fist'];
-    const smiteCharge = Math.max(0, Math.min(1, hud.smiteCharge ?? 1));
-    const smiteReady = smiteCharge >= 1;
-    const smiteKey = smiteReady ? 'R' : Math.round(smiteCharge * 48);
     const progPx = Math.round(152 * Math.max(0, Math.min(1, hud.progress ?? 0.5)));
-    const key = `${w}|${sc}|${level.roman}:${level.id}|${hud.weapon || 'fist'}|${slots.join(',')}|${hud.armor || 'iron'}|${hud.lives ?? 3}|${smiteKey}|${hud.showProgress !== false}|${progPx}|${hud.score || 0}|${hud.timeLeft ?? 180}`;
+    const key = `${w}|${sc}|${level.roman}:${level.id}|${hud.weapon || 'fist'}|${slots.join(',')}|${hud.lives ?? 3}|${hud.showProgress !== false}|${progPx}|${hud.cpRatio ?? ''}|${hud.cpLit ? 1 : 0}|${hud.bossCpRatio ?? ''}|${hud.bossCpLit ? 1 : 0}|${hud.score || 0}|${hud.timeLeft ?? 180}`;
     const cw = Math.round(w * sc);
     const ch = Math.round(50 * sc);
     if (!HUD_CACHE.canvas || HUD_CACHE.canvas.width !== cw || HUD_CACHE.canvas.height !== ch) {
@@ -1027,6 +1321,7 @@ window.SpriteRenderer = (() => {
     ctx.save();
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(HUD_CACHE.canvas, 0, 0, w, 50);
+    drawSmiteMedallion(ctx, hud, hud.time ?? performance.now() * 0.001);
 
     // Bottom-Right: Framed Compact Boss Health Plate
     if (hud.bossHpRatio !== undefined && hud.bossHpRatio !== null) {
@@ -1040,7 +1335,7 @@ window.SpriteRenderer = (() => {
 
       ctx.imageSmoothingEnabled = true;
       ctx.textBaseline = 'top';
-      const bossLabel = level.boss.name;
+      const bossLabel = hud.bossName || level.boss.name;
       ctx.font = 'bold 10.5px "Crimson Pro", Georgia, serif';
       ctx.fillStyle = '#020617';
       ctx.fillText(bossLabel, bx + 1, by - 11, 218);
@@ -1061,11 +1356,14 @@ window.SpriteRenderer = (() => {
     drawParallaxBackground,
     drawForegroundWeather,
     drawChest,
+    drawCheckpointMarker,
     drawNorthGate,
     drawJohnathan,
     drawProjectile,
     drawEnemy,
+    drawSubBoss,
     drawBoss,
+    drawBossHazards,
     drawArcadeHUD
   };
 })();

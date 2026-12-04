@@ -8,6 +8,7 @@ window.GameAudio = (() => {
   let masterGain = null;
   let musicGain = null;
   let sfxGain = null;
+  let reverbSend = null;
   let noiseBuf = null;
 
   let musicMuted = false;
@@ -27,9 +28,10 @@ window.GameAudio = (() => {
   let loopCount = 0;
   let awaitingUnlock = false;
   let unlockBound = false;
+  let gamePaused = false;
 
   function onAudioUnlocked() {
-    if (ctx && ctx.state === 'running' && currentTrack && awaitingUnlock && !musicMuted) {
+    if (ctx && ctx.state === 'running' && currentTrack && awaitingUnlock && !musicMuted && !gamePaused) {
       awaitingUnlock = false;
       stepIndex = 0;
       loopCount = 0;
@@ -41,6 +43,7 @@ window.GameAudio = (() => {
     if (unlockBound || typeof window === 'undefined') return;
     unlockBound = true;
     const unlock = () => {
+      if (gamePaused) return;
       const c = ensureContext();
       if (c && c.state === 'running') {
         onAudioUnlocked();
@@ -69,6 +72,33 @@ window.GameAudio = (() => {
       sfxGain.gain.value = sfxMuted ? 0 : 0.62;
       sfxGain.connect(masterGain);
 
+      // Filtered stereo-like dual-tap stone cathedral reverb bus for sacred bell tails
+      reverbSend = ctx.createGain();
+      reverbSend.gain.value = 0.55;
+      const revWet = ctx.createGain();
+      revWet.gain.value = 0.44;
+      const revLp = ctx.createBiquadFilter();
+      revLp.type = 'lowpass';
+      revLp.frequency.value = 880;
+      const d1 = ctx.createDelay(0.5);
+      d1.delayTime.value = 0.089;
+      const d2 = ctx.createDelay(0.5);
+      d2.delayTime.value = 0.143;
+      const fb1 = ctx.createGain();
+      fb1.gain.value = 0.46;
+      const fb2 = ctx.createGain();
+      fb2.gain.value = 0.44;
+      reverbSend.connect(d1);
+      reverbSend.connect(d2);
+      d1.connect(revLp);
+      d2.connect(revLp);
+      revLp.connect(revWet);
+      revWet.connect(sfxGain);
+      d1.connect(fb1);
+      fb1.connect(d2);
+      d2.connect(fb2);
+      fb2.connect(d1);
+
       // Pre-build 1.2s white/pink noise buffer for percussive & shatter effects
       const sr = ctx.sampleRate;
       noiseBuf = ctx.createBuffer(1, Math.floor(sr * 1.2), sr);
@@ -77,7 +107,7 @@ window.GameAudio = (() => {
         data[i] = Math.random() * 2 - 1;
       }
     }
-    if (ctx && ctx.state === 'suspended') {
+    if (ctx && ctx.state === 'suspended' && !gamePaused) {
       ctx.resume().then(onAudioUnlocked).catch(() => {});
     }
     return ctx;
@@ -88,6 +118,7 @@ window.GameAudio = (() => {
   }
 
   function playTone(dest, freq, dur, type = 'square', gainVal = 0.14, slideTo = null, filterHz = null, delay = 0) {
+    if (gamePaused) return;
     const c = ensureContext();
     if (!c || !dest) return;
     const now = c.currentTime + delay;
@@ -118,6 +149,7 @@ window.GameAudio = (() => {
   }
 
   function playNoise(dest, dur, filterType = 'bandpass', filterHz = 1800, gainVal = 0.18, delay = 0) {
+    if (gamePaused) return;
     const c = ensureContext();
     if (!c || !dest || !noiseBuf) return;
     const now = c.currentTime + delay;
@@ -160,6 +192,21 @@ window.GameAudio = (() => {
       playTone(sfxGain, 95, 0.04, 'triangle', 0.05, 60);
     },
 
+    heavyDoorClose() {
+      if (sfxMuted) return;
+      ensureContext();
+      // Heavy cathedral oak swing creak -> resonant slam -> iron latch clunk
+      playTone(sfxGain, 155, 0.28, 'sawtooth', 0.065, 112, 460, 0.0);
+      playNoise(sfxGain, 0.24, 'bandpass', 420, 0.075, 0.02);
+      // Heavy oak boom/thud
+      playTone(sfxGain, 84, 0.42, 'sine', 0.26, 30, null, 0.26);
+      playTone(sfxGain, 118, 0.24, 'triangle', 0.16, 44, 320, 0.26);
+      playNoise(sfxGain, 0.28, 'lowpass', 360, 0.24, 0.26);
+      // Heavy iron bar / latch lock
+      playNoise(sfxGain, 0.06, 'bandpass', 1800, 0.12, 0.44);
+      playTone(sfxGain, 260, 0.09, 'square', 0.07, 140, 1100, 0.44);
+    },
+
     jump() {
       if (sfxMuted) return;
       ensureContext();
@@ -174,13 +221,6 @@ window.GameAudio = (() => {
       [587.33, 783.99, 1046.5].forEach((f, idx) => {
         playTone(sfxGain, f, 0.18, 'triangle', 0.11, f * 1.12, null, idx * 0.032);
       });
-    },
-
-    dodge() {
-      if (sfxMuted) return;
-      ensureContext();
-      playNoise(sfxGain, 0.16, 'bandpass', 1400, 0.16);
-      playTone(sfxGain, 480, 0.14, 'sine', 0.09, 210);
     },
 
     throwCrucifix() {
@@ -227,13 +267,26 @@ window.GameAudio = (() => {
 
     smite() {
       if (sfxMuted) return;
-      ensureContext();
-      // Cathedral organ chord + thunderous holy blast
-      [293.66, 440.0, 587.33, 880.0].forEach((f) => {
-        playTone(sfxGain, f, 0.55, 'sawtooth', 0.09, null, 2400);
-      });
-      playNoise(sfxGain, 0.45, 'lowpass', 1200, 0.24);
-      sfx.bellToll(220);
+      const c = ensureContext();
+      if (!c) return;
+      // Heavy, cavernous cast-bronze church bell toll ("For Whom the Bell Tolls" style)
+      const bellBus = c.createGain();
+      bellBus.gain.value = 0.92;
+      bellBus.connect(sfxGain);
+      if (reverbSend) bellBus.connect(reverbSend);
+
+      const base = 123.47; // B2 deep doom-bronze church bell fundamental
+      playNoise(bellBus, 0.045, 'bandpass', 1850, 0.20); // iron clapper strike transient
+      playTone(bellBus, base * 0.5, 4.6, 'sine', 0.24);
+      playTone(bellBus, base, 4.2, 'triangle', 0.26, null, 1800);
+      playTone(bellBus, base, 4.3, 'sine', 0.20);
+      playTone(bellBus, base * 1.189, 3.4, 'sine', 0.14); // dark minor-third bell tierce
+      playTone(bellBus, base * 1.5, 2.9, 'sine', 0.11);   // quint
+      playTone(bellBus, base * 2.0, 2.8, 'triangle', 0.16, null, 2400);
+      playTone(bellBus, base * 2.008, 2.7, 'sine', 0.11); // slight bronze detune shimmer
+      playTone(bellBus, base * 2.41, 1.8, 'sine', 0.085); // metallic bell partial
+      playTone(bellBus, base * 3.01, 1.35, 'sine', 0.065);
+      playTone(bellBus, base * 4.07, 0.65, 'sine', 0.045);
     },
 
     zombieGroan() {
@@ -384,6 +437,26 @@ window.GameAudio = (() => {
       });
     },
 
+    soulCollect(chargeRatio = 0.05) {
+      if (sfxMuted) return;
+      ensureContext();
+      const ratio = Math.max(0, Math.min(1, chargeRatio));
+      // Smooth 1-octave ascending pitch (A4 -> A5) so each soul signals progress toward full
+      const baseFreq = 440 * Math.pow(2, ratio);
+      playTone(sfxGain, baseFreq, 0.12, 'triangle', 0.12, baseFreq * 1.06);
+      playTone(sfxGain, baseFreq * 1.5, 0.09, 'sine', 0.075, null, null, 0.025);
+    },
+
+    smiteReady() {
+      if (sfxMuted) return;
+      ensureContext();
+      // Distinct bright sacred bell-chime fanfare notifying the player Spirit Smite is full
+      [587.33, 880.0, 1174.66, 1760.0].forEach((f, idx) => {
+        playTone(sfxGain, f, 0.24, 'triangle', 0.14, null, 3400, idx * 0.055);
+        playTone(sfxGain, f * 2, 0.16, 'sine', 0.06, null, null, idx * 0.055);
+      });
+    },
+
     chestTrap() {
       if (sfxMuted) return;
       ensureContext();
@@ -519,6 +592,68 @@ window.GameAudio = (() => {
   };
 
   const TRACKS = {
+    prologue_heroic: {
+      // Solemn D-Minor / Dorian Sacred March (serious & duty-bound charge against the plague)
+      stepMs: 138,
+      leadWave: 'triangle',
+      arpWave: 'sine',
+      bellPitch: 146.83,
+      lead: [
+        62, 0, 65, 0, 69, 0, 67, 65, 64, 0, 62, 0, 57, 0, 62, 0,
+        65, 0, 69, 0, 70, 0, 69, 67, 65, 0, 64, 61, 62, 0, 0, 0
+      ],
+      bass: [
+        38, 0, 50, 0, 38, 0, 50, 0, 41, 0, 53, 0, 33, 0, 45, 0,
+        34, 0, 46, 0, 43, 0, 55, 0, 33, 0, 45, 0, 38, 0, 50, 0
+      ],
+      arp: [
+        50, 57, 62, 57, 53, 57, 62, 57, 53, 57, 60, 57, 45, 52, 57, 52,
+        46, 53, 58, 53, 43, 50, 55, 50, 45, 52, 57, 52, 50, 53, 57, 53
+      ],
+      leadB: [
+        69, 0, 72, 0, 74, 0, 72, 70, 69, 0, 67, 65, 64, 0, 69, 0,
+        70, 0, 69, 67, 65, 0, 64, 62, 60, 0, 61, 0, 62, 0, 0, 0
+      ],
+      bassB: [
+        38, 0, 50, 0, 41, 0, 53, 0, 36, 0, 48, 0, 33, 0, 45, 0,
+        34, 0, 46, 0, 38, 0, 50, 0, 33, 0, 45, 0, 38, 0, 50, 0
+      ],
+      arpB: [
+        50, 57, 62, 57, 53, 57, 60, 57, 48, 55, 60, 55, 45, 52, 57, 52,
+        46, 53, 58, 53, 50, 53, 57, 53, 45, 52, 57, 52, 50, 53, 57, 53
+      ]
+    },
+    prologue_dark: {
+      // Sinister D-Phrygian / Diminished Treachery Theme (after doors seal)
+      stepMs: 146,
+      leadWave: 'sawtooth',
+      arpWave: 'triangle',
+      bellPitch: 138.59,
+      lead: [
+        62, 0, 63, 0, 62, 0, 56, 0, 57, 0, 62, 63, 61, 0, 0, 0,
+        65, 0, 63, 62, 61, 0, 56, 0, 58, 0, 57, 55, 50, 0, 0, 0
+      ],
+      bass: [
+        38, 0, 0, 0, 38, 0, 44, 0, 38, 0, 0, 0, 37, 0, 43, 0,
+        41, 0, 0, 0, 37, 0, 44, 0, 34, 0, 33, 0, 38, 0, 0, 0
+      ],
+      arp: [
+        50, 53, 56, 53, 50, 53, 56, 53, 50, 57, 62, 57, 49, 55, 61, 55,
+        53, 56, 62, 56, 49, 55, 61, 55, 46, 50, 55, 50, 50, 53, 57, 53
+      ],
+      leadB: [
+        62, 0, 68, 0, 67, 65, 63, 0, 62, 0, 61, 0, 62, 0, 0, 0,
+        69, 0, 68, 65, 63, 0, 62, 61, 58, 57, 56, 55, 50, 0, 0, 0
+      ],
+      bassB: [
+        38, 0, 44, 0, 39, 0, 45, 0, 38, 0, 37, 0, 38, 0, 0, 0,
+        45, 0, 44, 0, 41, 0, 37, 0, 34, 0, 33, 0, 38, 0, 0, 0
+      ],
+      arpB: [
+        50, 56, 62, 56, 51, 55, 63, 55, 50, 55, 61, 55, 50, 53, 57, 53,
+        57, 61, 65, 61, 53, 56, 61, 56, 46, 50, 55, 50, 50, 53, 57, 53
+      ]
+    },
     title: {
       // Main Screen Theme: Medieval D-Dorian Lute & Cathedral Harp Ballad
       stepMs: 148,
@@ -646,38 +781,87 @@ window.GameAudio = (() => {
       ]
     },
     stage5: {
-      // Stage V: Old Town Edinburgh — Frenetic F# minor blood-moon toccata
+      // Stage V: 1689 Old Town Edinburgh — 64-step F# minor Blood-Moon Toccata (call-and-response + Phrygian turn)
       stepMs: 96,
       leadWave: 'sawtooth',
       arpWave: 'triangle',
       bellPitch: 185.0,
       lead: [
-        66, 69, 73, 69, 74, 73, 71, 69, 68, 71, 74, 71, 73, 71, 69, 68,
-        66, 69, 73, 78, 76, 74, 73, 71, 69, 68, 66, 65, 66, 0, 0, 0
+        // Phrase 1 (F#m -> Bm): bold cathedral theme with breathing rests
+        66, 0, 69, 0, 73, 74, 73, 0, 71, 69, 68, 69, 73, 0, 0, 0,
+        // Phrase 2 (E -> C#7 -> F#m): answering run + leading-tone cadence
+        68, 71, 76, 74, 73, 0, 71, 69, 68, 66, 65, 68, 66, 0, 61, 0,
+        // Phrase 3 (D -> Bm): climbing nocturnal echo
+        74, 0, 73, 71, 69, 0, 73, 0, 71, 0, 69, 68, 66, 69, 73, 0,
+        // Phrase 4 (G Phrygian -> C#7 -> F#m): urgent blood-moon resolution
+        74, 73, 71, 67, 73, 71, 68, 65, 66, 68, 69, 73, 78, 0, 66, 0
       ],
       bass: [
-        42, 54, 42, 54, 42, 54, 42, 54, 40, 52, 40, 52, 41, 53, 41, 53,
-        42, 54, 42, 54, 38, 50, 38, 50, 37, 49, 41, 53, 42, 49, 42, 0
+        // Galloping octave pulse with strategic rests and descending root motion
+        42, 0, 42, 54, 42, 0, 54, 0, 38, 0, 38, 50, 37, 0, 49, 0,
+        40, 0, 52, 40, 37, 0, 49, 0, 41, 49, 41, 53, 42, 0, 37, 0,
+        38, 38, 50, 0, 38, 0, 50, 45, 47, 47, 59, 0, 42, 0, 54, 0,
+        43, 0, 55, 43, 37, 0, 49, 53, 42, 0, 49, 42, 42, 0, 0, 0
       ],
       arp: [
-        54, 57, 61, 66, 61, 57, 54, 57, 52, 56, 59, 64, 59, 56, 53, 56,
-        54, 57, 61, 66, 50, 54, 57, 62, 49, 53, 56, 61, 54, 57, 61, 57
+        54, 57, 61, 0, 54, 61, 57, 0, 50, 54, 57, 62, 49, 53, 56, 0,
+        52, 56, 59, 0, 49, 53, 56, 0, 53, 56, 61, 56, 54, 57, 61, 0,
+        50, 54, 57, 62, 50, 57, 54, 0, 47, 50, 54, 59, 54, 57, 61, 0,
+        55, 59, 62, 0, 49, 53, 56, 61, 54, 57, 61, 66, 61, 0, 54, 0
       ],
       leadB: [
-        73, 76, 78, 76, 74, 73, 71, 69, 71, 74, 76, 74, 73, 71, 69, 68,
-        69, 73, 76, 81, 78, 76, 74, 73, 71, 69, 68, 65, 66, 0, 0, 0
+        // Section B: Soaring upper-octave spire refrain & chromatic descent
+        73, 0, 76, 0, 78, 76, 74, 73, 71, 0, 74, 0, 73, 71, 69, 68,
+        69, 73, 76, 81, 78, 0, 76, 74, 73, 71, 69, 68, 65, 0, 0, 0,
+        78, 0, 74, 0, 73, 71, 69, 0, 76, 0, 73, 0, 71, 69, 68, 0,
+        74, 73, 71, 69, 68, 65, 68, 73, 78, 0, 76, 73, 78, 0, 0, 0
       ],
       bassB: [
-        45, 57, 45, 57, 40, 52, 40, 52, 38, 50, 38, 50, 37, 49, 37, 49,
-        45, 57, 45, 57, 38, 50, 38, 50, 37, 49, 41, 53, 42, 49, 42, 0
+        45, 0, 57, 45, 40, 0, 52, 0, 38, 0, 50, 38, 37, 0, 49, 0,
+        45, 0, 57, 45, 38, 0, 50, 0, 37, 49, 41, 53, 42, 0, 0, 0,
+        38, 50, 38, 50, 37, 49, 37, 49, 40, 52, 40, 52, 42, 0, 54, 0,
+        47, 0, 43, 0, 37, 49, 41, 53, 42, 54, 49, 42, 42, 0, 37, 0
       ],
       arpB: [
-        57, 61, 64, 69, 64, 61, 52, 56, 50, 54, 57, 62, 57, 54, 49, 53,
-        57, 61, 64, 69, 50, 54, 57, 62, 49, 53, 56, 61, 54, 57, 61, 57
+        57, 61, 64, 0, 52, 56, 59, 0, 50, 54, 57, 62, 49, 53, 56, 0,
+        57, 61, 64, 69, 50, 54, 57, 0, 49, 53, 56, 61, 54, 57, 61, 0,
+        50, 54, 57, 0, 49, 53, 56, 0, 52, 56, 59, 0, 54, 57, 61, 0,
+        47, 50, 54, 0, 49, 53, 56, 61, 54, 57, 61, 66, 54, 0, 0, 0
       ]
     },
     stage6: {
-      // Stage VI: Abyssal Catacombs — Deep C# minor ossuary requiem
+      // Stage VI: St. Giles Cathedral Bell-Cloister — Urgent D-minor sanctuary toll
+      stepMs: 130,
+      leadWave: 'square',
+      arpWave: 'triangle',
+      bellPitch: 146.83,
+      lead: [
+        62, 0, 69, 0, 65, 67, 69, 0, 70, 0, 69, 67, 65, 0, 64, 0,
+        62, 0, 69, 0, 72, 0, 70, 69, 67, 65, 64, 61, 62, 0, 0, 0
+      ],
+      bass: [
+        38, 0, 50, 0, 38, 0, 50, 0, 34, 0, 46, 0, 33, 0, 45, 0,
+        38, 0, 50, 0, 36, 0, 48, 0, 34, 0, 33, 45, 38, 0, 50, 0
+      ],
+      arp: [
+        50, 57, 62, 57, 50, 57, 62, 57, 46, 53, 58, 53, 45, 52, 57, 52,
+        50, 57, 62, 57, 48, 55, 60, 55, 46, 53, 57, 52, 50, 57, 62, 57
+      ],
+      leadB: [
+        69, 0, 74, 0, 76, 0, 77, 76, 74, 0, 72, 0, 70, 0, 69, 0,
+        74, 0, 77, 0, 76, 74, 72, 70, 69, 67, 65, 64, 62, 0, 0, 0
+      ],
+      bassB: [
+        38, 0, 50, 0, 41, 0, 53, 0, 36, 0, 48, 0, 34, 0, 46, 0,
+        38, 0, 50, 0, 34, 0, 46, 0, 33, 0, 45, 0, 38, 0, 50, 0
+      ],
+      arpB: [
+        50, 57, 62, 57, 53, 60, 65, 60, 48, 55, 60, 55, 46, 53, 58, 53,
+        50, 57, 62, 57, 46, 53, 58, 53, 45, 52, 57, 52, 50, 57, 62, 57
+      ]
+    },
+    stage7: {
+      // Stage VII: Abyssal Catacombs — Deep C# minor ossuary requiem
       stepMs: 134,
       leadWave: 'sawtooth',
       arpWave: 'triangle',
@@ -740,7 +924,7 @@ window.GameAudio = (() => {
   };
 
   function tickSequencer() {
-    if (!currentTrack || musicMuted) return;
+    if (!currentTrack || musicMuted || gamePaused) return;
     if (!ctx || ctx.state !== 'running') {
       awaitingUnlock = true;
       return;
@@ -857,26 +1041,24 @@ window.GameAudio = (() => {
     return !sfxMuted;
   }
 
-  function isMusicOn() {
-    return !musicMuted;
-  }
-
-  function isSfxOn() {
-    return !sfxMuted;
-  }
-
-  function getCurrentTrack() {
-    return currentTrack || 'kirk';
+  function setPaused(paused) {
+    gamePaused = Boolean(paused);
+    if (!ctx) return;
+    if (gamePaused) {
+      if (ctx.state === 'running') {
+        ctx.suspend().catch(() => {});
+      }
+    } else if (ctx.state === 'suspended') {
+      ctx.resume().then(onAudioUnlocked).catch(() => {});
+    }
   }
 
   return {
     sfx,
     startMusic,
     stopMusic,
+    setPaused,
     toggleMusic,
-    toggleSfx,
-    isMusicOn,
-    isSfxOn,
-    getCurrentTrack
+    toggleSfx
   };
 })();

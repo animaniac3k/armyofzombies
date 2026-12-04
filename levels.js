@@ -86,33 +86,16 @@ window.GAME_LEVELS = [
     subtitle: 'Midnight Arrival at the Border Parish',
     location: 'Cheviot Borderland, Northern England',
     story:
-      'Sent from Durham to inspect a silent border parish, young Father Johnathan Blackwood reaches the ancient stone kirk as midnight tolls. Beneath the gothic rose window, sodden earth splits open and the dead claw out from above the catacombs.',
-    mockupCaption:
-      'Johnathan in Iron-Clad Templar Cassock leaps past tilted Celtic crosses and catacomb stairs while hurling a Consecrated Crucifix at Angus the Risen Sexton.',
-    stageLength: 5980,
-    checkpointX: 2990,
-    bossArenaX: 5330,
+      'Hellish rot splits the churchyard earth as bloated grave-ooze Marrow-Maw bars St. Cuthbert’s Kirk.',
+    stageLength: 7750,
+    checkpointX: 3680,
+    bossCheckpointX: 6720,
+    bossArenaX: 7100,
     palette: {
-      skyTop: '#070d18',
       skyBottom: '#162742',
-      moonColor: '#dbeafe',
-      moonType: 'full_pale',
-      farColor: '#101d32',
-      midColor: '#182b47',
-      nearColor: '#233b5c',
-      groundTop: '#334e68',
       groundFill: '#0e1726',
-      accentColor: '#4dd0e1',
-      fogColor: 'rgba(77, 208, 225, 0.18)',
-      weatherType: 'mist'
+      accentColor: '#4dd0e1'
     },
-    parallaxTags: [
-      '0.05x Pale Harvest Moon & Drifting Clouds',
-      '0.15x Cheviot Crags & Old Kirk Rose Window',
-      '0.35x Ruined Abbey Arches & Yew Trees',
-      '0.65x Tilted Celtic Crosses & Crypt Stairs',
-      '1.20x Rolling Cyan Graveyard Ground Fog'
-    ],
     enemies: [
       {
         type: 'grave_zombie',
@@ -122,6 +105,7 @@ window.GAME_LEVELS = [
         width: 30,
         height: 46,
         behavior: 'lurch',
+        zone: 'both',
         score: 100
       },
       {
@@ -132,6 +116,7 @@ window.GAME_LEVELS = [
         width: 28,
         height: 48,
         behavior: 'throw_arc',
+        zone: 'early',
         score: 180
       },
       {
@@ -142,19 +127,52 @@ window.GAME_LEVELS = [
         width: 32,
         height: 24,
         behavior: 'swoop',
+        zone: 'early',
         score: 140
+      },
+      {
+        type: 'tomb_hands',
+        name: 'Grabbing Tomb-Hand',
+        hp: 2,
+        speed: 0,
+        width: 34,
+        height: 30,
+        behavior: 'ground_grab',
+        zone: 'late',
+        score: 210
+      },
+      {
+        type: 'crypt_hound',
+        name: 'Barrow Blight-Hound',
+        hp: 2,
+        speed: 110,
+        width: 38,
+        height: 28,
+        behavior: 'lunge_charge',
+        zone: 'late',
+        score: 195
       }
     ],
+    subBoss: {
+      name: 'Malgrath',
+      title: 'Crypt Wing-Fiend',
+      kind: 'winged_fiend',
+      maxHp: 14,
+      width: 58,
+      height: 66,
+      colorPrimary: '#1e3a8a',
+      colorSecondary: '#4dd0e1'
+    },
     boss: {
-      name: 'Angus the Risen Sexton',
-      title: 'The Gravedigger Goliath',
+      name: 'Marrow-Maw',
+      title: 'The Grave-Ooze of St. Cuthbert’s',
       maxHp: 38,
-      width: 78,
-      height: 106,
-      colorPrimary: '#475569',
-      colorSecondary: '#4dd0e1',
-      attacks: ['Bell-Chain Sweep', 'Tombstone Eruption', 'Graveyard Leap'],
-      lore: 'Buried beneath the kirk porch with his wrought-iron gate keys, Angus swings a cracked bronze bell and summons granite slabs from the turf.'
+      width: 84,
+      height: 108,
+      colorPrimary: '#0f766e',
+      colorSecondary: '#2dd4bf',
+      attacks: ['Ectoplasm Surge', 'Bone-Shrapnel Volley', 'Kirk-Bell Slam'],
+      lore: 'St. Cuthbert’s fallen sexton and buried dead fused by hellish slime into a shambling churchyard abomination.'
     },
     platforms: [
 { x: 310, y: 295, w: 120, h: 16 },
@@ -166,21 +184,25 @@ window.GAME_LEVELS = [
 { x: 2080, y: 280, w: 130, h: 16 },
 { x: 2370, y: 250, w: 110, h: 16 },
 { x: 2650, y: 285, w: 120, h: 16 },
-{ x: 3000, y: 245, w: 150, h: 16 },
-{ x: 3330, y: 290, w: 130, h: 16 },
-{ x: 3670, y: 240, w: 150, h: 16 },
-{ x: 4020, y: 285, w: 140, h: 16 },
-{ x: 4360, y: 235, w: 150, h: 16 },
-{ x: 4720, y: 280, w: 140, h: 16 },
-{ x: 5030, y: 245, w: 120, h: 16 },
-{ x: 5450, y: 285, w: 130, h: 16 }
+{ x: 3250, y: 270, w: 140, h: 16 },
+{ x: 3960, y: 280, w: 140, h: 16 },
+{ x: 4340, y: 235, w: 145, h: 16 },
+{ x: 4770, y: 245, w: 150, h: 16 },
+{ x: 5100, y: 245, w: 140, h: 16 },
+{ x: 5440, y: 285, w: 150, h: 16 },
+{ x: 5790, y: 285, w: 140, h: 16 },
+{ x: 6130, y: 235, w: 150, h: 16 },
+{ x: 6490, y: 280, w: 140, h: 16 },
+{ x: 6800, y: 245, w: 120, h: 16 },
+{ x: 7220, y: 285, w: 130, h: 16 }
     ],
     pits: [
 { x: 730, w: 72 },
 { x: 1590, w: 120 },
 { x: 2810, w: 170 },
-{ x: 3890, w: 82 },
-{ x: 4590, w: 78 }
+{ x: 5280, w: 95 },
+{ x: 5660, w: 82 },
+{ x: 6360, w: 78 }
     ],
     bridges: [
 { x: 1590, w: 120 },
@@ -190,8 +212,9 @@ window.GAME_LEVELS = [
 { x: 600, y: 245, reward: 'holywater' },
 { x: 1810, y: 235, reward: 'armor' },
 { x: 2400, y: 250, reward: 'crucifix' },
-{ x: 3740, y: 240, reward: 'holywater' },
-{ x: 4420, y: 235, reward: 'armor' }
+{ x: 5150, y: 245, reward: 'crucifix' },
+{ x: 5510, y: 285, reward: 'holywater' },
+{ x: 6190, y: 235, reward: 'armor' }
     ]
   },
 
@@ -202,33 +225,16 @@ window.GAME_LEVELS = [
     subtitle: 'Flames Over the Border Hamlet',
     location: 'Crossmoor Parish, Northumberland',
     story:
-      'Racing down the hill to warn the villagers, Johnathan discovers Crossmoor engulfed in orange smoke. Cottages burn, lanterns swing above cobblestones, and infected townsfolk lunge from tavern doors in full transformation.',
-    mockupCaption:
-      'Johnathan tosses Holy Water Flasks creating blue sacred flames against Master Haldane the Butcher beside Crossmoor’s blazing charnel cart.',
-    stageLength: 6240,
-    checkpointX: 3120,
-    bossArenaX: 5510,
+      'Flames and sulfur choke Crossmoor while the bloated Pustule-Abbot gloats over the plagued market square.',
+    stageLength: 8070,
+    checkpointX: 3740,
+    bossCheckpointX: 6960,
+    bossArenaX: 7340,
     palette: {
-      skyTop: '#1a0707',
       skyBottom: '#571b0d',
-      moonColor: '#fb923c',
-      moonType: 'smoke_sun',
-      farColor: '#36110a',
-      midColor: '#4c180f',
-      nearColor: '#662417',
-      groundTop: '#92400e',
       groundFill: '#240b06',
-      accentColor: '#ff8f00',
-      fogColor: 'rgba(255, 143, 0, 0.16)',
-      weatherType: 'embers'
+      accentColor: '#ff8f00'
     },
-    parallaxTags: [
-      '0.05x Ember-Lit Sky & Rolling Smoke Plumes',
-      '0.15x Burning Windmill & Village Belltower',
-      '0.35x Blazing Tudor Cottages & Tavern Signs',
-      '0.65x Overturned Plague Carts & Market Stalls',
-      '1.20x Rising Sparks & Drifting Ash Embers'
-    ],
     enemies: [
       {
         type: 'plague_hound',
@@ -238,6 +244,7 @@ window.GAME_LEVELS = [
         width: 38,
         height: 28,
         behavior: 'leap',
+        zone: 'both',
         score: 160
       },
       {
@@ -248,6 +255,7 @@ window.GAME_LEVELS = [
         width: 28,
         height: 46,
         behavior: 'sprint',
+        zone: 'early',
         score: 150
       },
       {
@@ -258,6 +266,7 @@ window.GAME_LEVELS = [
         width: 30,
         height: 48,
         behavior: 'lob_fire',
+        zone: 'early',
         score: 210
       },
       {
@@ -268,19 +277,52 @@ window.GAME_LEVELS = [
         width: 32,
         height: 24,
         behavior: 'swoop',
+        zone: 'both',
         score: 140
+      },
+      {
+        type: 'tomb_hands',
+        name: 'Charred Grave-Hand',
+        hp: 2,
+        speed: 0,
+        width: 34,
+        height: 30,
+        behavior: 'ground_grab',
+        zone: 'late',
+        score: 220
+      },
+      {
+        type: 'plague_censer',
+        name: 'Pyre Censer-Monk',
+        hp: 3,
+        speed: 50,
+        width: 30,
+        height: 48,
+        behavior: 'hazard_lob',
+        zone: 'late',
+        score: 240
       }
     ],
-    boss: {
-      name: 'Master Haldane',
-      title: 'The Butcher of Crossmoor',
-      maxHp: 37,
-      width: 84,
-      height: 102,
+    subBoss: {
+      name: 'Pyre-Breaker Morvath',
+      title: 'Executioner of Crossmoor',
+      kind: 'ossuary_brute',
+      maxHp: 16,
+      width: 60,
+      height: 76,
       colorPrimary: '#7f1d1d',
-      colorSecondary: '#ff8f00',
-      attacks: ['Boomerang Cleaver', 'Flaming Pitch Barrel', 'Apron Bull Charge'],
-      lore: 'The village butcher grew monstrous overnight—wielding meat cleavers the size of broadswords beside a blazing plague cart.'
+      colorSecondary: '#f97316'
+    },
+    boss: {
+      name: 'The Pustule-Abbot',
+      title: 'Plague-Fiend of Crossmoor',
+      maxHp: 37,
+      width: 88,
+      height: 106,
+      colorPrimary: '#7f1d1d',
+      colorSecondary: '#f59e0b',
+      attacks: ['Plague-Cleaver Arc', 'Sulfur Bile-Volley', 'Belly-Maw Charge'],
+      lore: 'Crossmoor’s warped parish cleric swollen into a sulfur-oozing plague demon with a second tooth-lined maw across his belly.'
     },
     platforms: [
 { x: 290, y: 290, w: 140, h: 16 },
@@ -292,32 +334,37 @@ window.GAME_LEVELS = [
 { x: 2130, y: 280, w: 140, h: 16 },
 { x: 2420, y: 240, w: 120, h: 16 },
 { x: 2740, y: 280, w: 140, h: 16 },
-{ x: 3090, y: 235, w: 150, h: 16 },
-{ x: 3430, y: 285, w: 130, h: 16 },
-{ x: 3780, y: 240, w: 150, h: 16 },
-{ x: 4130, y: 290, w: 140, h: 16 },
-{ x: 4480, y: 235, w: 150, h: 16 },
-{ x: 4850, y: 280, w: 140, h: 16 },
-{ x: 5170, y: 240, w: 120, h: 16 },
-{ x: 5630, y: 280, w: 140, h: 16 }
+{ x: 3320, y: 270, w: 140, h: 16 },
+{ x: 4030, y: 280, w: 140, h: 16 },
+{ x: 4440, y: 235, w: 150, h: 16 },
+{ x: 4920, y: 235, w: 150, h: 16 },
+{ x: 5180, y: 240, w: 150, h: 16 },
+{ x: 5610, y: 240, w: 150, h: 16 },
+{ x: 5960, y: 290, w: 140, h: 16 },
+{ x: 6310, y: 235, w: 150, h: 16 },
+{ x: 6680, y: 280, w: 140, h: 16 },
+{ x: 7000, y: 240, w: 120, h: 16 },
+{ x: 7460, y: 280, w: 140, h: 16 }
     ],
     pits: [
 { x: 780, w: 65 },
 { x: 1640, w: 145 },
 { x: 2980, w: 72 },
-{ x: 3960, w: 155 },
-{ x: 4720, w: 75 }
+{ x: 5360, w: 92 },
+{ x: 5790, w: 155 },
+{ x: 6550, w: 75 }
     ],
     bridges: [
 { x: 1640, w: 145 },
-{ x: 3960, w: 155, brokenGap: { offset: 50, w: 55 } }
+{ x: 5790, w: 155, brokenGap: { offset: 50, w: 55 } }
     ],
     chests: [
 { x: 640, y: 235, reward: 'armor' },
 { x: 1250, y: 245, reward: 'crucifix' },
 { x: 2210, y: 280, reward: 'holywater' },
-{ x: 3850, y: 240, reward: 'holywater' },
-{ x: 4560, y: 235, reward: 'armor' }
+{ x: 5230, y: 240, reward: 'armor' },
+{ x: 5680, y: 240, reward: 'holywater' },
+{ x: 6390, y: 235, reward: 'armor' }
     ]
   },
 
@@ -328,33 +375,16 @@ window.GAME_LEVELS = [
     subtitle: 'Flight North Toward Edinburgh',
     location: 'Scottish Borders Wilderness',
     story:
-      'With Crossmoor lost, Johnathan flees northward across wild Scottish pinewoods and peat moors to summon aid from the great cathedral in Edinburgh. Ancient Pictish standing stones pulse with sickly emerald light in the mist.',
-    mockupCaption:
-      'Johnathan in Golden Archangel Vestments double-jumps over moss-clad clansmen and bog wisps to hurl the Consecrated Broadsword at Morholt the Wicker-Stag.',
-    stageLength: 6500,
-    checkpointX: 3250,
-    bossArenaX: 5770,
+      'The Antlered War-Wraith stalks the Blackwood moors, driving thickening hordes across the border trail.',
+    stageLength: 8410,
+    checkpointX: 3910,
+    bossCheckpointX: 7360,
+    bossArenaX: 7680,
     palette: {
-      skyTop: '#041411',
       skyBottom: '#0f362c',
-      moonColor: '#a7f3d0',
-      moonType: 'aurora',
-      farColor: '#09241e',
-      midColor: '#123b31',
-      nearColor: '#1b5043',
-      groundTop: '#2e6f5b',
       groundFill: '#071a15',
-      accentColor: '#69f0ae',
-      fogColor: 'rgba(105, 240, 174, 0.16)',
-      weatherType: 'fireflies'
+      accentColor: '#69f0ae'
     },
-    parallaxTags: [
-      '0.05x Emerald Aurora Ribbons & Starfield',
-      '0.15x Jagged Highland Crags & Distant Loch',
-      '0.35x Towering Scots Pines & Rune Standing Stones',
-      '0.65x Timber Bog Bridges & Gnarled Brambles',
-      '1.20x Glowing Peat Fireflies & Canopy Mist'
-    ],
     enemies: [
       {
         type: 'moss_clansman',
@@ -364,6 +394,7 @@ window.GAME_LEVELS = [
         width: 32,
         height: 48,
         behavior: 'shield_march',
+        zone: 'both',
         score: 170
       },
       {
@@ -374,6 +405,7 @@ window.GAME_LEVELS = [
         width: 30,
         height: 44,
         behavior: 'leap',
+        zone: 'early',
         score: 190
       },
       {
@@ -384,6 +416,7 @@ window.GAME_LEVELS = [
         width: 24,
         height: 24,
         behavior: 'homing_wisp',
+        zone: 'both',
         score: 150
       },
       {
@@ -394,6 +427,7 @@ window.GAME_LEVELS = [
         width: 30,
         height: 24,
         behavior: 'swoop',
+        zone: 'early',
         score: 165
       },
       {
@@ -404,19 +438,52 @@ window.GAME_LEVELS = [
         width: 30,
         height: 48,
         behavior: 'cult_bolt',
+        zone: 'early',
         score: 190
+      },
+      {
+        type: 'mire_roots',
+        name: 'Strangling Bog-Hand',
+        hp: 2,
+        speed: 0,
+        width: 34,
+        height: 30,
+        behavior: 'ground_grab',
+        zone: 'late',
+        score: 230
+      },
+      {
+        type: 'moor_imp',
+        name: 'Cairn Night-Fiend',
+        hp: 2,
+        speed: 105,
+        width: 34,
+        height: 30,
+        behavior: 'hover_strafe',
+        zone: 'late',
+        score: 230
       }
     ],
+    subBoss: {
+      name: 'Wicker-Wing Skarn',
+      title: 'Moorland Demon-Stalker',
+      kind: 'winged_fiend',
+      maxHp: 18,
+      width: 60,
+      height: 68,
+      colorPrimary: '#14532d',
+      colorSecondary: '#69f0ae'
+    },
     boss: {
-      name: 'Morholt',
-      title: 'The Antlered Wicker-Stag',
+      name: 'The Antlered War-Wraith',
+      title: 'Hell-Warden of the Blackwood',
       maxHp: 43,
-      width: 90,
+      width: 92,
       height: 120,
-      colorPrimary: '#365314',
+      colorPrimary: '#14532d',
       colorSecondary: '#69f0ae',
-      attacks: ['Antler Trampler Charge', 'Thorn-Root Eruption', 'Peat Wisp Swarm'],
-      lore: 'A towering pagan effigy of stag skull, twisted rowan branches, and necrotic moss animated by dark forest ley-lines.'
+      attacks: ['Hell-Claymore Cleave', 'Emerald Pyre Fan', 'Antlered Charge'],
+      lore: 'Towering skeletal Highland war-demon crowned with iron-chained elk antlers and blazing green hellfire.'
     },
     platforms: [
 { x: 320, y: 295, w: 140, h: 16 },
@@ -428,33 +495,38 @@ window.GAME_LEVELS = [
 { x: 2180, y: 275, w: 140, h: 16 },
 { x: 2480, y: 230, w: 130, h: 16 },
 { x: 2890, y: 275, w: 130, h: 16 },
-{ x: 3260, y: 235, w: 150, h: 16 },
-{ x: 3630, y: 285, w: 140, h: 16 },
-{ x: 3980, y: 230, w: 150, h: 16 },
-{ x: 4360, y: 280, w: 140, h: 16 },
-{ x: 4710, y: 235, w: 150, h: 16 },
-{ x: 5080, y: 275, w: 140, h: 16 },
-{ x: 5430, y: 230, w: 130, h: 16 },
-{ x: 5900, y: 275, w: 140, h: 16 }
+{ x: 3480, y: 270, w: 140, h: 16 },
+{ x: 4220, y: 280, w: 140, h: 16 },
+{ x: 4650, y: 235, w: 150, h: 16 },
+{ x: 5170, y: 235, w: 150, h: 16 },
+{ x: 5440, y: 235, w: 150, h: 16 },
+{ x: 5890, y: 230, w: 150, h: 16 },
+{ x: 6270, y: 280, w: 140, h: 16 },
+{ x: 6620, y: 235, w: 150, h: 16 },
+{ x: 6990, y: 275, w: 140, h: 16 },
+{ x: 7340, y: 230, w: 130, h: 16 },
+{ x: 7810, y: 275, w: 140, h: 16 }
     ],
     pits: [
 { x: 820, w: 68 },
 { x: 1370, w: 115 },
 { x: 2390, w: 68 },
 { x: 3150, w: 70 },
-{ x: 4160, w: 185 },
-{ x: 5330, w: 70 }
+{ x: 5620, w: 100 },
+{ x: 6070, w: 185 },
+{ x: 7240, w: 70 }
     ],
     bridges: [
 { x: 1370, w: 115 },
-{ x: 4160, w: 185, brokenGap: { offset: 60, w: 62 } }
+{ x: 6070, w: 185, brokenGap: { offset: 60, w: 62 } }
     ],
     chests: [
 { x: 680, y: 235, reward: 'armor' },
 { x: 1270, y: 225, reward: 'goldcross' },
 { x: 2260, y: 275, reward: 'holywater' },
-{ x: 4050, y: 230, reward: 'sword' },
-{ x: 4780, y: 235, reward: 'armor' }
+{ x: 5490, y: 235, reward: 'goldcross' },
+{ x: 5960, y: 230, reward: 'sword' },
+{ x: 6690, y: 235, reward: 'armor' }
     ]
   },
 
@@ -465,33 +537,16 @@ window.GAME_LEVELS = [
     subtitle: 'Coastal Siege Before the Capital',
     location: 'Firth of Forth Viaduct & Sea Keep',
     story:
-      'A tempest lashes the flooded stone viaduct spanning the Firth toward Edinburgh. Shipwrecked mariners and drowned dragoons rise from the surf beneath lightning-torn skies.',
-    mockupCaption:
-      'Beneath lightning-lit viaduct arches and crashing North Sea waves, Johnathan performs a Sacred Dodge Roll past pistol fire from Lord Hepburn atop his skeletal warhorse.',
-    stageLength: 6760,
-    checkpointX: 3380,
-    bossArenaX: 6030,
+      'Storm-lashed Kraken-Maw clings to the Firth Viaduct as abyssal horrors surge toward Edinburgh.',
+    stageLength: 8770,
+    checkpointX: 4040,
+    bossCheckpointX: 7680,
+    bossArenaX: 8040,
     palette: {
-      skyTop: '#050b1a',
       skyBottom: '#152e52',
-      moonColor: '#bae6fd',
-      moonType: 'storm_lightning',
-      farColor: '#0c1c36',
-      midColor: '#163159',
-      nearColor: '#214575',
-      groundTop: '#3b648f',
       groundFill: '#081326',
-      accentColor: '#80d8ff',
-      fogColor: 'rgba(128, 216, 255, 0.16)',
-      weatherType: 'rain'
+      accentColor: '#80d8ff'
     },
-    parallaxTags: [
-      '0.05x Forked Lightning & Storm Clouds',
-      '0.15x Wrecked Galleon & Crashing Firth Surf',
-      '0.35x Towering Roman-Scottish Viaduct Arches',
-      '0.65x Flooded Causeway & Mooring Chains',
-      '1.20x Driving Rain Sheets & Sea Spray'
-    ],
     enemies: [
       {
         type: 'kelpie_crawler',
@@ -501,6 +556,7 @@ window.GAME_LEVELS = [
         width: 32,
         height: 22,
         behavior: 'low_crawl',
+        zone: 'early',
         score: 195
       },
       {
@@ -511,6 +567,7 @@ window.GAME_LEVELS = [
         width: 32,
         height: 48,
         behavior: 'lurch',
+        zone: 'both',
         score: 180
       },
       {
@@ -521,6 +578,7 @@ window.GAME_LEVELS = [
         width: 36,
         height: 30,
         behavior: 'swoop',
+        zone: 'early',
         score: 210
       },
       {
@@ -531,6 +589,7 @@ window.GAME_LEVELS = [
         width: 34,
         height: 50,
         behavior: 'shield_march',
+        zone: 'both',
         score: 250
       },
       {
@@ -541,19 +600,52 @@ window.GAME_LEVELS = [
         width: 32,
         height: 48,
         behavior: 'musket_shot',
+        zone: 'both',
         score: 240
+      },
+      {
+        type: 'abyssal_claws',
+        name: 'Drowned Reef-Hand',
+        hp: 3,
+        speed: 0,
+        width: 34,
+        height: 30,
+        behavior: 'ground_grab',
+        zone: 'late',
+        score: 250
+      },
+      {
+        type: 'bastion_halberdier',
+        name: 'Storm-Keep Halberdier',
+        hp: 4,
+        speed: 86,
+        width: 34,
+        height: 50,
+        behavior: 'lunge_charge',
+        zone: 'late',
+        score: 270
       }
     ],
-    boss: {
-      name: 'Lord Hepburn',
-      title: 'The Drowned Dragoon',
-      maxHp: 48,
-      width: 102,
-      height: 112,
+    subBoss: {
+      name: 'Drowned Bastion-Fiend',
+      title: 'Warden of the Sea Keep',
+      kind: 'ossuary_brute',
+      maxHp: 20,
+      width: 62,
+      height: 78,
       colorPrimary: '#1e3a8a',
-      colorSecondary: '#80d8ff',
-      attacks: ['Skeletal Charger Gallop', 'Storm-Lance Lightning', 'Flintlock Pistol Spread'],
-      lore: 'A drowned cavalry commander mounted on a bone-plated warhorse whose silver lance draws living lightning from the storm.'
+      colorSecondary: '#80d8ff'
+    },
+    boss: {
+      name: 'Kraken-Maw',
+      title: 'Leviathan of the Firth Viaduct',
+      maxHp: 48,
+      width: 96,
+      height: 112,
+      colorPrimary: '#312e81',
+      colorSecondary: '#38bdf8',
+      attacks: ['Tentacle Surge', 'Abyssal Lightning Fan', 'Ship-Mast Storm Bolt'],
+      lore: 'Barnacle-shelled crustacean-cephalopod demon clinging to the Firth bridge with sucker tentacles and a storm-charged mast.'
     },
     platforms: [
 { x: 310, y: 290, w: 140, h: 16 },
@@ -565,22 +657,26 @@ window.GAME_LEVELS = [
 { x: 2240, y: 275, w: 140, h: 16 },
 { x: 2550, y: 235, w: 130, h: 16 },
 { x: 2990, y: 275, w: 140, h: 16 },
-{ x: 3390, y: 235, w: 150, h: 16 },
-{ x: 3770, y: 285, w: 140, h: 16 },
-{ x: 4130, y: 230, w: 160, h: 16 },
-{ x: 4520, y: 280, w: 140, h: 16 },
-{ x: 4900, y: 235, w: 150, h: 16 },
-{ x: 5290, y: 275, w: 140, h: 16 },
-{ x: 5660, y: 235, w: 130, h: 16 },
-{ x: 6160, y: 275, w: 140, h: 16 }
+{ x: 3610, y: 270, w: 140, h: 16 },
+{ x: 4380, y: 280, w: 140, h: 16 },
+{ x: 4860, y: 235, w: 150, h: 16 },
+{ x: 5400, y: 235, w: 150, h: 16 },
+{ x: 5680, y: 235, w: 150, h: 16 },
+{ x: 6140, y: 230, w: 160, h: 16 },
+{ x: 6530, y: 280, w: 140, h: 16 },
+{ x: 6910, y: 235, w: 150, h: 16 },
+{ x: 7300, y: 275, w: 140, h: 16 },
+{ x: 7670, y: 235, w: 130, h: 16 },
+{ x: 8170, y: 275, w: 140, h: 16 }
     ],
     pits: [
 { x: 810, w: 70 },
 { x: 1410, w: 120 },
 { x: 2450, w: 70 },
 { x: 3145, w: 205 },
-{ x: 4410, w: 74 },
-{ x: 5540, w: 72 }
+{ x: 5860, w: 105 },
+{ x: 6420, w: 74 },
+{ x: 7550, w: 72 }
     ],
     bridges: [
 { x: 1410, w: 120 },
@@ -590,8 +686,9 @@ window.GAME_LEVELS = [
 { x: 680, y: 235, reward: 'goldcross' },
 { x: 1310, y: 230, reward: 'armor' },
 { x: 2310, y: 275, reward: 'sword' },
-{ x: 4210, y: 230, reward: 'holywater' },
-{ x: 4980, y: 235, reward: 'armor' }
+{ x: 5730, y: 235, reward: 'sword' },
+{ x: 6220, y: 230, reward: 'holywater' },
+{ x: 6990, y: 235, reward: 'armor' }
     ]
   },
 
@@ -602,33 +699,16 @@ window.GAME_LEVELS = [
     subtitle: 'The Royal Mile Under a Blood Moon',
     location: 'Old Town & St. Giles Precinct, Edinburgh',
     story:
-      'At last Johnathan enters Edinburgh—only to find the capital overrun. Seven-story stone tenements burn under a swollen blood moon, plague cultists patrol the wynds, and an unholy emerald beam shoots skyward from St. Giles Cathedral.',
-    mockupCaption:
-      'In tattered priestly drawers after an armor break, Johnathan unleashes a vertical Consecrated Crucifix upward at Vaelgor swooping above the Royal Mile.',
-    stageLength: 7020,
-    checkpointX: 3510,
-    bossArenaX: 6290,
+      'Winged spire-flayer Vaelgor circles burning Old Town while Hell’s legion closes around St. Giles.',
+    stageLength: 9110,
+    checkpointX: 4170,
+    bossCheckpointX: 8000,
+    bossArenaX: 8380,
     palette: {
-      skyTop: '#160410',
-      skyBottom: '#4a0b24',
-      moonColor: '#ff4081',
-      moonType: 'blood_moon',
-      farColor: '#290817',
-      midColor: '#3d0e22',
-      nearColor: '#541530',
-      groundTop: '#881337',
-      groundFill: '#1b040d',
-      accentColor: '#ff4081',
-      fogColor: 'rgba(255, 64, 129, 0.16)',
-      weatherType: 'ash'
+      skyBottom: '#521520',
+      groundFill: '#120b0e',
+      accentColor: '#f59e0b'
     },
-    parallaxTags: [
-      '0.05x Giant Blood Moon & Cathedral Spire Beam',
-      '0.15x Edinburgh Castle Rock & St. Giles Crown',
-      '0.35x Towering 7-Story Old Town Tenements',
-      '0.65x Gas Lamps, Iron Gates & Royal Carriages',
-      '1.20x Blood-Red Cinders & Plague Mist'
-    ],
     enemies: [
       {
         type: 'lantern_wraith',
@@ -638,6 +718,7 @@ window.GAME_LEVELS = [
         width: 28,
         height: 40,
         behavior: 'diagonal_ring',
+        zone: 'both',
         score: 250
       },
       {
@@ -648,6 +729,7 @@ window.GAME_LEVELS = [
         width: 28,
         height: 46,
         behavior: 'sprint',
+        zone: 'early',
         score: 210
       },
       {
@@ -658,6 +740,7 @@ window.GAME_LEVELS = [
         width: 34,
         height: 50,
         behavior: 'shield_march',
+        zone: 'both',
         score: 220
       },
       {
@@ -668,6 +751,7 @@ window.GAME_LEVELS = [
         width: 30,
         height: 48,
         behavior: 'cult_bolt',
+        zone: 'early',
         score: 260
       },
       {
@@ -678,19 +762,52 @@ window.GAME_LEVELS = [
         width: 36,
         height: 30,
         behavior: 'swoop',
+        zone: 'early',
         score: 230
+      },
+      {
+        type: 'plague_censer',
+        name: 'Blight-Censer Acolyte',
+        hp: 3,
+        speed: 56,
+        width: 30,
+        height: 48,
+        behavior: 'hazard_lob',
+        zone: 'late',
+        score: 270
+      },
+      {
+        type: 'spire_fiend',
+        name: 'Blood-Moon Belfry Imp',
+        hp: 3,
+        speed: 118,
+        width: 34,
+        height: 30,
+        behavior: 'hover_strafe',
+        zone: 'late',
+        score: 265
       }
     ],
+    subBoss: {
+      name: 'Gorgoroth of the Belfry',
+      title: 'Blood-Moon Spire Demon',
+      kind: 'winged_fiend',
+      maxHp: 22,
+      width: 62,
+      height: 70,
+      colorPrimary: '#581c87',
+      colorSecondary: '#ff4081'
+    },
     boss: {
-      name: 'Vaelgor & The Red Bailiff',
-      title: 'Winged Terror of the Tolbooth',
+      name: 'Vaelgor',
+      title: 'The Spire-Flayer of Old Town',
       maxHp: 53,
       width: 96,
-      height: 108,
-      colorPrimary: '#701a75',
+      height: 110,
+      colorPrimary: '#881337',
       colorSecondary: '#ff4081',
-      attacks: ['Winged Dive Swoop', 'Sonic Tolbooth Bell Ring', 'Roof Slate Hail'],
-      lore: 'A stone cathedral gargoyle brought to life, carrying the corrupted Edinburgh Magistrate across the Royal Mile.'
+      attacks: ['Spire-Flayer Dive', 'Brimstone Sonic Shriek', 'Crimson Talon Hail'],
+      lore: 'Winged cathedral terror of flayed crimson sinew and cracked obsidian plates, circling burning Edinburgh.'
     },
     platforms: [
 { x: 320, y: 290, w: 140, h: 16 },
@@ -702,70 +819,221 @@ window.GAME_LEVELS = [
 { x: 2290, y: 275, w: 140, h: 16 },
 { x: 2630, y: 230, w: 140, h: 16 },
 { x: 3120, y: 270, w: 150, h: 16 },
-{ x: 3520, y: 230, w: 150, h: 16 },
-{ x: 3910, y: 280, w: 140, h: 16 },
-{ x: 4290, y: 225, w: 150, h: 16 },
-{ x: 4690, y: 285, w: 140, h: 16 },
-{ x: 5080, y: 230, w: 160, h: 16 },
-{ x: 5490, y: 275, w: 140, h: 16 },
-{ x: 5880, y: 230, w: 140, h: 16 },
-{ x: 6420, y: 270, w: 150, h: 16 }
+{ x: 3740, y: 270, w: 140, h: 16 },
+{ x: 4520, y: 280, w: 140, h: 16 },
+{ x: 5040, y: 230, w: 150, h: 16 },
+{ x: 5610, y: 230, w: 150, h: 16 },
+{ x: 5940, y: 230, w: 150, h: 16 },
+{ x: 6380, y: 225, w: 150, h: 16 },
+{ x: 6780, y: 285, w: 140, h: 16 },
+{ x: 7170, y: 230, w: 160, h: 16 },
+{ x: 7580, y: 275, w: 140, h: 16 },
+{ x: 7970, y: 230, w: 140, h: 16 },
+{ x: 8510, y: 270, w: 150, h: 16 }
     ],
     pits: [
 { x: 830, w: 66 },
 { x: 1440, w: 115 },
 { x: 2520, w: 72 },
 { x: 3410, w: 72 },
-{ x: 4475, w: 195 },
-{ x: 5760, w: 74 }
+{ x: 6120, w: 105 },
+{ x: 6565, w: 195 },
+{ x: 7850, w: 74 }
     ],
     bridges: [
 { x: 1440, w: 115 },
-{ x: 4475, w: 195, brokenGap: { offset: 68, w: 58 } }
+{ x: 6565, w: 195, brokenGap: { offset: 68, w: 58 } }
     ],
     chests: [
 { x: 680, y: 235, reward: 'armor' },
 { x: 1330, y: 225, reward: 'sword' },
 { x: 2370, y: 275, reward: 'armor' },
-{ x: 4370, y: 225, reward: 'daggers' },
-{ x: 5160, y: 230, reward: 'armor' }
+{ x: 5990, y: 230, reward: 'daggers' },
+{ x: 6460, y: 225, reward: 'daggers' },
+{ x: 7250, y: 230, reward: 'armor' }
     ]
   },
 
   {
     id: 6,
     roman: 'VI',
-    title: 'Abyssal Catacombs of Edinburgh Cathedral',
-    subtitle: 'The Source of Evil Revealed',
-    location: 'Deep Vaults Beneath St. Giles Cathedral',
+    title: 'St. Giles Cathedral Gates & Bell-Cloister',
+    subtitle: 'Stand Before the Sanctuary Threshold',
+    location: 'Outer Cloister of St. Giles Cathedral',
     story:
-      'Following the cursed light beam beneath the cathedral floor, Johnathan confronts the source of the plague: his own superior, Archbishop Malachi Sinclair, using an ancient necromantic crozier to command an army of the dead.',
-    mockupCaption:
-      'Golden-vestment Johnathan triggers a Celtic Cross Rosary Smite in the skull-lined ossuary against Archbishop Malachi Sinclair and his eldritch hellfire.',
-    stageLength: 7280,
-    checkpointX: 3640,
-    bossArenaX: 6500,
+      'Lord-General Abaddon guards the shattered gates of St. Giles at the threshold of the half-open Pit.',
+    stageLength: 8950,
+    checkpointX: 4180,
+    bossCheckpointX: 7980,
+    bossArenaX: 8200,
     palette: {
-      skyTop: '#070310',
-      skyBottom: '#1c0b36',
-      moonColor: '#00e676',
-      moonType: 'catacomb_rift',
-      farColor: '#110621',
-      midColor: '#1d0d38',
-      nearColor: '#2c1552',
-      groundTop: '#4c1d95',
-      groundFill: '#080312',
-      accentColor: '#00e676',
-      fogColor: 'rgba(0, 230, 118, 0.16)',
-      weatherType: 'wisps'
+      skyBottom: '#172554',
+      groundFill: '#090e1c',
+      accentColor: '#fbbf24'
     },
-    parallaxTags: [
-      '0.05x Vaulted Cavern Ceiling & Eldritch Rift',
-      '0.15x Endless Subterranean Soul-River Arches',
-      '0.35x Floor-to-Ceiling Skull Ossuary Walls',
-      '0.65x Weeping Saint Statues & Green Braziers',
-      '1.20x Rising Emerald Soul-Wisps & Bone Dust'
+    enemies: [
+      {
+        type: 'risen_knight',
+        name: 'Cathedral Crypt Knight',
+        hp: 4,
+        speed: 74,
+        width: 34,
+        height: 50,
+        behavior: 'shield_march',
+        zone: 'both',
+        score: 290
+      },
+      {
+        type: 'skeletal_prelate',
+        name: 'Bell-Tower Prelate',
+        hp: 3,
+        speed: 66,
+        width: 32,
+        height: 50,
+        behavior: 'cult_bolt',
+        zone: 'early',
+        score: 260
+      },
+      {
+        type: 'lantern_wraith',
+        name: 'Cloister Lantern-Wraith',
+        hp: 2,
+        speed: 108,
+        width: 30,
+        height: 36,
+        behavior: 'homing_wisp',
+        zone: 'both',
+        score: 240
+      },
+      {
+        type: 'royal_halberdier',
+        name: 'Apostate Halberdier',
+        hp: 3,
+        speed: 80,
+        width: 34,
+        height: 50,
+        behavior: 'charge',
+        zone: 'early',
+        score: 250
+      },
+      {
+        type: 'roof_gargoyle',
+        name: 'Steeple Gargoyle',
+        hp: 2,
+        speed: 135,
+        width: 36,
+        height: 30,
+        behavior: 'swoop',
+        zone: 'early',
+        score: 225
+      },
+      {
+        type: 'tomb_hands',
+        name: 'Nave Ossuary Hand',
+        hp: 3,
+        speed: 0,
+        width: 34,
+        height: 30,
+        behavior: 'ground_grab',
+        zone: 'late',
+        score: 280
+      },
+      {
+        type: 'sanctum_charger',
+        name: 'Sanctum Pike-Knight',
+        hp: 4,
+        speed: 92,
+        width: 34,
+        height: 50,
+        behavior: 'lunge_charge',
+        zone: 'late',
+        score: 290
+      }
     ],
+    subBoss: {
+      name: 'Sanctum Iron-Gorgon',
+      title: 'Gatekeeper of the Nave',
+      kind: 'ossuary_brute',
+      maxHp: 24,
+      width: 62,
+      height: 80,
+      colorPrimary: '#1e293b',
+      colorSecondary: '#fbbf24'
+    },
+    boss: {
+      name: 'Lord-General Abaddon',
+      title: 'Champion of the Abyssal Gate',
+      maxHp: 58,
+      width: 92,
+      height: 116,
+      colorPrimary: '#1e3a8a',
+      colorSecondary: '#fbbf24',
+      attacks: ['Hellfire Morningstar Slam', 'Spinning Gate-Cross', 'Armored Vanguard Charge'],
+      lore: 'Fallen Cathedral champion forged in hellfire—broken golden halo spiked onto horned iron armor guarding the threshold below St. Giles.'
+    },
+    platforms: [
+{ x: 300, y: 295, w: 140, h: 16 },
+{ x: 580, y: 240, w: 150, h: 16 },
+{ x: 890, y: 285, w: 140, h: 16 },
+{ x: 1210, y: 230, w: 160, h: 16 },
+{ x: 1540, y: 285, w: 140, h: 16 },
+{ x: 1890, y: 235, w: 150, h: 16 },
+{ x: 2260, y: 275, w: 140, h: 16 },
+{ x: 2610, y: 230, w: 150, h: 16 },
+{ x: 3120, y: 275, w: 150, h: 16 },
+{ x: 3750, y: 270, w: 140, h: 16 },
+{ x: 4530, y: 280, w: 140, h: 16 },
+{ x: 5040, y: 235, w: 150, h: 16 },
+{ x: 5580, y: 235, w: 150, h: 16 },
+{ x: 5860, y: 235, w: 150, h: 16 },
+{ x: 6370, y: 230, w: 150, h: 16 },
+{ x: 6770, y: 280, w: 150, h: 16 },
+{ x: 7170, y: 230, w: 150, h: 16 },
+{ x: 7580, y: 275, w: 150, h: 16 },
+{ x: 7960, y: 235, w: 140, h: 16 },
+{ x: 8370, y: 275, w: 150, h: 16 }
+    ],
+    pits: [
+{ x: 810, w: 66 },
+{ x: 1420, w: 72 },
+{ x: 2450, w: 130 },
+{ x: 3420, w: 74 },
+{ x: 6040, w: 105 },
+{ x: 6560, w: 200 },
+{ x: 7860, w: 74 }
+    ],
+    bridges: [
+{ x: 2450, w: 130 },
+{ x: 6560, w: 200, brokenGap: { offset: 70, w: 58 } }
+    ],
+    chests: [
+{ x: 650, y: 240, reward: 'armor' },
+{ x: 1290, y: 230, reward: 'daggers' },
+{ x: 2330, y: 275, reward: 'armor' },
+{ x: 5910, y: 235, reward: 'armor' },
+{ x: 6440, y: 230, reward: 'sword' },
+{ x: 7240, y: 230, reward: 'armor' }
+    ]
+  },
+
+  {
+    id: 7,
+    roman: 'VII',
+    hiddenFromMap: true,
+    title: 'Abyssal Catacombs Beneath St. Giles',
+    subtitle: 'The Hidden Vault of Treachery',
+    location: 'Forbidden Ossuary Beneath St. Giles Cathedral',
+    story:
+      'Below St. Giles’s altar, the half-open Gates of Hell yawn wide before Archbishop Malachi’s forbidden dais.',
+    stageLength: 9440,
+    checkpointX: 4270,
+    bossCheckpointX: 8280,
+    bossArenaX: 8660,
+    palette: {
+      skyBottom: '#1c0b36',
+      groundFill: '#080312',
+      accentColor: '#00e676'
+    },
     enemies: [
       {
         type: 'necro_acolyte',
@@ -775,6 +1043,7 @@ window.GAME_LEVELS = [
         width: 30,
         height: 46,
         behavior: 'summon',
+        zone: 'early',
         score: 280
       },
       {
@@ -785,6 +1054,7 @@ window.GAME_LEVELS = [
         width: 44,
         height: 62,
         behavior: 'golem_smash',
+        zone: 'both',
         score: 340
       },
       {
@@ -795,6 +1065,7 @@ window.GAME_LEVELS = [
         width: 32,
         height: 50,
         behavior: 'cult_bolt',
+        zone: 'both',
         score: 260
       },
       {
@@ -805,6 +1076,7 @@ window.GAME_LEVELS = [
         width: 34,
         height: 50,
         behavior: 'shield_march',
+        zone: 'both',
         score: 300
       },
       {
@@ -815,6 +1087,7 @@ window.GAME_LEVELS = [
         width: 30,
         height: 36,
         behavior: 'homing_wisp',
+        zone: 'early',
         score: 250
       },
       {
@@ -825,9 +1098,42 @@ window.GAME_LEVELS = [
         width: 36,
         height: 30,
         behavior: 'swoop',
+        zone: 'early',
         score: 230
+      },
+      {
+        type: 'abyssal_claws',
+        name: 'Ossuary Abyss-Hand',
+        hp: 3,
+        speed: 0,
+        width: 34,
+        height: 30,
+        behavior: 'ground_grab',
+        zone: 'late',
+        score: 300
+      },
+      {
+        type: 'spire_fiend',
+        name: 'Seraphic Bone-Imp',
+        hp: 3,
+        speed: 122,
+        width: 34,
+        height: 30,
+        behavior: 'hover_strafe',
+        zone: 'late',
+        score: 295
       }
     ],
+    subBoss: {
+      name: 'Azaziel',
+      title: 'Ossuary Wing-Warden',
+      kind: 'winged_fiend',
+      maxHp: 26,
+      width: 64,
+      height: 72,
+      colorPrimary: '#3b0764',
+      colorSecondary: '#00e676'
+    },
     boss: {
       name: 'Archbishop Malachi Sinclair',
       title: 'Pontiff of the Ossuary Seraph (2 Phases)',
@@ -841,7 +1147,7 @@ window.GAME_LEVELS = [
         'Green Hellfire Pillars',
         'Phase II: 6-Winged Ossuary Seraph'
       ],
-      lore: 'Your own church superior—who conspired to forge an immortal undead parish across Scotland and rule from beneath Edinburgh Cathedral.'
+      lore: 'Johnathan’s adoptive mentor, secretly mastering necromancy to raise his lost wife and son from the same fire that orphaned Johnathan.'
     },
     platforms: [
 { x: 310, y: 295, w: 140, h: 16 },
@@ -853,34 +1159,88 @@ window.GAME_LEVELS = [
 { x: 2240, y: 275, w: 150, h: 16 },
 { x: 2590, y: 230, w: 150, h: 16 },
 { x: 3200, y: 275, w: 150, h: 16 },
-{ x: 3610, y: 235, w: 160, h: 16 },
-{ x: 4020, y: 285, w: 150, h: 16 },
-{ x: 4420, y: 230, w: 150, h: 16 },
-{ x: 4840, y: 280, w: 150, h: 16 },
-{ x: 5250, y: 230, w: 150, h: 16 },
-{ x: 5670, y: 275, w: 150, h: 16 },
-{ x: 6080, y: 230, w: 150, h: 16 },
-{ x: 6630, y: 275, w: 150, h: 16 }
+{ x: 3840, y: 270, w: 140, h: 16 },
+{ x: 4640, y: 280, w: 150, h: 16 },
+{ x: 5180, y: 235, w: 150, h: 16 },
+{ x: 5770, y: 235, w: 160, h: 16 },
+{ x: 6140, y: 235, w: 150, h: 16 },
+{ x: 6580, y: 230, w: 150, h: 16 },
+{ x: 7000, y: 280, w: 150, h: 16 },
+{ x: 7410, y: 230, w: 150, h: 16 },
+{ x: 7830, y: 275, w: 150, h: 16 },
+{ x: 8240, y: 230, w: 150, h: 16 },
+{ x: 8790, y: 275, w: 150, h: 16 }
     ],
     pits: [
 { x: 820, w: 68 },
 { x: 1440, w: 72 },
 { x: 2425, w: 135 },
 { x: 3500, w: 76 },
-{ x: 4605, w: 215 },
-{ x: 5970, w: 78 }
+{ x: 6320, w: 110 },
+{ x: 6765, w: 215 },
+{ x: 8130, w: 78 }
     ],
     bridges: [
 { x: 2425, w: 135 },
-{ x: 4605, w: 215, brokenGap: { offset: 75, w: 64 } }
+{ x: 6765, w: 215, brokenGap: { offset: 75, w: 64 } }
     ],
     chests: [
 { x: 670, y: 240, reward: 'armor' },
 { x: 1310, y: 230, reward: 'daggers' },
 { x: 2320, y: 275, reward: 'armor' },
-{ x: 4500, y: 230, reward: 'sword' },
-{ x: 5330, y: 230, reward: 'armor' }
+{ x: 6190, y: 235, reward: 'daggers' },
+{ x: 6660, y: 230, reward: 'sword' },
+{ x: 7490, y: 230, reward: 'armor' }
     ]
+  }
+];
+
+window.GAME_PROLOGUE = [
+  {
+    speaker: 'ARCHBISHOP MALACHI',
+    mood: 'omen',
+    text: "Come forth, my son. Trouble has fallen upon the northern shires."
+  },
+  {
+    speaker: 'ARCHBISHOP MALACHI',
+    mood: 'omen',
+    text: "Dark forces stir in the parish kirks—word says they raise the dead."
+  },
+  {
+    speaker: 'ARCHBISHOP MALACHI',
+    mood: 'omen',
+    text: "Ride north from St. Cuthbert's, investigate this blight, and purge it."
+  },
+  {
+    speaker: 'FATHER JOHNATHAN',
+    mood: 'revelation',
+    text: "By Rosary and Cross, I will uncover what dark hand wakes the dead!"
+  },
+  {
+    speaker: '',
+    mood: 'omen',
+    silent: true,
+    text: ''
+  },
+  {
+    speaker: 'ARCHBISHOP MALACHI',
+    mood: 'omen',
+    text: "The north grows grim... Heaven watch over him."
+  },
+  {
+    speaker: 'ARCHBISHOP MALACHI',
+    mood: 'omen',
+    text: "Step forth, Murdoch."
+  },
+  {
+    speaker: 'DEACON MURDOCH',
+    mood: 'omen',
+    text: "You send the boy alone into the teeth of the dead?"
+  },
+  {
+    speaker: 'ARCHBISHOP MALACHI',
+    mood: 'omen',
+    text: "Only the pure can survive what waits ahead. Let his faith be tested."
   }
 ];
 
@@ -888,18 +1248,11 @@ window.GAME_CUTSCENES = {
   1: {
     pre: [
       {
-        speaker: 'NARRATOR',
+        speaker: 'FATHER JOHNATHAN',
         mood: 'omen',
         cameraX: 0,
         showBoss: false,
-        text: "Midnight, 1689. St. Cuthbert's bell tolls alone—and the churchyard dead claw free."
-      },
-      {
-        speaker: 'FATHER JOHNATHAN',
-        mood: 'omen',
-        cameraX: 180,
-        showBoss: false,
-        text: "Every grave is empty. God forgive us... this blight was summoned."
+        text: "St. Cuthbert's has fallen. Hellish rot bubbles right up out of the churchyard graves."
       }
     ],
     boss: [
@@ -908,49 +1261,26 @@ window.GAME_CUTSCENES = {
         mood: 'omen',
         cameraX: 5150,
         showBoss: true,
-        text: "Step aside, Angus! By the Cross, these dead return to rest!"
+        text: "What fouled these stones, abomination? Back to the earth!"
       },
       {
-        speaker: 'ANGUS THE RISEN SEXTON',
+        speaker: 'MARROW-MAW',
         mood: 'confrontation',
         cameraX: 5150,
         showBoss: true,
-        text: "None pass the lychgate alive, priest! My spade will bury you!"
+        text: "THE GATE CRACKS OPEN, MORTAL... YOUR BONES WILL FEED MY MIRE!"
       }
     ],
-    post: [
-      {
-        speaker: 'NARRATOR',
-        mood: 'victory',
-        cameraX: 5200,
-        showBoss: true,
-        bossDefeated: true,
-        text: "Angus turns to ash, dropping an Edinburgh-sealed dispatch."
-      },
-      {
-        speaker: 'FATHER JOHNATHAN',
-        mood: 'revelation',
-        cameraX: 5300,
-        showBoss: false,
-        text: "Crossmoor Village is next. Hold fast—I'm coming!"
-      }
-    ]
+    post: []
   },
   2: {
     pre: [
       {
-        speaker: 'NARRATOR',
-        mood: 'omen',
-        cameraX: 80,
-        showBoss: false,
-        text: "Black smoke chokes Crossmoor. Cobblestones glisten with plague and ash."
-      },
-      {
         speaker: 'FATHER JOHNATHAN',
         mood: 'omen',
-        cameraX: 260,
+        cameraX: 0,
         showBoss: false,
-        text: "The whole village has turned... and a butcher's bell rings ahead."
+        text: "Crossmoor burns in sulfur fog. Even the parish dead march in the ash."
       }
     ],
     boss: [
@@ -959,49 +1289,26 @@ window.GAME_CUTSCENES = {
         mood: 'omen',
         cameraX: 5400,
         showBoss: true,
-        text: "Put down those cleavers, Haldane! Crossmoor's slaughter ends here!"
+        text: "A bloated plague-fiend wearing a parish cassock! Answer for these dead!"
       },
       {
-        speaker: 'MASTER HALDANE',
+        speaker: 'THE PUSTULE-ABBOT',
         mood: 'confrontation',
         cameraX: 5400,
         showBoss: true,
-        text: "Fresh vestments for the cleaver! Let's see how holy your bones are!"
+        text: "BEHOLD OUR MASTER'S CAULDRON! CROSSMOOR BOILS FOR THE RISING LEGION!"
       }
     ],
-    post: [
-      {
-        speaker: 'NARRATOR',
-        mood: 'victory',
-        cameraX: 5450,
-        showBoss: true,
-        bossDefeated: true,
-        text: "Haldane's cleavers shatter. A survivor points north toward the Blackwood."
-      },
-      {
-        speaker: 'FATHER JOHNATHAN',
-        mood: 'revelation',
-        cameraX: 5550,
-        showBoss: false,
-        text: "Through the Blackwood to Edinburgh. May my crucifix light the dark."
-      }
-    ]
+    post: []
   },
   3: {
     pre: [
       {
-        speaker: 'NARRATOR',
-        mood: 'omen',
-        cameraX: 120,
-        showBoss: false,
-        text: "In the Caledonian Blackwood, gnarled pines twist and bog wisps drift."
-      },
-      {
         speaker: 'FATHER JOHNATHAN',
         mood: 'omen',
-        cameraX: 320,
+        cameraX: 0,
         showBoss: false,
-        text: "Pagan sorcery taints these woods. Stay sharp—something stalks the mist."
+        text: "The dead grow thicker every mile north... Something darker claims the Blackwood."
       }
     ],
     boss: [
@@ -1010,49 +1317,26 @@ window.GAME_CUTSCENES = {
         mood: 'omen',
         cameraX: 5650,
         showBoss: true,
-        text: "Back to the ash, pagan effigy! You will not bar the northern pass!"
+        text: "Hell-forged wraith of the moors! Stand clear of the northern road!"
       },
       {
-        speaker: 'MORHOLT',
+        speaker: 'THE ANTLERED WAR-WRAITH',
         mood: 'confrontation',
         cameraX: 5650,
         showBoss: true,
-        text: "BONE AND BRIAR! FLAME AND ANTLER! NONE CROSS THE HOLLOW WOOD!"
+        text: "NO CROSS SAVES YOU HERE, PREACHER! THESE WOODS BELONG TO THE PIT!"
       }
     ],
-    post: [
-      {
-        speaker: 'NARRATOR',
-        mood: 'victory',
-        cameraX: 5700,
-        showBoss: true,
-        bossDefeated: true,
-        text: "The Wicker-Stag erupts in golden embers, opening the northern ridge."
-      },
-      {
-        speaker: 'FATHER JOHNATHAN',
-        mood: 'revelation',
-        cameraX: 5800,
-        showBoss: false,
-        text: "The Firth Viaduct lies ahead—and beyond it, Edinburgh."
-      }
-    ]
+    post: []
   },
   4: {
     pre: [
       {
-        speaker: 'NARRATOR',
-        mood: 'omen',
-        cameraX: 100,
-        showBoss: false,
-        text: "Gale-force rain lashes the Firth Viaduct above churning black waves."
-      },
-      {
         speaker: 'FATHER JOHNATHAN',
         mood: 'omen',
-        cameraX: 300,
+        cameraX: 0,
         showBoss: false,
-        text: "Drowned dragoons rising from the surf... Hold your footing, Johnathan!"
+        text: "Storm-waves lash the Firth Viaduct—and the sea itself breeds nightmares."
       }
     ],
     boss: [
@@ -1061,49 +1345,26 @@ window.GAME_CUTSCENES = {
         mood: 'omen',
         cameraX: 5900,
         showBoss: true,
-        text: "Stand down, Lord Hepburn! I am crossing this viaduct to Edinburgh!"
+        text: "Out of the deep and onto the bridge?! Nothing keeps me from Edinburgh!"
       },
       {
-        speaker: 'LORD HEPBURN',
+        speaker: 'KRAKEN-MAW',
         mood: 'confrontation',
         cameraX: 5900,
         showBoss: true,
-        text: "This bridge is sealed by the Abyssal Crown! Taste iron and saltwater!"
+        text: "THE ABYSS WIDENS BENEATH ST. GILES... I WILL DRAG YOU INTO THE BLACK!"
       }
     ],
-    post: [
-      {
-        speaker: 'NARRATOR',
-        mood: 'victory',
-        cameraX: 5950,
-        showBoss: true,
-        bossDefeated: true,
-        text: "Hepburn's spectral steed dissolves into seafoam beneath a blood-red moon."
-      },
-      {
-        speaker: 'FATHER JOHNATHAN',
-        mood: 'revelation',
-        cameraX: 6050,
-        showBoss: false,
-        text: "Old Town Edinburgh burns. I must reach the Cathedral!"
-      }
-    ]
+    post: []
   },
   5: {
     pre: [
       {
-        speaker: 'NARRATOR',
-        mood: 'omen',
-        cameraX: 120,
-        showBoss: false,
-        text: "The Royal Mile echoes with howling wraiths under a swollen blood moon."
-      },
-      {
         speaker: 'FATHER JOHNATHAN',
         mood: 'omen',
-        cameraX: 340,
+        cameraX: 0,
         showBoss: false,
-        text: "Every street climbs toward the Cathedral. Nothing will bar my way."
+        text: "Old Town burns under a blood moon. St. Giles stands right beyond the smoke."
       }
     ],
     boss: [
@@ -1112,49 +1373,54 @@ window.GAME_CUTSCENES = {
         mood: 'omen',
         cameraX: 6170,
         showBoss: true,
-        text: "Out of my path, beast! The Cathedral sanctum awaits!"
+        text: "Winged fiend of the spires! Clear the Royal Mile!"
       },
       {
         speaker: 'VAELGOR',
         mood: 'confrontation',
         cameraX: 6170,
         showBoss: true,
-        text: "SHRIEK! NO MORTAL CROSS ENTERS THE CATHEDRAL SANCTUM!"
+        text: "FLY OR FALL, ZEALOT—HELL'S LEGION ALREADY RINGS YOUR CATHEDRAL!"
       }
     ],
-    post: [
-      {
-        speaker: 'NARRATOR',
-        mood: 'victory',
-        cameraX: 6220,
-        showBoss: true,
-        bossDefeated: true,
-        text: "Vaelgor shatters on the cobbles. The iron cathedral doors groan open."
-      },
-      {
-        speaker: 'FATHER JOHNATHAN',
-        mood: 'revelation',
-        cameraX: 6320,
-        showBoss: false,
-        text: "That voice from below... Archbishop Malachi?! My own mentor!"
-      }
-    ]
+    post: []
   },
   6: {
     pre: [
       {
-        speaker: 'NARRATOR',
+        speaker: 'FATHER JOHNATHAN',
         mood: 'omen',
-        cameraX: 100,
+        cameraX: 0,
         showBoss: false,
-        text: "Deep beneath Edinburgh Cathedral, skull walls glow with emerald hellfire."
-      },
+        text: "Brimstone pours through St. Giles's doors. The heart of this nightmare waits inside."
+      }
+    ],
+    boss: [
       {
         speaker: 'FATHER JOHNATHAN',
         mood: 'omen',
-        cameraX: 320,
+        cameraX: 6150,
+        showBoss: true,
+        text: "Hell's own warlord at the altar gates! Step aside—I will shut the Pit!"
+      },
+      {
+        speaker: 'LORD-GENERAL ABADDON',
+        mood: 'confrontation',
+        cameraX: 6150,
+        showBoss: true,
+        text: "YOUR FAITH PASSED EVERY TRIAL—NOW STEP DOWN TO THE ARCHBISHOP'S GATE!"
+      }
+    ],
+    post: []
+  },
+  7: {
+    pre: [
+      {
+        speaker: 'FATHER JOHNATHAN',
+        mood: 'omen',
+        cameraX: 0,
         showBoss: false,
-        text: "Malachi awaits at the Ossuary Altar. This ends tonight."
+        text: "A stair yawns beneath the high altar... Why did that demon name the Archbishop?!"
       }
     ],
     boss: [
@@ -1163,45 +1429,120 @@ window.GAME_CUTSCENES = {
         mood: 'omen',
         cameraX: 6360,
         showBoss: true,
-        text: "End this blasphemy, Archbishop Malachi! Release the dead to rest!"
+        text: "Archbishop Malachi?! The Gates of Hell... ALL of these monsters spilled from YOUR altar?!"
       },
       {
         speaker: 'ARCHBISHOP MALACHI',
         mood: 'confrontation',
         cameraX: 6360,
         showBoss: true,
-        text: "Death is a disease, boy—and I have forged an empire of bone! Kneel!"
+        text: "Half-open, Johnathan. Dark sorcery could push the Gates of Hell no wider."
+      },
+      {
+        speaker: 'ARCHBISHOP MALACHI',
+        mood: 'confrontation',
+        cameraX: 6360,
+        showBoss: true,
+        text: "The Pit demanded a pure, unbroken servant of God tested in blood—so I loosed six trials and drew you straight here."
+      },
+      {
+        speaker: 'FATHER JOHNATHAN',
+        mood: 'confrontation',
+        cameraX: 6360,
+        showBoss: true,
+        text: "You unleashed monsters across Scotland and left whole parishes to rot—just to use me?!"
+      },
+      {
+        speaker: 'ARCHBISHOP MALACHI',
+        mood: 'confrontation',
+        cameraX: 6360,
+        showBoss: true,
+        text: "The beasts and ashes on the road were mere cinders beneath the work. All that mattered was tearing this Gate wide!"
+      },
+      {
+        speaker: 'FATHER JOHNATHAN',
+        mood: 'confrontation',
+        cameraX: 6360,
+        showBoss: true,
+        text: "You'd drown the living in Hell for your own selfish will! I'll close that Gate myself!"
+      },
+      {
+        speaker: 'ARCHBISHOP MALACHI',
+        mood: 'confrontation',
+        cameraX: 6360,
+        showBoss: true,
+        text: "Test your faith one last time, boy. Death obeys me tonight—now kneel!"
       }
     ],
     post: [
       {
-        speaker: 'NARRATOR',
-        mood: 'victory',
-        cameraX: 6410,
-        showBoss: true,
-        bossDefeated: true,
-        text: "Rosary light shatters Malachi's six-winged form. Emerald fire turns to gold."
-      },
-      {
         speaker: 'FATHER JOHNATHAN',
         mood: 'victory',
         cameraX: 6500,
-        showBoss: false,
-        text: "The bells of Edinburgh ring true once more. Dawn breaks—and the fallen rest in peace."
+        showBoss: true,
+        bossDefeated: true,
+        text: "It's done. With his Crozier broken, the Gate seals shut and the dead fall still."
       },
       {
-        speaker: 'NARRATOR',
-        mood: 'victory',
+        speaker: 'DEACON MURDOCH',
+        mood: 'revelation',
+        cameraX: 6540,
+        showBoss: true,
+        bossDefeated: true,
+        showMurdoch: true,
+        text: "Lower your cross, Johnathan. There is no more fight left in this vault."
+      },
+      {
+        speaker: 'FATHER JOHNATHAN',
+        mood: 'omen',
+        cameraX: 6540,
+        showBoss: true,
+        bossDefeated: true,
+        showMurdoch: true,
+        text: "Murdoch? Did you help him loose Hell upon the shires?"
+      },
+      {
+        speaker: 'DEACON MURDOCH',
+        mood: 'revelation',
+        cameraX: 6540,
+        showBoss: true,
+        bossDefeated: true,
+        showMurdoch: true,
+        text: "I kept watch by his altar, as he asked. Yet I never wanted this for him—or for you."
+      },
+      {
+        speaker: 'DEACON MURDOCH',
+        mood: 'revelation',
+        cameraX: 6540,
+        showBoss: true,
+        bossDefeated: true,
+        showMurdoch: true,
+        text: "He sought no crown in Hell, Johnathan. The same fire that took your parents took his wife and young son."
+      },
+      {
+        speaker: 'DEACON MURDOCH',
+        mood: 'revelation',
+        cameraX: 6540,
+        showBoss: true,
+        bossDefeated: true,
+        showMurdoch: true,
+        text: "He pulled you from those ashes... and spent twenty years trying to tear open death to pull them back."
+      },
+      {
+        speaker: 'DEACON MURDOCH',
+        mood: 'revelation',
         cameraX: 6560,
         showBoss: false,
-        text: "Villagers emerge from shelter to cheer their saviour as sunlight warms Scotland's spires."
+        showMurdoch: true,
+        text: "Your mother's cross, Johnathan. He kept it in his sleeve until the end."
       },
       {
-        speaker: 'NARRATOR',
-        mood: 'revelation',
-        cameraX: 120,
+        speaker: 'FATHER JOHNATHAN',
+        mood: 'omen',
+        cameraX: 6560,
         showBoss: false,
-        text: "Yet far to the north, an ancient seal cracks in the mist... Father Johnathan Blackwood will return!"
+        showMurdoch: true,
+        text: "May they rest, then... all of them."
       }
     ]
   }
@@ -1218,18 +1559,9 @@ window.TRAINING_LEVEL = {
   checkpointX: 90,
   bossArenaX: 3650,
   palette: {
-    skyTop: '#041210',
     skyBottom: '#144439',
-    moonColor: '#d1fae5',
-    moonType: 'crescent',
-    farColor: '#09241e',
-    midColor: '#0f2b22',
-    nearColor: '#132a22',
-    groundTop: '#2d6a52',
     groundFill: '#0b1914',
-    accentColor: '#69f0ae',
-    fogColor: 'rgba(105, 240, 174, 0.14)',
-    weatherType: 'fireflies'
+    accentColor: '#69f0ae'
   },
   enemies: [
     {
@@ -1281,17 +1613,15 @@ window.TRAINING_LEVEL = {
       triggerX: 0,
       pause: false,
       speaker: 'Father Johnathan',
-      storyText: 'Malachi raised me in Durham—then sent me north alone. St. Cuthbert\'s Kirk fell silent three nights ago.',
-      text: 'Hold [D] or [→] to walk forward along the forest trail.',
-      padText: 'Push Left Stick or D-Pad [→] to walk forward along the forest trail.',
-      touchText: 'Hold D-Pad [→] to walk forward along the forest trail.'
+      text: 'Hold [D] or [→] to move.',
+      padText: 'Use Left Stick or D-Pad [→] to move.',
+      touchText: 'Hold D-Pad [→] to move.'
     },
     {
       id: 'equip_holywater',
       triggerX: 760,
       pause: true,
       speaker: 'Father Johnathan',
-      storyText: 'A risen corpse shambles from the mist! My hands are bare, though my relics hang at my belt.',
       text: 'Press [Q] to equip your Holy Water!',
       padText: 'Press [R1] to equip your Holy Water!',
       touchText: 'Tap [RELIC] to equip your Holy Water!'
@@ -1310,7 +1640,6 @@ window.TRAINING_LEVEL = {
       triggerX: 1450,
       pause: true,
       speaker: 'Father Johnathan',
-      storyText: 'A fallen woodland ridge bars the trail ahead.',
       text: 'Press [SPACE] to Jump onto the platform!',
       padText: 'Press [✕] to Jump onto the platform!',
       touchText: 'Tap [JUMP] to Jump onto the platform!'
@@ -1320,7 +1649,6 @@ window.TRAINING_LEVEL = {
       triggerX: 1650,
       pause: true,
       speaker: 'Training',
-      storyText: 'The upper cliff holds a consecrated chest—too high for one leap.',
       text: 'Tap [SPACE] twice midair to Double Jump!',
       padText: 'Tap [✕] twice midair to Double Jump!',
       touchText: 'Tap [JUMP] twice midair to Double Jump!'
@@ -1330,7 +1658,6 @@ window.TRAINING_LEVEL = {
       triggerX: 2040,
       pause: true,
       speaker: 'Father Johnathan',
-      storyText: 'Keep low when bone and cursed fire cross the path.',
       text: 'Hold [S] or [↓] to Kneel (or +[SPACE] on a ledge to drop).',
       padText: 'Hold [↓] to Kneel (or +[✕] on a ledge to drop).',
       touchText: 'Hold D-Pad [↓] to Kneel (or +[JUMP] on a ledge to drop).'
@@ -1340,7 +1667,6 @@ window.TRAINING_LEVEL = {
       triggerX: 2480,
       pause: true,
       speaker: 'Father Johnathan',
-      storyText: 'A Plague Crow circles above! Holy Water arcs low—I need a straighter strike.',
       text: 'Press [Q] to switch to your Iron Crucifix!',
       padText: 'Press [R1] to switch to your Iron Crucifix!',
       touchText: 'Tap [RELIC] to switch to your Iron Crucifix!'
@@ -1359,10 +1685,9 @@ window.TRAINING_LEVEL = {
       triggerX: 3100,
       pause: true,
       speaker: 'Father Johnathan',
-      storyText: 'Three more undead guard the North Gate! My Rosary burns with light.',
-      text: 'Press [E] to unleash Rosary Smite!',
-      padText: 'Press [△] to unleash Rosary Smite!',
-      touchText: 'Tap [SMITE] to unleash Rosary Smite!'
+      text: 'Press [E] to unleash Spirit Smite!',
+      padText: 'Press [△] to unleash Spirit Smite!',
+      touchText: 'Tap [SMITE] to unleash Spirit Smite!'
     }
   ]
 };
