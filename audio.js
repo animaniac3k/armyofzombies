@@ -275,13 +275,13 @@ window.GameAudio = (() => {
       bellBus.connect(sfxGain);
       if (reverbSend) bellBus.connect(reverbSend);
 
-      const base = 880.0; // A5 sweet sanctuary chime
-      playTone(bellBus, base * 0.5, 3.6, 'sine', 0.14);
-      playTone(bellBus, base, 3.4, 'sine', 0.24);
-      playTone(bellBus, base, 2.8, 'triangle', 0.08, null, 2400);
-      playTone(bellBus, base * 2.0, 2.2, 'sine', 0.11);
-      playTone(bellBus, base * 3.0, 1.1, 'sine', 0.05);
-      playTone(bellBus, base * 4.0, 0.45, 'sine', 0.03);
+      const base = 523.25; // C5 warm, full sanctuary bell ding
+      playTone(bellBus, base * 0.5, 3.8, 'sine', 0.18);
+      playTone(bellBus, base, 3.5, 'sine', 0.25);
+      playTone(bellBus, base, 3.0, 'triangle', 0.11, null, 1900);
+      playTone(bellBus, base * 1.5, 2.2, 'sine', 0.06);
+      playTone(bellBus, base * 2.0, 2.2, 'sine', 0.10);
+      playTone(bellBus, base * 3.0, 1.0, 'sine', 0.04);
     },
 
     zombieGroan() {

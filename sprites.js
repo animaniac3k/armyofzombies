@@ -43,14 +43,16 @@ window.SpriteRenderer = (() => {
     ctx.save();
     ctx.translate(x, y);
     if (!opened) {
-      // Uniform soft golden halo behind chest so trap chests look identical until opened
-      const chestGlow = getGlowSprite('chestGlow', 56, [
-        [0, 'rgba(254, 240, 138, 0.55)'],
-        [0.48, 'rgba(250, 204, 21, 0.24)'],
+      // Uniform golden halo around chest (balanced between soft gradient & clear visibility)
+      const chestGlow = getGlowSprite('chestGlow', 64, [
+        [0, 'rgba(254, 240, 138, 0.78)'],
+        [0.45, 'rgba(253, 224, 71, 0.50)'],
+        [0.72, 'rgba(250, 204, 21, 0.22)'],
         [1, 'rgba(250, 204, 21, 0)']
       ]);
-      ctx.globalAlpha = 0.55 + 0.35 * Math.sin(t * 5);
-      ctx.drawImage(chestGlow, -28, -42, 56, 56);
+      const pulse = Math.sin(t * 5);
+      ctx.globalAlpha = 0.62 + 0.32 * pulse;
+      ctx.drawImage(chestGlow, -32, -46, 64, 64);
       ctx.globalAlpha = 1;
 
       // Chest base
@@ -66,6 +68,10 @@ window.SpriteRenderer = (() => {
       ctx.fillStyle = '#fde047';
       ctx.fillRect(-3, -24, 6, 12);
       ctx.fillRect(-6, -20, 12, 4);
+      // Subtle soft shimmer over front so chest catches the golden light
+      ctx.globalAlpha = 0.16 + 0.12 * pulse;
+      ctx.drawImage(chestGlow, -22, -37, 44, 44);
+      ctx.globalAlpha = 1;
     } else if (trapped) {
       // Sprung mimic trap: charred crimson-violet jaws + bone fangs + glowing red eyes
       ctx.fillStyle = '#2e1065';
