@@ -453,122 +453,153 @@ window.PixelSprites = (() => {
   }
 
   // ==========================================================================
-  // 4. HD LEVEL 1 BOSS: ANGUS THE RISEN SEXTON (96x116 native px, 4 frames)
+  // 4. SHARED BOSS ANATOMY HELPERS & STAGE I BOSS: MARROW-MAW (96x116, 4 frames)
   // ==========================================================================
+  function drawBossSkull(g, cx, cy, P, jawDrop = 0, facingLeft = true) {
+    const dir = facingLeft ? -1 : 1;
+    // Cranium base + layered 4-stop shading
+    ellipsePx(g, cx, cy, 10, 9, P.dark);
+    ellipsePx(g, cx + dir, cy - 1, 8, 7, P.mid);
+    rect(g, cx - 5, cy - 8, 9, 4, P.light);
+    px(g, cx + dir * 2, cy - 8, P.hi);
+    // Zygomatic cheek ridge & suture crack
+    rect(g, cx - dir * 5, cy - 2, 3, 6, P.dark);
+    linePx(g, cx - dir * 2, cy - 7, cx + dir, cy - 4, P.dark, 1);
+    // Deep orbital sockets + glowing eyes
+    const ex1 = cx + dir * 4 - 2;
+    const ex2 = cx - dir * 2 - 2;
+    rect(g, ex1, cy - 2, 4, 4, P.cavity || '#060911');
+    rect(g, ex2, cy - 2, 4, 4, P.cavity || '#060911');
+    rect(g, ex1 + 1, cy - 1, 2, 2, P.eye);
+    rect(g, ex2 + 1, cy - 1, 2, 2, P.eye);
+    px(g, ex1 + (facingLeft ? 1 : 2), cy - 1, '#ffffff');
+    px(g, ex2 + (facingLeft ? 1 : 2), cy - 1, '#ffffff');
+    // Nasal cleft
+    rect(g, cx + dir * 1 - 1, cy + 2, 2, 3, P.cavity || '#060911');
+    // Articulated jaw & individual teeth
+    rect(g, cx - 6 + dir, cy + 5 + jawDrop, 12, 6, P.mid);
+    rect(g, cx - 5 + dir, cy + 6 + jawDrop, 10, 3, P.cavity || '#060911');
+    for (let tx = -4; tx <= 4; tx += 3) {
+      rect(g, cx + tx + dir, cy + 5 + jawDrop, 2, 2, P.hi);
+      rect(g, cx + tx + dir, cy + 8 + jawDrop, 2, 2, P.light);
+    }
+  }
+
+  function drawBossRibs(g, cx, topY, rows, halfW, P, coreCol = null) {
+    rect(g, cx - halfW - 2, topY, halfW * 2 + 4, rows * 5 + 2, P.cavity || '#0b1120');
+    rect(g, cx - 2, topY - 1, 4, rows * 5 + 4, P.dark);
+    rect(g, cx - 1, topY - 1, 2, rows * 5 + 4, P.mid);
+    for (let i = 0; i < rows; i++) {
+      const y = topY + 2 + i * 5;
+      const w = Math.max(4, halfW - Math.floor(i * 0.9));
+      rect(g, cx - w - 2, y, w, 2, P.light);
+      px(g, cx - w - 2, y, P.hi);
+      rect(g, cx + 2, y, w, 2, P.mid);
+      px(g, cx + w + 1, y, P.light);
+    }
+    if (coreCol) {
+      ellipsePx(g, cx, topY + Math.floor(rows * 2.4), 5, 6, coreCol.dark);
+      ellipsePx(g, cx, topY + Math.floor(rows * 2.4), 3, 4, coreCol.bright);
+      px(g, cx - 1, topY + Math.floor(rows * 2.4) - 1, '#ffffff');
+    }
+  }
+
+  function drawBossChain(g, x0, y0, x1, y1, dark = '#334155', hi = '#cbd5e1') {
+    const steps = Math.max(4, Math.floor(Math.hypot(x1 - x0, y1 - y0) / 4));
+    for (let i = 0; i <= steps; i++) {
+      const x = Math.round(x0 + ((x1 - x0) * i) / steps);
+      const y = Math.round(y0 + ((y1 - y0) * i) / steps);
+      rect(g, x - 1, y - 1, 3, 3, i % 2 === 0 ? dark : hi);
+    }
+  }
+
   function buildAngusBossFrame(frameIdx) {
-    const { c, ctx } = makeCanvas(96, 116);
-    const ox = 48;
-    const oy = frameIdx === 1 ? 13 : 16;
+    // Stage I Boss: Marrow-Maw, The Grave-Ooze (96x116 native px, 4 frames)
+    const { c, ctx: g } = makeCanvas(96, 116);
+    const bob = [0, -2, -1, 1][frameIdx];
+    const drip = [0, 2, 4, 1][frameIdx];
+    const jaw = frameIdx === 2 ? 2 : frameIdx === 1 ? 1 : 0;
 
-    // Iron Grave-Shovel strapped diagonally across back
-    linePx(ctx, ox + 17, oy + 4, ox - 20, oy + 76, '#64748b', 2);
-    rect(ctx, ox + 14, oy, 9, 10, '#94a3b8');
-    rect(ctx, ox + 16, oy + 1, 5, 7, '#cbd5e1');
-    rect(ctx, ox + 17, oy + 2, 2, 4, '#ffffff');
+    // Bubbling Ectoplasmic Crypt-Mire Pool at Base
+    ellipsePx(g, 48, 105, 36, 9, '#042f2e');
+    ellipsePx(g, 47, 103, 31, 7, '#0f766e');
+    ellipsePx(g, 44, 101, 22, 4, '#14b8a6');
+    rect(g, 24, 100, 18, 2, '#5eead4');
+    ellipsePx(g, 21, 101 - (frameIdx % 2) * 2, 3, 2, '#2dd4bf');
+    ellipsePx(g, 74, 100 - ((frameIdx + 1) % 2) * 2, 3, 2, '#5eead4');
+    px(g, 20, 100 - (frameIdx % 2) * 2, '#ecfeff');
 
-    // Striding Legs & Heavy Mud Boots
-    const stride = frameIdx === 1 ? 6 : frameIdx === 3 ? 7 : 0;
-    rect(ctx, ox - 18 - stride, oy + 68, 13, 21, '#182336');
-    rect(ctx, ox - 19 - stride, oy + 87, 15, 7, '#451a03');
-    rect(ctx, ox + 5 + stride, oy + 68, 13, 21, '#293a57');
-    rect(ctx, ox + 4 + stride, oy + 87, 16, 7, '#78350f');
-    rect(ctx, ox + 5 + stride, oy + 87, 14, 2, '#92400e');
+    // Hunched Corpse-Mountain Torso & Overlapping Slime Lobes
+    ellipsePx(g, 52, 69 + bob, 26, 30, '#042f2e');
+    ellipsePx(g, 50, 67 + bob, 23, 27, '#0f3d3e');
+    ellipsePx(g, 48, 63 + bob, 19, 23, '#0d9488');
+    ellipsePx(g, 44, 56 + bob, 13, 15, '#14b8a6');
+    rect(g, 38, 44 + bob, 8, 2, '#99f6e4'); // glossy slime sheen
 
-    // Multi-Fold Sexton Greatcoat
-    rect(ctx, ox - 21, oy + 28, 42, 43, '#1a263b');
-    rect(ctx, ox - 21, oy + 28, 11, 43, '#0e1624');
-    rect(ctx, ox + 9, oy + 28, 11, 43, '#2b3e5e');
-    // Coat lapels & leather cross-harness
-    linePx(ctx, ox - 18, oy + 31, ox + 18, oy + 67, '#78350f', 3);
-    linePx(ctx, ox - 18, oy + 30, ox + 18, oy + 66, '#b45309', 1);
-    for (let b = 0; b < 5; b++) {
-      rect(ctx, ox - 2, oy + 33 + b * 8, 3, 3, '#fbbf24');
-      px(ctx, ox - 2, oy + 33 + b * 8, '#fef08a');
+    // Exposed Curved Ribcage & Pulsing Cyan Soul-Core
+    drawBossRibs(
+      g,
+      46,
+      50 + bob,
+      5,
+      11,
+      { dark: '#57534e', mid: '#a8a29e', light: '#e7e5e4', hi: '#ffffff', cavity: '#042f2e' },
+      { dark: '#0d9488', bright: '#5eead4' }
+    );
+
+    // Absorbed Villager Skull & Skeletal Hand Jutting From Rear Flank
+    drawBossSkull(
+      g,
+      67,
+      48 + bob,
+      { dark: '#475569', mid: '#94a3b8', light: '#cbd5e1', hi: '#f8fafc', eye: '#22d3ee' },
+      1,
+      true
+    );
+    linePx(g, 66, 68 + bob, 78, 60 + bob, '#a8a29e', 2);
+    rect(g, 77, 57 + bob, 4, 3, '#e7e5e4');
+
+    // Hanging Ectoplasm Tendrils Dripping into Mire
+    for (const [dx, len] of [[-20, 16], [-9, 18], [5, 15], [16, 17]]) {
+      const l = len + ((drip + Math.abs(dx)) % 5);
+      rect(g, 48 + dx, 80 + bob, 3, l, '#0d9488');
+      rect(g, 48 + dx, 81 + bob, 1, l - 2, '#5eead4');
     }
 
-    // WROUGHT-IRON CEMETERY GATE PAULDRON (Spiked Shoulder Armor)
-    rect(ctx, ox + 10, oy + 18, 21, 30, '#1e293b');
-    rect(ctx, ox + 11, oy + 19, 19, 28, '#475569');
-    for (let bar = 0; bar < 4; bar++) {
-      const bx = ox + 12 + bar * 5;
-      rect(ctx, bx, oy + 16, 3, 30, '#94a3b8');
-      rect(ctx, bx, oy + 16, 1, 30, '#e2e8f0');
-      // Finial spike
-      rect(ctx, bx, oy + 12, 2, 4, '#cbd5e1');
-      px(ctx, bx + 1, oy + 10, '#ffffff');
-    }
-    rect(ctx, ox + 10, oy + 25, 21, 3, '#64748b');
-    rect(ctx, ox + 10, oy + 38, 21, 3, '#64748b');
+    // Main Screaming Iron-Maiden Cranium Half-Melted in Slime (facing LEFT)
+    drawBossSkull(
+      g,
+      40,
+      29 + bob,
+      { dark: '#57534e', mid: '#d6d3d1', light: '#f5f5f4', hi: '#ffffff', eye: '#22d3ee' },
+      jaw,
+      true
+    );
+    rect(g, 33, 20 + bob, 15, 4, '#0d9488');
+    rect(g, 35, 22 + bob, 4, 8 + drip, '#2dd4bf');
+    px(g, 36, 28 + bob + drip, '#ecfeff');
 
-    // Sculpted Gaunt Skull Face & Kirk Slouch Hat
-    const headY = oy + (frameIdx === 2 ? -3 : 0);
-    ellipsePx(ctx, ox, headY + 15, 10, 10, '#cbd5e1');
-    rect(ctx, ox - 10, headY + 8, 6, 13, '#64748b');
-    rect(ctx, ox - 6, headY + 6, 12, 4, '#f1f5f9');
-    // Sunken sockets + glowing cyan crypt eyes
-    rect(ctx, ox - 7, headY + 11, 5, 4, '#060911');
-    rect(ctx, ox - 6, headY + 12, 3, 2, '#22d3ee');
-    px(ctx, ox - 5, headY + 12, '#ffffff');
-    rect(ctx, ox + 2, headY + 11, 5, 4, '#060911');
-    rect(ctx, ox + 3, headY + 12, 3, 2, '#22d3ee');
-    px(ctx, ox + 4, headY + 12, '#ffffff');
-    // Nasal cleft & clenched teeth
-    rect(ctx, ox - 1, headY + 15, 2, 3, '#334155');
-    rect(ctx, ox - 6, headY + 19, 12, 4, '#0f172a');
-    for (let tX = -5; tX <= 4; tX += 3) {
-      rect(ctx, ox + tX, headY + 20, 2, 2, '#f8fafc');
-    }
+    // Rear Arm Dragging Heavy Cracked Bronze Kirk-Bell on Forged Links
+    const bellSwing = [0, 3, -5, 6][frameIdx];
+    const bellX = 69 + Math.round(bellSwing * 0.6);
+    const bellY = 79 + bob + Math.abs(bellSwing);
+    linePx(g, 64, 58 + bob, 72, 72 + bob, '#0f766e', 5);
+    drawBossChain(g, 72, 72 + bob, bellX + 6, bellY, '#334155', '#cbd5e1');
+    rect(g, bellX + 2, bellY, 10, 4, '#78350f');
+    rect(g, bellX, bellY + 4, 14, 10, '#b45309');
+    rect(g, bellX + 2, bellY + 4, 5, 10, '#d97706');
+    rect(g, bellX - 2, bellY + 14, 18, 4, '#fbbf24');
+    rect(g, bellX - 1, bellY + 14, 12, 1, '#fef08a');
+    rect(g, bellX + 3, bellY + 7, 3, 5, '#14b8a6'); // verdigris
+    linePx(g, bellX + 10, bellY + 4, bellX + 13, bellY + 15, '#060911', 1); // crack
 
-    // Wide-brimmed Kirk Slouch Hat with Buckle
-    rect(ctx, ox - 18, headY + 4, 36, 4, '#0f172a');
-    rect(ctx, ox - 16, headY + 4, 32, 1, '#334155');
-    rect(ctx, ox - 12, headY - 6, 24, 10, '#1e293b');
-    rect(ctx, ox - 12, headY - 6, 16, 3, '#475569');
-    rect(ctx, ox - 12, headY + 2, 24, 2, '#78350f');
-    rect(ctx, ox - 3, headY + 1, 5, 3, '#fbbf24');
-
-    // Swinging Arm + Heavy Chain + Cracked Bronze Church Bell
-    let bellX = ox - 34;
-    let bellY = oy + 54;
-    let handX = ox - 23;
-    let handY = oy + 38;
-    if (frameIdx === 1) {
-      bellX = ox - 36;
-      bellY = oy + 48;
-    } else if (frameIdx === 2) {
-      handX = ox - 22;
-      handY = oy + 10;
-      bellX = ox - 32;
-      bellY = oy - 6;
-    } else if (frameIdx === 3) {
-      handX = ox - 30;
-      handY = oy + 42;
-      bellX = ox - 42;
-      bellY = oy + 70;
-    }
-
-    linePx(ctx, ox - 16, oy + 31, handX, handY, '#2b3e5e', 4);
-    linePx(ctx, ox - 16, oy + 31, handX, handY, '#3f5780', 2);
-    ellipsePx(ctx, handX, handY, 4, 4, '#73ab7c');
-
-    // Iron Chain Links
-    linePx(ctx, handX, handY, bellX + 10, bellY, '#94a3b8', 2);
-    // Cracked Bronze Kirk Bell with Verdigris Patina
-    rect(ctx, bellX + 5, bellY, 10, 4, '#92400e');
-    rect(ctx, bellX + 2, bellY + 4, 16, 10, '#d97706');
-    rect(ctx, bellX + 3, bellY + 4, 5, 10, '#b45309');
-    rect(ctx, bellX, bellY + 14, 20, 4, '#fbbf24');
-    rect(ctx, bellX + 1, bellY + 14, 16, 1, '#fef08a');
-    // Verdigris patina & crack
-    rect(ctx, bellX + 3, bellY + 7, 3, 4, '#14b8a6');
-    px(ctx, bellX + 5, bellY + 11, '#5eead4');
-    linePx(ctx, bellX + 12, bellY + 4, bellX + 15, bellY + 16, '#0f172a', 1);
-    ellipsePx(ctx, bellX + 10, bellY + 19, 3, 2, '#cbd5e1');
-
-    if (frameIdx === 3) {
-      rect(ctx, bellX - 6, bellY + 21, 32, 3, '#22d3ee');
-      rect(ctx, bellX - 2, bellY + 19, 24, 2, '#a5f3fc');
-    }
+    // Forward Reaching Slime-Tendril Arm + Bone Talons (lunges LEFT)
+    const reach = [0, -4, -9, -3][frameIdx];
+    linePx(g, 30, 50 + bob, 12 + reach, 62 + bob, '#0f766e', 7);
+    linePx(g, 30, 50 + bob, 13 + reach, 61 + bob, '#2dd4bf', 3);
+    rect(g, 6 + reach, 59 + bob, 7, 3, '#e7e5e4');
+    rect(g, 5 + reach, 63 + bob, 8, 2, '#ffffff');
+    rect(g, 8 + reach, 66 + bob, 6, 3, '#cbd5e1');
 
     return addOutline(c);
   }
@@ -1051,241 +1082,419 @@ window.PixelSprites = (() => {
 
   function buildStageBossFrame(levelId, frameIdx, phase = 1) {
     const { c, ctx: g } = makeCanvas(96, 114);
-    const bob = frameIdx % 2 === 0 ? 0 : -2;
-    const stride = frameIdx === 1 ? -3 : frameIdx === 3 ? 3 : 0;
+    const bob = [0, -2, -1, 1][frameIdx];
+    const stride = [-3, 0, 3, 0][frameIdx];
 
     if (levelId === 2) {
-      // Inquisitor Haldane: Iron-Masked Pyre-Warden with Twin Serrated War-Cleavers
-      // Broad charcoal-and-crimson inquisitor mantle & armored shoulders
-      rect(g, 22, 26 + bob, 52, 56, '#1e1b24');
-      rect(g, 26, 28 + bob, 44, 52, '#450a0a');
-      rect(g, 29, 30 + bob, 38, 46, '#7f1d1d');
-      // Riveted iron shoulder pauldrons
-      rect(g, 20, 24 + bob, 14, 13, '#334155');
-      rect(g, 22, 26 + bob, 10, 9, '#64748b');
-      rect(g, 62, 24 + bob, 14, 13, '#334155');
-      rect(g, 64, 26 + bob, 10, 9, '#64748b');
-      // Dark iron cuirass & crimson inquisitor tabard
-      rect(g, 33, 33 + bob, 30, 38, '#1e293b');
-      rect(g, 36, 35 + bob, 24, 34, '#334155');
-      rect(g, 41, 36 + bob, 14, 34, '#991b1b');
-      // Glowing amber Pyre-Seal chest emblem
-      rect(g, 43, 41 + bob, 10, 12, '#d97706');
-      rect(g, 45, 43 + bob, 6, 8, '#ff8f00');
-      rect(g, 47, 45 + bob, 2, 4, '#fef08a');
-      // Heavy iron-buckled belt & censor chain
-      rect(g, 28, 66 + bob, 40, 6, '#1c1917');
-      rect(g, 44, 65 + bob, 8, 8, '#94a3b8');
-      rect(g, 46, 67 + bob, 4, 4, '#fbbf24');
-      // Forged Iron Plague-Mask / Inquisitor Helm with Glowing Furnace Eyes
-      rect(g, 35, 7 + bob, 26, 22, '#334155');
-      rect(g, 37, 9 + bob, 22, 18, '#64748b');
-      rect(g, 39, 10 + bob, 18, 4, '#94a3b8'); // brow plate
-      rect(g, 47, 9 + bob, 2, 18, '#1e293b'); // central iron ridge
-      rect(g, 38, 14 + bob, 7, 5, '#0f172a'); // eye slits
-      rect(g, 51, 14 + bob, 7, 5, '#0f172a');
-      rect(g, 39, 15 + bob, 5, 3, '#ff8f00'); // furnace glow
-      rect(g, 52, 15 + bob, 5, 3, '#ff8f00');
-      rect(g, 40, 16 + bob, 3, 1, '#fef08a');
-      rect(g, 53, 16 + bob, 3, 1, '#fef08a');
-      // Riveted iron mouth grille & crimson hood cowl
-      rect(g, 40, 21 + bob, 16, 6, '#1e293b');
-      for (let gx = 42; gx <= 52; gx += 3) rect(g, gx, 22 + bob, 1, 4, '#64748b');
-      rect(g, 33, 4 + bob, 30, 5, '#7f1d1d'); // crimson hood crest
-      // Gauntlets & Twin Serrated Pyre-Cleavers
-      const swing = frameIdx === 1 ? -10 : frameIdx === 3 ? 8 : 0;
-      rect(g, 18, 32 + bob + swing * 0.4, 8, 18, '#334155');
-      rect(g, 70, 32 + bob - swing * 0.4, 8, 18, '#334155');
-      // Left war-cleaver with ember-hot edge
-      rect(g, 8, 30 + bob + swing, 16, 30, '#475569');
-      rect(g, 10, 32 + bob + swing, 12, 26, '#cbd5e1');
-      rect(g, 8, 34 + bob + swing, 3, 24, '#fbbf24');
-      rect(g, 12, 46 + bob + swing, 8, 10, '#b91c1c');
-      rect(g, 15, 24 + bob + swing, 4, 8, '#451a03');
-      // Right war-cleaver with ember-hot edge
-      rect(g, 72, 34 + bob - swing, 16, 28, '#475569');
-      rect(g, 74, 36 + bob - swing, 12, 24, '#cbd5e1');
-      rect(g, 85, 36 + bob - swing, 3, 24, '#fbbf24');
-      rect(g, 76, 48 + bob - swing, 7, 9, '#b91c1c');
-      rect(g, 77, 28 + bob - swing, 4, 8, '#451a03');
-      // Iron-Shod Inquisitor Greaves & Boots
-      rect(g, 29 + stride, 80, 15, 28, '#1e293b');
-      rect(g, 31 + stride, 82, 11, 6, '#64748b');
-      rect(g, 27 + stride, 102, 17, 6, '#0f172a');
-      rect(g, 52 - stride, 80, 15, 28, '#1e293b');
-      rect(g, 54 - stride, 82, 11, 6, '#64748b');
-      rect(g, 52 - stride, 102, 17, 6, '#0f172a');
-    } else if (levelId === 3) {
-      // Morholt the Wicker-Stag: Towering Antlered Briar-Colossus
-      // Mossy bark shoulders & vine-wrapped torso
-      rect(g, 26, 26 + bob, 44, 56, '#14532d');
-      rect(g, 30, 28 + bob, 36, 52, '#3f2e18');
-      rect(g, 34, 30 + bob, 28, 48, '#573f20');
-      // Woven wicker ribcage slats
-      for (let ry = 32; ry < 72; ry += 7) {
-        rect(g, 31, ry + bob, 34, 3, '#78582c');
-        rect(g, 33, ry + 3 + bob, 30, 2, '#291d0e');
+      // Stage II Boss: The Pustule-Abbot (Swollen Sulfur Plague-Demon, 4 frames)
+      const drip = [0, 2, 4, 1][frameIdx];
+      const jaw = [0, 1, 2, 1][frameIdx];
+      const slash = [0, -6, 6, 2][frameIdx];
+
+      // Frayed Crimson Clerical Cassock & Tattered Liturgical Stole
+      for (let sy = 0; sy < 74; sy++) {
+        const flare = Math.round(sy * 0.24);
+        const w = 38 + flare * 2;
+        const x0 = 48 - Math.floor(w / 2);
+        const tear = sy > 64 ? ((sy + x0) % 5 === 0 ? 4 : 0) : 0;
+        rect(g, x0 + tear, 32 + sy + bob, w - tear * 2, 1, sy % 5 === 0 ? '#2e0411' : sy < 24 ? '#881337' : '#4c0519');
       }
-      // Glowing emerald rune-heart inside ribcage
-      const pulse = frameIdx % 2 === 0 ? 1 : 0;
-      rect(g, 40 - pulse, 41 + bob, 16 + pulse * 2, 18, '#059669');
-      rect(g, 43, 44 + bob, 10, 12, '#69f0ae');
-      rect(g, 46, 47 + bob, 4, 6, '#ecfdf5');
-      // Briar arms with thorn claws
-      const armSw = frameIdx === 1 ? -5 : frameIdx === 3 ? 5 : 0;
-      rect(g, 16, 30 + bob + armSw, 12, 34, '#3f2e18');
-      rect(g, 18, 32 + bob + armSw, 8, 28, '#166534');
-      rect(g, 14, 62 + bob + armSw, 4, 10, '#a8a29e');
-      rect(g, 21, 63 + bob + armSw, 4, 11, '#a8a29e');
-      rect(g, 68, 30 + bob - armSw, 12, 34, '#3f2e18');
-      rect(g, 70, 32 + bob - armSw, 8, 28, '#166534');
-      rect(g, 71, 63 + bob - armSw, 4, 11, '#a8a29e');
-      rect(g, 78, 62 + bob - armSw, 4, 10, '#a8a29e');
-      // Detailed Stag Skull & Jaw
-      rect(g, 35, 11 + bob, 26, 18, '#cbd5e1');
-      rect(g, 37, 13 + bob, 22, 14, '#f1f5f9');
-      rect(g, 41, 24 + bob, 14, 6, '#cbd5e1'); // snout
-      rect(g, 45, 26 + bob, 6, 3, '#334155'); // nasal cavity
-      rect(g, 39, 16 + bob, 6, 5, '#064e3b');
-      rect(g, 51, 16 + bob, 6, 5, '#064e3b');
-      rect(g, 40, 17 + bob, 4, 3, '#00e676');
-      rect(g, 52, 17 + bob, 4, 3, '#00e676');
-      // Branching multi-tine Antlers with hanging moss
-      rect(g, 14, 2 + bob, 22, 4, '#d6d3d1');
-      rect(g, 18, 0 + bob, 4, 12, '#e7e5e4');
-      rect(g, 26, 4 + bob, 4, 10, '#a8a29e');
-      rect(g, 14, 6 + bob, 3, 8, '#22c55e'); // hanging moss
-      rect(g, 60, 2 + bob, 22, 4, '#d6d3d1');
-      rect(g, 74, 0 + bob, 4, 12, '#e7e5e4');
-      rect(g, 66, 4 + bob, 4, 10, '#a8a29e');
-      rect(g, 79, 6 + bob, 3, 8, '#22c55e');
-      // Hooved Briar Legs
-      rect(g, 31 + stride, 82, 12, 22, '#3f2e18');
-      rect(g, 30 + stride, 102, 14, 6, '#1c1917');
-      rect(g, 53 - stride, 82, 12, 22, '#3f2e18');
-      rect(g, 52 - stride, 102, 14, 6, '#1c1917');
+      // Left-facing draped cloth folds & torn gold stole
+      rect(g, 33, 33 + bob, 8, 56, '#be123c');
+      rect(g, 35, 34 + bob, 3, 44, '#fb7185');
+      rect(g, 56, 35 + bob, 7, 52, '#2e0411');
+      rect(g, 28, 35 + bob, 5, 42, '#92400e');
+      rect(g, 29, 36 + bob, 3, 38, '#d97706');
+      px(g, 30, 38 + bob, '#fef08a');
+
+      // Swollen Distended Plague-Belly & Gaping Second Belly-Maw
+      ellipsePx(g, 46, 65 + bob, 22, 20, '#713f12');
+      ellipsePx(g, 45, 63 + bob, 19, 17, '#a16207');
+      ellipsePx(g, 43, 60 + bob, 14, 13, '#ca8a04');
+      ellipsePx(g, 46, 67 + bob, 15, 7 + Math.floor(jaw * 0.5), '#060911');
+      ellipsePx(g, 46, 68 + bob, 10, 3, '#4c0519'); // gullet
+      for (let tx = 34; tx <= 56; tx += 4) {
+        rect(g, tx, 60 + bob, 2, 4, '#fef9c3');
+        px(g, tx, 60 + bob, '#ffffff');
+        rect(g, tx + 1, 70 + bob + jaw, 2, 4, '#fde047');
+      }
+      rect(g, 41, 73 + bob, 2, 9 + drip, '#eab308'); // bile drip
+      px(g, 41, 81 + bob + drip, '#fef9c3');
+
+      // 7 Ruptured Glowing Sulfur Pustules with Specular Glints
+      for (const [bx, by, r] of [[29, 44, 5], [63, 46, 5], [27, 68, 4], [64, 70, 4], [34, 83, 4], [58, 84, 4], [46, 44, 4]]) {
+        ellipsePx(g, bx, by + bob, r, r, '#881337');
+        ellipsePx(g, bx, by + bob, r - 1, r - 1, '#eab308');
+        ellipsePx(g, bx - 1, by - 1 + bob, Math.max(1, r - 3), Math.max(1, r - 3), '#fef08a');
+        px(g, bx - 1, by - 1 + bob, '#ffffff');
+      }
+
+      // Ragged Crimson Mitre-Cowl & Grinning Skull Head (facing LEFT)
+      ellipsePx(g, 47, 19 + bob, 15, 13, '#2e0411');
+      ellipsePx(g, 48, 17 + bob, 12, 11, '#881337');
+      rect(g, 43, 4 + bob, 8, 8, '#4c0519'); // torn mitre peak
+      rect(g, 45, 5 + bob, 3, 6, '#d97706');
+      drawBossSkull(
+        g,
+        45,
+        22 + bob,
+        { dark: '#78350f', mid: '#d97706', light: '#fbbf24', hi: '#fef08a', eye: '#ef4444' },
+        jaw,
+        true
+      );
+      rect(g, 41, 14 + bob, 3, 6 + drip, '#fde047'); // oozing forehead boil
+
+      // Iron-Shackled Arms & Twin Venom-Coated Serrated Cleavers
+      drawBossChain(g, 26, 44 + bob, 15, 56 + bob + slash, '#1e293b', '#94a3b8');
+      linePx(g, 27, 41 + bob, 14, 55 + bob + slash, '#4c0519', 5);
+      // Forward (left) cleaver
+      rect(g, 5, 36 + bob + slash, 13, 30, '#334155');
+      rect(g, 7, 38 + bob + slash, 9, 26, '#cbd5e1');
+      rect(g, 5, 39 + bob + slash, 3, 25, '#fde047'); // sulfur-venom edge
+      px(g, 5, 42 + bob + slash, '#ffffff');
+      rect(g, 8, 53 + bob + slash, 7, 10, '#eab308');
+      rect(g, 11, 29 + bob + slash, 4, 8, '#451a03');
+      // Rear (right) cleaver
+      linePx(g, 66, 43 + bob, 78, 56 + bob - slash, '#2e0411', 5);
+      rect(g, 76, 38 + bob - slash, 12, 26, '#334155');
+      rect(g, 78, 40 + bob - slash, 8, 22, '#94a3b8');
+      rect(g, 85, 41 + bob - slash, 3, 21, '#f59e0b');
+      rect(g, 79, 32 + bob - slash, 4, 7, '#451a03');
+
+      // Heavy Mud-Caked Clerical Boots
+      rect(g, 33 + stride, 98, 12, 13, '#1c1917');
+      rect(g, 31 + stride, 107, 14, 5, '#0f172a');
+      rect(g, 52 - stride, 98, 12, 13, '#1c1917');
+      rect(g, 51 - stride, 107, 14, 5, '#0f172a');
+    } else if (levelId === 3) {
+      // Stage III Boss: The Antlered War-Wraith (Highland Skeletal War-Demon, 4 frames)
+      const fire = frameIdx % 2;
+      const lLeg = [-4, 0, 5, 1][frameIdx];
+      const rLeg = [4, 0, -4, -1][frameIdx];
+      const swordShift = [0, -3, 2, -1][frameIdx];
+
+      // Billowing Tattered Highland Tartan Cloak (trailing right behind left-facing pose)
+      for (let sy = 0; sy < 62; sy++) {
+        const flare = Math.round(sy * 0.34);
+        const plaid = sy % 6 < 2 ? '#15803d' : sy % 4 === 0 ? '#052e16' : '#14532d';
+        rect(g, 48, 32 + sy + bob, 18 + flare, 1, plaid);
+        if (sy % 5 === 0) rect(g, 52 + Math.floor(flare * 0.4), 32 + sy + bob, 4, 2, '#1e293b');
+      }
+
+      // Articulated Skeletal Legs (Femur, Patella, Tibia & Spiked Steel Sabatons)
+      // Back leg
+      linePx(g, 52, 74 + bob, 56 + rLeg, 89, '#78716c', 3);
+      rect(g, 54 + rLeg, 88, 5, 4, '#d6d3d1');
+      linePx(g, 56 + rLeg, 92, 55 + rLeg, 106, '#78716c', 3);
+      rect(g, 50 + rLeg, 105, 11, 5, '#334155');
+      // Front leg
+      linePx(g, 42, 74 + bob, 39 + lLeg, 89, '#d6d3d1', 3);
+      rect(g, 37 + lLeg, 88, 5, 4, '#ffffff');
+      linePx(g, 39 + lLeg, 92, 40 + lLeg, 106, '#d6d3d1', 3);
+      rect(g, 33 + lLeg, 105, 12, 5, '#64748b');
+      px(g, 34 + lLeg, 106, '#e2e8f0');
+
+      // Iliac Pelvis & Rotting Tartan Belt
+      ellipsePx(g, 47, 73 + bob, 11, 4, '#78716c');
+      rect(g, 38, 68 + bob, 19, 5, '#14532d');
+      rect(g, 44, 68 + bob, 5, 5, '#fbbf24');
+
+      // Shattered Chainmail & Open Ribcage Blazing With Emerald Hellfire
+      rect(g, 32, 34 + bob, 31, 34, '#334155');
+      rect(g, 34, 36 + bob, 27, 30, '#475569');
+      drawBossRibs(
+        g,
+        46,
+        37 + bob,
+        5,
+        11,
+        { dark: '#78716c', mid: '#d6d3d1', light: '#f5f5f4', hi: '#ffffff', cavity: '#064e3b' },
+        { dark: '#059669', bright: fire ? '#69f0ae' : '#34d399' }
+      );
+      // Animated emerald chest flames
+      rect(g, 43, 39 + bob - fire * 2, 2, 6, '#69f0ae');
+      rect(g, 49, 41 + bob - (1 - fire) * 2, 2, 5, '#ecfdf5');
+
+      // Fluted Riveted Steel Pauldrons with Brass Studs
+      for (const sx of [25, 58]) {
+        ellipsePx(g, sx + 5, 36 + bob, 8, 6, '#1e293b');
+        rect(g, sx, 31 + bob, 11, 5, '#64748b');
+        rect(g, sx + 1, 31 + bob, 8, 2, '#e2e8f0');
+        px(g, sx + 2, 36 + bob, '#fbbf24');
+      }
+
+      // Colossal Iron-Wrapped Elk Antlers & Trophy Skulls
+      linePx(g, 38, 17 + bob, 14, 2 + bob, '#a8a29e', 4);
+      linePx(g, 14, 2 + bob, 8, 8 + bob, '#e7e5e4', 2);
+      linePx(g, 26, 9 + bob, 22, 0 + bob, '#f5f5f4', 2);
+      linePx(g, 56, 17 + bob, 82, 2 + bob, '#a8a29e', 4);
+      linePx(g, 82, 2 + bob, 88, 8 + bob, '#e7e5e4', 2);
+      linePx(g, 70, 9 + bob, 74, 0 + bob, '#f5f5f4', 2);
+      drawBossChain(g, 24, 9 + bob, 29, 15 + bob, '#334155', '#cbd5e1');
+      drawBossChain(g, 66, 9 + bob, 71, 15 + bob, '#334155', '#cbd5e1');
+      ellipsePx(g, 74, 15 + bob, 4, 4, '#d6d3d1'); // hanging trophy skull
+      px(g, 73, 14 + bob, '#00e676');
+
+      // Fierce Left-Facing Skull Cranium With Emerald Eye-Trails
+      drawBossSkull(
+        g,
+        46,
+        22 + bob,
+        { dark: '#78716c', mid: '#d6d3d1', light: '#f5f5f4', hi: '#ffffff', eye: '#00e676' },
+        fire,
+        true
+      );
+      rect(g, 49, 20 + bob, 6 + fire * 2, 2, '#69f0ae'); // trailing soul-fire
+
+      // Skeletal Gauntlets Gripping Massive Two-Handed Scottish Claymore (aimed LEFT)
+      linePx(g, 30, 39 + bob, 19, 54 + bob + swordShift, '#cbd5e1', 3);
+      linePx(g, 60, 39 + bob, 32, 57 + bob + swordShift, '#94a3b8', 3);
+      // Claymore blade angled forward-left
+      linePx(g, 24, 58 + bob + swordShift, 4, 14 + bob + swordShift, '#64748b', 5);
+      linePx(g, 23, 57 + bob + swordShift, 4, 14 + bob + swordShift, '#e2e8f0', 3);
+      linePx(g, 22, 55 + bob + swordShift, 5, 16 + bob + swordShift, '#69f0ae', 1);
+      linePx(g, 15, 62 + bob + swordShift, 31, 48 + bob + swordShift, '#fbbf24', 3); // angled crossguard
+      linePx(g, 24, 58 + bob + swordShift, 34, 66 + bob + swordShift, '#451a03', 3); // grip
     } else if (levelId === 4) {
-      // Lord Hepburn: Living Border Dragoon Commander on Armored Midnight Warhorse
-      // Living Warhorse Body & Steel-Riveted Barding
-      rect(g, 18, 50 + bob, 58, 28, '#0f172a');
-      rect(g, 21, 52 + bob, 52, 24, '#1e293b');
-      rect(g, 22, 53 + bob, 16, 20, '#475569'); // steel chest barding
-      rect(g, 24, 55 + bob, 12, 14, '#64748b');
-      // Flowing Midnight Tail
-      rect(g, 74, 52 + bob, 8, 16, '#020617');
-      rect(g, 77, 56 + bob, 6, 14, '#1e293b');
-      // Royal Navy & Gold Saddlecloth
-      rect(g, 32, 49 + bob, 28, 16, '#1e3a8a');
-      rect(g, 35, 51 + bob, 22, 10, '#1d4ed8');
-      rect(g, 34, 63 + bob, 24, 3, '#fbbf24');
-      // Living Warhorse Neck, Steel Chanfron & Bridle
-      rect(g, 16, 42 + bob, 11, 14, '#1e293b');
-      rect(g, 18, 40 + bob, 6, 10, '#020617'); // mane
-      rect(g, 8, 35 + bob, 19, 15, '#1e293b');
-      rect(g, 9, 36 + bob, 14, 7, '#64748b'); // steel chanfron
-      rect(g, 6, 42 + bob, 10, 7, '#334155'); // muzzle
-      rect(g, 12, 39 + bob, 4, 3, '#fbbf24'); // sharp bridle/eye glint
-      // Animated 4 Living Warhorse Legs & Iron-Shod Hooves
-      const trot = frameIdx % 2 === 0 ? 5 : -5;
-      rect(g, 21 + trot, 78, 6, 26, '#1e293b');
-      rect(g, 20 + trot, 102, 8, 6, '#0f172a');
-      rect(g, 31 - trot, 78, 5, 24, '#334155');
-      rect(g, 60 - trot, 78, 6, 26, '#1e293b');
-      rect(g, 59 - trot, 102, 8, 6, '#0f172a');
-      rect(g, 68 + trot, 78, 5, 24, '#334155');
-      // Dragoon Rider (Crimson Coat, Gold Epaulettes, Plumed Helm)
-      rect(g, 36, 22 + bob, 24, 32, '#7f1d1d');
-      rect(g, 39, 24 + bob, 18, 26, '#991b1b');
-      rect(g, 34, 22 + bob, 7, 5, '#fbbf24'); // epaulettes
-      rect(g, 55, 22 + bob, 7, 5, '#fbbf24');
-      rect(g, 45, 26 + bob, 6, 22, '#cbd5e1'); // cross-belt
-      // Helm & Steel Visor with Human Eyes
-      rect(g, 39, 7 + bob, 18, 15, '#0f172a');
-      rect(g, 41, 9 + bob, 14, 11, '#334155');
-      rect(g, 42, 14 + bob, 12, 4, '#0f172a');
-      rect(g, 43, 15 + bob, 4, 2, '#fde047'); // determined human eyes behind visor
-      rect(g, 49, 15 + bob, 4, 2, '#fde047');
-      rect(g, 44, 2 + bob, 10, 6, '#38bdf8'); // plume
-      // Storm-Forged Steel Lance with gold crossguard
-      rect(g, 4, 29 + bob, 70, 4, '#64748b');
-      rect(g, 8, 30 + bob, 62, 2, '#e2e8f0');
-      rect(g, 20, 24 + bob, 4, 14, '#fbbf24');
-      rect(g, 0, 27 + bob, 8, 8, '#cbd5e1');
+      // Stage IV Boss: Kraken-Maw, Bridge Leviathan (Sucker Tentacles & Carapace, 4 frames)
+      const wave = [0, 2, 0, -2][frameIdx];
+      const snap = [0, 3, 1, -2][frameIdx];
+      const spark = frameIdx % 2;
+
+      // 6 Independently Writhing Sucker-Lined Tentacles
+      const tentBase = [
+        [16, 108, 1],
+        [28, 109, -1],
+        [41, 110, 1],
+        [54, 110, -1],
+        [67, 109, 1],
+        [80, 107, -1]
+      ];
+      for (const [tx, ty, sign] of tentBase) {
+        const w = wave * sign;
+        linePx(g, 48, 70 + bob, tx + w, ty, '#1e1b4b', 7);
+        linePx(g, 48, 70 + bob, tx + w - 1, ty - 1, '#4338ca', 4);
+        linePx(g, 47, 70 + bob, tx + w - 2, ty - 2, '#818cf8', 1);
+        // Pale cyan suction cups along underside
+        for (let s = 1; s <= 3; s++) {
+          const sx = Math.round(48 + ((tx + w - 48) * s) / 4);
+          const sy = Math.round(70 + bob + ((ty - 70 - bob) * s) / 4);
+          rect(g, sx, sy, 2, 2, '#38bdf8');
+          px(g, sx, sy, '#bae6fd');
+        }
+      }
+
+      // Multi-Plated Crustacean Carapace & Barnacle Pauldrons
+      ellipsePx(g, 48, 52 + bob, 25, 23, '#1e1b4b');
+      ellipsePx(g, 47, 50 + bob, 22, 20, '#312e81');
+      // Overlapping dorsal chitin plates + glowing cyan fissures
+      for (let py = 0; py < 3; py++) {
+        const y = 37 + py * 10 + bob;
+        ellipsePx(g, 47, y + 3, 18 - py * 2, 5, '#334155');
+        rect(g, 33 + py * 2, y, 28 - py * 4, 2, '#94a3b8');
+        rect(g, 43, y + 5, 8, 2, '#38bdf8');
+      }
+      // Jagged spiked barnacle shoulders
+      for (const sx of [21, 69]) {
+        ellipsePx(g, sx + 3, 39 + bob, 9, 8, '#334155');
+        ellipsePx(g, sx + 2, 37 + bob, 6, 5, '#64748b');
+        rect(g, sx, 30 + bob, 3, 5, '#cbd5e1');
+        rect(g, sx + 5, 31 + bob, 3, 4, '#94a3b8');
+      }
+
+      // Central Horned Abyssal Skull & Hooked Mandibles (facing LEFT)
+      ellipsePx(g, 45, 30 + bob, 14, 11, '#1e293b');
+      drawBossSkull(
+        g,
+        45,
+        29 + bob,
+        { dark: '#475569', mid: '#94a3b8', light: '#cbd5e1', hi: '#ffffff', eye: '#38bdf8' },
+        spark,
+        true
+      );
+      linePx(g, 36, 20 + bob, 26, 8 + bob, '#38bdf8', 3);
+      linePx(g, 54, 20 + bob, 64, 8 + bob, '#38bdf8', 3);
+      // Crab mandibles
+      linePx(g, 33, 34 + bob, 27, 40 + bob, '#cbd5e1', 2);
+      linePx(g, 55, 34 + bob, 61, 40 + bob, '#94a3b8', 2);
+
+      // Left Arm: Massive Snapping Crab-Pincer Facing Johnathan
+      linePx(g, 24, 43 + bob, 12, 57 + bob, '#312e81', 6);
+      ellipsePx(g, 11, 59 + bob, 9, 7, '#475569');
+      rect(g, 2, 53 + bob - snap, 10, 4, '#cbd5e1'); // upper pincer
+      px(g, 2, 53 + bob - snap, '#ffffff');
+      rect(g, 3, 62 + bob + snap, 9, 4, '#94a3b8'); // lower pincer
+
+      // Right Tentacle-Arm Clutching Snapped Ship-Mast Storm Staff
+      linePx(g, 71, 45 + bob, 80, 56 + bob, '#312e81', 5);
+      rect(g, 78, 16 + bob, 5, 72, '#78350f');
+      rect(g, 79, 18 + bob, 2, 68, '#b45309');
+      rect(g, 77, 28 + bob, 7, 3, '#94a3b8'); // iron ship band
+      rect(g, 77, 50 + bob, 7, 3, '#94a3b8');
+      ellipsePx(g, 80, 13 + bob, 7 + spark, 7 + spark, '#0284c7');
+      ellipsePx(g, 80, 13 + bob, 4, 4, '#bae6fd');
+      px(g, 79, 12 + bob, '#ffffff');
+      if (spark) {
+        linePx(g, 74, 8 + bob, 66, 15 + bob, '#7dd3fc', 1);
+        linePx(g, 86, 9 + bob, 92, 16 + bob, '#e0f2fe', 1);
+      }
     } else if (levelId === 5) {
-      // Vaelgor: Winged Cathedral Gargoyle Terror
-      const flap = frameIdx % 2 === 0 ? -8 : 8;
-      // Ribbed Bat-Wings with Clawed Tips
-      rect(g, 4, 16 + flap, 30, 38, '#1e293b');
-      rect(g, 8, 20 + flap, 24, 30, '#334155');
-      rect(g, 12, 24 + flap, 18, 20, '#475569');
-      rect(g, 6, 14 + flap, 6, 6, '#cbd5e1'); // left wingtip claw
-      rect(g, 62, 16 + flap, 30, 38, '#1e293b');
-      rect(g, 64, 20 + flap, 24, 30, '#334155');
-      rect(g, 66, 24 + flap, 18, 20, '#475569');
-      rect(g, 84, 14 + flap, 6, 6, '#cbd5e1'); // right wingtip claw
-      // Carved Stone Torso & Ribbed Chestplate
-      rect(g, 30, 24 + bob, 36, 50, '#334155');
-      rect(g, 34, 26 + bob, 28, 46, '#475569');
-      rect(g, 38, 30 + bob, 20, 24, '#64748b');
-      rect(g, 40, 32 + bob, 7, 10, '#94a3b8'); // pectoral plates
-      rect(g, 49, 32 + bob, 7, 10, '#94a3b8');
-      rect(g, 44, 44 + bob, 8, 10, '#f43f5e'); // blood-ruby core
-      // Horned Gargoyle Head, Fangs & Glowing Ruby Eyes
-      rect(g, 35, 8 + bob, 26, 18, '#64748b');
-      rect(g, 38, 10 + bob, 20, 14, '#94a3b8');
-      rect(g, 30, 1 + bob, 6, 11, '#cbd5e1'); // curved horns
-      rect(g, 60, 1 + bob, 6, 11, '#cbd5e1');
-      rect(g, 39, 13 + bob, 6, 5, '#4c0519');
-      rect(g, 51, 13 + bob, 6, 5, '#4c0519');
-      rect(g, 40, 14 + bob, 4, 3, '#fb7185');
-      rect(g, 52, 14 + bob, 4, 3, '#fb7185');
-      rect(g, 41, 21 + bob, 14, 4, '#1e293b'); // jaw
-      rect(g, 42, 21 + bob, 3, 3, '#f8fafc'); // fangs
-      rect(g, 51, 21 + bob, 3, 3, '#f8fafc');
-      // Clawed Arms & Taloned Legs
-      rect(g, 24, 36 + bob, 8, 22, '#475569');
-      rect(g, 22, 56 + bob, 10, 6, '#cbd5e1');
-      rect(g, 64, 36 + bob, 8, 22, '#475569');
-      rect(g, 64, 56 + bob, 10, 6, '#cbd5e1');
-      rect(g, 33 + stride, 74, 11, 28, '#334155');
-      rect(g, 31 + stride, 100, 14, 6, '#cbd5e1');
-      rect(g, 52 - stride, 74, 11, 28, '#334155');
-      rect(g, 51 - stride, 100, 14, 6, '#cbd5e1');
+      // Stage V Boss: Vaelgor, The Spire-Flayer (Aerial Winged Demon, 4 frames)
+      const flap = [-8, -2, 6, 1][frameIdx];
+      const legKick = [0, 3, 1, -2][frameIdx];
+
+      // Sweeping Articulated Bat-Wings With Finger-Bones & Wingtip Spurs
+      for (const side of [-1, 1]) {
+        const dir = side;
+        const shoulderX = 48 + dir * 14;
+        const tipX = 48 + dir * 44;
+        const tipY = 12 + flap;
+        // Shaded tattered wing membrane
+        for (let wy = 0; wy < 36; wy++) {
+          const span = Math.round(30 - Math.abs(wy - 14) * 0.55);
+          const wx = dir < 0 ? 48 - 14 - span : 48 + 14;
+          const col = wy % 6 === 0 ? '#4c0519' : wy < 14 ? '#881337' : '#1e1b2e';
+          rect(g, wx, 18 + wy + Math.round(flap * 0.7), span, 1, col);
+        }
+        // Articulated skeletal wing arm + finger spars
+        linePx(g, shoulderX, 32 + bob, tipX, tipY, '#475569', 3);
+        linePx(g, shoulderX, 32 + bob, tipX, tipY, '#cbd5e1', 1);
+        linePx(g, tipX, tipY, 48 + dir * 38, 42 + flap, '#64748b', 2);
+        linePx(g, tipX, tipY, 48 + dir * 28, 48 + flap, '#64748b', 2);
+        rect(g, tipX - 2, tipY - 3, 4, 5, '#f8fafc'); // wingtip spur
+      }
+
+      // Flayed Crimson Muscle & Cracked Obsidian Spire-Plates
+      ellipsePx(g, 48, 50 + bob, 18, 24, '#4c0519');
+      ellipsePx(g, 47, 49 + bob, 15, 21, '#9f1239');
+      // Sinew muscle striations
+      for (let sy = 36; sy < 64; sy += 4) {
+        rect(g, 37, sy + bob, 20, 2, sy % 8 === 0 ? '#e11d48' : '#881337');
+      }
+      // Cracked obsidian pectoral plates + hot magenta furnace heart
+      rect(g, 33, 33 + bob, 12, 13, '#1e293b');
+      rect(g, 35, 34 + bob, 8, 9, '#475569');
+      rect(g, 51, 33 + bob, 12, 13, '#1e293b');
+      rect(g, 53, 34 + bob, 8, 9, '#475569');
+      ellipsePx(g, 48, 47 + bob, 6 + (frameIdx % 2), 7 + (frameIdx % 2), '#db2777');
+      ellipsePx(g, 48, 47 + bob, 3, 4, '#ff4081');
+      px(g, 47, 46 + bob, '#ffffff');
+
+      // Double Pairs of Taloned Arms (upper slashing LEFT, lower poised)
+      linePx(g, 33, 38 + bob, 14, 30 + bob - Math.round(flap * 0.4), '#881337', 5);
+      rect(g, 8, 26 + bob, 7, 3, '#f8fafc');
+      rect(g, 7, 30 + bob, 8, 2, '#cbd5e1');
+      linePx(g, 33, 52 + bob, 19, 64 + bob, '#4c0519', 4);
+      rect(g, 14, 63 + bob, 6, 3, '#e2e8f0');
+      linePx(g, 63, 38 + bob, 78, 34 + bob, '#4c0519', 5);
+      rect(g, 77, 32 + bob, 6, 3, '#cbd5e1');
+      linePx(g, 63, 52 + bob, 75, 64 + bob, '#4c0519', 4);
+
+      // Screaming Horned Demon-Skull (facing LEFT)
+      drawBossSkull(
+        g,
+        46,
+        21 + bob,
+        { dark: '#475569', mid: '#94a3b8', light: '#cbd5e1', hi: '#ffffff', eye: '#ff4081' },
+        frameIdx % 2 === 0 ? 2 : 1,
+        true
+      );
+      linePx(g, 38, 13 + bob, 27, 2 + bob, '#cbd5e1', 3);
+      linePx(g, 54, 13 + bob, 65, 2 + bob, '#94a3b8', 3);
+
+      // Digitigrade Obsidian Gargoyle Legs & Curled Talons
+      linePx(g, 39, 71 + bob, 34, 88 + legKick, '#334155', 6);
+      linePx(g, 34, 88 + legKick, 39, 102 + legKick, '#475569', 5);
+      rect(g, 32, 101 + legKick, 10, 5, '#e2e8f0');
+      linePx(g, 56, 71 + bob, 61, 88 - legKick, '#1e293b', 6);
+      linePx(g, 61, 88 - legKick, 56, 102 - legKick, '#334155', 5);
+      rect(g, 52, 101 - legKick, 10, 5, '#cbd5e1');
     } else if (levelId === 6) {
-      // Level 6: Knight-Preceptor Callum (Innocent Sentinel of St. Giles & Sixth Seal)
-      const swing = frameIdx % 2 === 0 ? 0 : 4;
-      // Royal Sapphire Tabard & Flowing Cathedral Cloak
-      rect(g, 24, 28 + bob, 48, 66, '#0f172a');
-      rect(g, 28, 26 + bob, 40, 62, '#1e3a8a');
-      rect(g, 33, 30 + bob, 30, 52, '#2563eb');
-      rect(g, 43, 32 + bob, 10, 46, '#fbbf24'); // golden Cathedral cross emblem
-      rect(g, 37, 42 + bob, 22, 7, '#fbbf24');
-      // Steel Plate Pauldrons & Greaves
-      rect(g, 22, 24 + bob, 14, 14, '#64748b');
-      rect(g, 24, 26 + bob, 10, 10, '#cbd5e1');
-      rect(g, 60, 24 + bob, 14, 14, '#64748b');
-      rect(g, 62, 26 + bob, 10, 10, '#cbd5e1');
-      rect(g, 33 + stride, 78, 11, 24, '#475569');
-      rect(g, 34 + stride, 80, 9, 20, '#94a3b8');
-      rect(g, 52 - stride, 78, 11, 24, '#475569');
-      rect(g, 53 - stride, 80, 9, 20, '#94a3b8');
-      // Plumed Visored Greathelm
-      rect(g, 37, 7 + bob, 22, 18, '#475569');
-      rect(g, 39, 9 + bob, 18, 14, '#94a3b8');
-      rect(g, 41, 14 + bob, 14, 4, '#0f172a');
-      rect(g, 43, 15 + bob, 4, 2, '#fde047'); // determined human eyes behind visor
-      rect(g, 49, 15 + bob, 4, 2, '#fde047');
-      rect(g, 44, 2 + bob, 8, 6, '#dc2626');  // crest plume
-      // Sanctum Seal Kite Shield on Left Arm
-      rect(g, 12, 34 + bob, 18, 28, '#1e293b');
-      rect(g, 14, 36 + bob, 14, 24, '#fbbf24');
-      rect(g, 16, 39 + bob, 10, 17, '#991b1b'); // glowing red-gold 6th Seal crest
-      rect(g, 19, 44 + bob, 4, 7, '#fde047');
-      // Heavy Gilded Sanctuary War-Mace on Right Arm
-      rect(g, 70, 16 + bob - swing, 4, 62, '#78350f');
-      rect(g, 64, 8 + bob - swing, 16, 14, '#cbd5e1');
-      rect(g, 62, 11 + bob - swing, 20, 8, '#fbbf24');
-      rect(g, 68, 5 + bob - swing, 8, 18, '#f8fafc');
+      // Stage VI Boss: Lord-General Abaddon (Fallen Cathedral Hell-Champion, 4 frames)
+      const swing = [0, -6, 5, 1][frameIdx];
+
+      // Billowing Tattered Sapphire & Scorched-Gold Cathedral Cloak (trailing right)
+      for (let sy = 0; sy < 66; sy++) {
+        const flare = Math.round(sy * 0.28);
+        const cCol = sy % 4 === 0 ? '#0f172a' : sy < 24 ? '#1e3a8a' : '#172554';
+        rect(g, 36, 28 + sy + bob, 24 + flare, 1, cCol);
+        if (sy % 7 === 0) rect(g, 48 + Math.floor(flare * 0.6), 28 + sy + bob, 5, 2, '#2563eb');
+      }
+
+      // Articulated Blackened-Steel Legs, Knee Poleyns & Spiked Sabatons
+      // Back leg
+      linePx(g, 53, 73 + bob, 56 - stride, 89, '#1e293b', 6);
+      rect(g, 52 - stride, 86, 8, 6, '#475569');
+      linePx(g, 56 - stride, 92, 55 - stride, 106, '#1e293b', 6);
+      rect(g, 49 - stride, 104, 13, 6, '#334155');
+      // Front leg
+      linePx(g, 40, 73 + bob, 38 + stride, 89, '#475569', 6);
+      rect(g, 34 + stride, 86, 9, 6, '#94a3b8');
+      px(g, 36 + stride, 87, '#e2e8f0');
+      linePx(g, 38 + stride, 92, 39 + stride, 106, '#475569', 6);
+      rect(g, 39 + stride, 94, 3, 9, '#94a3b8');
+      rect(g, 31 + stride, 104, 14, 6, '#64748b');
+      px(g, 32 + stride, 105, '#e2e8f0');
+
+      // Shattered Cathedral Breastplate With Molten Magma Fissures
+      rect(g, 32, 30 + bob, 31, 42, '#1e293b');
+      rect(g, 34, 32 + bob, 27, 36, '#475569');
+      rect(g, 37, 34 + bob, 16, 22, '#64748b');
+      // Tarnished gold cathedral cross cracked open by magma
+      rect(g, 45, 33 + bob, 6, 34, '#b45309');
+      rect(g, 37, 42 + bob, 22, 5, '#d97706');
+      rect(g, 46, 35 + bob, 2, 20, '#fbbf24');
+      linePx(g, 37, 37 + bob, 55, 57 + bob, '#ef4444', 2);
+      linePx(g, 43, 43 + bob, 51, 52 + bob, '#ff8f00', 1);
+      px(g, 47, 47 + bob, '#fef08a');
+      // Belt & brass buckle
+      rect(g, 32, 65 + bob, 31, 4, '#451a03');
+      rect(g, 43, 64 + bob, 7, 6, '#fbbf24');
+
+      // Broken Golden Halo Shards Behind Horned Iron Pauldrons
+      linePx(g, 30, 14 + bob, 22, 6 + bob, '#fbbf24', 3);
+      px(g, 22, 6 + bob, '#fef08a');
+      linePx(g, 66, 14 + bob, 74, 6 + bob, '#fbbf24', 3);
+      px(g, 74, 6 + bob, '#fef08a');
+      for (const sx of [23, 59]) {
+        ellipsePx(g, sx + 6, 32 + bob, 9, 7, '#334155');
+        rect(g, sx + 1, 26 + bob, 10, 5, '#94a3b8');
+        px(g, sx + 4, 27 + bob, '#e2e8f0');
+        linePx(g, sx + 5, 25 + bob, sx + (sx < 40 ? -3 : 13), 16 + bob, '#cbd5e1', 3); // pauldron horn
+      }
+
+      // Torn Visored Greathelm Exposing Blazing Grinning Skull (facing LEFT)
+      rect(g, 36, 7 + bob, 22, 20, '#334155');
+      drawBossSkull(
+        g,
+        46,
+        18 + bob,
+        { dark: '#64748b', mid: '#cbd5e1', light: '#f1f5f9', hi: '#ffffff', eye: '#fbbf24' },
+        frameIdx % 2,
+        true
+      );
+      rect(g, 37, 7 + bob, 20, 6, '#64748b'); // broken upper brow helm
+      rect(g, 49, 13 + bob, 9, 13, '#475569'); // remaining right cheekplate
+      rect(g, 44, 2 + bob, 7, 5, '#dc2626'); // scorched crimson crest
+
+      // Forward (left) Arm Holding Chained Hell-Gate Kite Shield
+      rect(g, 11, 35 + bob, 19, 30, '#1e293b');
+      rect(g, 13, 37 + bob, 15, 26, '#d97706');
+      rect(g, 15, 40 + bob, 11, 20, '#7f1d1d');
+      rect(g, 19, 43 + bob, 3, 14, '#fbbf24');
+      rect(g, 16, 47 + bob, 9, 3, '#ef4444');
+      px(g, 20, 48 + bob, '#fef08a');
+      drawBossChain(g, 28, 42 + bob, 19, 37 + bob, '#334155', '#cbd5e1');
+
+      // Rear (right) Arm Swinging Colossal Spiked Morningstar on Chain
+      linePx(g, 65, 36 + bob, 74, 46 + bob + Math.round(swing * 0.5), '#475569', 5);
+      rect(g, 72, 22 + bob + swing, 4, 34, '#78350f');
+      drawBossChain(g, 74, 22 + bob + swing, 80, 12 + bob + swing, '#334155', '#cbd5e1');
+      ellipsePx(g, 80, 12 + bob + swing, 9, 9, '#475569');
+      ellipsePx(g, 79, 11 + bob + swing, 6, 6, '#94a3b8');
+      for (const [sx, sy] of [[69, 12], [90, 12], [80, 2], [80, 22]]) {
+        rect(g, sx - 1, sy - 1 + bob + swing, 3, 3, '#fbbf24');
+      }
     } else {
       // Level 7: Archbishop Malachi Sinclair (Phase 2: 6-Winged Ossuary Seraph)
       if (phase >= 2) {

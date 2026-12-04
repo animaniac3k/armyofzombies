@@ -1957,12 +1957,12 @@
           b.onGround = b.y >= GROUND_Y - b.height;
         }
         const phase2Banners = {
-          1: 'ANGUS ENRAGED: GRAVEYARD FRENZY!',
-          2: 'HALDANE ENRAGED: PYRE OVERDRIVE!',
-          3: 'MORHOLT ENRAGED: WILDWOOD WRATH!',
-          4: 'HEPBURN ENRAGED: FULL STORM CHARGE!',
-          5: 'VAELGOR ENRAGED: SPIRE TEMPEST!',
-          6: 'CALLUM ENRAGED: SANCTUM BULWARK!',
+          1: 'MARROW-MAW ENRAGED: MIRE FRENZY!',
+          2: 'THE PUSTULE-ABBOT ENRAGED: PLAGUE OVERDRIVE!',
+          3: 'WAR-WRAITH ENRAGED: BLACKWOOD WRATH!',
+          4: 'KRAKEN-MAW ENRAGED: ABYSSAL TEMPEST!',
+          5: 'VAELGOR ENRAGED: SPIRE FLAYER!',
+          6: 'ABADDON ENRAGED: HELL-GATE BULWARK!',
           7: 'PHASE II: THE OSSUARY SERAPH AWAKENS!'
         };
         this.bannerTitle = phase2Banners[lvl.id] || `${b.name.toUpperCase()} ENRAGED!`;

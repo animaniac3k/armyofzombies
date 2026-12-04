@@ -86,7 +86,7 @@ window.GAME_LEVELS = [
     subtitle: 'Midnight Arrival at the Border Parish',
     location: 'Cheviot Borderland, Northern England',
     story:
-      'Rumors of rising dead draw young Father Johnathan north to St. Cuthbert’s Kirk, where the risen sexton Angus bars the churchyard gates.',
+      'Hellish rot splits the churchyard earth as bloated grave-ooze Marrow-Maw bars St. Cuthbert’s Kirk.',
     stageLength: 5980,
     checkpointX: 3010,
     bossCheckpointX: 4950,
@@ -129,15 +129,15 @@ window.GAME_LEVELS = [
       }
     ],
     boss: {
-      name: 'Angus the Risen Sexton',
-      title: 'Fallen Keeper of St. Cuthbert’s',
+      name: 'Marrow-Maw',
+      title: 'The Grave-Ooze of St. Cuthbert’s',
       maxHp: 38,
-      width: 78,
-      height: 106,
-      colorPrimary: '#475569',
-      colorSecondary: '#4dd0e1',
-      attacks: ['Spade-Bell Sweep', 'Gravestone Heave', 'Graveyard Leap'],
-      lore: 'St. Cuthbert’s fallen sexton, risen among the churchyard dead after the first wave of blight swept the border parish.'
+      width: 84,
+      height: 108,
+      colorPrimary: '#0f766e',
+      colorSecondary: '#2dd4bf',
+      attacks: ['Ectoplasm Surge', 'Bone-Shrapnel Volley', 'Kirk-Bell Slam'],
+      lore: 'St. Cuthbert’s fallen sexton and buried dead fused by hellish slime into a shambling churchyard abomination.'
     },
     platforms: [
 { x: 310, y: 295, w: 120, h: 16 },
@@ -185,7 +185,7 @@ window.GAME_LEVELS = [
     subtitle: 'Flames Over the Border Hamlet',
     location: 'Crossmoor Parish, Northumberland',
     story:
-      'Escaped farmers speak of fire and blight gripping Crossmoor, where iron-masked Inquisitor Haldane seals the burning market square.',
+      'Flames and sulfur choke Crossmoor while the bloated Pustule-Abbot gloats over the plagued market square.',
     stageLength: 6240,
     checkpointX: 3120,
     bossCheckpointX: 5130,
@@ -238,15 +238,15 @@ window.GAME_LEVELS = [
       }
     ],
     boss: {
-      name: 'Inquisitor Haldane',
-      title: 'The Pyre-Warden of Crossmoor',
+      name: 'The Pustule-Abbot',
+      title: 'Plague-Fiend of Crossmoor',
       maxHp: 37,
-      width: 84,
-      height: 102,
+      width: 88,
+      height: 106,
       colorPrimary: '#7f1d1d',
-      colorSecondary: '#ff8f00',
-      attacks: ['Whirling Pyre-Cleaver', 'Quarantine Fire-Pitch', 'Iron-Clad Bull Charge'],
-      lore: 'Crossmoor’s iron-masked quarantine warden, locking down the burning parish in defiance of Edinburgh and all who ride from it.'
+      colorSecondary: '#f59e0b',
+      attacks: ['Plague-Cleaver Arc', 'Sulfur Bile-Volley', 'Belly-Maw Charge'],
+      lore: 'Crossmoor’s warped parish cleric swollen into a sulfur-oozing plague demon with a second tooth-lined maw across his belly.'
     },
     platforms: [
 { x: 290, y: 290, w: 140, h: 16 },
@@ -294,7 +294,7 @@ window.GAME_LEVELS = [
     subtitle: 'Flight North Toward Edinburgh',
     location: 'Scottish Borders Wilderness',
     story:
-      'Thickening hordes of the dead choke the Caledonian Blackwood, where the ancient antlered cairn-beast Morholt bars the northern pass.',
+      'The Antlered War-Wraith stalks the Blackwood moors, driving thickening hordes across the border trail.',
     stageLength: 6500,
     checkpointX: 3250,
     bossCheckpointX: 5450,
@@ -357,15 +357,15 @@ window.GAME_LEVELS = [
       }
     ],
     boss: {
-      name: 'Morholt',
-      title: 'The Blackwood Cairn-Beast',
+      name: 'The Antlered War-Wraith',
+      title: 'Hell-Warden of the Blackwood',
       maxHp: 43,
-      width: 90,
+      width: 92,
       height: 120,
-      colorPrimary: '#365314',
+      colorPrimary: '#14532d',
       colorSecondary: '#69f0ae',
-      attacks: ['Antler Trampler Charge', 'Thorn-Root Eruption', 'Peat Wisp Swarm'],
-      lore: 'Towering wicker-and-bone horror that tore down the Blackwood border-wardens and claimed the ancient cairn.'
+      attacks: ['Hell-Claymore Cleave', 'Emerald Pyre Fan', 'Antlered Charge'],
+      lore: 'Towering skeletal Highland war-demon crowned with iron-chained elk antlers and blazing green hellfire.'
     },
     platforms: [
 { x: 320, y: 295, w: 140, h: 16 },
@@ -414,7 +414,7 @@ window.GAME_LEVELS = [
     subtitle: 'Coastal Siege Before the Capital',
     location: 'Firth of Forth Viaduct & Sea Keep',
     story:
-      'Drowned legions claw up the storm-lashed Firth Viaduct, where armored border commander Lord Hepburn holds the bridge toward the capital.',
+      'Storm-lashed Kraken-Maw clings to the Firth Viaduct as abyssal horrors surge toward Edinburgh.',
     stageLength: 6760,
     checkpointX: 3380,
     bossCheckpointX: 5670,
@@ -477,15 +477,15 @@ window.GAME_LEVELS = [
       }
     ],
     boss: {
-      name: 'Lord Hepburn',
-      title: 'Commander of the Firth Crossing',
+      name: 'Kraken-Maw',
+      title: 'Leviathan of the Firth Viaduct',
       maxHp: 48,
-      width: 102,
+      width: 96,
       height: 112,
-      colorPrimary: '#1e3a8a',
-      colorSecondary: '#80d8ff',
-      attacks: ['Bridge Cavalry Gallop', 'Storm-Lance Lightning', 'Flintlock Pistol Spread'],
-      lore: 'Resolute border commander holding the Firth viaduct astride his armored charger, barring every rider bound for Edinburgh.'
+      colorPrimary: '#312e81',
+      colorSecondary: '#38bdf8',
+      attacks: ['Tentacle Surge', 'Abyssal Lightning Fan', 'Ship-Mast Storm Bolt'],
+      lore: 'Barnacle-shelled crustacean-cephalopod demon clinging to the Firth bridge with sucker tentacles and a storm-charged mast.'
     },
     platforms: [
 { x: 310, y: 290, w: 140, h: 16 },
@@ -534,7 +534,7 @@ window.GAME_LEVELS = [
     subtitle: 'The Royal Mile Under a Blood Moon',
     location: 'Old Town & St. Giles Precinct, Edinburgh',
     story:
-      'Old Town Edinburgh burns beneath a blood moon as the dead overrun the Royal Mile and winged stone fiend Vaelgor descends from the spires.',
+      'Winged spire-flayer Vaelgor circles burning Old Town while Hell’s legion closes around St. Giles.',
     stageLength: 7020,
     checkpointX: 3510,
     bossCheckpointX: 5910,
@@ -598,14 +598,14 @@ window.GAME_LEVELS = [
     ],
     boss: {
       name: 'Vaelgor',
-      title: 'Scourge of the High Kirk Spires',
+      title: 'The Spire-Flayer of Old Town',
       maxHp: 53,
       width: 96,
-      height: 108,
-      colorPrimary: '#701a75',
+      height: 110,
+      colorPrimary: '#881337',
       colorSecondary: '#ff4081',
-      attacks: ['Winged Dive Swoop', 'Sonic Tolbooth Bell Ring', 'Roof Slate Hail'],
-      lore: 'Towering stone gargoyle loosed amid the ruins of Old Town after the city watch fell along the Royal Mile.'
+      attacks: ['Spire-Flayer Dive', 'Brimstone Sonic Shriek', 'Crimson Talon Hail'],
+      lore: 'Winged cathedral terror of flayed crimson sinew and cracked obsidian plates, circling burning Edinburgh.'
     },
     platforms: [
 { x: 320, y: 290, w: 140, h: 16 },
@@ -654,7 +654,7 @@ window.GAME_LEVELS = [
     subtitle: 'Stand Before the Sanctuary Threshold',
     location: 'Outer Cloister of St. Giles Cathedral',
     story:
-      'At the gates of St. Giles Cathedral, Knight-Preceptor Callum locks out the fleeing faithful and defends the threshold with steel and shield.',
+      'Lord-General Abaddon guards the shattered gates of St. Giles at the threshold of the half-open Pit.',
     stageLength: 6900,
     checkpointX: 3520,
     bossCheckpointX: 5930,
@@ -717,15 +717,15 @@ window.GAME_LEVELS = [
       }
     ],
     boss: {
-      name: 'Knight-Preceptor Callum',
-      title: 'Captain of the Sanctum Guard',
+      name: 'Lord-General Abaddon',
+      title: 'Champion of the Abyssal Gate',
       maxHp: 58,
-      width: 88,
-      height: 112,
+      width: 92,
+      height: 116,
       colorPrimary: '#1e3a8a',
       colorSecondary: '#fbbf24',
-      attacks: ['Sanctuary Mace Cleave', 'Throwing Cross-Iron', 'Bell-Warden Charge'],
-      lore: 'Steadfast Captain of the Cathedral Guard holding St. Giles at mace-point—determined to keep what sleeps below from ever waking.'
+      attacks: ['Hellfire Morningstar Slam', 'Spinning Gate-Cross', 'Armored Vanguard Charge'],
+      lore: 'Fallen Cathedral champion forged in hellfire—broken golden halo spiked onto horned iron armor guarding the threshold below St. Giles.'
     },
     platforms: [
 { x: 300, y: 295, w: 140, h: 16 },
@@ -775,7 +775,7 @@ window.GAME_LEVELS = [
     subtitle: 'The Hidden Vault of Treachery',
     location: 'Forbidden Ossuary Beneath St. Giles Cathedral',
     story:
-      'Beyond St. Giles’s fallen gates, a forgotten stair opens into an abyssal ossuary below the altar—where the true source of the blight awaits.',
+      'Below St. Giles’s altar, the half-open Gates of Hell yawn wide before Archbishop Malachi’s forbidden dais.',
     stageLength: 7280,
     checkpointX: 3640,
     bossCheckpointX: 6120,
@@ -970,7 +970,7 @@ window.GAME_CUTSCENES = {
         mood: 'omen',
         cameraX: 0,
         showBoss: false,
-        text: "St. Cuthbert's has fallen. The parish keeper is dead, and corpses claw from the soil."
+        text: "St. Cuthbert's has fallen. Hellish rot bubbles right up out of the churchyard graves."
       }
     ],
     boss: [
@@ -979,21 +979,14 @@ window.GAME_CUTSCENES = {
         mood: 'omen',
         cameraX: 5150,
         showBoss: true,
-        text: "Even the sexton walks among the risen! What hand woke this kirk?"
+        text: "What fouled these stones, abomination? Back to the earth!"
       },
       {
-        speaker: 'ANGUS THE RISEN SEXTON',
+        speaker: 'MARROW-MAW',
         mood: 'confrontation',
         cameraX: 5150,
         showBoss: true,
-        text: "NONE... PASS... THE KIRK..."
-      },
-      {
-        speaker: 'FATHER JOHNATHAN',
-        mood: 'omen',
-        cameraX: 5150,
-        showBoss: true,
-        text: "Back to the earth with you! Then I ride north for answers."
+        text: "THE GATE CRACKS OPEN, MORTAL... YOUR BONES WILL FEED MY MIRE!"
       }
     ],
     post: []
@@ -1005,7 +998,7 @@ window.GAME_CUTSCENES = {
         mood: 'omen',
         cameraX: 0,
         showBoss: false,
-        text: "Crossmoor burns, and the dead swell in the ash. Who bars these streets?"
+        text: "Crossmoor burns in sulfur fog. Even the parish dead march in the ash."
       }
     ],
     boss: [
@@ -1014,21 +1007,14 @@ window.GAME_CUTSCENES = {
         mood: 'omen',
         cameraX: 5400,
         showBoss: true,
-        text: "You trap your own folk behind flames, Haldane! Are you behind this blight?"
+        text: "A bloated plague-fiend wearing a parish cassock! Answer for these dead!"
       },
       {
-        speaker: 'INQUISITOR HALDANE',
+        speaker: 'THE PUSTULE-ABBOT',
         mood: 'confrontation',
         cameraX: 5400,
         showBoss: true,
-        text: "Fire is the only wall left! None enter from the south—and none leave!"
-      },
-      {
-        speaker: 'FATHER JOHNATHAN',
-        mood: 'omen',
-        cameraX: 5400,
-        showBoss: true,
-        text: "Madman! Your streets rot while you guard your own gates!"
+        text: "BEHOLD OUR MASTER'S CAULDRON! CROSSMOOR BOILS FOR THE RISING LEGION!"
       }
     ],
     post: []
@@ -1040,7 +1026,7 @@ window.GAME_CUTSCENES = {
         mood: 'omen',
         cameraX: 0,
         showBoss: false,
-        text: "Corpses choke the Blackwood trails. The border rangers here never stood a chance."
+        text: "The dead grow thicker every mile north... Something darker claims the Blackwood."
       }
     ],
     boss: [
@@ -1049,21 +1035,14 @@ window.GAME_CUTSCENES = {
         mood: 'omen',
         cameraX: 5650,
         showBoss: true,
-        text: "A monstrous beast overran the pass! The wardens here lie slaughtered!"
+        text: "Hell-forged wraith of the moors! Stand clear of the northern road!"
       },
       {
-        speaker: 'MORHOLT',
+        speaker: 'THE ANTLERED WAR-WRAITH',
         mood: 'confrontation',
         cameraX: 5650,
         showBoss: true,
-        text: "RAAARGH! THESE WOODS BELONG TO THE ROT!"
-      },
-      {
-        speaker: 'FATHER JOHNATHAN',
-        mood: 'omen',
-        cameraX: 5650,
-        showBoss: true,
-        text: "By the Cross, you fall like the rest!"
+        text: "NO CROSS SAVES YOU HERE, PREACHER! THESE WOODS BELONG TO THE PIT!"
       }
     ],
     post: []
@@ -1075,7 +1054,7 @@ window.GAME_CUTSCENES = {
         mood: 'omen',
         cameraX: 0,
         showBoss: false,
-        text: "The dead multiply with every mile north... Now heavy armor holds the Firth bridge."
+        text: "Storm-waves lash the Firth Viaduct—and the sea itself breeds nightmares."
       }
     ],
     boss: [
@@ -1084,21 +1063,14 @@ window.GAME_CUTSCENES = {
         mood: 'omen',
         cameraX: 5900,
         showBoss: true,
-        text: "Lower your lance, Hepburn! Let me cross toward Edinburgh!"
+        text: "Out of the deep and onto the bridge?! Nothing keeps me from Edinburgh!"
       },
       {
-        speaker: 'LORD HEPBURN',
+        speaker: 'KRAKEN-MAW',
         mood: 'confrontation',
         cameraX: 5900,
         showBoss: true,
-        text: "You cut down Haldane and push through the blood? You butcher the very men holding the north!"
-      },
-      {
-        speaker: 'FATHER JOHNATHAN',
-        mood: 'omen',
-        cameraX: 5900,
-        showBoss: true,
-        text: "Lies! Every gate on this road hid rot behind it—stand aside!"
+        text: "THE ABYSS WIDENS BENEATH ST. GILES... I WILL DRAG YOU INTO THE BLACK!"
       }
     ],
     post: []
@@ -1110,7 +1082,7 @@ window.GAME_CUTSCENES = {
         mood: 'omen',
         cameraX: 0,
         showBoss: false,
-        text: "Edinburgh drowns in the dead. The city watch has fallen across the Royal Mile."
+        text: "Old Town burns under a blood moon. St. Giles stands right beyond the smoke."
       }
     ],
     boss: [
@@ -1119,21 +1091,14 @@ window.GAME_CUTSCENES = {
         mood: 'omen',
         cameraX: 6170,
         showBoss: true,
-        text: "A stone fiend torn loose over the rooftops! Clear the Royal Mile!"
+        text: "Winged fiend of the spires! Clear the Royal Mile!"
       },
       {
         speaker: 'VAELGOR',
         mood: 'confrontation',
         cameraX: 6170,
         showBoss: true,
-        text: "SKREEE! NONE REACH THE CATHEDRAL ALIVE!"
-      },
-      {
-        speaker: 'FATHER JOHNATHAN',
-        mood: 'omen',
-        cameraX: 6170,
-        showBoss: true,
-        text: "Nothing bars me from St. Giles now!"
+        text: "FLY OR FALL, ZEALOT—HELL'S LEGION ALREADY RINGS YOUR CATHEDRAL!"
       }
     ],
     post: []
@@ -1145,7 +1110,7 @@ window.GAME_CUTSCENES = {
         mood: 'omen',
         cameraX: 0,
         showBoss: false,
-        text: "Cathedral knights bar their own sanctuary? Why lock out the faithful?"
+        text: "Brimstone pours through St. Giles's doors. The heart of this nightmare waits inside."
       }
     ],
     boss: [
@@ -1154,28 +1119,14 @@ window.GAME_CUTSCENES = {
         mood: 'omen',
         cameraX: 6150,
         showBoss: true,
-        text: "Preceptor Callum! Edinburgh burns—open the gates and let me reach the Archbishop!"
+        text: "Hell's own warlord at the altar gates! Step aside—I will shut the Pit!"
       },
       {
-        speaker: 'KNIGHT-PRECEPTOR CALLUM',
+        speaker: 'LORD-GENERAL ABADDON',
         mood: 'confrontation',
         cameraX: 6150,
         showBoss: true,
-        text: "Stand down, priest! We held these doors against half the dead in Scotland—we will not yield them now!"
-      },
-      {
-        speaker: 'FATHER JOHNATHAN',
-        mood: 'omen',
-        cameraX: 6150,
-        showBoss: true,
-        text: "You guard an empty cloister while the city falls! Step aside!"
-      },
-      {
-        speaker: 'KNIGHT-PRECEPTOR CALLUM',
-        mood: 'confrontation',
-        cameraX: 6150,
-        showBoss: true,
-        text: "Open your eyes! We weren't raising the dead—we were holding the line against what stirs BELOW St. Giles!"
+        text: "YOUR FAITH PASSED EVERY TRIAL—NOW STEP DOWN TO THE ARCHBISHOP'S GATE!"
       }
     ],
     post: []
@@ -1187,7 +1138,7 @@ window.GAME_CUTSCENES = {
         mood: 'omen',
         cameraX: 0,
         showBoss: false,
-        text: "Behind Callum's fallen gate, a stair yawns beneath the altar... Who commands the dead from below?"
+        text: "A stair yawns beneath the high altar... Why did that demon name the Archbishop?!"
       }
     ],
     boss: [
@@ -1196,49 +1147,49 @@ window.GAME_CUTSCENES = {
         mood: 'omen',
         cameraX: 6360,
         showBoss: true,
-        text: "Archbishop Malachi?! This ossuary... the dead... ALL of this is yours?!"
+        text: "Archbishop Malachi?! The Gates of Hell... ALL of these monsters spilled from YOUR altar?!"
       },
       {
         speaker: 'ARCHBISHOP MALACHI',
         mood: 'confrontation',
         cameraX: 6360,
         showBoss: true,
-        text: "I loosed the dark from below, yes. Yet Haldane, Hepburn, and Callum's knights still held the realm—and the last Seals on this vault."
+        text: "Half-open, Johnathan. Dark sorcery could push the Gates of Hell no wider."
       },
       {
         speaker: 'ARCHBISHOP MALACHI',
         mood: 'confrontation',
         cameraX: 6360,
         showBoss: true,
-        text: "I needed an unstoppable blade from the outside to annihilate every guardian in my path. You obeyed to the letter."
+        text: "The Pit demanded a pure, unbroken servant of God tested in blood—so I loosed six trials and drew you straight here."
       },
       {
         speaker: 'FATHER JOHNATHAN',
         mood: 'confrontation',
         cameraX: 6360,
         showBoss: true,
-        text: "You unleashed monsters across half a kingdom and left whole parishes to rot—just to wipe out your rivals?!"
+        text: "You unleashed monsters across Scotland and left whole parishes to rot—just to use me?!"
       },
       {
         speaker: 'ARCHBISHOP MALACHI',
         mood: 'confrontation',
         cameraX: 6360,
         showBoss: true,
-        text: "The beasts and ashes on the road were mere smoke from my work. All that mattered was opening this door."
+        text: "The beasts and ashes on the road were mere cinders beneath the work. All that mattered was tearing this Gate wide!"
       },
       {
         speaker: 'FATHER JOHNATHAN',
         mood: 'confrontation',
         cameraX: 6360,
         showBoss: true,
-        text: "Look at what you turned Scotland into for your own selfish will! You'll rule nothing here!"
+        text: "You'd drown the living in Hell for your own selfish will! I'll close that Gate myself!"
       },
       {
         speaker: 'ARCHBISHOP MALACHI',
         mood: 'confrontation',
         cameraX: 6360,
         showBoss: true,
-        text: "Think what you will, Johnathan. None stand left to bar me—now kneel!"
+        text: "Test your faith one last time, boy. Death obeys me tonight—now kneel!"
       }
     ],
     post: [
@@ -1248,7 +1199,7 @@ window.GAME_CUTSCENES = {
         cameraX: 6500,
         showBoss: true,
         bossDefeated: true,
-        text: "It's over. Without his Crozier, the dead sink back into quiet rest."
+        text: "It's done. With his Crozier broken, the Gate seals shut and the dead fall still."
       },
       {
         speaker: 'DEACON MURDOCH',
@@ -1266,7 +1217,7 @@ window.GAME_CUTSCENES = {
         showBoss: true,
         bossDefeated: true,
         showMurdoch: true,
-        text: "Murdoch? Did you serve this madness too?"
+        text: "Murdoch? Did you help him loose Hell upon the shires?"
       },
       {
         speaker: 'DEACON MURDOCH',
@@ -1275,7 +1226,7 @@ window.GAME_CUTSCENES = {
         showBoss: true,
         bossDefeated: true,
         showMurdoch: true,
-        text: "I kept watch by his altar, as he asked. Yet I never wanted this for him—or you."
+        text: "I kept watch by his altar, as he asked. Yet I never wanted this for him—or for you."
       },
       {
         speaker: 'DEACON MURDOCH',
@@ -1284,7 +1235,7 @@ window.GAME_CUTSCENES = {
         showBoss: true,
         bossDefeated: true,
         showMurdoch: true,
-        text: "He wanted no crown, Johnathan. The same fire that took your parents took his wife and young son."
+        text: "He sought no crown in Hell, Johnathan. The same fire that took your parents took his wife and young son."
       },
       {
         speaker: 'DEACON MURDOCH',
@@ -1293,7 +1244,7 @@ window.GAME_CUTSCENES = {
         showBoss: true,
         bossDefeated: true,
         showMurdoch: true,
-        text: "He pulled you from those ashes... and spent twenty years trying to pull them back."
+        text: "He pulled you from those ashes... and spent twenty years trying to tear open death to pull them back."
       },
       {
         speaker: 'DEACON MURDOCH',
