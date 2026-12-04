@@ -362,11 +362,11 @@
     onKeyDown(code) {
       if (this.screenMode === 'title') {
         const count = (this.ui && this.ui.getTitleMenuCount ? this.ui.getTitleMenuCount() : 4) || 4;
-        if (code === 'ArrowUp' || code === 'KeyW') {
+        if (code === 'ArrowUp' || code === 'KeyW' || code === 'ArrowLeft' || code === 'KeyA') {
           this.titleMenuIndex = (this.titleMenuIndex + count - 1) % count;
           if (this.ui && this.ui.syncTitleMenu) this.ui.syncTitleMenu(this.titleMenuIndex);
           SFX.hit();
-        } else if (code === 'ArrowDown' || code === 'KeyS') {
+        } else if (code === 'ArrowDown' || code === 'KeyS' || code === 'ArrowRight' || code === 'KeyD') {
           this.titleMenuIndex = (this.titleMenuIndex + 1) % count;
           if (this.ui && this.ui.syncTitleMenu) this.ui.syncTitleMenu(this.titleMenuIndex);
           SFX.hit();
@@ -1985,13 +1985,6 @@
         this.timeLeft += 45;
         SFX.bossDefeat();
         this.spawnBurst(sb.x, sb.y + sb.height * 0.45, '#fde047', 34);
-        this.floatingTexts.push({
-          x: sb.x,
-          y: Math.min(sb.y, GROUND_Y - 70),
-          text: 'GUARDIAN SLAIN! +45s',
-          color: '#fde047',
-          life: 2.2
-        });
         const rewardKind =
           this.player.armor !== 'golden'
             ? 'health'
@@ -2331,7 +2324,7 @@
 
       // Menu, Cutscene, Map, Pause & Prompt navigation
       if (this.screenMode === 'title') {
-        const menuDir = res.up ? -1 : res.down ? 1 : 0;
+        const menuDir = (res.up || res.left) ? -1 : (res.down || res.right) ? 1 : 0;
         if (menuDir !== 0 && menuDir !== this.prevPadMenuDir) {
           this.onKeyDown(menuDir < 0 ? 'ArrowUp' : 'ArrowDown');
         }
@@ -2928,8 +2921,6 @@
       if (!this.inTraining && !this.bossActive && this.subBoss && !this.subBossActive && !this.subBossDefeated && p.x >= (lvl.checkpointX || 3600) - 460) {
         this.subBossActive = true;
         this.enemies = this.enemies.filter((en) => en.x < (lvl.checkpointX || 3600) - 580 || en.x > (lvl.checkpointX || 3600) + 140);
-        this.bannerTitle = `Midpoint Guardian: ${this.subBoss.name}`;
-        this.bannerTimer = 2.2;
         SFX.bellToll(220);
       }
 
@@ -2938,25 +2929,11 @@
           this.furthestCheckpointX = lvl.checkpointX;
           SFX.bellToll(392);
           this.spawnBurst(lvl.checkpointX, GROUND_Y - 28, '#34d399', 16);
-          this.floatingTexts.push({
-            x: lvl.checkpointX,
-            y: GROUND_Y - 56,
-            text: 'MIDPOINT CHECKPOINT',
-            color: '#34d399',
-            life: 1.8
-          });
         }
         if (lvl.bossCheckpointX && p.x >= lvl.bossCheckpointX && (this.furthestCheckpointX || 90) < lvl.bossCheckpointX) {
           this.furthestCheckpointX = lvl.bossCheckpointX;
           SFX.bellToll(440);
           this.spawnBurst(lvl.bossCheckpointX, GROUND_Y - 28, '#fde047', 18);
-          this.floatingTexts.push({
-            x: lvl.bossCheckpointX,
-            y: GROUND_Y - 56,
-            text: 'SANCTUARY CHECKPOINT',
-            color: '#fde047',
-            life: 1.8
-          });
         }
       }
       if (!this.inTraining && !this.bossActive && p.x >= lvl.bossArenaX) {
@@ -4509,32 +4486,138 @@
 
     renderTitleBackdrop(ctx) {
       const lvl = window.GAME_LEVELS[0];
-      const camX = (this.elapsed * 22) % 900;
-      window.SpriteRenderer.drawParallaxBackground(ctx, W, H, camX, lvl, this.elapsed, this.platforms || lvl.platforms);
+      const t = this.elapsed;
+      const cycle = 11.5;
+      const p = (t % cycle) / cycle;
+
+      // Option 2 Attract Mode: hero runs Stage 1 (0..1160px), leaps pit at x=730..802, and slays zombies on solid ground
+      const heroX = 120 + p * 1040;
+      const camX = Math.round(Math.max(0, heroX - 210));
+      let heroY = GROUND_Y - 48;
+      let jumping = false;
+      let doubleJumped = false;
+      let heroVy = 0;
+
+      if (heroX >= 690 && heroX <= 835) {
+        jumping = true;
+        const jp = (heroX - 690) / 145;
+        doubleJumped = jp > 0.45;
+        heroVy = jp < 0.5 ? -180 : 120;
+        heroY -= Math.sin(jp * Math.PI) * 96;
+      }
+
+      const throwingFirst = p >= 0.22 && p <= 0.24;
+      const throwingSecond = p >= 0.70 && p <= 0.72;
+      const isThrowing = !jumping && (throwingFirst || throwingSecond);
+
+      window.SpriteRenderer.drawParallaxBackground(ctx, W, H, camX, lvl, t, lvl.platforms, lvl.pits);
       ctx.save();
       ctx.translate(-camX, 0);
+
+      // Encounter 1 & 2: zombies stay strictly on solid ground (left or right of the x=730..802 pit)
+      const z1Arch = lvl.enemies[0];
+      if (p < 0.288) {
+        const z1X = 650 - p * 340;
+        window.SpriteRenderer.drawEnemy(
+          ctx,
+          { ...z1Arch, x: z1X, y: GROUND_Y - z1Arch.height, dir: -1, frame: 0.1 },
+          1,
+          t
+        );
+      } else if (p < 0.34) {
+        const sp = (p - 0.288) / 0.052;
+        ctx.fillStyle = '#90e0ef';
+        ctx.globalAlpha = 1 - sp;
+        for (let i = 0; i < 6; i++) {
+          const ang = (Math.PI * 2 * i) / 6;
+          ctx.fillRect(552 + Math.cos(ang) * sp * 22, GROUND_Y - 24 + Math.sin(ang) * sp * 22, 3, 3);
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      const z2Arch = lvl.enemies[1] || lvl.enemies[0];
+      if (p >= 0.54 && p < 0.765) {
+        const z2X = 1120 - (p - 0.54) * cycle * 30;
+        window.SpriteRenderer.drawEnemy(
+          ctx,
+          { ...z2Arch, x: z2X, y: GROUND_Y - z2Arch.height, dir: -1, frame: 0.45 },
+          1,
+          t
+        );
+      } else if (p >= 0.765 && p < 0.82) {
+        const sp = (p - 0.765) / 0.055;
+        ctx.fillStyle = '#90e0ef';
+        ctx.globalAlpha = 1 - sp;
+        for (let i = 0; i < 6; i++) {
+          const ang = (Math.PI * 2 * i) / 6;
+          ctx.fillRect(1042 + Math.cos(ang) * sp * 22, GROUND_Y - 24 + Math.sin(ang) * sp * 22, 3, 3);
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      // Swooping night crow across the moonlit sky
+      const crowArch = lvl.enemies.find((e) => e.behavior === 'swoop') || lvl.enemies[lvl.enemies.length - 1];
+      if (crowArch) {
+        const crowX = camX + 840 - ((t * 78) % 980);
+        const crowY = 148 + Math.sin(t * 3.4) * 20;
+        window.SpriteRenderer.drawEnemy(
+          ctx,
+          { ...crowArch, x: crowX, y: crowY, dir: -1, frame: 0.25 },
+          1,
+          t
+        );
+      }
+
+      // Spinning crucifix throws anchored to launch position so they cleanly intercept each zombie
+      if (p >= 0.22 && p < 0.288) {
+        const dtProj = (p - 0.22) * cycle;
+        const launchX = 120 + 0.22 * 1040 + 16;
+        window.SpriteRenderer.drawProjectile(
+          ctx,
+          { weapon: 'crucifix', x: launchX + dtProj * 240, y: GROUND_Y - 28, vx: 240, vy: 0 },
+          t
+        );
+      } else if (p >= 0.70 && p < 0.765) {
+        const dtProj = (p - 0.70) * cycle;
+        const launchX = 120 + 0.70 * 1040 + 16;
+        window.SpriteRenderer.drawProjectile(
+          ctx,
+          { weapon: 'crucifix', x: launchX + dtProj * 240, y: GROUND_Y - 28, vx: 240, vy: 0 },
+          t
+        );
+      }
+
       window.SpriteRenderer.drawJohnathan(
         ctx,
         {
-          x: camX + 185,
-          y: GROUND_Y - 48,
+          x: heroX,
+          y: heroY,
           dir: 1,
+          vy: heroVy,
+          onGround: !jumping,
+          doubleJumped,
           hero: this.options.hero || 'johnathan',
           armor: this.options.armor || 'iron',
-          state: 'idle',
+          weapon: 'crucifix',
+          fireCooldown: isThrowing ? 0.16 : 0,
+          state: doubleJumped ? 'doublejump' : jumping ? 'jump' : isThrowing ? 'attack' : 'walk',
           aim: 'right',
-          moving: false
+          moving: !jumping
         },
-        this.elapsed
+        t
       );
-      window.SpriteRenderer.drawEnemy(
-        ctx,
-        { ...lvl.enemies[0], x: camX + 610, y: GROUND_Y - lvl.enemies[0].height, dir: -1 },
-        1,
-        this.elapsed
-      );
+
       ctx.restore();
-      window.SpriteRenderer.drawForegroundWeather(ctx, W, H, camX, lvl, this.elapsed);
+      window.SpriteRenderer.drawForegroundWeather(ctx, W, H, camX, lvl, t);
+
+      // Gentle crossfade veil at attract-loop wrap so restarting at x=120 feels seamless
+      const seamFade = p < 0.04 ? 1 - p / 0.04 : p > 0.96 ? (p - 0.96) / 0.04 : 0;
+      if (seamFade > 0.01) {
+        ctx.save();
+        ctx.fillStyle = `rgba(4, 6, 14, ${(seamFade * 0.85).toFixed(3)})`;
+        ctx.fillRect(0, 0, W, H);
+        ctx.restore();
+      }
     }
 
     drawMurdochSprite(ctx, mx, my, alpha = 1) {

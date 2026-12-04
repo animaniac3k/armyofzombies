@@ -767,18 +767,17 @@ window.SpriteRenderer = (() => {
       if (e.behavior === 'ground_grab' && e.grabState === 'warn') {
         ctx.save();
         ctx.fillStyle = '#fb7185';
-        ctx.globalAlpha = 0.55 + 0.45 * Math.sin(t * 28);
-        ctx.fillRect(e.x - 14, GROUND_Y - 4, 28, 4);
+        ctx.globalAlpha = 0.45 + 0.35 * Math.sin(t * 28);
+        ctx.fillRect(e.x - 8, GROUND_Y - 2, 16, 2);
         ctx.restore();
       } else if (e.behavior === 'ground_grab' && e.grabState === 'grabbing') {
         ctx.save();
-        ctx.imageSmoothingEnabled = true;
-        ctx.font = 'bold 10px "Crimson Pro", Georgia, serif';
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#020617';
-        ctx.fillText('STRIKE!', e.x + 1, e.y - 43);
-        ctx.fillStyle = '#fde047';
-        ctx.fillText('STRIKE!', e.x, e.y - 44);
+        ctx.strokeStyle = '#fb7185';
+        ctx.lineWidth = 1.5;
+        ctx.globalAlpha = 0.45 + 0.35 * Math.sin(t * 24);
+        ctx.beginPath();
+        ctx.arc(e.x, GROUND_Y - 14, 13 + Math.sin(t * 18) * 2, Math.PI, 0);
+        ctx.stroke();
         ctx.restore();
       }
       if (e.telegraphTimer > 0) {

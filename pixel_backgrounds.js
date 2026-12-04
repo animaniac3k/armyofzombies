@@ -927,134 +927,199 @@ window.PixelBackgrounds = (() => {
   }
 
   const ACT2_SKY_GLAZE = {
-    1: 'rgba(13, 148, 136, 0.28)',
-    2: 'rgba(234, 88, 12, 0.28)',
-    3: 'rgba(16, 185, 129, 0.24)',
-    4: 'rgba(30, 58, 138, 0.34)',
-    5: 'rgba(190, 18, 60, 0.30)',
-    6: 'rgba(217, 119, 6, 0.24)',
-    7: 'rgba(126, 34, 206, 0.28)'
+    1: 'rgba(2, 6, 18, 0.34)',
+    2: 'rgba(10, 3, 3, 0.34)',
+    3: 'rgba(2, 10, 7, 0.36)',
+    4: 'rgba(3, 8, 22, 0.38)',
+    5: 'rgba(14, 3, 8, 0.36)',
+    6: 'rgba(3, 6, 18, 0.36)',
+    7: 'rgba(2, 4, 10, 0.42)'
   };
 
   function buildAct2MidLayer(levelId) {
     const { c, ctx: mg } = makeCanvas(LAYER_W, LAYER_H);
+    const base = GROUND_Y;
     if (levelId === 1) {
-      // Stage I Act 2: Collapsed Abbey Crypt Vaults & Spiked Iron Mausoleums
-      for (let x = 20; x < LAYER_W; x += 200) {
-        drawSmoothStonePlane(mg, x, 130, 44, GROUND_Y - 130, '#1e293b', '#0f172a', '#475569', x + 3);
-        drawSmoothStonePlane(mg, x + 116, 130, 44, GROUND_Y - 130, '#1e293b', '#0f172a', '#475569', x + 7);
-        mg.fillStyle = '#0f172a';
-        mg.fillRect(x - 4, 122, 168, 14);
-        mg.fillStyle = '#334155';
-        mg.fillRect(x, 124, 160, 4);
-        // Wrought-iron gate bars & cyan crypt niche glow
-        mg.fillStyle = 'rgba(45, 212, 191, 0.16)';
-        mg.fillRect(x + 48, 148, 64, 150);
-        mg.fillStyle = '#090d16';
-        for (let bx = x + 52; bx <= x + 108; bx += 14) {
-          mg.fillRect(bx, 136, 4, GROUND_Y - 136);
-          mg.fillRect(bx - 1, 132, 6, 4);
-        }
-        mg.fillStyle = '#334155';
-        mg.fillRect(x + 44, 232, 72, 6);
+      // Stage I Act 2: Overgrown Back-Acre of St. Cuthbert's Kirk (same small parish scale, darker/bleaker)
+      // Low dry-stone churchyard boundary wall with gaps & moss
+      for (let x = 10; x < LAYER_W; x += 260) {
+        drawSmoothStonePlane(mg, x, base - 44, 165, 44, '#0c1629', '#070e1c', '#1c3154', x + 5);
+        drawMossTufts(mg, x, base - 44, 165, x + 9);
       }
+      // Gnarled leafless dead churchyard oaks (replacing live yews at ~same scale)
+      [145, 495, 730].forEach((tx, idx) => {
+        mg.fillStyle = '#070e1a';
+        mg.fillRect(tx - 8, base - 142 - (idx % 2) * 16, 16, 142 + (idx % 2) * 16);
+        mg.fillRect(tx - 34, base - 118, 28, 6);
+        mg.fillRect(tx + 6, base - 130, 32, 6);
+        mg.fillRect(tx - 44, base - 134, 14, 16);
+        mg.fillRect(tx + 30, base - 148, 14, 18);
+        mg.fillStyle = '#13223b';
+        mg.fillRect(tx - 6, base - 136, 4, 130);
+      });
+      // Small weathered stone parish sexton-shed / lych-ossuary (kept low so distant kirk dominates)
+      const sx = 285;
+      drawSmoothStonePlane(mg, sx, base - 84, 96, 84, '#0e192d', '#08101f', '#1f365c', 21);
+      mg.fillStyle = '#122038';
+      mg.beginPath();
+      mg.moveTo(sx - 6, base - 84);
+      mg.lineTo(sx + 48, base - 114);
+      mg.lineTo(sx + 102, base - 84);
+      mg.closePath();
+      mg.fill();
+      mg.fillStyle = '#04070e';
+      mg.fillRect(sx + 34, base - 52, 28, 52);
+      // Crooked wrought-iron parish crosses
+      [215, 625].forEach((cx) => {
+        mg.fillStyle = '#0a1220';
+        mg.fillRect(cx - 2, base - 58, 4, 58);
+        mg.fillRect(cx - 12, base - 46, 24, 4);
+      });
+      const veil = mg.createLinearGradient(0, base - 120, 0, base);
+      veil.addColorStop(0, 'rgba(7, 14, 28, 0)');
+      veil.addColorStop(1, 'rgba(7, 14, 28, 0.48)');
+      mg.fillStyle = veil;
+      mg.fillRect(0, base - 120, LAYER_W, 120);
     } else if (levelId === 2) {
-      // Stage II Act 2: Quarantine Gallows, Charred Barricades & Glowing Pyre Stacks
-      for (let x = 24; x < LAYER_W; x += 200) {
-        // Timber gallows post & crossbeam
-        mg.fillStyle = '#290d05';
-        mg.fillRect(x + 14, 134, 12, GROUND_Y - 134);
-        mg.fillRect(x + 14, 134, 72, 10);
-        mg.fillRect(x + 26, 144, 6, 18);
-        mg.fillStyle = '#78350f';
-        mg.fillRect(x + 68, 144, 2, 34);
-        // Stacked quarantine pyre & orange ember glow
-        mg.fillStyle = '#1c0a06';
-        mg.fillRect(x + 102, GROUND_Y - 46, 64, 46);
-        mg.fillStyle = '#7c2d12';
-        mg.fillRect(x + 108, GROUND_Y - 38, 52, 8);
-        mg.fillRect(x + 112, GROUND_Y - 50, 44, 8);
-        mg.fillStyle = '#f97316';
-        mg.fillRect(x + 122, GROUND_Y - 30, 24, 14);
-        mg.fillStyle = '#fde047';
-        mg.fillRect(x + 128, GROUND_Y - 26, 12, 8);
+      // Stage II Act 2: Gutted Burned-Out Cottages & Broken Plague Carts (hamlet scale, darker soot)
+      for (let x = 22; x < LAYER_W; x += 200) {
+        // Charred cottage masonry shell & exposed blackened roof rafters
+        mg.fillStyle = '#1a0b09';
+        mg.fillRect(x, base - 94, 98, 94);
+        mg.fillStyle = '#29120f';
+        mg.fillRect(x + 4, base - 90, 90, 4);
+        // Broken jagged chimney & exposed rafter beams
+        mg.fillStyle = '#140807';
+        mg.fillRect(x + 12, base - 134, 18, 40);
+        mg.fillRect(x + 28, base - 120, 5, 26);
+        mg.fillRect(x + 52, base - 126, 5, 32);
+        mg.fillRect(x + 76, base - 116, 5, 22);
+        // Dark hollow doorway & dim ember bed
+        mg.fillStyle = '#090303';
+        mg.fillRect(x + 36, base - 44, 24, 44);
+        mg.fillStyle = '#9a3412';
+        mg.fillRect(x + 42, base - 10, 12, 6);
+        mg.fillStyle = '#ea580c';
+        mg.fillRect(x + 45, base - 8, 6, 3);
+        // Broken plague-cart & barrel silhouette between cottages
+        mg.fillStyle = '#240f0b';
+        mg.fillRect(x + 118, base - 26, 46, 12);
+        mg.fillRect(x + 126, base - 18, 12, 18);
+        mg.fillRect(x + 148, base - 16, 10, 16);
       }
     } else if (levelId === 3) {
-      // Stage III Act 2: Deep Cursed Bog Deadwood & Glowing Rune Standing Cairns
-      for (let x = 18; x < LAYER_W; x += 200) {
-        // Twisted gnarled bog-tree
-        mg.fillStyle = '#071a15';
-        mg.fillRect(x + 16, 86, 22, GROUND_Y - 86);
-        mg.fillRect(x + 4, 126, 48, 10);
-        mg.fillRect(x + 26, 102, 42, 8);
-        // Standing mossy cairn monolith with emerald rune
-        drawSmoothStonePlane(mg, x + 104, 152, 42, GROUND_Y - 152, '#14332a', '#061a14', '#34d399', x + 11);
-        mg.fillStyle = '#69f0ae';
-        mg.fillRect(x + 122, 174, 6, 48);
-        mg.fillRect(x + 114, 190, 22, 6);
-        mg.fillRect(x + 116, 206, 18, 4);
+      // Stage III Act 2: Deeper Gnarled Deadwood Pines, Briars & Low Mossy Cairn Stones
+      for (let x = 0; x < LAYER_W; x += 160) {
+        // Dark twisted deadwood trunk & jagged branches
+        mg.fillStyle = '#05120d';
+        mg.fillRect(x + 18, base - 182, 20, 182);
+        mg.fillRect(x + 2, base - 140, 34, 8);
+        mg.fillRect(x + 28, base - 156, 38, 7);
+        mg.fillRect(x + 6, base - 108, 28, 6);
+        // Low briar thicket & weathered mossy standing stone
+        mg.fillStyle = '#081c15';
+        mg.fillRect(x + 58, base - 34, 88, 34);
+        drawSmoothStonePlane(mg, x + 86, base - 88, 32, 88, '#0c241b', '#05120d', '#1c4a39', x + 13);
+        mg.fillStyle = '#1e523f';
+        mg.fillRect(x + 100, base - 72, 4, 24);
+        mg.fillRect(x + 94, base - 64, 16, 4);
       }
     } else if (levelId === 4) {
-      // Stage IV Act 2: Shattered Sea-Keep Battlements & Cannon Embrasures
-      for (let x = 0; x < LAYER_W; x += 200) {
-        drawSmoothStonePlane(mg, x + 10, 140, 180, GROUND_Y - 140, '#172554', '#0b132b', '#60a5fa', x + 5);
-        // Crenellations
-        for (let cx = x + 14; cx < x + 180; cx += 38) {
-          mg.fillStyle = '#1e3a8a';
-          mg.fillRect(cx, 120, 22, 20);
+      // Stage IV Act 2: Storm-Wrecked Outer Viaduct Spans & Snapped Ship-Masts
+      mg.fillStyle = '#0d182b';
+      mg.fillRect(0, 208, LAYER_W, 20);
+      for (let bx = 0; bx < LAYER_W; bx += 36) {
+        if ((bx / 36) % 3 !== 1) {
+          mg.fillStyle = '#162742';
+          mg.fillRect(bx, 198, 16, 10);
         }
-        // Dark arched sea-keep embrasure
-        mg.fillStyle = '#050b18';
-        mg.fillRect(x + 74, 198, 52, 92);
-        mg.fillStyle = '#38bdf8';
-        mg.fillRect(x + 96, 212, 8, 22);
+      }
+      for (let x = 0; x < LAYER_W; x += 160) {
+        mg.fillStyle = '#0d182b';
+        mg.fillRect(x, 228, 32, base - 228);
+        mg.fillStyle = '#162742';
+        mg.fillRect(x + 4, 232, 24, base - 236);
+        // Snapped sunken ship-mast & rigging silhouette behind viaduct arches
+        mg.fillStyle = '#08101f';
+        mg.fillRect(x + 88, 138, 6, base - 138);
+        mg.fillRect(x + 62, 168, 56, 4);
+        mg.fillRect(x + 70, 198, 42, 3);
       }
     } else if (levelId === 5) {
-      // Stage V Act 2: Ruined Blood-Moon Belfry Towers & Bronze Bells
-      for (let x = 20; x < LAYER_W; x += 200) {
-        drawSmoothStonePlane(mg, x + 12, 84, 136, GROUND_Y - 84, '#3b1521', '#1a080e', '#fb7185', x + 9);
-        // Tall belfry arch cutout
-        mg.fillStyle = '#14060b';
-        mg.fillRect(x + 48, 128, 64, 118);
-        mg.fillStyle = '#b45309';
-        mg.fillRect(x + 76, 128, 8, 26);
-        mg.fillStyle = '#f59e0b';
-        mg.fillRect(x + 62, 154, 36, 34);
-        mg.fillStyle = '#fde047';
-        mg.fillRect(x + 58, 188, 44, 6);
+      // Stage V Act 2: Darker Smoke-Blackened Old Town Closes & Boarded Wynd Archways
+      for (let x = 0; x < LAYER_W; x += 160) {
+        mg.fillStyle = '#1b0b10';
+        mg.fillRect(x + 8, base - 156, 128, 156);
+        mg.fillStyle = '#12060a';
+        mg.beginPath();
+        mg.moveTo(x + 4, base - 156);
+        mg.lineTo(x + 72, base - 204);
+        mg.lineTo(x + 140, base - 156);
+        mg.closePath();
+        mg.fill();
+        // Tall crooked chimney
+        mg.fillStyle = '#14080b';
+        mg.fillRect(x + 22, base - 224, 14, 42);
+        // Boarded dark windows (only faint dim ember crack)
+        mg.fillStyle = '#090305';
+        mg.fillRect(x + 32, base - 122, 18, 22);
+        mg.fillRect(x + 88, base - 122, 18, 22);
+        mg.fillStyle = '#7c2d12';
+        mg.fillRect(x + 34, base - 114, 14, 3);
+        // Dark pend archway
+        mg.fillStyle = '#060204';
+        mg.fillRect(x + 56, base - 48, 30, 48);
       }
     } else if (levelId === 6) {
-      // Stage VI Act 2: Inner St. Giles Cathedral Nave & Tall Stained-Glass Lancets
-      for (let x = 0; x < LAYER_W; x += 200) {
-        drawSmoothStonePlane(mg, x + 12, 64, 36, GROUND_Y - 64, '#1e293b', '#0f172a', '#94a3b8', x + 13);
-        drawSmoothStonePlane(mg, x + 152, 64, 36, GROUND_Y - 64, '#1e293b', '#0f172a', '#94a3b8', x + 19);
-        // Stained-glass lancet triptych
-        const cols = ['#38bdf8', '#fbbf24', '#f43f5e'];
-        for (let wIdx = 0; wIdx < 3; wIdx++) {
-          const wx = x + 60 + wIdx * 28;
-          mg.fillStyle = '#090d16';
-          mg.fillRect(wx - 2, 108, 22, 144);
-          mg.fillStyle = cols[wIdx];
-          mg.globalAlpha = 0.55;
-          mg.fillRect(wx, 112, 18, 136);
-          mg.globalAlpha = 1;
+      // Stage VI Act 2: Shadowed Inner Bell-Cloister & Wrought-Iron Sanctuary Gates
+      for (let x = 0; x < LAYER_W; x += 160) {
+        mg.fillStyle = '#0d162b';
+        mg.fillRect(x, 78, 32, base - 78);
+        mg.fillStyle = '#152342';
+        mg.fillRect(x + 4, 82, 24, base - 86);
+        mg.strokeStyle = '#121f3b';
+        mg.lineWidth = 10;
+        mg.beginPath();
+        mg.arc(x + 80, 128, 66, Math.PI, 0);
+        mg.stroke();
+        // Hanging dark bronze sanctuary bell inside arch
+        mg.fillStyle = '#09101f';
+        mg.fillRect(x + 78, 64, 4, 26);
+        mg.fillStyle = '#47361d';
+        mg.fillRect(x + 70, 90, 20, 18);
+        mg.fillStyle = '#785a2c';
+        mg.fillRect(x + 68, 108, 24, 4);
+        // Tall spiked iron sanctuary gate bars
+        mg.fillStyle = '#050914';
+        for (let bx = x + 36; bx < x + 150; bx += 14) {
+          mg.fillRect(bx, base - 94, 3, 94);
+          mg.fillRect(bx - 1, base - 98, 5, 4);
         }
+        mg.fillRect(x + 32, base - 58, 126, 4);
       }
     } else {
-      // Stage VII Act 2: Abyssal Flesh-and-Bone Cathedral Vaults
-      for (let x = 16; x < LAYER_W; x += 200) {
-        mg.fillStyle = '#1b3b2f';
-        mg.fillRect(x + 12, 56, 38, GROUND_Y - 56);
-        mg.fillRect(x + 130, 56, 38, GROUND_Y - 56);
-        // Bone-ribbed arch & glowing emerald ossuary altar
-        mg.fillStyle = '#cbd5e1';
-        mg.fillRect(x + 24, 72, 128, 10);
-        mg.fillRect(x + 42, 92, 92, 8);
-        mg.fillStyle = 'rgba(0, 230, 118, 0.28)';
-        mg.fillRect(x + 56, 152, 64, 150);
-        mg.fillStyle = '#00e676';
-        mg.fillRect(x + 80, 192, 16, 62);
-        mg.fillRect(x + 68, 210, 40, 12);
+      // Stage VII Act 2: Deeper Claustrophobic Ossuary Vault & Bone-Ribbed Niches
+      for (let x = 0; x < LAYER_W; x += 160) {
+        mg.fillStyle = '#081410';
+        mg.fillRect(x, 52, 36, base - 52);
+        mg.fillStyle = '#0d211a';
+        mg.fillRect(x + 4, 56, 28, base - 62);
+        // Heavy jagged cavern rib arch
+        mg.strokeStyle = '#0b1c16';
+        mg.lineWidth = 12;
+        mg.beginPath();
+        mg.arc(x + 80, 114, 62, Math.PI, 0);
+        mg.stroke();
+        // Deep shadowed skull-niche & subtle dim emerald pinpricks
+        mg.fillStyle = '#040a08';
+        mg.fillRect(x + 52, 146, 56, 130);
+        mg.fillStyle = '#64748b';
+        for (let sy = 158; sy < 252; sy += 22) {
+          mg.fillRect(x + 62, sy, 8, 8);
+          mg.fillRect(x + 86, sy, 8, 8);
+        }
+        mg.fillStyle = 'rgba(0, 230, 118, 0.14)';
+        mg.fillRect(x + 76, 282, 8, 16);
       }
     }
     return c;
@@ -1294,20 +1359,20 @@ window.PixelBackgrounds = (() => {
     const zb = getZoneBlend(camX, w, level);
     if (zb > 0.25) {
       drawOrganicParticles(ctx, w, h, camX, t, {
-        count: 14,
+        count: 10,
         seed: 199,
         parallax: 0.62,
-        vxBase: -10,
-        vxVar: 12,
-        vyBase: -24,
-        vyVar: 14,
-        swayAmp: 22,
-        swayFreq: 1.6,
-        topY: 80,
+        vxBase: -12,
+        vxVar: 10,
+        vyBase: -14,
+        vyVar: 10,
+        swayAmp: 18,
+        swayFreq: 1.4,
+        topY: 120,
         bottomY: GROUND_Y - 10,
-        colors: ['#2dd4bf', '#99f6e4'],
-        sizes: [[2, 2], [3, 2]],
-        alpha: 0.6 * zb
+        colors: ['rgba(15, 23, 42, 0.55)', 'rgba(30, 58, 95, 0.45)'],
+        sizes: [[4, 2], [6, 3]],
+        alpha: 0.55 * zb
       });
     }
     ctx.restore();
@@ -3177,20 +3242,20 @@ window.PixelBackgrounds = (() => {
     const zb = getZoneBlend(camX, w, level);
     if (zb > 0.25) {
       drawOrganicParticles(ctx, w, h, camX, t, {
-        count: 14,
+        count: 12,
         seed: 700 + (level.id || 2) * 19,
         parallax: 0.6,
-        vxBase: level.id === 4 ? -120 : -8,
+        vxBase: level.id === 4 ? -150 : -14,
         vxVar: 16,
-        vyBase: level.id === 4 ? 380 : -28,
-        vyVar: 18,
-        swayAmp: 16,
-        swayFreq: 1.8,
+        vyBase: level.id === 4 ? 420 : 18,
+        vyVar: 14,
+        swayAmp: 14,
+        swayFreq: 1.6,
         topY: 40,
         bottomY: GROUND_Y - 8,
-        colors: [level.palette?.accentColor || '#fde047', '#ffffff'],
-        sizes: [[2, 2], [2, 1]],
-        alpha: 0.62 * zb
+        colors: level.id === 4 ? ['rgba(148, 163, 184, 0.42)', 'rgba(100, 116, 139, 0.35)'] : ['rgba(15, 23, 42, 0.52)', 'rgba(51, 65, 85, 0.42)'],
+        sizes: level.id === 4 ? [[1, 8], [2, 10]] : [[2, 2], [3, 2]],
+        alpha: 0.52 * zb
       });
     }
     ctx.restore();

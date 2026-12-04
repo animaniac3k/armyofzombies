@@ -1907,51 +1907,77 @@ window.PixelSprites = (() => {
   }
 
   function buildGroundGrabFrame(frameIdx, P = {}) {
-    const { c, ctx: g } = makeCanvas(40, 36);
+    const { c, ctx: g } = makeCanvas(34, 34);
     const soilDark = P.soilDark || '#1e1b18';
     const soilLight = P.soilLight || '#44403c';
     const boneDark = P.boneDark || '#94a3b8';
     const boneLight = P.boneLight || '#e2e8f0';
     const glow = P.glow || '#4dd0e1';
 
-    // Cracked grave mound at base (y = 26..33)
-    rect(g, 6, 28, 28, 6, soilDark);
-    rect(g, 9, 26, 22, 4, soilLight);
-    px(g, 14, 27, glow);
-    px(g, 24, 27, glow);
-
     if (frameIdx === 0) {
-      // Lurking fingertips barely peeking out
-      rect(g, 13, 23, 2, 4, boneDark);
-      rect(g, 23, 23, 2, 4, boneDark);
-      px(g, 13, 22, boneLight);
-      px(g, 23, 22, boneLight);
-    } else if (frameIdx <= 2) {
-      // Emerging twin forearms & spread claws
-      const rise = frameIdx === 1 ? 6 : 12;
-      rect(g, 11, 26 - rise, 4, rise + 2, boneDark);
-      rect(g, 24, 26 - rise, 4, rise + 2, boneDark);
-      rect(g, 10, 23 - rise, 2, 4, boneLight);
-      rect(g, 14, 22 - rise, 2, 5, boneLight);
-      rect(g, 23, 22 - rise, 2, 5, boneLight);
-      rect(g, 27, 23 - rise, 2, 4, boneLight);
-    } else {
-      // Full gripping claws lunging & clenching
-      const clench = frameIdx === 4 ? 1 : frameIdx === 5 ? -1 : 0;
-      rect(g, 10 + clench, 10, 5, 18, boneDark);
-      rect(g, 11 + clench, 11, 3, 15, boneLight);
-      rect(g, 24 - clench, 10, 5, 18, boneDark);
-      rect(g, 25 - clench, 11, 3, 15, boneLight);
-      // Curved grasping fingers + eerie energy veins
-      rect(g, 8 + clench, 5, 3, 6, boneLight);
-      rect(g, 12 + clench, 4, 2, 7, boneLight);
-      rect(g, 15 + clench, 7, 2, 5, boneDark);
-      rect(g, 22 - clench, 7, 2, 5, boneDark);
-      rect(g, 25 - clench, 4, 2, 7, boneLight);
-      rect(g, 28 - clench, 5, 3, 6, boneLight);
-      px(g, 12 + clench, 15, glow);
-      px(g, 26 - clench, 15, glow);
+      // Nearly hidden in the ground seam: faint earth fissure + single knuckle/fingertip peeking
+      px(g, 12, 33, soilDark);
+      px(g, 13, 32, soilLight);
+      rect(g, 15, 31, 2, 3, boneDark);
+      px(g, 16, 30, boneLight);
+      px(g, 19, 32, soilDark);
+      px(g, 20, 33, soilLight);
+      return addOutline(c);
     }
+
+    if (frameIdx <= 2) {
+      // Single hand pushing upward directly out of the earth seam (no base plate)
+      const rise = frameIdx === 1 ? 8 : 16;
+      const wy = 34 - rise;
+      // Forearm/wrist rooted into bottom edge (y = 33)
+      rect(g, 14, wy + 5, 6, rise - 5, boneDark);
+      rect(g, 15, wy + 5, 3, rise - 5, boneLight);
+      // Palm & curled emerging fingers
+      rect(g, 12, wy + 2, 9, 4, boneDark);
+      rect(g, 13, wy + 2, 6, 3, boneLight);
+      rect(g, 11, wy, 2, 3, boneLight);
+      rect(g, 14, wy - 2, 2, 4, boneLight);
+      rect(g, 17, wy - 2, 2, 4, boneLight);
+      rect(g, 20, wy, 2, 3, boneDark);
+      // Scattered loose earth crumbs kicked aside
+      px(g, 10, 32, soilLight);
+      px(g, 11, 33, soilDark);
+      px(g, 22, 32, soilLight);
+      px(g, 23, 33, soilDark);
+      return addOutline(c);
+    }
+
+    // Frames 3-5: Single natural articulated skeletal/root hand reaching up & clenching
+    const clench = frameIdx === 4 ? -1 : frameIdx === 5 ? 1 : 0;
+    const tilt = frameIdx === 5 ? 1 : 0;
+    // Forearm & wrist emerging cleanly through the floor seam (y = 20..33)
+    rect(g, 14, 21, 6, 13, boneDark);
+    rect(g, 15, 21, 3, 13, boneLight);
+    px(g, 16, 26, glow);
+    // Broadened palm & thumb on left
+    rect(g, 12 + tilt, 14, 10, 8, boneDark);
+    rect(g, 13 + tilt, 15, 7, 6, boneLight);
+    // Articulated thumb reaching left/up
+    rect(g, 9 + tilt + clench, 15, 4, 3, boneDark);
+    rect(g, 8 + tilt + clench, 12, 3, 4, boneLight);
+    // Four natural curved fingers (varied lengths + clenched curl)
+    // Index
+    rect(g, 12 + tilt, 7 - clench, 2, 8, boneLight);
+    px(g, 11 + tilt, 6 - clench, boneLight);
+    // Middle (tallest)
+    rect(g, 15 + tilt, 5 - clench, 2, 10, boneLight);
+    px(g, 15 + tilt, 4 - clench, '#ffffff');
+    // Ring
+    rect(g, 18 + tilt, 7 - clench, 2, 8, boneLight);
+    px(g, 19 + tilt, 6 - clench, boneDark);
+    // Little finger
+    rect(g, 21 + tilt, 10 - clench, 2, 6, boneDark);
+    px(g, 22 + tilt, 9 - clench, boneLight);
+    // Tiny scattered soil flecks right around the wrist seam
+    px(g, 11, 32, soilLight);
+    px(g, 12, 33, soilDark);
+    px(g, 21, 33, soilDark);
+    px(g, 22, 32, soilLight);
     return addOutline(c);
   }
 
@@ -2355,7 +2381,8 @@ window.PixelSprites = (() => {
       idx = seq[Math.abs(Math.floor(tt * 5 + (e.frame || 0) * 6)) % seq.length];
     }
     // Render HD pixel art at 1.0x crisp native scale!
-    drawPixelSprite(ctx, bank[idx] || bank[0], e.x, e.y + (e.height || 46) + 4, 1.0, (playerDir => playerDir < 0)(e.dir || -1), true);
+    const yOff = e.behavior === 'ground_grab' ? 1 : 4;
+    drawPixelSprite(ctx, bank[idx] || bank[0], e.x, e.y + (e.height || 46) + yOff, 1.0, (playerDir => playerDir < 0)(e.dir || -1), true);
     return true;
   }
 

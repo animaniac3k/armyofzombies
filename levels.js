@@ -132,7 +132,7 @@ window.GAME_LEVELS = [
       },
       {
         type: 'tomb_hands',
-        name: 'Grabbing Tomb-Hands',
+        name: 'Grabbing Tomb-Hand',
         hp: 2,
         speed: 0,
         width: 34,
@@ -282,7 +282,7 @@ window.GAME_LEVELS = [
       },
       {
         type: 'tomb_hands',
-        name: 'Charred Grave-Claws',
+        name: 'Charred Grave-Hand',
         hp: 2,
         speed: 0,
         width: 34,
@@ -443,7 +443,7 @@ window.GAME_LEVELS = [
       },
       {
         type: 'mire_roots',
-        name: 'Strangling Bog-Roots',
+        name: 'Strangling Bog-Hand',
         hp: 2,
         speed: 0,
         width: 34,
@@ -605,7 +605,7 @@ window.GAME_LEVELS = [
       },
       {
         type: 'abyssal_claws',
-        name: 'Drowned Reef-Hands',
+        name: 'Drowned Reef-Hand',
         hp: 3,
         speed: 0,
         width: 34,
@@ -929,7 +929,7 @@ window.GAME_LEVELS = [
       },
       {
         type: 'tomb_hands',
-        name: 'Nave Ossuary Hands',
+        name: 'Nave Ossuary Hand',
         hp: 3,
         speed: 0,
         width: 34,
@@ -1103,7 +1103,7 @@ window.GAME_LEVELS = [
       },
       {
         type: 'abyssal_claws',
-        name: 'Ossuary Abyss-Claws',
+        name: 'Ossuary Abyss-Hand',
         hp: 3,
         speed: 0,
         width: 34,
