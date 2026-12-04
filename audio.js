@@ -269,19 +269,24 @@ window.GameAudio = (() => {
       if (sfxMuted) return;
       const c = ensureContext();
       if (!c) return;
-      // Single sweet, long-ringing sanctuary bell ding with deep cathedral reverb
+      // Heavy, cavernous cast-bronze church bell toll ("For Whom the Bell Tolls" style)
       const bellBus = c.createGain();
-      bellBus.gain.value = 0.85;
+      bellBus.gain.value = 0.92;
       bellBus.connect(sfxGain);
       if (reverbSend) bellBus.connect(reverbSend);
 
-      const base = 523.25; // C5 warm, full sanctuary bell ding
-      playTone(bellBus, base * 0.5, 3.8, 'sine', 0.18);
-      playTone(bellBus, base, 3.5, 'sine', 0.25);
-      playTone(bellBus, base, 3.0, 'triangle', 0.11, null, 1900);
-      playTone(bellBus, base * 1.5, 2.2, 'sine', 0.06);
-      playTone(bellBus, base * 2.0, 2.2, 'sine', 0.10);
-      playTone(bellBus, base * 3.0, 1.0, 'sine', 0.04);
+      const base = 123.47; // B2 deep doom-bronze church bell fundamental
+      playNoise(bellBus, 0.045, 'bandpass', 1850, 0.20); // iron clapper strike transient
+      playTone(bellBus, base * 0.5, 4.6, 'sine', 0.24);
+      playTone(bellBus, base, 4.2, 'triangle', 0.26, null, 1800);
+      playTone(bellBus, base, 4.3, 'sine', 0.20);
+      playTone(bellBus, base * 1.189, 3.4, 'sine', 0.14); // dark minor-third bell tierce
+      playTone(bellBus, base * 1.5, 2.9, 'sine', 0.11);   // quint
+      playTone(bellBus, base * 2.0, 2.8, 'triangle', 0.16, null, 2400);
+      playTone(bellBus, base * 2.008, 2.7, 'sine', 0.11); // slight bronze detune shimmer
+      playTone(bellBus, base * 2.41, 1.8, 'sine', 0.085); // metallic bell partial
+      playTone(bellBus, base * 3.01, 1.35, 'sine', 0.065);
+      playTone(bellBus, base * 4.07, 0.65, 'sine', 0.045);
     },
 
     zombieGroan() {

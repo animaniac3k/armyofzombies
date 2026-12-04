@@ -11,10 +11,10 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" href="icon-192.png" />
-  <title>Army of Zombies: Chronicles of Father Johnathan Blackwood</title>
+  <title>Father Johnathan and the Army of Zombies</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Crimson+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Crimson+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&family=Passion+One:wght@700;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -47,20 +47,33 @@
             </div>
           </div>
 
-          <!-- INTRO / TITLE SCREEN OVERLAY -->
-          <div id="screen-title" class="cabinet-overlay">
-            <div class="title-card">
-              <div class="title-eyebrow">CHRONICLES OF FATHER JOHNATHAN BLACKWOOD</div>
-              <h2 class="game-main-title">ARMY OF ZOMBIES</h2>
-              <p class="title-tagline">Stand against the risen horde from Northumbria to Edinburgh Cathedral.</p>
+          <!-- INTRO / TITLE SCREEN OVERLAY (Broadside Comic Masthead — Mockup 1) -->
+          <div id="screen-title" class="cabinet-overlay title-overlay">
+            <div class="title-masthead">
+              <div class="title-banner">Father Johnathan</div>
+              <svg class="title-logo-svg" viewBox="0 0 680 98" aria-label="and the Army of Zombies">
+                <defs>
+                  <linearGradient id="titleGoldGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#fef9c3" />
+                    <stop offset="48%" stop-color="#fde047" />
+                    <stop offset="100%" stop-color="#d97706" />
+                  </linearGradient>
+                </defs>
+                <rect x="282" y="2" width="116" height="22" rx="2" fill="#991b1b" stroke="#020617" stroke-width="3" transform="rotate(-1.5 340 13)" />
+                <text x="340" y="18" text-anchor="middle" fill="#fef3c7" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-weight="700" font-size="14" letter-spacing="3" transform="rotate(-1.5 340 13)">and the</text>
+                <text x="344" y="82" text-anchor="middle" fill="#7f1d1d" stroke="#020617" stroke-width="10" stroke-linejoin="round" font-family="'Passion One', Impact, 'Arial Black', Georgia, serif" font-weight="700" font-size="64" letter-spacing="3.5">ARMY OF ZOMBIES</text>
+                <text x="340" y="77" text-anchor="middle" fill="url(#titleGoldGrad)" stroke="#020617" stroke-width="6" paint-order="stroke" stroke-linejoin="round" font-family="'Passion One', Impact, 'Arial Black', Georgia, serif" font-weight="700" font-size="64" letter-spacing="3.5">ARMY OF ZOMBIES</text>
+              </svg>
+            </div>
+            <div class="title-footer">
               <div class="title-menu">
-                <button id="btn-title-start" class="menu-btn primary selected">▶ START GAME</button>
-                <button id="btn-title-options" class="menu-btn">⚙ OPTIONS</button>
-                <button id="btn-title-credits" class="menu-btn">📜 CREDITS</button>
+                <button id="btn-title-start" class="menu-btn primary selected">START GAME</button>
+                <button id="btn-title-options" class="menu-btn">OPTIONS</button>
+                <button id="btn-title-credits" class="menu-btn">CREDITS</button>
                 <button id="btn-title-donate" class="menu-btn donate-btn"><span class="candle-flicker">🕯️</span> LIGHT A CANDLE</button>
-                <button id="btn-title-debug" class="menu-btn hidden">🛠 DEBUG MAP</button>
+                <button id="btn-title-debug" class="menu-btn hidden">DEBUG MAP</button>
               </div>
-              <div class="title-hint">Use <kbd>↑</kbd> / <kbd>↓</kbd> &amp; <kbd>Enter</kbd> or Click to Select</div>
+              <div class="title-hint"><kbd>←</kbd>/<kbd>→</kbd> or <kbd>↑</kbd>/<kbd>↓</kbd> Choose · <kbd>Enter</kbd> Confirm</div>
             </div>
           </div>
 
@@ -135,11 +148,11 @@
               <div class="credits-list">
                 <div class="credit-item">
                   <span class="credit-role">TITLE</span>
-                  <span class="credit-name">Army of Zombies: Chronicles of Father Johnathan Blackwood</span>
+                  <span class="credit-name">Father Johnathan and the Army of Zombies</span>
                 </div>
                 <div class="credit-item">
                   <span class="credit-role">DIRECTION &amp; ENGINE</span>
-                  <span class="credit-name">Gothic 6-Stage Parallax Action-Platformer Engine</span>
+                  <span class="credit-name">Gothic 7-Stage Parallax Action-Platformer Engine</span>
                 </div>
                 <div class="credit-item">
                   <span class="credit-role">PIXEL ART &amp; ARCHITECTURE</span>
@@ -151,7 +164,7 @@
                 </div>
                 <div class="credit-item">
                   <span class="credit-role">STARRING</span>
-                  <span class="credit-name">Father Johnathan Blackwood &amp; Sister Agnes vs. The Six Lords of the Risen Horde</span>
+                  <span class="credit-name">Father Johnathan &amp; Sister Agnes vs. The Risen Horde</span>
                 </div>
               </div>
               <div class="panel-actions">
