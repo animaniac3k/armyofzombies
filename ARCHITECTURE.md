@@ -1,4 +1,4 @@
-# Architecture — Army of Zombies (`ver 0.71`)
+# Architecture — Army of Zombies (`ver 0.72`)
 
 This project is a zero-dependency client-side HTML5 Canvas game loaded via classic `<script>` tags in `index.html`. Modules communicate through well-defined `window.*` globals in strict load order.
 
@@ -18,12 +18,12 @@ Loaded in `index.html`:
    - `sfx` namespace with 30+ multi-layered synthesized sound effects.
 3. **`pixel_sprites.js`** — `window.PixelSprites`:
    - Offscreen pixel-art sprite banks (`BANKS`) for Father Johnathan Blackwood, Sister Agnes, enemies (lazy-baked per stage via `preloadStage()`), bosses, and relic weapons.
-   - `drawAnimatedJohnathan()`, `drawAnimatedEnemy()`, and `drawAnimatedBoss()` for frame-animated rendering.
+   - `drawAnimatedJohnathan()`, `drawAnimatedEnemy()`, `drawAnimatedSubBoss()`, and `drawAnimatedBoss()` for frame-animated rendering.
 4. **`pixel_backgrounds.js`** — `window.PixelBackgrounds`:
    - Procedural multi-layer parallax environment renderer (`drawStageBackground`, `drawStageForeground`) cached/rendered per camera position.
 5. **`sprites.js`** — `window.SpriteRenderer`:
    - High-level canvas drawing facade (`GROUND_Y = 366`).
-   - Orchestrates sky/celestial, far/mid/near parallax layers, platforms/pits/bridges, weather, chests, North Gate, player, projectiles, enemies, bosses, and `drawArcadeHUD`.
+   - Orchestrates sky/celestial, far/mid/near parallax layers, platforms/pits/bridges, weather, chests, checkpoints, North Gate, player, projectiles, enemies, sub-bosses, bosses, boss hazards, and `drawArcadeHUD`.
 6. **`game.js`** — `ArcadeGame` & DOM UI Wiring:
    - Core `requestAnimationFrame` loop (`dt` clamped to `0.035s`), internal logical resolution `800×450` scaled via `resolveRenderScale()` (1×–3× based on Graphics Fidelity option and device).
    - Physics, collision, enemy/boss AI, gamepad polling, comic speech-bubble cutscene renderer, pilgrimage world map renderer, and overlay/PWA service worker bindings.

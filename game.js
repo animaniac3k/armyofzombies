@@ -8,22 +8,29 @@
   const H = 450;
   const GROUND_Y = window.SpriteRenderer.GROUND_Y;
 
-  let _smiteWispGlow = null;
-  function getSmiteWispGlow() {
-    if (_smiteWispGlow) return _smiteWispGlow;
+  const GLOW_CACHE = {};
+  function getCachedGlowSprite(key, size, stops) {
+    if (GLOW_CACHE[key]) return GLOW_CACHE[key];
     const c = document.createElement('canvas');
-    c.width = 40;
-    c.height = 40;
+    c.width = size;
+    c.height = size;
     const gctx = c.getContext('2d');
-    const g = gctx.createRadialGradient(20, 20, 1, 20, 20, 20);
-    g.addColorStop(0, 'rgba(254, 249, 195, 0.52)');
-    g.addColorStop(0.4, 'rgba(253, 224, 71, 0.28)');
-    g.addColorStop(0.75, 'rgba(245, 158, 11, 0.10)');
-    g.addColorStop(1, 'rgba(245, 158, 11, 0)');
+    const r = size / 2;
+    const g = gctx.createRadialGradient(r, r, Math.max(0.5, r * 0.05), r, r, r);
+    for (const [offset, col] of stops) g.addColorStop(offset, col);
     gctx.fillStyle = g;
-    gctx.fillRect(0, 0, 40, 40);
-    _smiteWispGlow = c;
-    return _smiteWispGlow;
+    gctx.fillRect(0, 0, size, size);
+    GLOW_CACHE[key] = c;
+    return c;
+  }
+
+  function getSmiteWispGlow() {
+    return getCachedGlowSprite('smiteWisp', 40, [
+      [0, 'rgba(254, 249, 195, 0.52)'],
+      [0.4, 'rgba(253, 224, 71, 0.28)'],
+      [0.75, 'rgba(245, 158, 11, 0.10)'],
+      [1, 'rgba(245, 158, 11, 0)']
+    ]);
   }
 
   /** Return the open chasm rect { x, w } beneath x, accounting for intact/broken bridges, or false if solid. */
@@ -1128,21 +1135,21 @@
       }
       if (step === 'next') {
         if (cs.type === 'prologue') {
-          if (cs.beatIndex >= 1 && cs.beatIndex <= 3) {
+          if (cs.beatIndex >= 1 && cs.beatIndex <= 2) {
             cs.heroX = 424;
             cs.heroMoving = false;
             cs.heroCrouch = true;
             cs.heroDir = 1;
-          } else if (cs.beatIndex === 4) {
+          } else if (cs.beatIndex === 3) {
             cs.heroX = 424;
             cs.heroMoving = false;
             cs.heroCrouch = false;
             cs.heroDir = 1;
-          } else if (cs.beatIndex === 5) {
+          } else if (cs.beatIndex === 4) {
             cs.heroCrouch = false;
             cs.heroDir = -1;
             cs.heroMoving = true;
-          } else if (cs.beatIndex >= 6) {
+          } else if (cs.beatIndex >= 5) {
             cs.heroX = 106;
             cs.heroMoving = false;
             cs.doorClose = 1;
@@ -1155,13 +1162,13 @@
         if (cs.type !== 'prologue' && cs.beats[cs.beatIndex].mood === 'confrontation') {
           cs.lightning = 0.35;
           SFX.bellToll();
-        } else if (cs.type === 'prologue' && cs.beatIndex >= 7) {
-          if (cs.beatIndex >= 8 && !cs.darkMusicStarted && window.GameAudio) {
+        } else if (cs.type === 'prologue' && cs.beatIndex >= 6) {
+          if (cs.beatIndex >= 7 && !cs.darkMusicStarted && window.GameAudio) {
             cs.darkMusicStarted = true;
             window.GameAudio.startMusic('prologue_dark');
             SFX.bellToll();
           }
-        } else if (!(cs.type === 'prologue' && cs.beatIndex === 5)) {
+        } else if (!(cs.type === 'prologue' && cs.beatIndex === 4)) {
           SFX.hit();
         }
       } else if (cs.type === 'prologue') {
@@ -1868,7 +1875,7 @@
         });
       }
 
-      if (wKey === 'crucifix') SFX.throwCrucifix();
+      if (wKey === 'crucifix' || wKey === 'goldcross') SFX.throwCrucifix();
       else if (wKey === 'holywater') SFX.throwHolyWater();
       else if (wKey === 'sword') SFX.throwSword();
       else if (wKey === 'daggers') SFX.throwDaggers();
@@ -2172,8 +2179,6 @@
         baseY: GROUND_Y - lvl.boss.height,
         dir: -1,
         phase: 1,
-        attackTimer: 1.1,
-        patternIdx: 0,
         state: 'idle',
         stateTimer: 0.75,
         action: null,
@@ -2436,7 +2441,7 @@
               cs.heroMoving = false;
               cs.heroCrouch = true;
             }
-          } else if (cs.beatIndex === 5) {
+          } else if (cs.beatIndex === 4) {
             if (cs.heroX > 106) {
               cs.heroX = Math.max(106, cs.heroX - 220 * dt);
               cs.heroMoving = cs.heroX > 106;
@@ -2453,16 +2458,16 @@
               }
             }
             if (cs.doorClose >= 1 && cs.timer >= 1.55) {
-              cs.beatIndex = 6;
+              cs.beatIndex = 5;
               cs.charIndex = 0;
               cs.timer = 0;
             }
-          } else if (cs.beatIndex >= 6) {
+          } else if (cs.beatIndex >= 5) {
             if (cs.doorClose < 1) {
               cs.doorClose = Math.min(1, cs.doorClose + dt * 2.4);
             }
-            if ((cs.beatIndex === 7 && cs.timer >= 1.5) || cs.beatIndex >= 8) {
-              const speed = cs.beatIndex === 7 ? 0.42 : 0.78;
+            if ((cs.beatIndex === 6 && cs.timer >= 1.5) || cs.beatIndex >= 7) {
+              const speed = cs.beatIndex === 6 ? 0.42 : 0.78;
               cs.murdochReveal = Math.min(1, (cs.murdochReveal || 0) + dt * speed);
               const ease = 1 - Math.pow(1 - cs.murdochReveal, 3);
               cs.murdochX = 500 - 42 * ease;
@@ -2477,9 +2482,9 @@
           const readyToSpeak =
             cs.beatIndex === 0
               ? cs.heroX >= 330
-              : cs.beatIndex === 5
+              : cs.beatIndex === 4
                 ? false
-                : cs.beatIndex === 8
+                : cs.beatIndex === 7
                   ? (cs.murdochReveal || 0) >= 0.65
                   : true;
           if (readyToSpeak && cs.charIndex < beatLen) {
@@ -2857,10 +2862,13 @@
       }
 
       // Pickups (Health Relics, Wind-Blown Smite Lights & Weapon Power-Ups)
-      this.pickups = this.pickups.filter((pk) => {
+      const pks = this.pickups;
+      let pkWrite = 0;
+      for (let i = 0; i < pks.length; i++) {
+        const pk = pks[i];
         pk.life -= dt;
         if (pk.pickupDelay > 0) pk.pickupDelay = Math.max(0, pk.pickupDelay - dt);
-        if (pk.life <= 0) return false;
+        if (pk.life <= 0) continue;
         if (pk.kind === 'smite') {
           pk.windPhase = (pk.windPhase || 0) + dt;
           const gustX = Math.sin(pk.windPhase * (pk.windFreqA || 2.1)) * (pk.windAmp || 28)
@@ -2869,40 +2877,39 @@
           const gustY = Math.sin(pk.windPhase * 3.4) * 10 - Math.abs(Math.cos(pk.windPhase * 1.3)) * 5;
           pk.x += ((pk.vx || 0) + gustX) * dt;
           pk.y += ((pk.vy || -30) + gustY) * dt;
-          if (pk.y < -28) return false;
+          if (pk.y < -28) continue;
         }
-        if (pk.pickupDelay <= 0 || pk.pickupDelay === undefined) {
-          if (Math.abs(p.x - pk.x) < 25 && Math.abs(p.y + p.h * 0.5 - pk.y) < 29) {
-            if (pk.kind === 'health') {
-              SFX.chest();
-              if (p.armor === 'drawers') p.armor = 'iron';
-              else if (p.armor === 'iron') p.armor = 'golden';
-              else this.score += 250;
-              this.spawnBurst(pk.x, pk.y, '#34d399', 14);
-            } else if (pk.kind === 'smite') {
-              const prev = p.smiteCharge || 0;
-              const next = prev + 1 / 12;
-              p.smiteCharge = next >= 0.999 ? 1 : +next.toFixed(5);
-              if (prev < 1 && p.smiteCharge >= 1) {
-                if (SFX.smiteReady) SFX.smiteReady();
-                else SFX.chest();
-              } else {
-                if (SFX.soulCollect) SFX.soulCollect(p.smiteCharge);
-                else SFX.chest();
-              }
-              if (prev >= 1) this.score += 150;
-              this.spawnBurst(pk.x, pk.y, '#fde047', 12);
+        if ((pk.pickupDelay <= 0 || pk.pickupDelay === undefined) && Math.abs(p.x - pk.x) < 25 && Math.abs(p.y + p.h * 0.5 - pk.y) < 29) {
+          if (pk.kind === 'health') {
+            SFX.chest();
+            if (p.armor === 'drawers') p.armor = 'iron';
+            else if (p.armor === 'iron') p.armor = 'golden';
+            else this.score += 250;
+            this.spawnBurst(pk.x, pk.y, '#34d399', 14);
+          } else if (pk.kind === 'smite') {
+            const prev = p.smiteCharge || 0;
+            const next = prev + 1 / 12;
+            p.smiteCharge = next >= 0.999 ? 1 : +next.toFixed(5);
+            if (prev < 1 && p.smiteCharge >= 1) {
+              if (SFX.smiteReady) SFX.smiteReady();
+              else SFX.chest();
             } else {
-              SFX.chest();
-              this.equipPickedWeapon(pk.kind);
-              this.score += pk.kind === 'daggers' ? 300 : 200;
-              this.spawnBurst(pk.x, pk.y, pk.kind === 'daggers' ? '#f472b6' : pk.kind === 'goldcross' ? '#e2e8f0' : '#fbbf24', 16);
+              if (SFX.soulCollect) SFX.soulCollect(p.smiteCharge);
+              else SFX.chest();
             }
-            return false;
+            if (prev >= 1) this.score += 150;
+            this.spawnBurst(pk.x, pk.y, '#fde047', 12);
+          } else {
+            SFX.chest();
+            this.equipPickedWeapon(pk.kind);
+            this.score += pk.kind === 'daggers' ? 300 : 200;
+            this.spawnBurst(pk.x, pk.y, pk.kind === 'daggers' ? '#f472b6' : pk.kind === 'goldcross' ? '#e2e8f0' : '#fbbf24', 16);
           }
+          continue;
         }
-        return true;
-      });
+        pks[pkWrite++] = pk;
+      }
+      pks.length = pkWrite;
 
       // Story-driven Training Progression
       if (this.inTraining && lvl.trainingSteps) {
@@ -2920,6 +2927,7 @@
       // Trigger Midpoint Sub-Boss Guardian
       if (!this.inTraining && !this.bossActive && this.subBoss && !this.subBossActive && !this.subBossDefeated && p.x >= (lvl.checkpointX || 3600) - 460) {
         this.subBossActive = true;
+        p.grabbedBy = null;
         this.enemies = this.enemies.filter((en) => en.x < (lvl.checkpointX || 3600) - 580 || en.x > (lvl.checkpointX || 3600) + 140);
         SFX.bellToll(220);
       }
@@ -2938,6 +2946,7 @@
       }
       if (!this.inTraining && !this.bossActive && p.x >= lvl.bossArenaX) {
         this.bossActive = true;
+        p.grabbedBy = null;
         this.enemies = this.enemies.filter((en) => en.isBossMinion);
         this.projectiles = this.projectiles.filter((pr) => pr.friendly);
         if (window.GameAudio) {
@@ -3243,13 +3252,10 @@
       const p = this.player;
       const lvl = this.getActiveLevel();
       const maxEnemyProj = lvl.id <= 2 ? 3 : lvl.id <= 4 ? 4 : 5;
-      const countEnemyProj = () => {
-        let c = 0;
-        for (let i = 0; i < this.projectiles.length; i++) {
-          if (!this.projectiles[i].friendly && !this.projectiles[i].destroyed) c++;
-        }
-        return c;
-      };
+      let enemyProjCount = 0;
+      for (let i = 0; i < this.projectiles.length; i++) {
+        if (!this.projectiles[i].friendly && !this.projectiles[i].destroyed) enemyProjCount++;
+      }
       const moveGround = (en, dx) => {
         if (!en.onGround) {
           en.x += (en.vx ? en.vx * dt : dx * 1.35);
@@ -3344,8 +3350,9 @@
               if (dx >= -6 && dx <= 52 && hb.bottom > en.y + 4 && hb.top < en.y + en.height) {
                 this.hurtPlayer();
               }
-            } else if (act === 'musket_shot' && countEnemyProj() < maxEnemyProj) {
+            } else if (act === 'musket_shot' && enemyProjCount < maxEnemyProj) {
               if (SFX.musketShot) SFX.musketShot();
+              enemyProjCount++;
               this.projectiles.push({
                 friendly: false,
                 weapon: 'enemy_musket',
@@ -3359,6 +3366,7 @@
               if (SFX.golemSmash) SFX.golemSmash();
               this.screenShakeTimer = Math.max(this.screenShakeTimer, 0.14);
               for (const sDir of [-1, 1]) {
+                enemyProjCount++;
                 this.projectiles.push({
                   friendly: false,
                   weapon: 'enemy_shockwave',
@@ -3369,10 +3377,11 @@
                   life: 1.35
                 });
               }
-            } else if (act === 'hover_bolt' && countEnemyProj() < maxEnemyProj) {
+            } else if (act === 'hover_bolt' && enemyProjCount < maxEnemyProj) {
               if (SFX.cultCast) SFX.cultCast();
               const baseAng = Math.atan2((p.y + 20) - (en.y + 18), p.x - en.x);
               for (const off of [-0.16, 0.16]) {
+                enemyProjCount++;
                 this.projectiles.push({
                   friendly: false,
                   weapon: 'enemy_wisp',
@@ -3383,8 +3392,9 @@
                   life: 2.2
                 });
               }
-            } else if (act === 'hazard_lob' && countEnemyProj() < maxEnemyProj) {
+            } else if (act === 'hazard_lob' && enemyProjCount < maxEnemyProj) {
               if (SFX.apothecaryThrow) SFX.apothecaryThrow();
+              enemyProjCount++;
               this.projectiles.push({
                 friendly: false,
                 weapon: 'enemy_lantern',
@@ -3456,14 +3466,15 @@
           } else if (en.behavior === 'homing_wisp' && !en.voiced && Math.abs(dist) < 310) {
             en.voiced = true;
             if (SFX.wispWhisper) SFX.wispWhisper();
-          } else if (en.behavior === 'hover_strafe' && en.fireTimer <= 0 && Math.abs(dist) < 360 && countEnemyProj() < maxEnemyProj) {
+          } else if (en.behavior === 'hover_strafe' && en.fireTimer <= 0 && Math.abs(dist) < 360 && enemyProjCount < maxEnemyProj) {
             en.fireTimer = 2.45;
             en.telegraphTimer = 0.42;
             en.pendingAction = 'hover_bolt';
-          } else if (en.behavior === 'diagonal_ring' && en.fireTimer <= 0 && Math.abs(dist) < 380 && countEnemyProj() < maxEnemyProj) {
+          } else if (en.behavior === 'diagonal_ring' && en.fireTimer <= 0 && Math.abs(dist) < 380 && enemyProjCount < maxEnemyProj) {
             en.fireTimer = 2.25;
             if (SFX.cultCast) SFX.cultCast();
             const aimAng = Math.atan2((p.y + 20) - (en.y + 18), p.x - en.x);
+            enemyProjCount++;
             this.projectiles.push({
               friendly: false,
               weapon: 'enemy_lantern',
@@ -3505,7 +3516,7 @@
           }
           if (en.behavior === 'throw_arc' || en.behavior === 'lob_fire' || en.behavior === 'cult_bolt') {
             moveGround(en, en.dir * en.speed * 0.35 * dt);
-            if (en.fireTimer <= 0 && Math.abs(dist) < 400 && countEnemyProj() < maxEnemyProj) {
+            if (en.fireTimer <= 0 && Math.abs(dist) < 400 && enemyProjCount < maxEnemyProj) {
               en.fireTimer = 1.45;
               const projType =
                 en.behavior === 'throw_arc'
@@ -3516,6 +3527,7 @@
               if (en.behavior === 'throw_arc') SFX.skeletonRattle();
               else if (en.behavior === 'lob_fire') SFX.apothecaryThrow();
               else SFX.cultCast();
+              enemyProjCount++;
               this.projectiles.push({
                 friendly: false,
                 weapon: projType,
@@ -3528,7 +3540,7 @@
             }
           } else if (en.behavior === 'musket_shot') {
             moveGround(en, en.dir * en.speed * 0.35 * dt);
-            if (en.fireTimer <= 0 && Math.abs(dist) < 410 && countEnemyProj() < maxEnemyProj) {
+            if (en.fireTimer <= 0 && Math.abs(dist) < 410 && enemyProjCount < maxEnemyProj) {
               en.fireTimer = 2.3;
               en.telegraphTimer = 0.42;
               en.pendingAction = 'musket_shot';
@@ -3541,7 +3553,7 @@
               moveGround(en, en.dir * en.speed * dt);
             }
           } else if (en.behavior === 'golem_smash') {
-            if (en.onGround && Math.abs(dist) < 195 && en.fireTimer <= 0 && countEnemyProj() < maxEnemyProj) {
+            if (en.onGround && Math.abs(dist) < 195 && en.fireTimer <= 0 && enemyProjCount < maxEnemyProj) {
               en.fireTimer = 2.8;
               en.telegraphTimer = 0.48;
               en.pendingAction = 'golem_smash';
@@ -3576,7 +3588,7 @@
             }
           } else if (en.behavior === 'hazard_lob') {
             moveGround(en, en.dir * en.speed * 0.45 * dt);
-            if (en.fireTimer <= 0 && Math.abs(dist) < 380 && countEnemyProj() < maxEnemyProj) {
+            if (en.fireTimer <= 0 && Math.abs(dist) < 380 && enemyProjCount < maxEnemyProj) {
               en.fireTimer = 2.6;
               en.telegraphTimer = 0.42;
               en.pendingAction = 'hazard_lob';
@@ -3614,11 +3626,15 @@
         this.enemies.push(...spawnedMinions);
       }
 
-      // Score dead enemies, prune escaped offscreen flyers & spawn drops
-      this.enemies = this.enemies.filter((en) => {
-        if (en.fellInPit) return false;
+      // Score dead enemies, prune escaped offscreen flyers & spawn drops (in-place compaction)
+      const ens = this.enemies;
+      const minFlyerX = Math.max(-80, this.cameraX - 180);
+      let enWrite = 0;
+      for (let i = 0; i < ens.length; i++) {
+        const en = ens[i];
+        if (en.fellInPit) continue;
         const isFlyer = en.behavior === 'swoop' || en.behavior === 'homing_wisp' || en.behavior === 'diagonal_ring' || en.behavior === 'hover_strafe';
-        if (isFlyer && en.hp > 0 && en.x < Math.max(-80, this.cameraX - 180)) return false;
+        if (isFlyer && en.hp > 0 && en.x < minFlyerX) continue;
         if (en.hp <= 0) {
           this.score += en.score;
           const killKind =
@@ -3688,10 +3704,11 @@
               windAmp: 22 + Math.random() * 22
             });
           }
-          return false;
+          continue;
         }
-        return true;
-      });
+        ens[enWrite++] = en;
+      }
+      ens.length = enWrite;
     }
 
     clampBossX(lvl, x) {
@@ -4657,26 +4674,31 @@
         return `rgb(${r},${g},${bl})`;
       };
 
+      const warmGlow = getCachedGlowSprite('prologueWarm', 48, [
+        [0, 'rgba(253, 224, 71, 1)'],
+        [0.45, 'rgba(249, 115, 22, 0.48)'],
+        [1, 'rgba(249, 115, 22, 0)']
+      ]);
+      const emeraldGlow = getCachedGlowSprite('prologueEmerald', 48, [
+        [0, 'rgba(110, 231, 183, 1)'],
+        [0.45, 'rgba(16, 185, 129, 0.48)'],
+        [1, 'rgba(16, 185, 129, 0)']
+      ]);
       const drawCircularGlow = (gx, gy, baseR, seed, emeraldRatio, intensity = 1) => {
         const wave =
           Math.sin(t * (5.6 + (seed % 5) * 0.65) + seed * 1.9) * 0.55 +
           Math.cos(t * (8.9 + (seed % 3) * 0.95) + seed * 3.1) * 0.45;
         const glowR = baseR + wave * 2.2;
         const glowA = (0.20 + wave * 0.03) * intensity;
-        const r0 = Math.round(253 + (110 - 253) * emeraldRatio);
-        const g0 = Math.round(224 + (231 - 224) * emeraldRatio);
-        const b0 = Math.round(71 + (183 - 71) * emeraldRatio);
-        const r1 = Math.round(249 + (16 - 249) * emeraldRatio);
-        const g1 = Math.round(115 + (185 - 115) * emeraldRatio);
-        const b1 = Math.round(22 + (129 - 22) * emeraldRatio);
-        const grad = ctx.createRadialGradient(gx, gy, 1.5, gx, gy, glowR);
-        grad.addColorStop(0, `rgba(${r0}, ${g0}, ${b0}, ${(glowA * 1.05).toFixed(3)})`);
-        grad.addColorStop(0.45, `rgba(${r1}, ${g1}, ${b1}, ${(glowA * 0.5).toFixed(3)})`);
-        grad.addColorStop(1, `rgba(${r1}, ${g1}, ${b1}, 0)`);
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.arc(gx, gy, glowR, 0, Math.PI * 2);
-        ctx.fill();
+        if (emeraldRatio < 0.99) {
+          ctx.globalAlpha = glowA * (1 - emeraldRatio);
+          ctx.drawImage(warmGlow, gx - glowR, gy - glowR, glowR * 2, glowR * 2);
+        }
+        if (emeraldRatio > 0.01) {
+          ctx.globalAlpha = glowA * emeraldRatio;
+          ctx.drawImage(emeraldGlow, gx - glowR, gy - glowR, glowR * 2, glowR * 2);
+        }
+        ctx.globalAlpha = 1;
       };
 
       const drawWallTorch = (tx, ty, seed = 1) => {
@@ -5047,7 +5069,7 @@
         ctx.fillRect(tx + 8, ty - 72, 3, 12);
 
         // Gilded Archbishop Crozier Staff (eases smoothly upward in betrayal beats)
-        const staffLift = cs.beatIndex >= 7 ? Math.round(-8 * Math.min(1, cs.timer * 2.5)) : 0;
+        const staffLift = cs.beatIndex >= 6 ? Math.round(-8 * Math.min(1, cs.timer * 2.5)) : 0;
         const sx = tx + 24;
         ctx.fillStyle = '#b45309';
         ctx.fillRect(sx, ty - 84 + staffLift, 3, 82 - staffLift);
@@ -5071,17 +5093,17 @@
         }
       }
 
-      // Hooded Corrupt Deacon Murdoch emerging slowly out of the crypt alcove on Beat 7+
-      if (cs.beatIndex >= 7 && (cs.murdochReveal || 0) > 0.01) {
+      // Hooded Corrupt Deacon Murdoch emerging slowly out of the crypt alcove on Beat 6+
+      if (cs.beatIndex >= 6 && (cs.murdochReveal || 0) > 0.01) {
         const rev = Math.max(0, Math.min(1, cs.murdochReveal || 0));
         this.drawMurdochSprite(ctx, Math.round(cs.murdochX || 458), floorY, rev * 1.25);
       }
 
-      // Hero walking in through the open doorway (Beat 0) and fading out cleanly through the exit (Beat 5)
-      const showHero = cs.beatIndex < 5 || (cs.beatIndex === 5 && cs.heroX > 106);
+      // Hero walking in through the open doorway (Beat 0) and fading out cleanly through the exit (Beat 4)
+      const showHero = cs.beatIndex < 4 || (cs.beatIndex === 4 && cs.heroX > 106);
       if (showHero) {
         let heroAlpha = 1;
-        if ((cs.beatIndex === 0 || cs.beatIndex === 5) && cs.heroX < 138) {
+        if ((cs.beatIndex === 0 || cs.beatIndex === 4) && cs.heroX < 138) {
           heroAlpha = Math.max(0, Math.min(1, (cs.heroX - 106) / 32));
         }
         if (heroAlpha > 0.01) {
@@ -5300,7 +5322,7 @@
       // In-world comic speech or thought bubble (suppressed during silent transitions)
       const shouldShowBubble =
         !isSilent &&
-        (visibleText.length > 0 || !isPrologue || (cs.beatIndex !== 0 && cs.beatIndex !== 8) || cs.charIndex > 0);
+        (visibleText.length > 0 || !isPrologue || (cs.beatIndex !== 0 && cs.beatIndex !== 7) || cs.charIndex > 0);
       if (shouldShowBubble) {
         this.drawComicSpeechBubble(ctx, {
           speaker: isThought ? `${beatSpeaker} (THOUGHT)` : beatSpeaker,
@@ -6128,11 +6150,11 @@
           p(6, -9, 2, 4, '#f59e0b');
         } else {
           // VII (Hidden): Cracked Abyssal Ossuary Crypt beneath St. Giles
-          const g = ctx.createRadialGradient(0, -10, 2, 0, -10, 18);
-          g.addColorStop(0, 'rgba(0, 230, 118, 0.48)');
-          g.addColorStop(1, 'rgba(0, 230, 118, 0)');
-          ctx.fillStyle = g;
-          ctx.fillRect(-18, -28, 36, 30);
+          const riftGlow = getCachedGlowSprite('mapRift', 36, [
+            [0, 'rgba(0, 230, 118, 0.48)'],
+            [1, 'rgba(0, 230, 118, 0)']
+          ]);
+          ctx.drawImage(riftGlow, -18, -28, 36, 36);
           p(-12, -15, 24, 14, '#060911');
           p(-11, -14, 22, 12, '#1e293b');
           p(-11, -14, 8, 12, '#334155');
@@ -6163,16 +6185,17 @@
         const x = Math.round(cx);
         const y = Math.round(cy);
         if (shouldFlash && Math.floor(this.elapsed * 3) % 2 === 0) {
+          const glowKey = isSecret ? 'mapGlowSecret' : isNext ? 'mapGlowNext' : 'mapGlowCur';
           const glowCol = isSecret
             ? 'rgba(0, 230, 118, 0.36)'
             : isNext
               ? 'rgba(56, 189, 248, 0.34)'
               : 'rgba(253, 224, 71, 0.36)';
-          const g = ctx.createRadialGradient(x, y, 4, x, y, 20);
-          g.addColorStop(0, glowCol);
-          g.addColorStop(1, 'rgba(0,0,0,0)');
-          ctx.fillStyle = g;
-          bctxArcSafe(ctx, x, y, 20);
+          const haloSprite = getCachedGlowSprite(glowKey, 40, [
+            [0, glowCol],
+            [1, 'rgba(0,0,0,0)']
+          ]);
+          ctx.drawImage(haloSprite, x - 20, y - 20, 40, 40);
         }
 
         const outerCol = '#050811';
@@ -6201,15 +6224,21 @@
         }
         bctxArcSafe(ctx, x, y, 10.6);
 
-        // Recessed inner groove + radial wax face
+        // Recessed inner groove + cached radial wax face
         ctx.fillStyle = outerCol;
         bctxArcSafe(ctx, x, y, 8.9);
 
-        const waxGrad = ctx.createRadialGradient(x - 2.5, y - 2.5, 1, x, y, 9);
-        waxGrad.addColorStop(0, hiCol);
-        waxGrad.addColorStop(1, faceCol);
-        ctx.fillStyle = waxGrad;
-        bctxArcSafe(ctx, x, y, 8.2);
+        const waxKey = `wax_${hiCol}_${faceCol}`;
+        const waxSprite = getCachedGlowSprite(waxKey, 20, [
+          [0, hiCol],
+          [1, faceCol]
+        ]);
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(x, y, 8.2, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.drawImage(waxSprite, x - 11, y - 11, 22, 22);
+        ctx.restore();
 
         // Crisp curved specular wax bevel
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
@@ -7184,8 +7213,6 @@
     const optSfx = document.getElementById('opt-sfx');
     const optHero = document.getElementById('opt-hero');
     const optArmor = document.getElementById('opt-armor');
-    const optWeapon = document.getElementById('opt-weapon');
-    const optCutscenes = document.getElementById('opt-cutscenes');
 
     if (optHero) {
       const heroCycle = [
@@ -7229,22 +7256,6 @@
         game.options.armor = armorCycle[aIdx].id;
         game.setArmor(game.options.armor);
         optArmor.textContent = armorCycle[aIdx].label;
-      });
-    }
-    if (optWeapon) {
-      const weaponCycle = Object.values(window.GAME_WEAPONS);
-      let wIdx = 0;
-      optWeapon.addEventListener('click', () => {
-        wIdx = (wIdx + 1) % weaponCycle.length;
-        game.options.weapon = weaponCycle[wIdx].id;
-        optWeapon.textContent = weaponCycle[wIdx].shortName;
-      });
-    }
-    if (optCutscenes) {
-      optCutscenes.addEventListener('click', () => {
-        game.options.cutscenes = !game.options.cutscenes;
-        optCutscenes.textContent = game.options.cutscenes ? 'ON (Full Story)' : 'OFF (Arcade Rush)';
-        optCutscenes.classList.toggle('active', game.options.cutscenes);
       });
     }
     const optQuality = document.getElementById('opt-quality');

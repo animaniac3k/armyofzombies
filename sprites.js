@@ -837,12 +837,10 @@ window.SpriteRenderer = (() => {
     const bw = sb.width || 60;
     const bh = sb.height || 72;
     const jitterX = sb.hitFlash > 0 ? Math.round(Math.sin(t * 75) * 2) : 0;
-    const drewPixel = window.PixelSprites && window.PixelSprites.drawAnimatedSubBoss(
-      ctx,
-      jitterX ? { ...sb, x: sb.x + jitterX } : sb,
-      levelId,
-      t
-    );
+    const origX = sb.x;
+    if (jitterX) sb.x = origX + jitterX;
+    const drewPixel = window.PixelSprites && window.PixelSprites.drawAnimatedSubBoss(ctx, sb, levelId, t);
+    sb.x = origX;
     if (!drewPixel) {
       ctx.save();
       ctx.translate(sb.x + jitterX, sb.y);
@@ -965,12 +963,10 @@ window.SpriteRenderer = (() => {
       ctx.restore();
     }
 
-    const drewPixel = window.PixelSprites && window.PixelSprites.drawAnimatedBoss(
-      ctx,
-      jitterX ? { ...boss, x: boss.x + jitterX } : boss,
-      levelId,
-      t
-    );
+    const origX = boss.x;
+    if (jitterX) boss.x = origX + jitterX;
+    const drewPixel = window.PixelSprites && window.PixelSprites.drawAnimatedBoss(ctx, boss, levelId, t);
+    boss.x = origX;
     if (!drewPixel) {
       ctx.save();
       ctx.translate(boss.x + jitterX, boss.y);
@@ -1306,7 +1302,7 @@ window.SpriteRenderer = (() => {
     const sc = Math.max(1, Math.min(3, (ctx.getTransform && ctx.getTransform().a) || 1));
     const slots = Array.isArray(hud.weapons) && hud.weapons.length > 0 ? hud.weapons.slice(0, 2) : ['fist'];
     const progPx = Math.round(152 * Math.max(0, Math.min(1, hud.progress ?? 0.5)));
-    const key = `${w}|${sc}|${level.roman}:${level.id}|${hud.weapon || 'fist'}|${slots.join(',')}|${hud.lives ?? 3}|${hud.showProgress !== false}|${progPx}|${hud.score || 0}|${hud.timeLeft ?? 180}`;
+    const key = `${w}|${sc}|${level.roman}:${level.id}|${hud.weapon || 'fist'}|${slots.join(',')}|${hud.lives ?? 3}|${hud.showProgress !== false}|${progPx}|${hud.cpRatio ?? ''}|${hud.cpLit ? 1 : 0}|${hud.bossCpRatio ?? ''}|${hud.bossCpLit ? 1 : 0}|${hud.score || 0}|${hud.timeLeft ?? 180}`;
     const cw = Math.round(w * sc);
     const ch = Math.round(50 * sc);
     if (!HUD_CACHE.canvas || HUD_CACHE.canvas.width !== cw || HUD_CACHE.canvas.height !== ch) {

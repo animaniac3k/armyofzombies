@@ -1213,11 +1213,6 @@ window.GAME_PROLOGUE = [
   },
   {
     speaker: 'FATHER JOHNATHAN',
-    mood: 'omen',
-    text: "You took me in after the fire, Holy Father. I will go."
-  },
-  {
-    speaker: 'FATHER JOHNATHAN',
     mood: 'revelation',
     text: "By Rosary and Cross, I will uncover what dark hand wakes the dead!"
   },
@@ -1236,11 +1231,6 @@ window.GAME_PROLOGUE = [
     speaker: 'ARCHBISHOP MALACHI',
     mood: 'omen',
     text: "Step forth, Murdoch."
-  },
-  {
-    speaker: 'DEACON MURDOCH',
-    mood: 'omen',
-    text: "The doors are shut, Your Grace. He rides straight for St. Cuthbert's."
   },
   {
     speaker: 'DEACON MURDOCH',

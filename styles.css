@@ -181,21 +181,21 @@ canvas {
   align-items: center;
   text-align: center;
   width: 100%;
-  max-width: min(1160px, 95vw);
+  max-width: min(836px, 94vw);
   margin-top: clamp(0.25rem, 3.5vh, 2.25rem);
 }
 
 .title-banner {
   display: inline-block;
-  padding: 0.36rem 1.85rem;
-  margin-bottom: 0.35rem;
+  padding: 0.31rem 1.44rem;
+  margin-bottom: 0.29rem;
   background: #1b1410;
-  border: 2.5px solid #d97706;
+  border: 2px solid #d97706;
   border-radius: 2px;
-  box-shadow: 5px 5px 0 #020617;
+  box-shadow: 4px 4px 0 #020617;
   transform: rotate(-1.2deg);
   font-family: 'IM Fell English', 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
-  font-size: clamp(1.15rem, 2.6vw, 1.95rem);
+  font-size: clamp(1.05rem, 2.02vw, 1.47rem);
   font-weight: 700;
   letter-spacing: 0.14em;
   color: #fef3c7;
@@ -203,10 +203,10 @@ canvas {
 
 .title-logo-svg {
   width: 100%;
-  max-width: min(1120px, 94vw);
-  max-height: 36dvh;
+  max-width: min(808px, 93vw);
+  max-height: 26dvh;
   height: auto;
-  filter: drop-shadow(0 8px 0 rgba(2, 6, 23, 0.95));
+  filter: drop-shadow(0 6px 0 rgba(2, 6, 23, 0.95));
 }
 
 .title-footer {
@@ -343,7 +343,7 @@ canvas {
 
 .options-controls-title {
   font-family: 'Cinzel', Georgia, serif;
-  font-size: 0.72rem;
+  font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.12em;
   color: #93c5fd;
@@ -355,8 +355,16 @@ canvas {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.25rem 0.75rem;
-  font-size: 0.78rem;
+  font-size: 0.84rem;
   color: #cbd5e1;
+}
+
+.joypad-diagram-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 265px;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 
 .credits-list {
@@ -664,12 +672,12 @@ canvas {
     margin-top: 0.35rem;
   }
   .title-banner {
-    font-size: clamp(0.88rem, 2.4vw, 1.15rem);
-    padding: 0.2rem 1.1rem;
+    font-size: clamp(0.9rem, 2.02vw, 1.13rem);
+    padding: 0.21rem 1.09rem;
   }
   .title-logo-svg {
-    max-width: min(760px, 90vw);
-    max-height: 36dvh;
+    max-width: min(550px, 88vw);
+    max-height: 26dvh;
   }
   .title-menu {
     gap: 0.38rem;
@@ -697,7 +705,10 @@ canvas {
     padding: 0.4rem 0.55rem;
   }
   .options-controls-grid {
-    font-size: 0.72rem;
+    font-size: 0.76rem;
+  }
+  .joypad-diagram-svg {
+    max-height: 195px;
   }
   .panel-actions {
     margin-top: 0.6rem;

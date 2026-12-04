@@ -1133,11 +1133,10 @@ window.PixelBackgrounds = (() => {
 
     blitTiledLayer(ctx, S1.sky, camX * 0.02);
     if (zoneBlend > 0.01) {
-      ctx.save();
       ctx.globalAlpha = zoneBlend;
       ctx.fillStyle = ACT2_SKY_GLAZE[1];
       ctx.fillRect(0, 0, w, GROUND_Y);
-      ctx.restore();
+      ctx.globalAlpha = 1;
     }
     blitTiledLayer(ctx, S1.cloudsFar, camX * 0.022 + t * 2.4);
     blitTiledLayer(ctx, S1.cloudsNear, camX * 0.044 + t * 6.2);
@@ -1155,17 +1154,14 @@ window.PixelBackgrounds = (() => {
     ctx.globalAlpha = 1;
 
     if (zoneBlend < 0.99) {
-      ctx.save();
       ctx.globalAlpha = 1 - zoneBlend;
       blitTiledLayer(ctx, S1.abbey, camX * 0.11);
-      ctx.restore();
     }
     if (zoneBlend > 0.01 && S1.act2Mid) {
-      ctx.save();
       ctx.globalAlpha = zoneBlend;
       blitTiledLayer(ctx, S1.act2Mid, camX * 0.11);
-      ctx.restore();
     }
+    ctx.globalAlpha = 1;
     blitTiledLayer(ctx, S1.cemetery, camX * 0.21);
     // Sparse 17th-century wrought-iron torches near lychgate piers & stone pillars
     drawTiledTorchAnchors(
@@ -2907,6 +2903,32 @@ window.PixelBackgrounds = (() => {
     ctx.restore();
   }
 
+  const STAGE2_SMOKE_SOURCES = [
+    { x: 106, y: 188, size: 1, flameX: 62, flameY: 222 },
+    { x: 180, y: 144, size: 1.15 },
+    { x: 361, y: 112, size: 0.9 },
+    { x: 586, y: 160, size: 1.2, flameX: 534, flameY: 194 },
+    { x: 670, y: 198, size: 1 }
+  ];
+  const STAGE2_TORCH_ANCHORS = [199, 399, 599, 799].map((ax, i) => ({ x: ax, y: GROUND_Y - 68, seed: 20 + i * 11 }));
+  const STAGE4_TORCH_ANCHORS = [45, 245, 445, 645].map((ax, i) => ({ x: ax, y: GROUND_Y - 76, seed: 40 + i * 13 }));
+  const STAGE5_TORCH_ANCHORS = [50, 250, 450, 650].map((ax, i) => ({ x: ax, y: GROUND_Y - 54, seed: 50 + i * 17 }));
+  const STAGE6_TORCH_ANCHORS = [99, 299, 499, 699].map((ax, i) => ({ x: ax, y: GROUND_Y - 62, seed: 60 + i * 17 }));
+  const STAGE7_TORCH_ANCHORS = [123, 323, 523, 723].map((ax, i) => ({ x: ax, y: GROUND_Y - 54, seed: 70 + i * 19 }));
+
+  function drawStage2TorchPost(c2, px, py) {
+    c2.fillStyle = '#0f172a';
+    c2.fillRect(Math.round(px) - 2, Math.round(py) + 4, 4, GROUND_Y - Math.round(py) - 4);
+  }
+  function drawStage4LampPost(c2, px, py) {
+    c2.fillStyle = '#0f172a';
+    c2.fillRect(Math.round(px) - 2, Math.round(py) - 8, 5, GROUND_Y - Math.round(py) + 8);
+  }
+  function drawStage5TorchBracket(c2, px, py) {
+    c2.fillStyle = '#0f172a';
+    c2.fillRect(Math.round(px) - 6, Math.round(py) + 4, 7, 3);
+  }
+
   function drawStageBackground(ctx, w, h, camX, level, t, platformsOverride, pitsOverride) {
     if (level.id === 1) {
       drawStage1Background(ctx, w, h, camX, level, t, platformsOverride, pitsOverride);
@@ -2922,41 +2944,30 @@ window.PixelBackgrounds = (() => {
 
     blitTiledLayer(ctx, L.sky, camX * 0.02);
     if (zoneBlend > 0.01 && ACT2_SKY_GLAZE[level.id]) {
-      ctx.save();
       ctx.globalAlpha = zoneBlend;
       ctx.fillStyle = ACT2_SKY_GLAZE[level.id];
       ctx.fillRect(0, 0, w, GROUND_Y);
-      ctx.restore();
+      ctx.globalAlpha = 1;
     }
     if (L.cloudsFar) blitTiledLayer(ctx, L.cloudsFar, camX * 0.022 + t * 2.4);
     if (L.cloudsNear) blitTiledLayer(ctx, L.cloudsNear, camX * 0.044 + t * 6.2);
     blitTiledLayer(ctx, L.far, camX * 0.05);
     if (zoneBlend < 0.99) {
-      ctx.save();
       ctx.globalAlpha = 1 - zoneBlend;
       blitTiledLayer(ctx, L.mid, camX * 0.11);
-      ctx.restore();
     }
     if (zoneBlend > 0.01 && L.act2Mid) {
-      ctx.save();
       ctx.globalAlpha = zoneBlend;
       blitTiledLayer(ctx, L.act2Mid, camX * 0.11);
-      ctx.restore();
     }
+    ctx.globalAlpha = 1;
 
     // Stage II: 8-bit rising chimney & burning-roof smoke plumes (0.11x behind near walls)
     if (level.id === 2) {
       const smokeScroll = mod(Math.round(camX * 0.11), LAYER_W);
-      const smokeSources = [
-        { x: 106, y: 188, size: 1, flameX: 62, flameY: 222 },
-        { x: 180, y: 144, size: 1.15 },
-        { x: 361, y: 112, size: 0.9 },
-        { x: 586, y: 160, size: 1.2, flameX: 534, flameY: 194 },
-        { x: 670, y: 198, size: 1 }
-      ];
       for (let tileOff = -smokeScroll; tileOff < w + LAYER_W; tileOff += LAYER_W) {
-        for (let si = 0; si < smokeSources.length; si++) {
-          const src = smokeSources[si];
+        for (let si = 0; si < STAGE2_SMOKE_SOURCES.length; si++) {
+          const src = STAGE2_SMOKE_SOURCES[si];
           const baseX = tileOff + src.x;
           if (baseX < -90 || baseX > w + 90) continue;
 
@@ -2996,72 +3007,15 @@ window.PixelBackgrounds = (() => {
 
     // Sparse, non-repetitive 8-bit torches/lanterns mounted cleanly with their iron posts/brackets
     if (level.id === 2) {
-      drawTiledTorchAnchors(
-        ctx,
-        w,
-        camX,
-        0.21,
-        [199, 399, 599, 799].map((ax, i) => ({ x: ax, y: GROUND_Y - 68, seed: 20 + i * 11 })),
-        t,
-        'cresset',
-        2,
-        (c2, px, py) => {
-          c2.fillStyle = '#0f172a';
-          c2.fillRect(Math.round(px) - 2, Math.round(py) + 4, 4, GROUND_Y - Math.round(py) - 4);
-        }
-      );
+      drawTiledTorchAnchors(ctx, w, camX, 0.21, STAGE2_TORCH_ANCHORS, t, 'cresset', 2, drawStage2TorchPost);
     } else if (level.id === 4) {
-      drawTiledTorchAnchors(
-        ctx,
-        w,
-        camX,
-        0.21,
-        [45, 245, 445, 645].map((ax, i) => ({ x: ax, y: GROUND_Y - 76, seed: 40 + i * 13 })),
-        t,
-        'lantern',
-        4,
-        (c2, px, py) => {
-          c2.fillStyle = '#0f172a';
-          c2.fillRect(Math.round(px) - 2, Math.round(py) - 8, 5, GROUND_Y - Math.round(py) + 8);
-        }
-      );
+      drawTiledTorchAnchors(ctx, w, camX, 0.21, STAGE4_TORCH_ANCHORS, t, 'lantern', 4, drawStage4LampPost);
     } else if (level.id === 5) {
-      drawTiledTorchAnchors(
-        ctx,
-        w,
-        camX,
-        0.21,
-        [50, 250, 450, 650].map((ax, i) => ({ x: ax, y: GROUND_Y - 54, seed: 50 + i * 17 })),
-        t,
-        'cresset',
-        5,
-        (c2, px, py) => {
-          c2.fillStyle = '#0f172a';
-          c2.fillRect(Math.round(px) - 6, Math.round(py) + 4, 7, 3);
-        }
-      );
+      drawTiledTorchAnchors(ctx, w, camX, 0.21, STAGE5_TORCH_ANCHORS, t, 'cresset', 5, drawStage5TorchBracket);
     } else if (level.id === 6) {
-      drawTiledTorchAnchors(
-        ctx,
-        w,
-        camX,
-        0.21,
-        [99, 299, 499, 699].map((ax, i) => ({ x: ax, y: GROUND_Y - 62, seed: 60 + i * 17 })),
-        t,
-        'lantern',
-        4
-      );
+      drawTiledTorchAnchors(ctx, w, camX, 0.21, STAGE6_TORCH_ANCHORS, t, 'lantern', 4);
     } else if (level.id === 7) {
-      drawTiledTorchAnchors(
-        ctx,
-        w,
-        camX,
-        0.21,
-        [123, 323, 523, 723].map((ax, i) => ({ x: ax, y: GROUND_Y - 54, seed: 70 + i * 19 })),
-        t,
-        'bonesconce',
-        6
-      );
+      drawTiledTorchAnchors(ctx, w, camX, 0.21, STAGE7_TORCH_ANCHORS, t, 'bonesconce', 6);
     }
 
     // Stage IV occasional lightning flash
