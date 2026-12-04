@@ -330,52 +330,54 @@ window.SpriteRenderer = (() => {
       ctx.globalAlpha *= 0.45;
     }
 
-    // Sanctuary Bell Smite: faint, wide semi-transparent gradient sound-wave arcs up to 200px left & right
+    // Sanctuary Bell Smite: smooth, delicate semi-transparent sound waves & subtle wash up to 200px left & right
     if (player.smiteTimer > 0 || player.state === 'smite') {
       const prog = player.smiteTimer > 0
-        ? Math.max(0, Math.min(1, 1 - player.smiteTimer / 0.55))
+        ? Math.max(0, Math.min(1, 1 - player.smiteTimer / 0.90))
         : 0.45;
       ctx.save();
+      ctx.imageSmoothingEnabled = true;
+      ctx.lineCap = 'round';
       ctx.translate(player.x, player.y + 22);
       const maxR = 200;
+
+      // Subtle atmospheric golden radial wash fading smoothly outward
+      const washR = 36 + (1 - Math.pow(1 - prog, 2)) * (maxR - 36);
+      const washSprite = getGlowSprite('smiteWaveWash', 128, [
+        [0, 'rgba(254, 240, 138, 0.16)'],
+        [0.55, 'rgba(253, 224, 71, 0.08)'],
+        [1, 'rgba(253, 224, 71, 0)']
+      ]);
+      ctx.globalAlpha = Math.max(0, 1 - prog) * 0.9;
+      ctx.drawImage(washSprite, -washR, -washR, washR * 2, washR * 2);
+
+      // Three sleek, thin anti-aliased wave arcs easing smoothly outward
       const waves = [
-        { start: 0.0, span: 0.68, halfW: 13, coreCol: 'rgba(254, 240, 138, 0.36)', edgeCol: 'rgba(253, 224, 71, 0.14)' },
-        { start: 0.18, span: 0.68, halfW: 11, coreCol: 'rgba(253, 224, 71, 0.32)', edgeCol: 'rgba(250, 204, 21, 0.12)' },
-        { start: 0.36, span: 0.64, halfW: 9, coreCol: 'rgba(255, 255, 255, 0.30)', edgeCol: 'rgba(254, 240, 138, 0.10)' }
+        { start: 0.0, span: 0.68, color: 'rgba(254, 240, 138, 0.52)', width: 2.0 },
+        { start: 0.16, span: 0.68, color: 'rgba(253, 224, 71, 0.44)', width: 1.6 },
+        { start: 0.32, span: 0.68, color: 'rgba(255, 255, 255, 0.38)', width: 1.3 }
       ];
       for (const wv of waves) {
         if (prog < wv.start || prog > wv.start + wv.span) continue;
         const wp = (prog - wv.start) / wv.span;
-        const r = 16 + wp * (maxR - 16);
-        const halfW = wv.halfW * (1 - wp * 0.25);
-        const rIn = Math.max(1, r - halfW);
-        const rOut = r + halfW;
-        const wg = ctx.createRadialGradient(0, 0, rIn, 0, 0, rOut);
-        wg.addColorStop(0, 'rgba(254, 240, 138, 0)');
-        wg.addColorStop(0.3, wv.edgeCol);
-        wg.addColorStop(0.5, wv.coreCol);
-        wg.addColorStop(0.7, wv.edgeCol);
-        wg.addColorStop(1, 'rgba(254, 240, 138, 0)');
-        ctx.globalAlpha = Math.max(0, 1 - wp);
-        ctx.strokeStyle = wg;
-        ctx.lineWidth = halfW * 2;
+        const ease = 1 - Math.pow(1 - wp, 2);
+        const r = 16 + ease * (maxR - 16);
+        ctx.globalAlpha = Math.pow(Math.max(0, 1 - wp), 1.35);
+        ctx.strokeStyle = wv.color;
+        ctx.lineWidth = Math.max(0.8, wv.width * (1 - wp * 0.4));
         ctx.beginPath();
-        ctx.arc(0, 0, r, -0.82, 0.82);
+        ctx.arc(0, 0, r, -0.85, 0.85);
         ctx.stroke();
         ctx.beginPath();
-        ctx.arc(0, 0, r, Math.PI - 0.82, Math.PI + 0.82);
+        ctx.arc(0, 0, r, Math.PI - 0.85, Math.PI + 0.85);
         ctx.stroke();
       }
-      if (prog < 0.35) {
-        const rp = prog / 0.35;
-        const ringR = 16 + rp * 44;
-        const rg = ctx.createRadialGradient(0, 0, Math.max(1, ringR - 7), 0, 0, ringR + 7);
-        rg.addColorStop(0, 'rgba(255, 255, 255, 0)');
-        rg.addColorStop(0.5, 'rgba(255, 255, 255, 0.28)');
-        rg.addColorStop(1, 'rgba(255, 255, 255, 0)');
-        ctx.globalAlpha = 1 - rp;
-        ctx.strokeStyle = rg;
-        ctx.lineWidth = 14;
+      if (prog < 0.32) {
+        const rp = prog / 0.32;
+        const ringR = 16 + (1 - Math.pow(1 - rp, 2)) * 46;
+        ctx.globalAlpha = Math.pow(1 - rp, 1.4) * 0.36;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.4;
         ctx.beginPath();
         ctx.arc(0, 0, ringR, 0, Math.PI * 2);
         ctx.stroke();
@@ -762,6 +764,23 @@ window.SpriteRenderer = (() => {
         ctx.stroke();
         ctx.restore();
       }
+      if (e.behavior === 'ground_grab' && e.grabState === 'warn') {
+        ctx.save();
+        ctx.fillStyle = '#fb7185';
+        ctx.globalAlpha = 0.55 + 0.45 * Math.sin(t * 28);
+        ctx.fillRect(e.x - 14, GROUND_Y - 4, 28, 4);
+        ctx.restore();
+      } else if (e.behavior === 'ground_grab' && e.grabState === 'grabbing') {
+        ctx.save();
+        ctx.imageSmoothingEnabled = true;
+        ctx.font = 'bold 10px "Crimson Pro", Georgia, serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#020617';
+        ctx.fillText('STRIKE!', e.x + 1, e.y - 43);
+        ctx.fillStyle = '#fde047';
+        ctx.fillText('STRIKE!', e.x, e.y - 44);
+        ctx.restore();
+      }
       if (e.telegraphTimer > 0) {
         ctx.save();
         ctx.fillStyle = e.behavior === 'musket_shot' ? '#fde047' : e.behavior === 'summon' ? '#00e676' : '#fb7185';
@@ -813,6 +832,42 @@ window.SpriteRenderer = (() => {
       ctx.fillRect(x - 1, GROUND_Y - 36, 2, 5);
     }
     ctx.restore();
+  }
+
+  function drawSubBoss(ctx, sb, levelId, t) {
+    const bw = sb.width || 60;
+    const bh = sb.height || 72;
+    const jitterX = sb.hitFlash > 0 ? Math.round(Math.sin(t * 75) * 2) : 0;
+    const drewPixel = window.PixelSprites && window.PixelSprites.drawAnimatedSubBoss(
+      ctx,
+      jitterX ? { ...sb, x: sb.x + jitterX } : sb,
+      levelId,
+      t
+    );
+    if (!drewPixel) {
+      ctx.save();
+      ctx.translate(sb.x + jitterX, sb.y);
+      ctx.fillStyle = sb.colorPrimary || '#312e81';
+      ctx.fillRect(-Math.round(bw / 2), 0, bw, bh);
+      ctx.restore();
+    }
+    if (sb.hitFlash > 0) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(0.45, sb.hitFlash * 3.5);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(sb.x + jitterX - bw * 0.35, sb.y + 6, bw * 0.7, bh - 10);
+      ctx.restore();
+    }
+    if (sb.state === 'telegraph') {
+      ctx.save();
+      ctx.globalAlpha = 0.55 + 0.45 * Math.sin(t * 30);
+      ctx.strokeStyle = sb.colorSecondary || '#fde047';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(sb.x + (sb.dir || -1) * 12, sb.y + 18, 9 + Math.sin(t * 22) * 2.5, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
   }
 
   function drawBossHazards(ctx, hazards, t) {
@@ -1285,7 +1340,7 @@ window.SpriteRenderer = (() => {
 
       ctx.imageSmoothingEnabled = true;
       ctx.textBaseline = 'top';
-      const bossLabel = level.boss.name;
+      const bossLabel = hud.bossName || level.boss.name;
       ctx.font = 'bold 10.5px "Crimson Pro", Georgia, serif';
       ctx.fillStyle = '#020617';
       ctx.fillText(bossLabel, bx + 1, by - 11, 218);
@@ -1311,6 +1366,7 @@ window.SpriteRenderer = (() => {
     drawJohnathan,
     drawProjectile,
     drawEnemy,
+    drawSubBoss,
     drawBoss,
     drawBossHazards,
     drawArcadeHUD

@@ -149,6 +149,10 @@
       this.enemies = [];
       this.chests = [];
       this.pickups = [];
+      this.groundHazards = [];
+      this.subBoss = null;
+      this.subBossActive = false;
+      this.subBossDefeated = false;
       this.boss = null;
       this.bossActive = false;
       this.bossDialogue = null;
@@ -162,7 +166,7 @@
       this.bannerTitle = '';
       this.screenShakeTimer = 0;
       this.trapFlashTimer = 0;
-      this.timeLeft = 300;
+      this.timeLeft = 390;
       this.elapsed = 0;
       this.lastTs = 0;
 
@@ -414,6 +418,8 @@
             }
           } else if (code === 'KeyB') {
             this.advanceWorldMap(true);
+          } else if (code === 'KeyM') {
+            this.advanceWorldMap('midpoint');
           } else if (code === 'Enter' || code === 'Space' || code === 'KeyJ' || code === 'KeyZ') {
             this.advanceWorldMap();
           }
@@ -554,6 +560,15 @@
       }
 
       if (code === 'Space') {
+        if (this.player.grabbedBy && this.player.grabbedBy.hp > 0) {
+          this.player.grabbedBy.hp -= 0.5;
+          SFX.hit();
+          this.spawnBurst(this.player.x, GROUND_Y - 10, '#fde047', 5);
+          if (this.player.grabbedBy.hp <= 0) {
+            this.player.grabbedBy = null;
+          }
+          return;
+        }
         const holdingDown = this.keys['ArrowDown'] || this.keys['KeyS'] || this.padDown;
         if (holdingDown && this.player.onGround && this.player.y + this.player.h < GROUND_Y - 2) {
           // Drop down through one-way platform
@@ -661,7 +676,7 @@
       const p = this.player;
       if (p.smiteCharge < 1) return;
       p.smiteCharge = 0;
-      p.smiteTimer = 0.55;
+      p.smiteTimer = 0.90;
       p.invulnTimer = Math.max(p.invulnTimer, 0.5);
       SFX.smite();
       // Destroy enemy projectiles & damage enemies within half the screen total width (200px left & right)
@@ -672,6 +687,9 @@
           en.hp -= 4;
         }
       });
+      if (this.subBoss && this.subBossActive && Math.abs(this.subBoss.x - p.x) <= smiteRange + (this.subBoss.width || 60) * 0.4) {
+        this.damageSubBoss(4);
+      }
       if (this.boss && this.bossActive && Math.abs(this.boss.x - p.x) <= smiteRange + (this.boss.width || 80) * 0.4) {
         this.damageBoss(4);
       }
@@ -712,21 +730,24 @@
         seed = (seed * 1664525 + 1013904223) >>> 0;
         return seed / 4294967296;
       };
+      const earlyPool = archetypes.filter((a) => a.zone !== 'late');
+      const latePool = archetypes.filter((a) => a.zone === 'late');
       const isAirArch = (a) =>
-        a.behavior === 'swoop' || a.behavior === 'homing_wisp' || a.behavior === 'diagonal_ring';
+        a.behavior === 'swoop' || a.behavior === 'homing_wisp' || a.behavior === 'diagonal_ring' || a.behavior === 'hover_strafe';
       const isRangedArch = (a) =>
-        ['throw_arc', 'lob_fire', 'cult_bolt', 'musket_shot', 'summon'].includes(a.behavior);
-      const fastGround = archetypes.filter(
-        (a) => !isAirArch(a) && !isRangedArch(a) && a.behavior !== 'golem_smash'
+        ['throw_arc', 'lob_fire', 'cult_bolt', 'musket_shot', 'summon', 'hazard_lob', 'hover_strafe'].includes(a.behavior);
+      const earlyBase = earlyPool.length ? earlyPool : archetypes;
+      const fastGround = earlyBase.filter(
+        (a) => !isAirArch(a) && !isRangedArch(a) && a.behavior !== 'golem_smash' && a.behavior !== 'ground_grab'
       );
-      const allGroundMelee = archetypes.filter((a) => !isAirArch(a) && !isRangedArch(a));
-      const airArches = archetypes.filter(isAirArch);
-      const rangedArches = archetypes.filter(isRangedArch);
+      const allGroundMelee = earlyBase.filter((a) => !isAirArch(a) && !isRangedArch(a) && a.behavior !== 'ground_grab');
+      const airArches = earlyBase.filter(isAirArch);
+      const rangedArches = earlyBase.filter(isRangedArch);
 
-      const frontWalker = fastGround[0] || allGroundMelee[0] || archetypes[0];
-      const secondWalker = fastGround[1] || fastGround[0] || allGroundMelee[0] || archetypes[0];
-      const openingFlyer = airArches[0] || archetypes[archetypes.length - 1];
-      const backlineThreat = rangedArches[0] || allGroundMelee[1] || archetypes[1 % archetypes.length];
+      const frontWalker = fastGround[0] || allGroundMelee[0] || earlyBase[0];
+      const secondWalker = fastGround[1] || fastGround[0] || allGroundMelee[0] || earlyBase[0];
+      const openingFlyer = airArches[0] || earlyBase[earlyBase.length - 1];
+      const backlineThreat = rangedArches[0] || allGroundMelee[1] || earlyBase[1 % earlyBase.length];
 
       // Basic melee cannon-fodder template (keeps ranged/elite pressure unchanged)
       const fodderPool = fastGround.filter((a) => a.behavior !== 'shield_march');
@@ -758,34 +779,35 @@
         { x: 985, arch: backlineThreat }
       ];
 
-      // Pacing beats across ~6000px stages: Act 1 -> Midpoint Breather -> Act 2 -> Quiet Pre-Boss Approach
-      const midBreatherStart = Math.max(1300, (lvl.checkpointX || 3000) - 240);
-      const midBreatherEnd = (lvl.checkpointX || 3000) + 180;
+      // Pacing beats across extended stages: Act 1 -> Sub-Boss Midpoint Arena -> Smooth Rebalanced Act 2 -> Quiet Pre-Boss Approach
+      const midBreatherStart = Math.max(1300, (lvl.checkpointX || 3600) - 580);
+      const midBreatherEnd = (lvl.checkpointX || 3600) + 140;
       const preBossApproachX = lvl.bossCheckpointX ? lvl.bossCheckpointX - 50 : lvl.bossArenaX - 420;
-      let addedMidScout = false;
+      const pickZoneEnemy = (x) => {
+        if (!latePool.length || x < midBreatherStart - 320) {
+          return earlyBase[Math.floor(nextRand() * earlyBase.length)];
+        }
+        let lateChance = 0.3;
+        if (x >= midBreatherEnd + 750) lateChance = 0.72;
+        else if (x >= midBreatherEnd) lateChance = 0.52;
+        const pool = nextRand() < lateChance ? latePool : earlyBase;
+        return pool[Math.floor(nextRand() * pool.length)];
+      };
 
-      // Organic clusters of 2-3 foes + 1 extra cannon-fodder shambler with distinct midpoint & pre-boss breathers
+      // Organic clusters of 2-3 foes + 1 extra cannon-fodder shambler with midpoint sub-boss & pre-boss quiet stretch
       let cursorX = 1135;
       let lastType = null;
       while (cursorX < preBossApproachX) {
         if (cursorX >= midBreatherStart && cursorX < midBreatherEnd) {
-          if (!addedMidScout && openingFlyer) {
-            addedMidScout = true;
-            spawnEntries.push({
-              x: Math.round((lvl.checkpointX || 3000) - 110),
-              arch: openingFlyer,
-              airY: 185
-            });
-          }
           cursorX = midBreatherEnd;
           continue;
         }
         const packStartX = cursorX;
         const packSize = nextRand() < 0.35 ? 3 : 2;
         for (let k = 0; k < packSize && cursorX < preBossApproachX; k++) {
-          let pick = archetypes[Math.floor(nextRand() * archetypes.length)];
+          let pick = pickZoneEnemy(cursorX);
           if (pick.type === lastType && archetypes.length > 1) {
-            pick = archetypes[(archetypes.indexOf(pick) + 1 + Math.floor(nextRand() * (archetypes.length - 1))) % archetypes.length];
+            pick = pickZoneEnemy(cursorX + 40);
           }
           lastType = pick.type;
           spawnEntries.push({ x: Math.round(cursorX), arch: pick });
@@ -810,15 +832,15 @@
         const isAir = isAirArch(arch);
         let spawnX = entry.x;
         if (!isAir) {
-          const openGap = isOverOpenChasm(lvl, spawnX, -14);
-          if (openGap) spawnX = openGap.x + openGap.w + 20;
-          if (spawnX >= lvl.bossArenaX - 180) return;
+          const openGap = isOverOpenChasm(lvl, spawnX, arch.behavior === 'ground_grab' ? -22 : -14);
+          if (openGap) spawnX = openGap.x + openGap.w + 24;
+          if (spawnX >= preBossApproachX) return;
         }
         if (spawnX < minSpawnX) return;
         const airY =
           entry.airY !== undefined
             ? entry.airY
-            : arch.behavior === 'diagonal_ring'
+            : arch.behavior === 'diagonal_ring' || arch.behavior === 'hover_strafe'
               ? 135 + Math.round(nextRand() * 40)
               : 170 + Math.round(nextRand() * 68);
         const speedJitter = Math.round(arch.speed * (0.93 + nextRand() * 0.18));
@@ -837,6 +859,8 @@
             !isAir &&
             arch.behavior !== 'golem_smash' &&
             arch.behavior !== 'summon' &&
+            arch.behavior !== 'ground_grab' &&
+            arch.behavior !== 'hazard_lob' &&
             nextRand() < 0.68,
           fireTimer: 1.0 + nextRand() * 0.9,
           leapCooldown: 0.7 + nextRand() * 0.4,
@@ -844,6 +868,10 @@
           telegraphTimer: 0,
           pendingAction: null,
           shieldFlash: 0,
+          grabState: arch.behavior === 'ground_grab' ? 'lurking' : undefined,
+          grabTimer: 0,
+          grabCooldown: 0,
+          lungeTimer: 0,
           frame: (idx * 0.25) % 1
         });
       });
@@ -859,13 +887,17 @@
       this.player = this.makeFreshPlayer(keepArmor);
       this.player.weapon = prevWeapon;
       this.cameraX = 0;
-      this.timeLeft = 300;
+      this.timeLeft = 390;
       this.stageCleared = false;
       this.gameOver = false;
       this.dyingTimer = 0;
       this.dyingFinal = false;
       this.screenShakeTimer = 0;
       this.trapFlashTimer = 0;
+      this.groundHazards = [];
+      this.subBoss = null;
+      this.subBossActive = false;
+      this.subBossDefeated = Boolean(jumpToBoss);
       this.boss = null;
       this.bossActive = false;
       this.bossCutsceneDelay = 0;
@@ -885,7 +917,8 @@
         this.populateStageEnemies(lvl, 0);
       }
 
-      // Initialize Boss at Boss Arena (none in Training stage)
+      // Initialize Midpoint Sub-Boss & Stage Boss (none in Training stage)
+      this.subBoss = this.inTraining || jumpToBoss ? null : this.createSubBossState(lvl);
       this.boss = this.inTraining ? null : this.createBossState(lvl);
 
       if (jumpToBoss) {
@@ -973,15 +1006,22 @@
       this.worldMap = {
         mode, // 'start' | 'end' | 'debug'
         levelIndex: levelIdx,
-        onComplete: onComplete || ((selectedIdx, jumpToBoss = false) => {
+        onComplete: onComplete || ((selectedIdx, jumpMode = false) => {
           this.inTraining = false;
           const armor = this.options.armor || 'iron';
           const wep = this.getStartingWeapon(armor);
           this.unlockedWeapons = wep !== 'fist' ? [wep] : [];
           this.score = 0;
           this.lives = 3;
-          this.beginStage(selectedIdx ?? levelIdx, Boolean(jumpToBoss), armor);
+          this.beginStage(selectedIdx ?? levelIdx, jumpMode === true, armor);
           this.setWeapon(wep);
+          if (jumpMode === 'midpoint') {
+            const lvl = this.getActiveLevel();
+            const mx = Math.max(200, (lvl.checkpointX || 3600) - 430);
+            this.player.x = mx;
+            this.cameraX = Math.max(0, mx - 180);
+            this.waitingForStart = false;
+          }
         })
       };
       this.ensureLoop();
@@ -1845,6 +1885,7 @@
     hurtPlayer() {
       const p = this.player;
       if (p.invulnTimer > 0 || this.stageCleared || this.gameOver || this.dyingTimer > 0) return;
+      p.grabbedBy = null;
 
       if (p.armor === 'golden') {
         p.armor = 'iron';
@@ -1904,6 +1945,227 @@
         this.dyingTimer = 2.15;
         this.dyingFinal = this.lives <= 0;
         this.spawnBurst(p.x, p.y + 16, '#fef08a', 26);
+      }
+    }
+
+    createSubBossState(lvl) {
+      if (!lvl || !lvl.subBoss) return null;
+      const sb = lvl.subBoss;
+      const spawnX = (lvl.checkpointX || 3600) - 180;
+      const isWinged = sb.kind === 'winged_fiend';
+      return {
+        ...sb,
+        hp: sb.maxHp,
+        x: spawnX,
+        y: isWinged ? GROUND_Y - sb.height - 52 : GROUND_Y - sb.height,
+        dir: -1,
+        vx: 0,
+        vy: 0,
+        onGround: !isWinged,
+        state: 'idle',
+        stateTimer: 0.7,
+        action: null,
+        lastAction: null,
+        hitFlash: 0
+      };
+    }
+
+    damageSubBoss(amount) {
+      if (!this.subBoss || !this.subBossActive || this.subBossDefeated) return;
+      const sb = this.subBoss;
+      const lvl = this.getActiveLevel();
+      sb.hp -= amount;
+      sb.hitFlash = 0.12;
+      this.spawnBurst(sb.x, sb.y + sb.height * 0.45, sb.colorSecondary || lvl.palette.accentColor, 6);
+      if (sb.hp <= 0) {
+        sb.hp = 0;
+        this.subBossActive = false;
+        this.subBossDefeated = true;
+        this.score += 1500;
+        this.timeLeft += 45;
+        SFX.bossDefeat();
+        this.spawnBurst(sb.x, sb.y + sb.height * 0.45, '#fde047', 34);
+        this.floatingTexts.push({
+          x: sb.x,
+          y: Math.min(sb.y, GROUND_Y - 70),
+          text: 'GUARDIAN SLAIN! +45s',
+          color: '#fde047',
+          life: 2.2
+        });
+        const rewardKind =
+          this.player.armor !== 'golden'
+            ? 'health'
+            : lvl.id >= 5
+              ? 'daggers'
+              : lvl.id >= 3
+                ? 'sword'
+                : 'holywater';
+        this.pickups.push({
+          x: sb.x,
+          y: GROUND_Y - 22,
+          kind: rewardKind,
+          life: 25
+        });
+        this.subBoss = null;
+      }
+    }
+
+    updateGroundHazards(dt) {
+      if (!this.groundHazards || !this.groundHazards.length) return;
+      const p = this.player;
+      const hb = this.getPlayerHurtbox();
+      const next = [];
+      for (let i = 0; i < this.groundHazards.length; i++) {
+        const hz = this.groundHazards[i];
+        hz.timer -= dt;
+        if (hz.timer > 0) {
+          if (
+            hz.timer > 0.16 &&
+            Math.abs(p.x - hz.x) < hz.w * 0.45 &&
+            hb.bottom >= GROUND_Y - 14 &&
+            hb.top < GROUND_Y
+          ) {
+            this.hurtPlayer();
+          }
+          next.push(hz);
+        }
+      }
+      this.groundHazards = next;
+    }
+
+    updateSubBoss(dt, lvl) {
+      const sb = this.subBoss;
+      const p = this.player;
+      if (!sb || sb.hp <= 0) return;
+
+      sb.hitFlash = Math.max(0, (sb.hitFlash || 0) - dt);
+      const minX = (lvl.checkpointX || 3600) - 540;
+      const maxX = (lvl.checkpointX || 3600) + 20;
+      const clampX = (x) => Math.max(minX, Math.min(maxX, x));
+      const isWinged = sb.kind === 'winged_fiend';
+
+      if (sb.state === 'idle' || sb.state === 'telegraph') {
+        if (Math.abs(p.x - sb.x) > 14) sb.dir = p.x < sb.x ? -1 : 1;
+      }
+
+      if (sb.state === 'idle') {
+        const dist = Math.abs(p.x - sb.x);
+        if (dist > (isWinged ? 130 : 84)) {
+          sb.x = clampX(sb.x + sb.dir * (isWinged ? 82 : 76) * dt);
+        }
+        if (isWinged) {
+          const hoverY = GROUND_Y - sb.height - 54 + Math.sin(this.elapsed * 2.8) * 14;
+          sb.y += (hoverY - sb.y) * Math.min(1, dt * 6);
+        } else {
+          sb.y = GROUND_Y - sb.height;
+        }
+        sb.stateTimer -= dt;
+        if (sb.stateTimer <= 0) {
+          const choices = isWinged ? ['dive_swoop', 'fiend_fan'] : ['brute_leap', 'brute_slam'];
+          const act = choices.find((c) => c !== sb.lastAction) || choices[0];
+          sb.lastAction = act;
+          sb.action = act;
+          sb.state = 'telegraph';
+          sb.stateTimer = 0.46;
+          if (isWinged && SFX.gargoyleStone) SFX.gargoyleStone();
+          else if (!isWinged && SFX.houndSnarl) SFX.houndSnarl();
+        }
+      } else if (sb.state === 'telegraph') {
+        sb.stateTimer -= dt;
+        if (sb.stateTimer <= 0) {
+          sb.state = 'active';
+          const act = sb.action;
+          if (act === 'dive_swoop') {
+            SFX.bossSlam();
+            const destX = clampX(p.x + sb.dir * 110);
+            sb.vx = (destX - sb.x) / 0.58;
+            sb.stateTimer = 0.58;
+          } else if (act === 'fiend_fan') {
+            SFX.cultCast();
+            const baseAng = Math.atan2(p.y + 20 - (sb.y + sb.height * 0.45), p.x - sb.x);
+            for (let i = -1; i <= 1; i++) {
+              this.projectiles.push({
+                friendly: false,
+                weapon: lvl.id === 3 ? 'enemy_wisp' : 'enemy_hellfire',
+                x: sb.x + sb.dir * 18,
+                y: sb.y + sb.height * 0.45,
+                vx: Math.cos(baseAng + i * 0.24) * 245,
+                vy: Math.sin(baseAng + i * 0.24) * 245,
+                life: 2.2
+              });
+            }
+            sb.state = 'recover';
+            sb.stateTimer = 0.62;
+          } else if (act === 'brute_leap') {
+            SFX.bossSlam();
+            sb.vy = -520;
+            sb.vx = Math.max(-290, Math.min(290, (clampX(p.x) - sb.x) * 1.15));
+            sb.onGround = false;
+            sb.stateTimer = 1.4;
+          } else if (act === 'brute_slam') {
+            SFX.golemSmash();
+            this.screenShakeTimer = Math.max(this.screenShakeTimer, 0.16);
+            for (const sDir of [-1, 1]) {
+              this.projectiles.push({
+                friendly: false,
+                weapon: 'enemy_shockwave',
+                x: sb.x + sDir * 20,
+                y: GROUND_Y - 8,
+                vx: sDir * 210,
+                vy: 0,
+                life: 1.4
+              });
+            }
+            sb.state = 'recover';
+            sb.stateTimer = 0.72;
+          }
+        }
+      } else if (sb.state === 'active') {
+        sb.stateTimer -= dt;
+        if (sb.action === 'dive_swoop') {
+          sb.x = clampX(sb.x + sb.vx * dt);
+          const perchY = GROUND_Y - sb.height - 4;
+          sb.y += (perchY - sb.y) * Math.min(1, dt * 6.5);
+          if (sb.stateTimer <= 0) {
+            sb.vx = 0;
+            sb.y = perchY;
+            sb.state = 'recover';
+            sb.stateTimer = 0.84; // low perch window for melee players
+          }
+        } else if (sb.action === 'brute_leap') {
+          sb.x = clampX(sb.x + sb.vx * dt);
+          sb.vy += 1280 * dt;
+          sb.y += sb.vy * dt;
+          const floorY = GROUND_Y - sb.height;
+          if (sb.y >= floorY) {
+            sb.y = floorY;
+            sb.vy = 0;
+            sb.vx = 0;
+            sb.onGround = true;
+            SFX.golemSmash();
+            this.screenShakeTimer = Math.max(this.screenShakeTimer, 0.18);
+            sb.state = 'recover';
+            sb.stateTimer = 0.74;
+          }
+        }
+      } else if (sb.state === 'recover') {
+        sb.vx *= Math.pow(0.05, dt);
+        sb.x = clampX(sb.x + sb.vx * dt);
+        if (isWinged && sb.action === 'dive_swoop') {
+          const perchY = GROUND_Y - sb.height - 4;
+          sb.y += (perchY - sb.y) * Math.min(1, dt * 7);
+        }
+        sb.stateTimer -= dt;
+        if (sb.stateTimer <= 0) {
+          sb.state = 'idle';
+          sb.stateTimer = 0.55;
+        }
+      }
+
+      const hb = this.getPlayerHurtbox();
+      const dx = Math.abs(sb.x - p.x);
+      if (dx < sb.width * 0.42 && sb.y + sb.height > hb.top && sb.y + 14 < hb.bottom) {
+        this.hurtPlayer();
       }
     }
 
@@ -2308,14 +2570,17 @@
             const respawnArmor = this.options.armor || 'iron';
             const basicWep = this.getBasicWeaponForArmor(respawnArmor);
             this.unlockedWeapons = basicWep !== 'fist' ? [basicWep] : [];
-            this.timeLeft = 300;
+            this.timeLeft = 390;
             this.projectiles = [];
+            this.groundHazards = [];
             this.pickups = this.pickups.filter((pk) => pk.life > 0);
             this.player = this.makeFreshPlayer(respawnArmor);
             this.player.weapon = basicWep;
             this.player.x = respawnX;
             this.player.invulnTimer = 2.0;
             this.cameraX = Math.max(0, respawnX - 200);
+            this.subBossActive = false;
+            this.subBoss = !this.inTraining && !this.subBossDefeated ? this.createSubBossState(lvl) : null;
             this.bossActive = false;
             this.bossCutsceneDelay = 0;
             this.bossDialogue = null;
@@ -2464,6 +2729,16 @@
         p.dir = 1;
       }
       p.moving = !p.crouching && move !== 0;
+      if (p.grabbedBy && (p.grabbedBy.hp <= 0 || p.grabbedBy.grabState !== 'grabbing' || Math.abs(p.x - p.grabbedBy.x) > 48)) {
+        p.grabbedBy = null;
+      }
+      if (p.grabbedBy) {
+        move = 0;
+        p.moving = false;
+        p.crouching = false;
+        p.vx = 0;
+        p.x += (p.grabbedBy.x - p.x) * Math.min(1, dt * 12);
+      }
       const speed = p.crouching ? 0 : 235;
       p.vx = move * speed;
 
@@ -2496,13 +2771,19 @@
       p.x += p.vx * dt;
       p.y += p.vy * dt;
 
-      // Clamp to stage bounds (or boss arena lock, or full single-screen training width)
-      const minX = this.bossActive ? lvl.bossArenaX - 180 : 20;
+      // Clamp to stage bounds (or boss / sub-boss arena lock, or full single-screen training width)
+      const minX = this.bossActive
+        ? lvl.bossArenaX - 180
+        : this.subBossActive
+          ? (lvl.checkpointX || 3600) - 580
+          : 20;
       const maxX = this.bossActive
         ? lvl.bossArenaX + 580
-        : this.inTraining && !this.trainingComplete
-          ? lvl.stageLength - 30
-          : lvl.stageLength;
+        : this.subBossActive
+          ? (lvl.checkpointX || 3600) + 80
+          : this.inTraining && !this.trainingComplete
+            ? lvl.stageLength - 30
+            : lvl.stageLength;
       p.x = Math.max(minX, Math.min(maxX, p.x));
 
       // Check pits & chasm bridges
@@ -2643,6 +2924,15 @@
         this.start(0, false, false, false, true);
         return;
       }
+      // Trigger Midpoint Sub-Boss Guardian
+      if (!this.inTraining && !this.bossActive && this.subBoss && !this.subBossActive && !this.subBossDefeated && p.x >= (lvl.checkpointX || 3600) - 460) {
+        this.subBossActive = true;
+        this.enemies = this.enemies.filter((en) => en.x < (lvl.checkpointX || 3600) - 580 || en.x > (lvl.checkpointX || 3600) + 140);
+        this.bannerTitle = `Midpoint Guardian: ${this.subBoss.name}`;
+        this.bannerTimer = 2.2;
+        SFX.bellToll(220);
+      }
+
       if (!this.inTraining && !this.bossActive) {
         if (lvl.checkpointX && p.x >= lvl.checkpointX && (this.furthestCheckpointX || 90) < lvl.checkpointX) {
           this.furthestCheckpointX = lvl.checkpointX;
@@ -2716,14 +3006,24 @@
       // Smooth Camera Follow
       const targetCam = this.bossActive
         ? Math.max(0, lvl.bossArenaX - 180)
-        : Math.max(0, Math.min(lvl.stageLength - W, p.x - W * 0.34));
+        : this.subBossActive
+          ? Math.max(0, (lvl.checkpointX || 3600) - 610)
+          : Math.max(0, Math.min(lvl.stageLength - W, p.x - W * 0.34));
       this.cameraX += (targetCam - this.cameraX) * Math.min(1, dt * 7);
 
       // Update Projectiles
       this.updateProjectiles(dt);
 
+      // Update Ground Hazards
+      this.updateGroundHazards(dt);
+
       // Update Enemies
       this.updateEnemies(dt);
+
+      // Update Midpoint Sub-Boss
+      if (this.subBossActive && this.subBoss) {
+        this.updateSubBoss(dt, lvl);
+      }
 
       // Update Boss (pause AI during the 1s boss reveal before cutscene)
       if (this.bossActive && this.boss && this.bossCutsceneDelay <= 0) {
@@ -2835,6 +3135,19 @@
               });
               continue;
             }
+            if (pr.spawnSmallFirePool) {
+              pr.destroyed = true;
+              SFX.holyWaterShatter();
+              this.spawnBurst(pr.x, GROUND_Y - 6, '#f59e0b', 10);
+              this.groundHazards.push({
+                kind: 'fire_pool',
+                x: pr.x,
+                w: 44,
+                timer: 1.9,
+                maxTimer: 1.9
+              });
+              continue;
+            }
           }
         }
 
@@ -2856,6 +3169,7 @@
             const onHitCooldown = pr.hitTimers && this.elapsed < (pr.hitTimers.get(en) || 0);
             if (
               en.hp > 0 &&
+              !(en.behavior === 'ground_grab' && en.grabState === 'lurking') &&
               !onHitCooldown &&
               (!pr.hitIds || !pr.hitIds.has(en)) &&
               Math.abs(pr.x - en.x) < en.width * 0.7 + hitPad &&
@@ -2878,12 +3192,31 @@
                 break;
               }
               en.hp -= pr.weapon === 'sword' ? Math.max(pr.damage, en.hp) : pr.damage;
+              if (en === this.player.grabbedBy && en.hp <= 0) {
+                this.player.grabbedBy = null;
+              }
               SFX.hit();
               this.spawnBurst(pr.x, pr.y, '#90e0ef', 5);
               if (!pr.pierce) {
                 hitSomething = true;
                 break;
               }
+            }
+          }
+          if (!hitSomething && this.subBossActive && this.subBoss && this.subBoss.hp > 0) {
+            const sb = this.subBoss;
+            const onSbCooldown = pr.hitTimers && this.elapsed < (pr.hitTimers.get('subBoss') || 0);
+            if (
+              !onSbCooldown &&
+              (!pr.hitIds || !pr.hitIds.has('subBoss')) &&
+              Math.abs(pr.x - sb.x) < sb.width * 0.55 + hitPad &&
+              Math.abs(pr.y - (sb.y + sb.height * 0.5)) < sb.height * 0.58 + hitPad
+            ) {
+              if (pr.hitIds) pr.hitIds.add('subBoss');
+              if (pr.hitTimers) pr.hitTimers.set('subBoss', this.elapsed + 0.28);
+              this.damageSubBoss(pr.damage);
+              SFX.hit();
+              if (!pr.pierce) hitSomething = true;
             }
           }
           if (!hitSomething && this.bossActive && this.boss && this.boss.hp > 0) {
@@ -2970,6 +3303,41 @@
         if (en.attackPoseTimer > 0) en.attackPoseTimer = Math.max(0, en.attackPoseTimer - dt);
         if (en.leapCooldown > 0) en.leapCooldown = Math.max(0, en.leapCooldown - dt);
 
+        if (en.behavior === 'ground_grab') {
+          if (en.grabCooldown > 0) en.grabCooldown = Math.max(0, en.grabCooldown - dt);
+          if (en.grabState === 'lurking') {
+            if (en.grabCooldown <= 0 && Math.abs(dist) < 135) {
+              en.grabState = 'warn';
+              en.grabTimer = 0.48;
+            }
+          } else if (en.grabState === 'warn') {
+            en.grabTimer -= dt;
+            if (en.grabTimer <= 0) {
+              if (Math.abs(p.x - en.x) < 34 && p.y + p.h >= GROUND_Y - 22 && !p.grabbedBy && p.invulnTimer <= 0) {
+                en.grabState = 'grabbing';
+                en.grabTimer = 2.4;
+                p.grabbedBy = en;
+                SFX.zombieGroan();
+                this.spawnBurst(en.x, GROUND_Y - 8, '#94a3b8', 8);
+              } else {
+                en.grabState = 'lurking';
+                en.grabCooldown = 1.6;
+              }
+            }
+          } else if (en.grabState === 'grabbing') {
+            en.grabTimer -= dt;
+            if (en.grabTimer <= 0 || p.grabbedBy !== en) {
+              if (en.grabTimer <= 0 && p.grabbedBy === en) {
+                this.hurtPlayer();
+              }
+              if (p.grabbedBy === en) p.grabbedBy = null;
+              en.grabState = 'lurking';
+              en.grabCooldown = 2.4;
+            }
+          }
+          continue;
+        }
+
         if (en.patrolTimer > 0) {
           en.patrolTimer = Math.max(0, en.patrolTimer - dt);
         } else if (Math.abs(dist) > 20 && en.onGround !== false && !(en.telegraphTimer > 0)) {
@@ -3024,6 +3392,38 @@
                   life: 1.35
                 });
               }
+            } else if (act === 'hover_bolt' && countEnemyProj() < maxEnemyProj) {
+              if (SFX.cultCast) SFX.cultCast();
+              const baseAng = Math.atan2((p.y + 20) - (en.y + 18), p.x - en.x);
+              for (const off of [-0.16, 0.16]) {
+                this.projectiles.push({
+                  friendly: false,
+                  weapon: 'enemy_wisp',
+                  x: en.x,
+                  y: en.y + 18,
+                  vx: Math.cos(baseAng + off) * 215,
+                  vy: Math.sin(baseAng + off) * 215,
+                  life: 2.2
+                });
+              }
+            } else if (act === 'hazard_lob' && countEnemyProj() < maxEnemyProj) {
+              if (SFX.apothecaryThrow) SFX.apothecaryThrow();
+              this.projectiles.push({
+                friendly: false,
+                weapon: 'enemy_lantern',
+                x: en.x + en.dir * 12,
+                y: en.y + 14,
+                vx: en.dir * Math.max(135, Math.min(260, Math.abs(dist) * 0.9)),
+                vy: -250,
+                gravity: 620,
+                spawnSmallFirePool: true,
+                life: 2.2
+              });
+            } else if (act === 'lunge_charge') {
+              if (SFX.houndSnarl) SFX.houndSnarl();
+              en.attackPoseTimer = 0.35;
+              en.lungeTimer = 0.45;
+              en.vx = en.dir * Math.max(235, en.speed * 2.35);
             } else if (act === 'summon') {
               const activeThralls = this.enemies.filter((o) => o.isSummoned && o.hp > 0).length + spawnedMinions.length;
               if (activeThralls < 2) {
@@ -3066,10 +3466,10 @@
           continue;
         }
 
-        if (en.behavior === 'swoop' || en.behavior === 'homing_wisp' || en.behavior === 'diagonal_ring') {
-          const flyMult = en.behavior === 'diagonal_ring' ? 0.45 : 0.65;
+        if (en.behavior === 'swoop' || en.behavior === 'homing_wisp' || en.behavior === 'diagonal_ring' || en.behavior === 'hover_strafe') {
+          const flyMult = en.behavior === 'diagonal_ring' || en.behavior === 'hover_strafe' ? 0.48 : 0.65;
           en.x += en.dir * en.speed * flyMult * dt;
-          en.y = en.baseY + Math.sin(this.elapsed * 3.5 + en.frame * 8) * (en.behavior === 'diagonal_ring' ? 18 : 32);
+          en.y = en.baseY + Math.sin(this.elapsed * 3.5 + en.frame * 8) * (en.behavior === 'diagonal_ring' || en.behavior === 'hover_strafe' ? 18 : 32);
           if (en.behavior === 'swoop' && !en.voiced && Math.abs(dist) < 350) {
             en.voiced = true;
             if (en.type === 'crypt_bat') SFX.batScreech();
@@ -3079,6 +3479,10 @@
           } else if (en.behavior === 'homing_wisp' && !en.voiced && Math.abs(dist) < 310) {
             en.voiced = true;
             if (SFX.wispWhisper) SFX.wispWhisper();
+          } else if (en.behavior === 'hover_strafe' && en.fireTimer <= 0 && Math.abs(dist) < 360 && countEnemyProj() < maxEnemyProj) {
+            en.fireTimer = 2.45;
+            en.telegraphTimer = 0.42;
+            en.pendingAction = 'hover_bolt';
           } else if (en.behavior === 'diagonal_ring' && en.fireTimer <= 0 && Math.abs(dist) < 380 && countEnemyProj() < maxEnemyProj) {
             en.fireTimer = 2.25;
             if (SFX.cultCast) SFX.cultCast();
@@ -3193,6 +3597,24 @@
             } else {
               moveGround(en, en.dir * en.speed * dt);
             }
+          } else if (en.behavior === 'hazard_lob') {
+            moveGround(en, en.dir * en.speed * 0.45 * dt);
+            if (en.fireTimer <= 0 && Math.abs(dist) < 380 && countEnemyProj() < maxEnemyProj) {
+              en.fireTimer = 2.6;
+              en.telegraphTimer = 0.42;
+              en.pendingAction = 'hazard_lob';
+            }
+          } else if (en.behavior === 'lunge_charge') {
+            if (en.lungeTimer > 0) {
+              en.lungeTimer -= dt;
+              moveGround(en, (en.vx || en.dir * en.speed * 2.2) * dt);
+            } else if (en.onGround && Math.abs(dist) < 210 && en.fireTimer <= 0) {
+              en.fireTimer = 2.4;
+              en.telegraphTimer = 0.44;
+              en.pendingAction = 'lunge_charge';
+            } else {
+              moveGround(en, en.dir * en.speed * 0.72 * dt);
+            }
           } else if (en.behavior === 'sprint') {
             const sprintMult = Math.abs(dist) < 250 ? 1.25 : 0.9;
             moveGround(en, en.dir * en.speed * sprintMult * dt);
@@ -3218,14 +3640,14 @@
       // Score dead enemies, prune escaped offscreen flyers & spawn drops
       this.enemies = this.enemies.filter((en) => {
         if (en.fellInPit) return false;
-        const isFlyer = en.behavior === 'swoop' || en.behavior === 'homing_wisp' || en.behavior === 'diagonal_ring';
+        const isFlyer = en.behavior === 'swoop' || en.behavior === 'homing_wisp' || en.behavior === 'diagonal_ring' || en.behavior === 'hover_strafe';
         if (isFlyer && en.hp > 0 && en.x < Math.max(-80, this.cameraX - 180)) return false;
         if (en.hp <= 0) {
           this.score += en.score;
           const killKind =
             en.type === 'roof_gargoyle'
               ? 'stone'
-              : en.type === 'crypt_skeleton' || en.type === 'skeletal_prelate' || en.type === 'bone_golem' || en.type === 'necro_acolyte'
+              : en.type === 'crypt_skeleton' || en.type === 'skeletal_prelate' || en.type === 'bone_golem' || en.type === 'necro_acolyte' || en.behavior === 'ground_grab'
                 ? 'bone'
                 : en.type === 'bog_wisp' || en.type === 'lantern_wraith' || en.type === 'wraith_deacon' || en.type === 'plague_cultist' || en.type === 'fallen_priest'
                   ? 'spectral'
@@ -3241,7 +3663,8 @@
             isBirdOrBat ||
             en.behavior === 'swoop' ||
             en.behavior === 'homing_wisp' ||
-            en.behavior === 'diagonal_ring';
+            en.behavior === 'diagonal_ring' ||
+            en.behavior === 'hover_strafe';
           const dropY = isFlyingEnemy
             ? Math.min(GROUND_Y - 56, Math.max(195, en.y + 8))
             : GROUND_Y - 22;
@@ -5389,7 +5812,7 @@
       ctx.fillStyle = '#fde047';
       ctx.fillText(mapTitle, 24, 24);
 
-      const mapHint = isDebug ? '[←/→, 1–7, or Click Node] Launch  •  [B] Boss  •  [Esc] Title' : 'Press any key to continue';
+      const mapHint = isDebug ? '[←/→, 1–7, or Click Node] Launch  •  [M] Midpoint  •  [B] Boss  •  [Esc] Title' : 'Press any key to continue';
       ctx.textAlign = 'right';
       ctx.font = '600 11.5px "IM Fell English", "Crimson Pro", Georgia, serif';
       ctx.fillStyle = '#020617';
@@ -5951,9 +6374,19 @@
         ctx.restore();
       }
 
+      if (this.groundHazards && this.groundHazards.length && window.SpriteRenderer.drawBossHazards) {
+        window.SpriteRenderer.drawBossHazards(ctx, this.groundHazards, this.elapsed);
+      }
+
       for (const en of this.enemies) {
         if (en.x < camX - 110 || en.x > camX + W + 110) continue;
         window.SpriteRenderer.drawEnemy(ctx, en, lvl.id, this.elapsed);
+      }
+
+      if (this.subBoss && this.subBoss.hp > 0 && this.subBoss.x > camX - 120 && this.subBoss.x < camX + W + 120) {
+        if (window.SpriteRenderer.drawSubBoss) {
+          window.SpriteRenderer.drawSubBoss(ctx, this.subBoss, lvl.id, this.elapsed);
+        }
       }
 
       if (this.boss && this.boss.hp > 0) {
@@ -6125,7 +6558,8 @@
           cpLit: (this.furthestCheckpointX || 90) >= (lvl.checkpointX || 999999),
           bossCpRatio,
           bossCpLit: (this.furthestCheckpointX || 90) >= (lvl.bossCheckpointX || 999999),
-          bossHpRatio: this.bossActive && this.boss ? this.boss.hp / this.boss.maxHp : null
+          bossName: this.bossActive && this.boss ? lvl.boss.name : this.subBossActive && this.subBoss ? `${this.subBoss.name} (Guardian)` : null,
+          bossHpRatio: this.bossActive && this.boss ? this.boss.hp / this.boss.maxHp : this.subBossActive && this.subBoss ? this.subBoss.hp / this.subBoss.maxHp : null
         },
         lvl
       );

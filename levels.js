@@ -87,10 +87,10 @@ window.GAME_LEVELS = [
     location: 'Cheviot Borderland, Northern England',
     story:
       'Hellish rot splits the churchyard earth as bloated grave-ooze Marrow-Maw bars St. Cuthbert’s Kirk.',
-    stageLength: 5980,
-    checkpointX: 3010,
-    bossCheckpointX: 4950,
-    bossArenaX: 5330,
+    stageLength: 7750,
+    checkpointX: 3680,
+    bossCheckpointX: 6720,
+    bossArenaX: 7100,
     palette: {
       skyBottom: '#162742',
       groundFill: '#0e1726',
@@ -105,6 +105,7 @@ window.GAME_LEVELS = [
         width: 30,
         height: 46,
         behavior: 'lurch',
+        zone: 'both',
         score: 100
       },
       {
@@ -115,6 +116,7 @@ window.GAME_LEVELS = [
         width: 28,
         height: 48,
         behavior: 'throw_arc',
+        zone: 'early',
         score: 180
       },
       {
@@ -125,9 +127,42 @@ window.GAME_LEVELS = [
         width: 32,
         height: 24,
         behavior: 'swoop',
+        zone: 'early',
         score: 140
+      },
+      {
+        type: 'tomb_hands',
+        name: 'Grabbing Tomb-Hands',
+        hp: 2,
+        speed: 0,
+        width: 34,
+        height: 30,
+        behavior: 'ground_grab',
+        zone: 'late',
+        score: 210
+      },
+      {
+        type: 'crypt_hound',
+        name: 'Barrow Blight-Hound',
+        hp: 2,
+        speed: 110,
+        width: 38,
+        height: 28,
+        behavior: 'lunge_charge',
+        zone: 'late',
+        score: 195
       }
     ],
+    subBoss: {
+      name: 'Malgrath',
+      title: 'Crypt Wing-Fiend',
+      kind: 'winged_fiend',
+      maxHp: 14,
+      width: 58,
+      height: 66,
+      colorPrimary: '#1e3a8a',
+      colorSecondary: '#4dd0e1'
+    },
     boss: {
       name: 'Marrow-Maw',
       title: 'The Grave-Ooze of St. Cuthbert’s',
@@ -149,21 +184,25 @@ window.GAME_LEVELS = [
 { x: 2080, y: 280, w: 130, h: 16 },
 { x: 2370, y: 250, w: 110, h: 16 },
 { x: 2650, y: 285, w: 120, h: 16 },
-{ x: 3000, y: 245, w: 150, h: 16 },
-{ x: 3330, y: 290, w: 130, h: 16 },
-{ x: 3670, y: 240, w: 150, h: 16 },
-{ x: 4020, y: 285, w: 140, h: 16 },
-{ x: 4360, y: 235, w: 150, h: 16 },
-{ x: 4720, y: 280, w: 140, h: 16 },
-{ x: 5030, y: 245, w: 120, h: 16 },
-{ x: 5450, y: 285, w: 130, h: 16 }
+{ x: 3250, y: 270, w: 140, h: 16 },
+{ x: 3960, y: 280, w: 140, h: 16 },
+{ x: 4340, y: 235, w: 145, h: 16 },
+{ x: 4770, y: 245, w: 150, h: 16 },
+{ x: 5100, y: 245, w: 140, h: 16 },
+{ x: 5440, y: 285, w: 150, h: 16 },
+{ x: 5790, y: 285, w: 140, h: 16 },
+{ x: 6130, y: 235, w: 150, h: 16 },
+{ x: 6490, y: 280, w: 140, h: 16 },
+{ x: 6800, y: 245, w: 120, h: 16 },
+{ x: 7220, y: 285, w: 130, h: 16 }
     ],
     pits: [
 { x: 730, w: 72 },
 { x: 1590, w: 120 },
 { x: 2810, w: 170 },
-{ x: 3890, w: 82 },
-{ x: 4590, w: 78 }
+{ x: 5280, w: 95 },
+{ x: 5660, w: 82 },
+{ x: 6360, w: 78 }
     ],
     bridges: [
 { x: 1590, w: 120 },
@@ -173,8 +212,9 @@ window.GAME_LEVELS = [
 { x: 600, y: 245, reward: 'holywater' },
 { x: 1810, y: 235, reward: 'armor' },
 { x: 2400, y: 250, reward: 'crucifix' },
-{ x: 3740, y: 240, reward: 'holywater' },
-{ x: 4420, y: 235, reward: 'armor' }
+{ x: 5150, y: 245, reward: 'crucifix' },
+{ x: 5510, y: 285, reward: 'holywater' },
+{ x: 6190, y: 235, reward: 'armor' }
     ]
   },
 
@@ -186,10 +226,10 @@ window.GAME_LEVELS = [
     location: 'Crossmoor Parish, Northumberland',
     story:
       'Flames and sulfur choke Crossmoor while the bloated Pustule-Abbot gloats over the plagued market square.',
-    stageLength: 6240,
-    checkpointX: 3120,
-    bossCheckpointX: 5130,
-    bossArenaX: 5510,
+    stageLength: 8070,
+    checkpointX: 3740,
+    bossCheckpointX: 6960,
+    bossArenaX: 7340,
     palette: {
       skyBottom: '#571b0d',
       groundFill: '#240b06',
@@ -204,6 +244,7 @@ window.GAME_LEVELS = [
         width: 38,
         height: 28,
         behavior: 'leap',
+        zone: 'both',
         score: 160
       },
       {
@@ -214,6 +255,7 @@ window.GAME_LEVELS = [
         width: 28,
         height: 46,
         behavior: 'sprint',
+        zone: 'early',
         score: 150
       },
       {
@@ -224,6 +266,7 @@ window.GAME_LEVELS = [
         width: 30,
         height: 48,
         behavior: 'lob_fire',
+        zone: 'early',
         score: 210
       },
       {
@@ -234,9 +277,42 @@ window.GAME_LEVELS = [
         width: 32,
         height: 24,
         behavior: 'swoop',
+        zone: 'both',
         score: 140
+      },
+      {
+        type: 'tomb_hands',
+        name: 'Charred Grave-Claws',
+        hp: 2,
+        speed: 0,
+        width: 34,
+        height: 30,
+        behavior: 'ground_grab',
+        zone: 'late',
+        score: 220
+      },
+      {
+        type: 'plague_censer',
+        name: 'Pyre Censer-Monk',
+        hp: 3,
+        speed: 50,
+        width: 30,
+        height: 48,
+        behavior: 'hazard_lob',
+        zone: 'late',
+        score: 240
       }
     ],
+    subBoss: {
+      name: 'Pyre-Breaker Morvath',
+      title: 'Executioner of Crossmoor',
+      kind: 'ossuary_brute',
+      maxHp: 16,
+      width: 60,
+      height: 76,
+      colorPrimary: '#7f1d1d',
+      colorSecondary: '#f97316'
+    },
     boss: {
       name: 'The Pustule-Abbot',
       title: 'Plague-Fiend of Crossmoor',
@@ -258,32 +334,37 @@ window.GAME_LEVELS = [
 { x: 2130, y: 280, w: 140, h: 16 },
 { x: 2420, y: 240, w: 120, h: 16 },
 { x: 2740, y: 280, w: 140, h: 16 },
-{ x: 3090, y: 235, w: 150, h: 16 },
-{ x: 3430, y: 285, w: 130, h: 16 },
-{ x: 3780, y: 240, w: 150, h: 16 },
-{ x: 4130, y: 290, w: 140, h: 16 },
-{ x: 4480, y: 235, w: 150, h: 16 },
-{ x: 4850, y: 280, w: 140, h: 16 },
-{ x: 5170, y: 240, w: 120, h: 16 },
-{ x: 5630, y: 280, w: 140, h: 16 }
+{ x: 3320, y: 270, w: 140, h: 16 },
+{ x: 4030, y: 280, w: 140, h: 16 },
+{ x: 4440, y: 235, w: 150, h: 16 },
+{ x: 4920, y: 235, w: 150, h: 16 },
+{ x: 5180, y: 240, w: 150, h: 16 },
+{ x: 5610, y: 240, w: 150, h: 16 },
+{ x: 5960, y: 290, w: 140, h: 16 },
+{ x: 6310, y: 235, w: 150, h: 16 },
+{ x: 6680, y: 280, w: 140, h: 16 },
+{ x: 7000, y: 240, w: 120, h: 16 },
+{ x: 7460, y: 280, w: 140, h: 16 }
     ],
     pits: [
 { x: 780, w: 65 },
 { x: 1640, w: 145 },
 { x: 2980, w: 72 },
-{ x: 3960, w: 155 },
-{ x: 4720, w: 75 }
+{ x: 5360, w: 92 },
+{ x: 5790, w: 155 },
+{ x: 6550, w: 75 }
     ],
     bridges: [
 { x: 1640, w: 145 },
-{ x: 3960, w: 155, brokenGap: { offset: 50, w: 55 } }
+{ x: 5790, w: 155, brokenGap: { offset: 50, w: 55 } }
     ],
     chests: [
 { x: 640, y: 235, reward: 'armor' },
 { x: 1250, y: 245, reward: 'crucifix' },
 { x: 2210, y: 280, reward: 'holywater' },
-{ x: 3850, y: 240, reward: 'holywater' },
-{ x: 4560, y: 235, reward: 'armor' }
+{ x: 5230, y: 240, reward: 'armor' },
+{ x: 5680, y: 240, reward: 'holywater' },
+{ x: 6390, y: 235, reward: 'armor' }
     ]
   },
 
@@ -295,10 +376,10 @@ window.GAME_LEVELS = [
     location: 'Scottish Borders Wilderness',
     story:
       'The Antlered War-Wraith stalks the Blackwood moors, driving thickening hordes across the border trail.',
-    stageLength: 6500,
-    checkpointX: 3250,
-    bossCheckpointX: 5450,
-    bossArenaX: 5770,
+    stageLength: 8410,
+    checkpointX: 3910,
+    bossCheckpointX: 7360,
+    bossArenaX: 7680,
     palette: {
       skyBottom: '#0f362c',
       groundFill: '#071a15',
@@ -313,6 +394,7 @@ window.GAME_LEVELS = [
         width: 32,
         height: 48,
         behavior: 'shield_march',
+        zone: 'both',
         score: 170
       },
       {
@@ -323,6 +405,7 @@ window.GAME_LEVELS = [
         width: 30,
         height: 44,
         behavior: 'leap',
+        zone: 'early',
         score: 190
       },
       {
@@ -333,6 +416,7 @@ window.GAME_LEVELS = [
         width: 24,
         height: 24,
         behavior: 'homing_wisp',
+        zone: 'both',
         score: 150
       },
       {
@@ -343,6 +427,7 @@ window.GAME_LEVELS = [
         width: 30,
         height: 24,
         behavior: 'swoop',
+        zone: 'early',
         score: 165
       },
       {
@@ -353,9 +438,42 @@ window.GAME_LEVELS = [
         width: 30,
         height: 48,
         behavior: 'cult_bolt',
+        zone: 'early',
         score: 190
+      },
+      {
+        type: 'mire_roots',
+        name: 'Strangling Bog-Roots',
+        hp: 2,
+        speed: 0,
+        width: 34,
+        height: 30,
+        behavior: 'ground_grab',
+        zone: 'late',
+        score: 230
+      },
+      {
+        type: 'moor_imp',
+        name: 'Cairn Night-Fiend',
+        hp: 2,
+        speed: 105,
+        width: 34,
+        height: 30,
+        behavior: 'hover_strafe',
+        zone: 'late',
+        score: 230
       }
     ],
+    subBoss: {
+      name: 'Wicker-Wing Skarn',
+      title: 'Moorland Demon-Stalker',
+      kind: 'winged_fiend',
+      maxHp: 18,
+      width: 60,
+      height: 68,
+      colorPrimary: '#14532d',
+      colorSecondary: '#69f0ae'
+    },
     boss: {
       name: 'The Antlered War-Wraith',
       title: 'Hell-Warden of the Blackwood',
@@ -377,33 +495,38 @@ window.GAME_LEVELS = [
 { x: 2180, y: 275, w: 140, h: 16 },
 { x: 2480, y: 230, w: 130, h: 16 },
 { x: 2890, y: 275, w: 130, h: 16 },
-{ x: 3260, y: 235, w: 150, h: 16 },
-{ x: 3630, y: 285, w: 140, h: 16 },
-{ x: 3980, y: 230, w: 150, h: 16 },
-{ x: 4360, y: 280, w: 140, h: 16 },
-{ x: 4710, y: 235, w: 150, h: 16 },
-{ x: 5080, y: 275, w: 140, h: 16 },
-{ x: 5430, y: 230, w: 130, h: 16 },
-{ x: 5900, y: 275, w: 140, h: 16 }
+{ x: 3480, y: 270, w: 140, h: 16 },
+{ x: 4220, y: 280, w: 140, h: 16 },
+{ x: 4650, y: 235, w: 150, h: 16 },
+{ x: 5170, y: 235, w: 150, h: 16 },
+{ x: 5440, y: 235, w: 150, h: 16 },
+{ x: 5890, y: 230, w: 150, h: 16 },
+{ x: 6270, y: 280, w: 140, h: 16 },
+{ x: 6620, y: 235, w: 150, h: 16 },
+{ x: 6990, y: 275, w: 140, h: 16 },
+{ x: 7340, y: 230, w: 130, h: 16 },
+{ x: 7810, y: 275, w: 140, h: 16 }
     ],
     pits: [
 { x: 820, w: 68 },
 { x: 1370, w: 115 },
 { x: 2390, w: 68 },
 { x: 3150, w: 70 },
-{ x: 4160, w: 185 },
-{ x: 5330, w: 70 }
+{ x: 5620, w: 100 },
+{ x: 6070, w: 185 },
+{ x: 7240, w: 70 }
     ],
     bridges: [
 { x: 1370, w: 115 },
-{ x: 4160, w: 185, brokenGap: { offset: 60, w: 62 } }
+{ x: 6070, w: 185, brokenGap: { offset: 60, w: 62 } }
     ],
     chests: [
 { x: 680, y: 235, reward: 'armor' },
 { x: 1270, y: 225, reward: 'goldcross' },
 { x: 2260, y: 275, reward: 'holywater' },
-{ x: 4050, y: 230, reward: 'sword' },
-{ x: 4780, y: 235, reward: 'armor' }
+{ x: 5490, y: 235, reward: 'goldcross' },
+{ x: 5960, y: 230, reward: 'sword' },
+{ x: 6690, y: 235, reward: 'armor' }
     ]
   },
 
@@ -415,10 +538,10 @@ window.GAME_LEVELS = [
     location: 'Firth of Forth Viaduct & Sea Keep',
     story:
       'Storm-lashed Kraken-Maw clings to the Firth Viaduct as abyssal horrors surge toward Edinburgh.',
-    stageLength: 6760,
-    checkpointX: 3380,
-    bossCheckpointX: 5670,
-    bossArenaX: 6030,
+    stageLength: 8770,
+    checkpointX: 4040,
+    bossCheckpointX: 7680,
+    bossArenaX: 8040,
     palette: {
       skyBottom: '#152e52',
       groundFill: '#081326',
@@ -433,6 +556,7 @@ window.GAME_LEVELS = [
         width: 32,
         height: 22,
         behavior: 'low_crawl',
+        zone: 'early',
         score: 195
       },
       {
@@ -443,6 +567,7 @@ window.GAME_LEVELS = [
         width: 32,
         height: 48,
         behavior: 'lurch',
+        zone: 'both',
         score: 180
       },
       {
@@ -453,6 +578,7 @@ window.GAME_LEVELS = [
         width: 36,
         height: 30,
         behavior: 'swoop',
+        zone: 'early',
         score: 210
       },
       {
@@ -463,6 +589,7 @@ window.GAME_LEVELS = [
         width: 34,
         height: 50,
         behavior: 'shield_march',
+        zone: 'both',
         score: 250
       },
       {
@@ -473,9 +600,42 @@ window.GAME_LEVELS = [
         width: 32,
         height: 48,
         behavior: 'musket_shot',
+        zone: 'both',
         score: 240
+      },
+      {
+        type: 'abyssal_claws',
+        name: 'Drowned Reef-Hands',
+        hp: 3,
+        speed: 0,
+        width: 34,
+        height: 30,
+        behavior: 'ground_grab',
+        zone: 'late',
+        score: 250
+      },
+      {
+        type: 'bastion_halberdier',
+        name: 'Storm-Keep Halberdier',
+        hp: 4,
+        speed: 86,
+        width: 34,
+        height: 50,
+        behavior: 'lunge_charge',
+        zone: 'late',
+        score: 270
       }
     ],
+    subBoss: {
+      name: 'Drowned Bastion-Fiend',
+      title: 'Warden of the Sea Keep',
+      kind: 'ossuary_brute',
+      maxHp: 20,
+      width: 62,
+      height: 78,
+      colorPrimary: '#1e3a8a',
+      colorSecondary: '#80d8ff'
+    },
     boss: {
       name: 'Kraken-Maw',
       title: 'Leviathan of the Firth Viaduct',
@@ -497,22 +657,26 @@ window.GAME_LEVELS = [
 { x: 2240, y: 275, w: 140, h: 16 },
 { x: 2550, y: 235, w: 130, h: 16 },
 { x: 2990, y: 275, w: 140, h: 16 },
-{ x: 3390, y: 235, w: 150, h: 16 },
-{ x: 3770, y: 285, w: 140, h: 16 },
-{ x: 4130, y: 230, w: 160, h: 16 },
-{ x: 4520, y: 280, w: 140, h: 16 },
-{ x: 4900, y: 235, w: 150, h: 16 },
-{ x: 5290, y: 275, w: 140, h: 16 },
-{ x: 5660, y: 235, w: 130, h: 16 },
-{ x: 6160, y: 275, w: 140, h: 16 }
+{ x: 3610, y: 270, w: 140, h: 16 },
+{ x: 4380, y: 280, w: 140, h: 16 },
+{ x: 4860, y: 235, w: 150, h: 16 },
+{ x: 5400, y: 235, w: 150, h: 16 },
+{ x: 5680, y: 235, w: 150, h: 16 },
+{ x: 6140, y: 230, w: 160, h: 16 },
+{ x: 6530, y: 280, w: 140, h: 16 },
+{ x: 6910, y: 235, w: 150, h: 16 },
+{ x: 7300, y: 275, w: 140, h: 16 },
+{ x: 7670, y: 235, w: 130, h: 16 },
+{ x: 8170, y: 275, w: 140, h: 16 }
     ],
     pits: [
 { x: 810, w: 70 },
 { x: 1410, w: 120 },
 { x: 2450, w: 70 },
 { x: 3145, w: 205 },
-{ x: 4410, w: 74 },
-{ x: 5540, w: 72 }
+{ x: 5860, w: 105 },
+{ x: 6420, w: 74 },
+{ x: 7550, w: 72 }
     ],
     bridges: [
 { x: 1410, w: 120 },
@@ -522,8 +686,9 @@ window.GAME_LEVELS = [
 { x: 680, y: 235, reward: 'goldcross' },
 { x: 1310, y: 230, reward: 'armor' },
 { x: 2310, y: 275, reward: 'sword' },
-{ x: 4210, y: 230, reward: 'holywater' },
-{ x: 4980, y: 235, reward: 'armor' }
+{ x: 5730, y: 235, reward: 'sword' },
+{ x: 6220, y: 230, reward: 'holywater' },
+{ x: 6990, y: 235, reward: 'armor' }
     ]
   },
 
@@ -535,10 +700,10 @@ window.GAME_LEVELS = [
     location: 'Old Town & St. Giles Precinct, Edinburgh',
     story:
       'Winged spire-flayer Vaelgor circles burning Old Town while Hell’s legion closes around St. Giles.',
-    stageLength: 7020,
-    checkpointX: 3510,
-    bossCheckpointX: 5910,
-    bossArenaX: 6290,
+    stageLength: 9110,
+    checkpointX: 4170,
+    bossCheckpointX: 8000,
+    bossArenaX: 8380,
     palette: {
       skyBottom: '#521520',
       groundFill: '#120b0e',
@@ -553,6 +718,7 @@ window.GAME_LEVELS = [
         width: 28,
         height: 40,
         behavior: 'diagonal_ring',
+        zone: 'both',
         score: 250
       },
       {
@@ -563,6 +729,7 @@ window.GAME_LEVELS = [
         width: 28,
         height: 46,
         behavior: 'sprint',
+        zone: 'early',
         score: 210
       },
       {
@@ -573,6 +740,7 @@ window.GAME_LEVELS = [
         width: 34,
         height: 50,
         behavior: 'shield_march',
+        zone: 'both',
         score: 220
       },
       {
@@ -583,6 +751,7 @@ window.GAME_LEVELS = [
         width: 30,
         height: 48,
         behavior: 'cult_bolt',
+        zone: 'early',
         score: 260
       },
       {
@@ -593,9 +762,42 @@ window.GAME_LEVELS = [
         width: 36,
         height: 30,
         behavior: 'swoop',
+        zone: 'early',
         score: 230
+      },
+      {
+        type: 'plague_censer',
+        name: 'Blight-Censer Acolyte',
+        hp: 3,
+        speed: 56,
+        width: 30,
+        height: 48,
+        behavior: 'hazard_lob',
+        zone: 'late',
+        score: 270
+      },
+      {
+        type: 'spire_fiend',
+        name: 'Blood-Moon Belfry Imp',
+        hp: 3,
+        speed: 118,
+        width: 34,
+        height: 30,
+        behavior: 'hover_strafe',
+        zone: 'late',
+        score: 265
       }
     ],
+    subBoss: {
+      name: 'Gorgoroth of the Belfry',
+      title: 'Blood-Moon Spire Demon',
+      kind: 'winged_fiend',
+      maxHp: 22,
+      width: 62,
+      height: 70,
+      colorPrimary: '#581c87',
+      colorSecondary: '#ff4081'
+    },
     boss: {
       name: 'Vaelgor',
       title: 'The Spire-Flayer of Old Town',
@@ -617,33 +819,38 @@ window.GAME_LEVELS = [
 { x: 2290, y: 275, w: 140, h: 16 },
 { x: 2630, y: 230, w: 140, h: 16 },
 { x: 3120, y: 270, w: 150, h: 16 },
-{ x: 3520, y: 230, w: 150, h: 16 },
-{ x: 3910, y: 280, w: 140, h: 16 },
-{ x: 4290, y: 225, w: 150, h: 16 },
-{ x: 4690, y: 285, w: 140, h: 16 },
-{ x: 5080, y: 230, w: 160, h: 16 },
-{ x: 5490, y: 275, w: 140, h: 16 },
-{ x: 5880, y: 230, w: 140, h: 16 },
-{ x: 6420, y: 270, w: 150, h: 16 }
+{ x: 3740, y: 270, w: 140, h: 16 },
+{ x: 4520, y: 280, w: 140, h: 16 },
+{ x: 5040, y: 230, w: 150, h: 16 },
+{ x: 5610, y: 230, w: 150, h: 16 },
+{ x: 5940, y: 230, w: 150, h: 16 },
+{ x: 6380, y: 225, w: 150, h: 16 },
+{ x: 6780, y: 285, w: 140, h: 16 },
+{ x: 7170, y: 230, w: 160, h: 16 },
+{ x: 7580, y: 275, w: 140, h: 16 },
+{ x: 7970, y: 230, w: 140, h: 16 },
+{ x: 8510, y: 270, w: 150, h: 16 }
     ],
     pits: [
 { x: 830, w: 66 },
 { x: 1440, w: 115 },
 { x: 2520, w: 72 },
 { x: 3410, w: 72 },
-{ x: 4475, w: 195 },
-{ x: 5760, w: 74 }
+{ x: 6120, w: 105 },
+{ x: 6565, w: 195 },
+{ x: 7850, w: 74 }
     ],
     bridges: [
 { x: 1440, w: 115 },
-{ x: 4475, w: 195, brokenGap: { offset: 68, w: 58 } }
+{ x: 6565, w: 195, brokenGap: { offset: 68, w: 58 } }
     ],
     chests: [
 { x: 680, y: 235, reward: 'armor' },
 { x: 1330, y: 225, reward: 'sword' },
 { x: 2370, y: 275, reward: 'armor' },
-{ x: 4370, y: 225, reward: 'daggers' },
-{ x: 5160, y: 230, reward: 'armor' }
+{ x: 5990, y: 230, reward: 'daggers' },
+{ x: 6460, y: 225, reward: 'daggers' },
+{ x: 7250, y: 230, reward: 'armor' }
     ]
   },
 
@@ -655,10 +862,10 @@ window.GAME_LEVELS = [
     location: 'Outer Cloister of St. Giles Cathedral',
     story:
       'Lord-General Abaddon guards the shattered gates of St. Giles at the threshold of the half-open Pit.',
-    stageLength: 6900,
-    checkpointX: 3520,
-    bossCheckpointX: 5930,
-    bossArenaX: 6150,
+    stageLength: 8950,
+    checkpointX: 4180,
+    bossCheckpointX: 7980,
+    bossArenaX: 8200,
     palette: {
       skyBottom: '#172554',
       groundFill: '#090e1c',
@@ -673,6 +880,7 @@ window.GAME_LEVELS = [
         width: 34,
         height: 50,
         behavior: 'shield_march',
+        zone: 'both',
         score: 290
       },
       {
@@ -683,6 +891,7 @@ window.GAME_LEVELS = [
         width: 32,
         height: 50,
         behavior: 'cult_bolt',
+        zone: 'early',
         score: 260
       },
       {
@@ -693,6 +902,7 @@ window.GAME_LEVELS = [
         width: 30,
         height: 36,
         behavior: 'homing_wisp',
+        zone: 'both',
         score: 240
       },
       {
@@ -703,6 +913,7 @@ window.GAME_LEVELS = [
         width: 34,
         height: 50,
         behavior: 'charge',
+        zone: 'early',
         score: 250
       },
       {
@@ -713,9 +924,42 @@ window.GAME_LEVELS = [
         width: 36,
         height: 30,
         behavior: 'swoop',
+        zone: 'early',
         score: 225
+      },
+      {
+        type: 'tomb_hands',
+        name: 'Nave Ossuary Hands',
+        hp: 3,
+        speed: 0,
+        width: 34,
+        height: 30,
+        behavior: 'ground_grab',
+        zone: 'late',
+        score: 280
+      },
+      {
+        type: 'sanctum_charger',
+        name: 'Sanctum Pike-Knight',
+        hp: 4,
+        speed: 92,
+        width: 34,
+        height: 50,
+        behavior: 'lunge_charge',
+        zone: 'late',
+        score: 290
       }
     ],
+    subBoss: {
+      name: 'Sanctum Iron-Gorgon',
+      title: 'Gatekeeper of the Nave',
+      kind: 'ossuary_brute',
+      maxHp: 24,
+      width: 62,
+      height: 80,
+      colorPrimary: '#1e293b',
+      colorSecondary: '#fbbf24'
+    },
     boss: {
       name: 'Lord-General Abaddon',
       title: 'Champion of the Abyssal Gate',
@@ -737,33 +981,38 @@ window.GAME_LEVELS = [
 { x: 2260, y: 275, w: 140, h: 16 },
 { x: 2610, y: 230, w: 150, h: 16 },
 { x: 3120, y: 275, w: 150, h: 16 },
-{ x: 3530, y: 235, w: 150, h: 16 },
-{ x: 3940, y: 285, w: 140, h: 16 },
-{ x: 4320, y: 230, w: 150, h: 16 },
-{ x: 4720, y: 280, w: 150, h: 16 },
-{ x: 5120, y: 230, w: 150, h: 16 },
-{ x: 5530, y: 275, w: 150, h: 16 },
-{ x: 5910, y: 235, w: 140, h: 16 },
-{ x: 6320, y: 275, w: 150, h: 16 }
+{ x: 3750, y: 270, w: 140, h: 16 },
+{ x: 4530, y: 280, w: 140, h: 16 },
+{ x: 5040, y: 235, w: 150, h: 16 },
+{ x: 5580, y: 235, w: 150, h: 16 },
+{ x: 5860, y: 235, w: 150, h: 16 },
+{ x: 6370, y: 230, w: 150, h: 16 },
+{ x: 6770, y: 280, w: 150, h: 16 },
+{ x: 7170, y: 230, w: 150, h: 16 },
+{ x: 7580, y: 275, w: 150, h: 16 },
+{ x: 7960, y: 235, w: 140, h: 16 },
+{ x: 8370, y: 275, w: 150, h: 16 }
     ],
     pits: [
 { x: 810, w: 66 },
 { x: 1420, w: 72 },
 { x: 2450, w: 130 },
 { x: 3420, w: 74 },
-{ x: 4510, w: 200 },
-{ x: 5810, w: 74 }
+{ x: 6040, w: 105 },
+{ x: 6560, w: 200 },
+{ x: 7860, w: 74 }
     ],
     bridges: [
 { x: 2450, w: 130 },
-{ x: 4510, w: 200, brokenGap: { offset: 70, w: 58 } }
+{ x: 6560, w: 200, brokenGap: { offset: 70, w: 58 } }
     ],
     chests: [
 { x: 650, y: 240, reward: 'armor' },
 { x: 1290, y: 230, reward: 'daggers' },
 { x: 2330, y: 275, reward: 'armor' },
-{ x: 4390, y: 230, reward: 'sword' },
-{ x: 5190, y: 230, reward: 'armor' }
+{ x: 5910, y: 235, reward: 'armor' },
+{ x: 6440, y: 230, reward: 'sword' },
+{ x: 7240, y: 230, reward: 'armor' }
     ]
   },
 
@@ -776,10 +1025,10 @@ window.GAME_LEVELS = [
     location: 'Forbidden Ossuary Beneath St. Giles Cathedral',
     story:
       'Below St. Giles’s altar, the half-open Gates of Hell yawn wide before Archbishop Malachi’s forbidden dais.',
-    stageLength: 7280,
-    checkpointX: 3640,
-    bossCheckpointX: 6120,
-    bossArenaX: 6500,
+    stageLength: 9440,
+    checkpointX: 4270,
+    bossCheckpointX: 8280,
+    bossArenaX: 8660,
     palette: {
       skyBottom: '#1c0b36',
       groundFill: '#080312',
@@ -794,6 +1043,7 @@ window.GAME_LEVELS = [
         width: 30,
         height: 46,
         behavior: 'summon',
+        zone: 'early',
         score: 280
       },
       {
@@ -804,6 +1054,7 @@ window.GAME_LEVELS = [
         width: 44,
         height: 62,
         behavior: 'golem_smash',
+        zone: 'both',
         score: 340
       },
       {
@@ -814,6 +1065,7 @@ window.GAME_LEVELS = [
         width: 32,
         height: 50,
         behavior: 'cult_bolt',
+        zone: 'both',
         score: 260
       },
       {
@@ -824,6 +1076,7 @@ window.GAME_LEVELS = [
         width: 34,
         height: 50,
         behavior: 'shield_march',
+        zone: 'both',
         score: 300
       },
       {
@@ -834,6 +1087,7 @@ window.GAME_LEVELS = [
         width: 30,
         height: 36,
         behavior: 'homing_wisp',
+        zone: 'early',
         score: 250
       },
       {
@@ -844,9 +1098,42 @@ window.GAME_LEVELS = [
         width: 36,
         height: 30,
         behavior: 'swoop',
+        zone: 'early',
         score: 230
+      },
+      {
+        type: 'abyssal_claws',
+        name: 'Ossuary Abyss-Claws',
+        hp: 3,
+        speed: 0,
+        width: 34,
+        height: 30,
+        behavior: 'ground_grab',
+        zone: 'late',
+        score: 300
+      },
+      {
+        type: 'spire_fiend',
+        name: 'Seraphic Bone-Imp',
+        hp: 3,
+        speed: 122,
+        width: 34,
+        height: 30,
+        behavior: 'hover_strafe',
+        zone: 'late',
+        score: 295
       }
     ],
+    subBoss: {
+      name: 'Azaziel',
+      title: 'Ossuary Wing-Warden',
+      kind: 'winged_fiend',
+      maxHp: 26,
+      width: 64,
+      height: 72,
+      colorPrimary: '#3b0764',
+      colorSecondary: '#00e676'
+    },
     boss: {
       name: 'Archbishop Malachi Sinclair',
       title: 'Pontiff of the Ossuary Seraph (2 Phases)',
@@ -872,33 +1159,38 @@ window.GAME_LEVELS = [
 { x: 2240, y: 275, w: 150, h: 16 },
 { x: 2590, y: 230, w: 150, h: 16 },
 { x: 3200, y: 275, w: 150, h: 16 },
-{ x: 3610, y: 235, w: 160, h: 16 },
-{ x: 4020, y: 285, w: 150, h: 16 },
-{ x: 4420, y: 230, w: 150, h: 16 },
-{ x: 4840, y: 280, w: 150, h: 16 },
-{ x: 5250, y: 230, w: 150, h: 16 },
-{ x: 5670, y: 275, w: 150, h: 16 },
-{ x: 6080, y: 230, w: 150, h: 16 },
-{ x: 6630, y: 275, w: 150, h: 16 }
+{ x: 3840, y: 270, w: 140, h: 16 },
+{ x: 4640, y: 280, w: 150, h: 16 },
+{ x: 5180, y: 235, w: 150, h: 16 },
+{ x: 5770, y: 235, w: 160, h: 16 },
+{ x: 6140, y: 235, w: 150, h: 16 },
+{ x: 6580, y: 230, w: 150, h: 16 },
+{ x: 7000, y: 280, w: 150, h: 16 },
+{ x: 7410, y: 230, w: 150, h: 16 },
+{ x: 7830, y: 275, w: 150, h: 16 },
+{ x: 8240, y: 230, w: 150, h: 16 },
+{ x: 8790, y: 275, w: 150, h: 16 }
     ],
     pits: [
 { x: 820, w: 68 },
 { x: 1440, w: 72 },
 { x: 2425, w: 135 },
 { x: 3500, w: 76 },
-{ x: 4605, w: 215 },
-{ x: 5970, w: 78 }
+{ x: 6320, w: 110 },
+{ x: 6765, w: 215 },
+{ x: 8130, w: 78 }
     ],
     bridges: [
 { x: 2425, w: 135 },
-{ x: 4605, w: 215, brokenGap: { offset: 75, w: 64 } }
+{ x: 6765, w: 215, brokenGap: { offset: 75, w: 64 } }
     ],
     chests: [
 { x: 670, y: 240, reward: 'armor' },
 { x: 1310, y: 230, reward: 'daggers' },
 { x: 2320, y: 275, reward: 'armor' },
-{ x: 4500, y: 230, reward: 'sword' },
-{ x: 5330, y: 230, reward: 'armor' }
+{ x: 6190, y: 235, reward: 'daggers' },
+{ x: 6660, y: 230, reward: 'sword' },
+{ x: 7490, y: 230, reward: 'armor' }
     ]
   }
 ];

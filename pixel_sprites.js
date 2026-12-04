@@ -1906,6 +1906,176 @@ window.PixelSprites = (() => {
     return addOutline(c);
   }
 
+  function buildGroundGrabFrame(frameIdx, P = {}) {
+    const { c, ctx: g } = makeCanvas(40, 36);
+    const soilDark = P.soilDark || '#1e1b18';
+    const soilLight = P.soilLight || '#44403c';
+    const boneDark = P.boneDark || '#94a3b8';
+    const boneLight = P.boneLight || '#e2e8f0';
+    const glow = P.glow || '#4dd0e1';
+
+    // Cracked grave mound at base (y = 26..33)
+    rect(g, 6, 28, 28, 6, soilDark);
+    rect(g, 9, 26, 22, 4, soilLight);
+    px(g, 14, 27, glow);
+    px(g, 24, 27, glow);
+
+    if (frameIdx === 0) {
+      // Lurking fingertips barely peeking out
+      rect(g, 13, 23, 2, 4, boneDark);
+      rect(g, 23, 23, 2, 4, boneDark);
+      px(g, 13, 22, boneLight);
+      px(g, 23, 22, boneLight);
+    } else if (frameIdx <= 2) {
+      // Emerging twin forearms & spread claws
+      const rise = frameIdx === 1 ? 6 : 12;
+      rect(g, 11, 26 - rise, 4, rise + 2, boneDark);
+      rect(g, 24, 26 - rise, 4, rise + 2, boneDark);
+      rect(g, 10, 23 - rise, 2, 4, boneLight);
+      rect(g, 14, 22 - rise, 2, 5, boneLight);
+      rect(g, 23, 22 - rise, 2, 5, boneLight);
+      rect(g, 27, 23 - rise, 2, 4, boneLight);
+    } else {
+      // Full gripping claws lunging & clenching
+      const clench = frameIdx === 4 ? 1 : frameIdx === 5 ? -1 : 0;
+      rect(g, 10 + clench, 10, 5, 18, boneDark);
+      rect(g, 11 + clench, 11, 3, 15, boneLight);
+      rect(g, 24 - clench, 10, 5, 18, boneDark);
+      rect(g, 25 - clench, 11, 3, 15, boneLight);
+      // Curved grasping fingers + eerie energy veins
+      rect(g, 8 + clench, 5, 3, 6, boneLight);
+      rect(g, 12 + clench, 4, 2, 7, boneLight);
+      rect(g, 15 + clench, 7, 2, 5, boneDark);
+      rect(g, 22 - clench, 7, 2, 5, boneDark);
+      rect(g, 25 - clench, 4, 2, 7, boneLight);
+      rect(g, 28 - clench, 5, 3, 6, boneLight);
+      px(g, 12 + clench, 15, glow);
+      px(g, 26 - clench, 15, glow);
+    }
+    return addOutline(c);
+  }
+
+  function buildHoverFiendFrame(frameIdx, P = {}) {
+    const { c, ctx: g } = makeCanvas(44, 38);
+    const wingY = [0, -4, -6, -3, 1, -5][frameIdx];
+    const bodyDark = P.bodyDark || '#4c0519';
+    const bodyMid = P.bodyMid || '#9f1239';
+    const wingCol = P.wingCol || '#881337';
+    const hornCol = P.hornCol || '#e2e8f0';
+    const eyeCol = P.eyeCol || '#fde047';
+
+    // Bat wings
+    rect(g, 4, 10 + wingY, 12, 8, wingCol);
+    rect(g, 2, 13 + wingY, 6, 7, bodyDark);
+    rect(g, 28, 10 + wingY, 12, 8, wingCol);
+    rect(g, 36, 13 + wingY, 6, 7, bodyDark);
+    // Horned demon torso & head (facing RIGHT)
+    rect(g, 16, 11, 12, 16, bodyDark);
+    rect(g, 18, 13, 8, 12, bodyMid);
+    rect(g, 17, 4, 3, 6, hornCol);
+    rect(g, 24, 4, 3, 6, hornCol);
+    // Glowing eyes & claws
+    rect(g, 21, 13, 2, 2, eyeCol);
+    rect(g, 25, 13, 2, 2, eyeCol);
+    rect(g, 17, 27, 3, 5, bodyDark);
+    rect(g, 24, 27, 3, 5, bodyDark);
+    if (frameIdx === 5) {
+      // Cast flare at chest
+      rect(g, 20, 18, 4, 4, eyeCol);
+    }
+    return addOutline(c);
+  }
+
+  function buildCenserMonkFrame(frameIdx, P = {}) {
+    const { c, ctx: g } = makeCanvas(44, 54);
+    const bob = frameIdx % 2 === 0 ? 0 : 1;
+    const stride = [0, -2, -3, 0, 2, 3][frameIdx];
+    const swing = [0, 2, 4, 2, -2, 6][frameIdx];
+    const robeDark = P.robeDark || '#3f1d0b';
+    const robeMid = P.robeMid || '#7c2d12';
+    const ember = P.ember || '#fb923c';
+
+    rect(g, 14, 16 + bob, 14, 27, robeDark);
+    rect(g, 16, 18 + bob, 10, 22, robeMid);
+    // Cowl & glowing eyes
+    rect(g, 14, 5 + bob, 13, 12, '#1c1917');
+    rect(g, 19, 10 + bob, 2, 2, ember);
+    rect(g, 23, 10 + bob, 2, 2, ember);
+    // Swinging iron censer on chain
+    rect(g, 26, 20 + bob, 6, 3, robeMid);
+    rect(g, 31 + swing, 22 + bob, 2, 8, '#94a3b8');
+    rect(g, 29 + swing, 30 + bob, 6, 7, '#334155');
+    rect(g, 30 + swing, 32 + bob, 4, 3, ember);
+    px(g, 31 + swing, 33 + bob, '#fef08a');
+    // Boots
+    rect(g, 15 + stride, 43, 5, 6, '#0f172a');
+    rect(g, 23 - stride, 43, 5, 6, '#0f172a');
+    return addOutline(c);
+  }
+
+  function buildSubBossFrame(kind, frameIdx, colorPrimary, colorSecondary) {
+    const isWinged = kind === 'winged_fiend';
+    const { c, ctx: g } = makeCanvas(68, isWinged ? 74 : 84);
+    const bob = [0, -2, 0, 2][frameIdx % 4];
+    const wingFlap = [-6, -12, -4, 4][frameIdx % 4];
+    const dark = colorPrimary || '#312e81';
+    const glow = colorSecondary || '#4dd0e1';
+
+    if (isWinged) {
+      // Giant Winged Demon (facing RIGHT)
+      // Broad bat wings
+      rect(g, 4, 14 + wingFlap, 18, 18, dark);
+      rect(g, 2, 20 + wingFlap, 10, 16, '#0f172a');
+      rect(g, 46, 14 + wingFlap, 18, 18, dark);
+      rect(g, 56, 20 + wingFlap, 10, 16, '#0f172a');
+      // Wing bone rims
+      rect(g, 6, 12 + wingFlap, 16, 3, '#cbd5e1');
+      rect(g, 46, 12 + wingFlap, 16, 3, '#cbd5e1');
+      // Muscular demon torso & horned skull-helm
+      rect(g, 22, 18 + bob, 24, 34, dark);
+      rect(g, 25, 22 + bob, 18, 22, '#1e293b');
+      rect(g, 30, 26 + bob, 8, 8, glow); // glowing chest core
+      rect(g, 25, 6 + bob, 18, 14, dark);
+      // Curved demon horns
+      rect(g, 21, 1 + bob, 5, 9, '#e2e8f0');
+      rect(g, 42, 1 + bob, 5, 9, '#e2e8f0');
+      // Glowing eyes & fangs
+      rect(g, 30, 11 + bob, 3, 3, glow);
+      rect(g, 37, 11 + bob, 3, 3, glow);
+      rect(g, 30, 17 + bob, 8, 2, '#f8fafc');
+      // Taloned legs
+      rect(g, 24, 52 + bob, 7, 15, '#0f172a');
+      rect(g, 37, 52 + bob, 7, 15, '#0f172a');
+      rect(g, 22, 65 + bob, 10, 4, '#cbd5e1');
+      rect(g, 36, 65 + bob, 10, 4, '#cbd5e1');
+    } else {
+      // Hulking Walking Demon / Iron Executioner (facing RIGHT)
+      const stride = [0, -4, 0, 4][frameIdx % 4];
+      // Broad horned shoulders & iron cuirass
+      rect(g, 14, 18 + bob, 40, 36, dark);
+      rect(g, 18, 22 + bob, 32, 26, '#1e293b');
+      rect(g, 12, 16 + bob, 12, 12, '#475569');
+      rect(g, 44, 16 + bob, 12, 12, '#475569');
+      rect(g, 29, 28 + bob, 10, 10, glow); // sigil core
+      // Horned skull/iron mask
+      rect(g, 24, 6 + bob, 20, 15, '#334155');
+      rect(g, 19, 1 + bob, 5, 10, '#e2e8f0');
+      rect(g, 44, 1 + bob, 5, 10, '#e2e8f0');
+      rect(g, 30, 12 + bob, 4, 3, glow);
+      rect(g, 38, 12 + bob, 4, 3, glow);
+      // Heavy Demon Maul / Cleaver held right
+      rect(g, 52, 16 + bob, 5, 42, '#78350f');
+      rect(g, 48, 8 + bob, 15, 12, '#94a3b8');
+      rect(g, 50, 10 + bob, 11, 4, glow);
+      // Heavy greaves
+      rect(g, 20 + stride, 54, 10, 22, '#0f172a');
+      rect(g, 38 - stride, 54, 10, 22, '#0f172a');
+      rect(g, 18 + stride, 72, 13, 6, '#334155');
+      rect(g, 37 - stride, 72, 13, 6, '#334155');
+    }
+    return addOutline(c);
+  }
+
   // ==========================================================================
   // LAZY-BAKED HD FRAME BANKS (built per-stage on demand for fast mobile boot)
   // ==========================================================================
@@ -2026,7 +2196,34 @@ window.PixelSprites = (() => {
     wraith_deacon: () => [0, 1, 2, 3, 4, 5].map((i) => buildWispFrame(i, { core: '#00e676', mid: '#8b5cf6', dark: '#2e1065' })),
     kelpie_crawler: () => [0, 1, 2, 3, 4, 5].map((i) => buildKelpieCrawlerFrame(i)),
     lantern_wraith: () => [0, 1, 2, 3, 4, 5].map((i) => buildLanternWraithFrame(i)),
-    necro_acolyte: () => [0, 1, 2, 3, 4, 5].map((i) => buildNecroAcolyteFrame(i))
+    necro_acolyte: () => [0, 1, 2, 3, 4, 5].map((i) => buildNecroAcolyteFrame(i)),
+    tomb_hands: () => [0, 1, 2, 3, 4, 5].map((i) => buildGroundGrabFrame(i, { soilDark: '#1c1917', soilLight: '#44403c', boneDark: '#94a3b8', boneLight: '#e2e8f0', glow: '#4dd0e1' })),
+    mire_roots: () => [0, 1, 2, 3, 4, 5].map((i) => buildGroundGrabFrame(i, { soilDark: '#14532d', soilLight: '#365314', boneDark: '#78350f', boneLight: '#a3e635', glow: '#69f0ae' })),
+    abyssal_claws: () => [0, 1, 2, 3, 4, 5].map((i) => buildGroundGrabFrame(i, { soilDark: '#0f172a', soilLight: '#1e3a8a', boneDark: '#64748b', boneLight: '#bae6fd', glow: '#00e676' })),
+    plague_censer: () => [0, 1, 2, 3, 4, 5].map((i) => buildCenserMonkFrame(i, { robeDark: '#450a0a', robeMid: '#7f1d1d', ember: '#f59e0b' })),
+    moor_imp: () => [0, 1, 2, 3, 4, 5].map((i) => buildHoverFiendFrame(i, { bodyDark: '#064e3b', bodyMid: '#047857', wingCol: '#14532d', eyeCol: '#69f0ae' })),
+    spire_fiend: () => [0, 1, 2, 3, 4, 5].map((i) => buildHoverFiendFrame(i, { bodyDark: '#4c0519', bodyMid: '#9f1239', wingCol: '#581c87', eyeCol: '#ff4081' })),
+    crypt_hound: () => [0, 1, 2, 3, 4, 5].map((i) => buildHoundFrame(i)),
+    bastion_halberdier: () => [0, 1, 2, 3, 4, 5].map((i) =>
+      buildRisenKnightFrame(i, {
+        surcoatDark: '#0c4a6e',
+        surcoatMid: '#0369a1',
+        surcoatLight: '#38bdf8',
+        trim: '#cbd5e1',
+        plume: '#38bdf8',
+        eye: '#80d8ff'
+      })
+    ),
+    sanctum_charger: () => [0, 1, 2, 3, 4, 5].map((i) =>
+      buildRisenKnightFrame(i, {
+        surcoatDark: '#78350f',
+        surcoatMid: '#b45309',
+        surcoatLight: '#fbbf24',
+        trim: '#fef08a',
+        plume: '#ef4444',
+        eye: '#fde047'
+      })
+    )
   };
 
   const BOSS_FACTORIES = {
@@ -2102,11 +2299,25 @@ window.PixelSprites = (() => {
     return BANKS[key] || null;
   }
 
+  function getSubBossBank(subBoss, levelId) {
+    if (!subBoss) return null;
+    const key = `subboss_${levelId}_${subBoss.kind || 'winged_fiend'}`;
+    if (!BANKS[key]) {
+      BANKS[key] = [0, 1, 2, 3].map((i) =>
+        buildSubBossFrame(subBoss.kind || 'winged_fiend', i, subBoss.colorPrimary, subBoss.colorSecondary)
+      );
+    }
+    return BANKS[key];
+  }
+
   /** Pre-bake only the active stage's enemy & boss sprite banks before gameplay starts. */
   function preloadStage(level) {
     if (!level) return;
     if (Array.isArray(level.enemies)) {
       for (const en of level.enemies) getEnemyBank(en.type);
+    }
+    if (level.subBoss) {
+      getSubBossBank(level.subBoss, level.id);
     }
     if (level.id === 7) {
       getEnemyBank('grave_zombie'); // summoned thralls
@@ -2122,9 +2333,18 @@ window.PixelSprites = (() => {
     if (!bank) return false;
     const tt = Number.isFinite(t) ? t : 0;
     let idx = 0;
-    if ((e.telegraphTimer > 0 || e.attackPoseTimer > 0) && bank[5]) {
+    if (e.behavior === 'ground_grab') {
+      if (e.grabState === 'grabbing') {
+        const seq = [3, 4, 5, 4];
+        idx = seq[Math.abs(Math.floor(tt * 10)) % seq.length];
+      } else if (e.grabState === 'warn') {
+        idx = Math.floor(tt * 14) % 2 === 0 ? 1 : 2;
+      } else {
+        idx = 0;
+      }
+    } else if ((e.telegraphTimer > 0 || e.attackPoseTimer > 0) && bank[5]) {
       idx = 5;
-    } else if (e.type === 'night_crow' || e.type === 'sea_harpy' || e.type === 'roof_gargoyle') {
+    } else if (e.type === 'night_crow' || e.type === 'sea_harpy' || e.type === 'roof_gargoyle' || e.behavior === 'hover_strafe') {
       const seq = [1, 2, 3, 2];
       idx = seq[Math.abs(Math.floor(tt * 9 + (e.frame || 0) * 6)) % seq.length];
     } else if (e.type === 'crypt_skeleton' || e.type === 'skeletal_prelate') {
@@ -2136,6 +2356,15 @@ window.PixelSprites = (() => {
     }
     // Render HD pixel art at 1.0x crisp native scale!
     drawPixelSprite(ctx, bank[idx] || bank[0], e.x, e.y + (e.height || 46) + 4, 1.0, (playerDir => playerDir < 0)(e.dir || -1), true);
+    return true;
+  }
+
+  function drawAnimatedSubBoss(ctx, sb, levelId, t = 0) {
+    const bank = getSubBossBank(sb, levelId);
+    if (!bank) return false;
+    const tt = Number.isFinite(t) ? t : 0;
+    const idx = Math.abs(Math.floor(tt * 4.2)) % bank.length;
+    drawPixelSprite(ctx, bank[idx] || bank[0], sb.x, sb.y + (sb.height || 72) + 4, 1.0, (sb.dir || -1) < 0, true);
     return true;
   }
 
@@ -2179,6 +2408,7 @@ window.PixelSprites = (() => {
     BANKS,
     preloadStage,
     drawAnimatedEnemy,
+    drawAnimatedSubBoss,
     drawAnimatedBoss,
     drawAnimatedJohnathan
   };

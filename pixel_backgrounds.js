@@ -899,6 +899,7 @@ window.PixelBackgrounds = (() => {
         cloudsNear: buildCloudLayer('rgba(15, 23, 42, 0.35)', 'rgba(51, 65, 85, 0.30)', 'rgba(224, 242, 254, 0.28)', 1),
         kirk: buildLayer2Kirk(),
         abbey: buildLayer3AbbeyAndYews(),
+        act2Mid: buildAct2MidLayer(1),
         cemetery: buildLayer4Cemetery(),
         ground: buildLayer5GroundTile(),
         platCache: new Map()
@@ -919,12 +920,160 @@ window.PixelBackgrounds = (() => {
   // ==========================================================================
   // PUBLIC IN-GAME RENDERERS FOR STAGE I
   // ==========================================================================
+  function getZoneBlend(camX, w, level) {
+    if (!level || level.roman === '0' || !level.checkpointX || level.checkpointX <= 200) return 0;
+    const raw = (camX + w * 0.45 - level.checkpointX) / 560;
+    return Math.max(0, Math.min(1, raw));
+  }
+
+  const ACT2_SKY_GLAZE = {
+    1: 'rgba(13, 148, 136, 0.28)',
+    2: 'rgba(234, 88, 12, 0.28)',
+    3: 'rgba(16, 185, 129, 0.24)',
+    4: 'rgba(30, 58, 138, 0.34)',
+    5: 'rgba(190, 18, 60, 0.30)',
+    6: 'rgba(217, 119, 6, 0.24)',
+    7: 'rgba(126, 34, 206, 0.28)'
+  };
+
+  function buildAct2MidLayer(levelId) {
+    const { c, ctx: mg } = makeCanvas(LAYER_W, LAYER_H);
+    if (levelId === 1) {
+      // Stage I Act 2: Collapsed Abbey Crypt Vaults & Spiked Iron Mausoleums
+      for (let x = 20; x < LAYER_W; x += 200) {
+        drawSmoothStonePlane(mg, x, 130, 44, GROUND_Y - 130, '#1e293b', '#0f172a', '#475569', x + 3);
+        drawSmoothStonePlane(mg, x + 116, 130, 44, GROUND_Y - 130, '#1e293b', '#0f172a', '#475569', x + 7);
+        mg.fillStyle = '#0f172a';
+        mg.fillRect(x - 4, 122, 168, 14);
+        mg.fillStyle = '#334155';
+        mg.fillRect(x, 124, 160, 4);
+        // Wrought-iron gate bars & cyan crypt niche glow
+        mg.fillStyle = 'rgba(45, 212, 191, 0.16)';
+        mg.fillRect(x + 48, 148, 64, 150);
+        mg.fillStyle = '#090d16';
+        for (let bx = x + 52; bx <= x + 108; bx += 14) {
+          mg.fillRect(bx, 136, 4, GROUND_Y - 136);
+          mg.fillRect(bx - 1, 132, 6, 4);
+        }
+        mg.fillStyle = '#334155';
+        mg.fillRect(x + 44, 232, 72, 6);
+      }
+    } else if (levelId === 2) {
+      // Stage II Act 2: Quarantine Gallows, Charred Barricades & Glowing Pyre Stacks
+      for (let x = 24; x < LAYER_W; x += 200) {
+        // Timber gallows post & crossbeam
+        mg.fillStyle = '#290d05';
+        mg.fillRect(x + 14, 134, 12, GROUND_Y - 134);
+        mg.fillRect(x + 14, 134, 72, 10);
+        mg.fillRect(x + 26, 144, 6, 18);
+        mg.fillStyle = '#78350f';
+        mg.fillRect(x + 68, 144, 2, 34);
+        // Stacked quarantine pyre & orange ember glow
+        mg.fillStyle = '#1c0a06';
+        mg.fillRect(x + 102, GROUND_Y - 46, 64, 46);
+        mg.fillStyle = '#7c2d12';
+        mg.fillRect(x + 108, GROUND_Y - 38, 52, 8);
+        mg.fillRect(x + 112, GROUND_Y - 50, 44, 8);
+        mg.fillStyle = '#f97316';
+        mg.fillRect(x + 122, GROUND_Y - 30, 24, 14);
+        mg.fillStyle = '#fde047';
+        mg.fillRect(x + 128, GROUND_Y - 26, 12, 8);
+      }
+    } else if (levelId === 3) {
+      // Stage III Act 2: Deep Cursed Bog Deadwood & Glowing Rune Standing Cairns
+      for (let x = 18; x < LAYER_W; x += 200) {
+        // Twisted gnarled bog-tree
+        mg.fillStyle = '#071a15';
+        mg.fillRect(x + 16, 86, 22, GROUND_Y - 86);
+        mg.fillRect(x + 4, 126, 48, 10);
+        mg.fillRect(x + 26, 102, 42, 8);
+        // Standing mossy cairn monolith with emerald rune
+        drawSmoothStonePlane(mg, x + 104, 152, 42, GROUND_Y - 152, '#14332a', '#061a14', '#34d399', x + 11);
+        mg.fillStyle = '#69f0ae';
+        mg.fillRect(x + 122, 174, 6, 48);
+        mg.fillRect(x + 114, 190, 22, 6);
+        mg.fillRect(x + 116, 206, 18, 4);
+      }
+    } else if (levelId === 4) {
+      // Stage IV Act 2: Shattered Sea-Keep Battlements & Cannon Embrasures
+      for (let x = 0; x < LAYER_W; x += 200) {
+        drawSmoothStonePlane(mg, x + 10, 140, 180, GROUND_Y - 140, '#172554', '#0b132b', '#60a5fa', x + 5);
+        // Crenellations
+        for (let cx = x + 14; cx < x + 180; cx += 38) {
+          mg.fillStyle = '#1e3a8a';
+          mg.fillRect(cx, 120, 22, 20);
+        }
+        // Dark arched sea-keep embrasure
+        mg.fillStyle = '#050b18';
+        mg.fillRect(x + 74, 198, 52, 92);
+        mg.fillStyle = '#38bdf8';
+        mg.fillRect(x + 96, 212, 8, 22);
+      }
+    } else if (levelId === 5) {
+      // Stage V Act 2: Ruined Blood-Moon Belfry Towers & Bronze Bells
+      for (let x = 20; x < LAYER_W; x += 200) {
+        drawSmoothStonePlane(mg, x + 12, 84, 136, GROUND_Y - 84, '#3b1521', '#1a080e', '#fb7185', x + 9);
+        // Tall belfry arch cutout
+        mg.fillStyle = '#14060b';
+        mg.fillRect(x + 48, 128, 64, 118);
+        mg.fillStyle = '#b45309';
+        mg.fillRect(x + 76, 128, 8, 26);
+        mg.fillStyle = '#f59e0b';
+        mg.fillRect(x + 62, 154, 36, 34);
+        mg.fillStyle = '#fde047';
+        mg.fillRect(x + 58, 188, 44, 6);
+      }
+    } else if (levelId === 6) {
+      // Stage VI Act 2: Inner St. Giles Cathedral Nave & Tall Stained-Glass Lancets
+      for (let x = 0; x < LAYER_W; x += 200) {
+        drawSmoothStonePlane(mg, x + 12, 64, 36, GROUND_Y - 64, '#1e293b', '#0f172a', '#94a3b8', x + 13);
+        drawSmoothStonePlane(mg, x + 152, 64, 36, GROUND_Y - 64, '#1e293b', '#0f172a', '#94a3b8', x + 19);
+        // Stained-glass lancet triptych
+        const cols = ['#38bdf8', '#fbbf24', '#f43f5e'];
+        for (let wIdx = 0; wIdx < 3; wIdx++) {
+          const wx = x + 60 + wIdx * 28;
+          mg.fillStyle = '#090d16';
+          mg.fillRect(wx - 2, 108, 22, 144);
+          mg.fillStyle = cols[wIdx];
+          mg.globalAlpha = 0.55;
+          mg.fillRect(wx, 112, 18, 136);
+          mg.globalAlpha = 1;
+        }
+      }
+    } else {
+      // Stage VII Act 2: Abyssal Flesh-and-Bone Cathedral Vaults
+      for (let x = 16; x < LAYER_W; x += 200) {
+        mg.fillStyle = '#1b3b2f';
+        mg.fillRect(x + 12, 56, 38, GROUND_Y - 56);
+        mg.fillRect(x + 130, 56, 38, GROUND_Y - 56);
+        // Bone-ribbed arch & glowing emerald ossuary altar
+        mg.fillStyle = '#cbd5e1';
+        mg.fillRect(x + 24, 72, 128, 10);
+        mg.fillRect(x + 42, 92, 92, 8);
+        mg.fillStyle = 'rgba(0, 230, 118, 0.28)';
+        mg.fillRect(x + 56, 152, 64, 150);
+        mg.fillStyle = '#00e676';
+        mg.fillRect(x + 80, 192, 16, 62);
+        mg.fillRect(x + 68, 210, 40, 12);
+      }
+    }
+    return c;
+  }
+
   function drawStage1Background(ctx, w, h, camX, level, t, platformsOverride, pitsOverride) {
     const S1 = getStage1Layers();
+    const zoneBlend = getZoneBlend(camX, w, level);
     ctx.save();
     ctx.imageSmoothingEnabled = false;
 
     blitTiledLayer(ctx, S1.sky, camX * 0.02);
+    if (zoneBlend > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = zoneBlend;
+      ctx.fillStyle = ACT2_SKY_GLAZE[1];
+      ctx.fillRect(0, 0, w, GROUND_Y);
+      ctx.restore();
+    }
     blitTiledLayer(ctx, S1.cloudsFar, camX * 0.022 + t * 2.4);
     blitTiledLayer(ctx, S1.cloudsNear, camX * 0.044 + t * 6.2);
     blitTiledLayer(ctx, S1.kirk, camX * 0.05);
@@ -940,7 +1089,18 @@ window.PixelBackgrounds = (() => {
     }
     ctx.globalAlpha = 1;
 
-    blitTiledLayer(ctx, S1.abbey, camX * 0.11);
+    if (zoneBlend < 0.99) {
+      ctx.save();
+      ctx.globalAlpha = 1 - zoneBlend;
+      blitTiledLayer(ctx, S1.abbey, camX * 0.11);
+      ctx.restore();
+    }
+    if (zoneBlend > 0.01 && S1.act2Mid) {
+      ctx.save();
+      ctx.globalAlpha = zoneBlend;
+      blitTiledLayer(ctx, S1.act2Mid, camX * 0.11);
+      ctx.restore();
+    }
     blitTiledLayer(ctx, S1.cemetery, camX * 0.21);
     // Sparse 17th-century wrought-iron torches near lychgate piers & stone pillars
     drawTiledTorchAnchors(
@@ -1131,6 +1291,25 @@ window.PixelBackgrounds = (() => {
       sizes: [[2, 2], [1, 1], [2, 1]],
       alpha: 0.72
     });
+    const zb = getZoneBlend(camX, w, level);
+    if (zb > 0.25) {
+      drawOrganicParticles(ctx, w, h, camX, t, {
+        count: 14,
+        seed: 199,
+        parallax: 0.62,
+        vxBase: -10,
+        vxVar: 12,
+        vyBase: -24,
+        vyVar: 14,
+        swayAmp: 22,
+        swayFreq: 1.6,
+        topY: 80,
+        bottomY: GROUND_Y - 10,
+        colors: ['#2dd4bf', '#99f6e4'],
+        sizes: [[2, 2], [3, 2]],
+        alpha: 0.6 * zb
+      });
+    }
     ctx.restore();
     drawBottomForegroundLayer(ctx, w, h, camX, level);
   }
@@ -2669,14 +2848,36 @@ window.PixelBackgrounds = (() => {
       return;
     }
     const L = getStageLayers(level.id);
+    if (!L.act2Mid) {
+      L.act2Mid = buildAct2MidLayer(level.id);
+    }
+    const zoneBlend = getZoneBlend(camX, w, level);
     ctx.save();
     ctx.imageSmoothingEnabled = false;
 
     blitTiledLayer(ctx, L.sky, camX * 0.02);
+    if (zoneBlend > 0.01 && ACT2_SKY_GLAZE[level.id]) {
+      ctx.save();
+      ctx.globalAlpha = zoneBlend;
+      ctx.fillStyle = ACT2_SKY_GLAZE[level.id];
+      ctx.fillRect(0, 0, w, GROUND_Y);
+      ctx.restore();
+    }
     if (L.cloudsFar) blitTiledLayer(ctx, L.cloudsFar, camX * 0.022 + t * 2.4);
     if (L.cloudsNear) blitTiledLayer(ctx, L.cloudsNear, camX * 0.044 + t * 6.2);
     blitTiledLayer(ctx, L.far, camX * 0.05);
-    blitTiledLayer(ctx, L.mid, camX * 0.11);
+    if (zoneBlend < 0.99) {
+      ctx.save();
+      ctx.globalAlpha = 1 - zoneBlend;
+      blitTiledLayer(ctx, L.mid, camX * 0.11);
+      ctx.restore();
+    }
+    if (zoneBlend > 0.01 && L.act2Mid) {
+      ctx.save();
+      ctx.globalAlpha = zoneBlend;
+      blitTiledLayer(ctx, L.act2Mid, camX * 0.11);
+      ctx.restore();
+    }
 
     // Stage II: 8-bit rising chimney & burning-roof smoke plumes (0.11x behind near walls)
     if (level.id === 2) {
@@ -2971,6 +3172,25 @@ window.PixelBackgrounds = (() => {
         colors: ['#00e676', '#34d399', '#a7f3d0'],
         sizes: [[2, 2], [3, 2], [2, 1]],
         alpha: 0.68
+      });
+    }
+    const zb = getZoneBlend(camX, w, level);
+    if (zb > 0.25) {
+      drawOrganicParticles(ctx, w, h, camX, t, {
+        count: 14,
+        seed: 700 + (level.id || 2) * 19,
+        parallax: 0.6,
+        vxBase: level.id === 4 ? -120 : -8,
+        vxVar: 16,
+        vyBase: level.id === 4 ? 380 : -28,
+        vyVar: 18,
+        swayAmp: 16,
+        swayFreq: 1.8,
+        topY: 40,
+        bottomY: GROUND_Y - 8,
+        colors: [level.palette?.accentColor || '#fde047', '#ffffff'],
+        sizes: [[2, 2], [2, 1]],
+        alpha: 0.62 * zb
       });
     }
     ctx.restore();
