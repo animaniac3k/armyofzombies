@@ -269,22 +269,19 @@ window.GameAudio = (() => {
       if (sfxMuted) return;
       const c = ensureContext();
       if (!c) return;
-      // High-pitched sanctuary church bell toll with long decay & deep cathedral reverb
+      // Single sweet, long-ringing sanctuary bell ding with deep cathedral reverb
       const bellBus = c.createGain();
       bellBus.gain.value = 0.85;
       bellBus.connect(sfxGain);
       if (reverbSend) bellBus.connect(reverbSend);
 
-      const toll = (base, delay, vol = 1) => {
-        playTone(bellBus, base * 0.5, 3.2, 'sine', 0.14 * vol, null, null, delay);
-        playTone(bellBus, base, 2.9, 'triangle', 0.24 * vol, null, 3400, delay);
-        playTone(bellBus, base * 1.189, 2.35, 'sine', 0.12 * vol, null, null, delay);
-        playTone(bellBus, base * 1.5, 1.95, 'sine', 0.10 * vol, null, null, delay);
-        playTone(bellBus, base * 2.0, 1.85, 'triangle', 0.15 * vol, null, 4200, delay);
-        playTone(bellBus, base * 2.756, 0.95, 'sine', 0.08 * vol, null, null, delay);
-      };
-      toll(783.99, 0.0, 1.0);    // G5 bright sanctuary bell strike
-      toll(587.33, 0.14, 0.72);  // D5 resonant harmonic follow-up
+      const base = 880.0; // A5 sweet sanctuary chime
+      playTone(bellBus, base * 0.5, 3.6, 'sine', 0.14);
+      playTone(bellBus, base, 3.4, 'sine', 0.24);
+      playTone(bellBus, base, 2.8, 'triangle', 0.08, null, 2400);
+      playTone(bellBus, base * 2.0, 2.2, 'sine', 0.11);
+      playTone(bellBus, base * 3.0, 1.1, 'sine', 0.05);
+      playTone(bellBus, base * 4.0, 0.45, 'sine', 0.03);
     },
 
     zombieGroan() {

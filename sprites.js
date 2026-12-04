@@ -43,6 +43,16 @@ window.SpriteRenderer = (() => {
     ctx.save();
     ctx.translate(x, y);
     if (!opened) {
+      // Uniform soft golden halo behind chest so trap chests look identical until opened
+      const chestGlow = getGlowSprite('chestGlow', 56, [
+        [0, 'rgba(254, 240, 138, 0.55)'],
+        [0.48, 'rgba(250, 204, 21, 0.24)'],
+        [1, 'rgba(250, 204, 21, 0)']
+      ]);
+      ctx.globalAlpha = 0.55 + 0.35 * Math.sin(t * 5);
+      ctx.drawImage(chestGlow, -28, -42, 56, 56);
+      ctx.globalAlpha = 1;
+
       // Chest base
       ctx.fillStyle = '#78350f';
       ctx.fillRect(-16, -22, 32, 22);
@@ -56,12 +66,6 @@ window.SpriteRenderer = (() => {
       ctx.fillStyle = '#fde047';
       ctx.fillRect(-3, -24, 6, 12);
       ctx.fillRect(-6, -20, 12, 4);
-      // Uniform golden shimmer so trap chests look identical until opened
-      ctx.globalAlpha = 0.32 + 0.28 * Math.sin(t * 5);
-      ctx.fillStyle = '#fef08a';
-      ctx.beginPath();
-      ctx.arc(0, -16, 22, 0, Math.PI * 2);
-      ctx.fill();
     } else if (trapped) {
       // Sprung mimic trap: charred crimson-violet jaws + bone fangs + glowing red eyes
       ctx.fillStyle = '#2e1065';
@@ -320,7 +324,7 @@ window.SpriteRenderer = (() => {
       ctx.globalAlpha *= 0.45;
     }
 
-    // Sanctuary Bell Smite: clean expanding golden-white sound-wave arcs up to 200px left & right
+    // Sanctuary Bell Smite: faint, wide semi-transparent gradient sound-wave arcs up to 200px left & right
     if (player.smiteTimer > 0 || player.state === 'smite') {
       const prog = player.smiteTimer > 0
         ? Math.max(0, Math.min(1, 1 - player.smiteTimer / 0.55))
@@ -329,29 +333,43 @@ window.SpriteRenderer = (() => {
       ctx.translate(player.x, player.y + 22);
       const maxR = 200;
       const waves = [
-        { start: 0.0, span: 0.68, color: '#fef08a', width: 3 },
-        { start: 0.18, span: 0.68, color: '#fde047', width: 2.5 },
-        { start: 0.36, span: 0.64, color: '#ffffff', width: 2 }
+        { start: 0.0, span: 0.68, halfW: 13, coreCol: 'rgba(254, 240, 138, 0.36)', edgeCol: 'rgba(253, 224, 71, 0.14)' },
+        { start: 0.18, span: 0.68, halfW: 11, coreCol: 'rgba(253, 224, 71, 0.32)', edgeCol: 'rgba(250, 204, 21, 0.12)' },
+        { start: 0.36, span: 0.64, halfW: 9, coreCol: 'rgba(255, 255, 255, 0.30)', edgeCol: 'rgba(254, 240, 138, 0.10)' }
       ];
       for (const wv of waves) {
         if (prog < wv.start || prog > wv.start + wv.span) continue;
         const wp = (prog - wv.start) / wv.span;
-        const r = 14 + wp * (maxR - 14);
-        ctx.globalAlpha = Math.max(0, 1 - wp) * 0.88;
-        ctx.strokeStyle = wv.color;
-        ctx.lineWidth = Math.max(1.2, wv.width * (1 - wp * 0.45));
+        const r = 16 + wp * (maxR - 16);
+        const halfW = wv.halfW * (1 - wp * 0.25);
+        const rIn = Math.max(1, r - halfW);
+        const rOut = r + halfW;
+        const wg = ctx.createRadialGradient(0, 0, rIn, 0, 0, rOut);
+        wg.addColorStop(0, 'rgba(254, 240, 138, 0)');
+        wg.addColorStop(0.3, wv.edgeCol);
+        wg.addColorStop(0.5, wv.coreCol);
+        wg.addColorStop(0.7, wv.edgeCol);
+        wg.addColorStop(1, 'rgba(254, 240, 138, 0)');
+        ctx.globalAlpha = Math.max(0, 1 - wp);
+        ctx.strokeStyle = wg;
+        ctx.lineWidth = halfW * 2;
         ctx.beginPath();
-        ctx.arc(0, 0, r, -0.78, 0.78);
+        ctx.arc(0, 0, r, -0.82, 0.82);
         ctx.stroke();
         ctx.beginPath();
-        ctx.arc(0, 0, r, Math.PI - 0.78, Math.PI + 0.78);
+        ctx.arc(0, 0, r, Math.PI - 0.82, Math.PI + 0.82);
         ctx.stroke();
       }
       if (prog < 0.35) {
-        const ringR = 16 + (prog / 0.35) * 44;
-        ctx.globalAlpha = (1 - prog / 0.35) * 0.65;
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 2;
+        const rp = prog / 0.35;
+        const ringR = 16 + rp * 44;
+        const rg = ctx.createRadialGradient(0, 0, Math.max(1, ringR - 7), 0, 0, ringR + 7);
+        rg.addColorStop(0, 'rgba(255, 255, 255, 0)');
+        rg.addColorStop(0.5, 'rgba(255, 255, 255, 0.28)');
+        rg.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.globalAlpha = 1 - rp;
+        ctx.strokeStyle = rg;
+        ctx.lineWidth = 14;
         ctx.beginPath();
         ctx.arc(0, 0, ringR, 0, Math.PI * 2);
         ctx.stroke();
