@@ -2051,11 +2051,11 @@
       if (sb.state === 'idle') {
         const dist = Math.abs(p.x - sb.x);
         if (dist > (isWinged ? 130 : 84)) {
-          sb.x = clampX(sb.x + sb.dir * (isWinged ? 82 : 76) * dt);
+          sb.x = clampX(sb.x + sb.dir * (isWinged ? 57 : 76) * dt);
         }
         if (isWinged) {
-          const hoverY = GROUND_Y - sb.height - 54 + Math.sin(this.elapsed * 2.8) * 14;
-          sb.y += (hoverY - sb.y) * Math.min(1, dt * 6);
+          const hoverY = GROUND_Y - sb.height - 54 + Math.sin(this.elapsed * 2.0) * 12;
+          sb.y += (hoverY - sb.y) * Math.min(1, dt * 4.5);
         } else {
           sb.y = GROUND_Y - sb.height;
         }
@@ -2066,7 +2066,7 @@
           sb.lastAction = act;
           sb.action = act;
           sb.state = 'telegraph';
-          sb.stateTimer = 0.46;
+          sb.stateTimer = isWinged ? 0.58 : 0.46;
           if (isWinged && SFX.gargoyleStone) SFX.gargoyleStone();
           else if (!isWinged && SFX.houndSnarl) SFX.houndSnarl();
         }
@@ -2078,8 +2078,8 @@
           if (act === 'dive_swoop') {
             SFX.bossSlam();
             const destX = clampX(p.x + sb.dir * 110);
-            sb.vx = (destX - sb.x) / 0.58;
-            sb.stateTimer = 0.58;
+            sb.vx = (destX - sb.x) / 0.82;
+            sb.stateTimer = 0.82;
           } else if (act === 'fiend_fan') {
             SFX.cultCast();
             const baseAng = Math.atan2(p.y + 20 - (sb.y + sb.height * 0.45), p.x - sb.x);
@@ -2089,13 +2089,13 @@
                 weapon: lvl.id === 3 ? 'enemy_wisp' : 'enemy_hellfire',
                 x: sb.x + sb.dir * 18,
                 y: sb.y + sb.height * 0.45,
-                vx: Math.cos(baseAng + i * 0.24) * 245,
-                vy: Math.sin(baseAng + i * 0.24) * 245,
-                life: 2.2
+                vx: Math.cos(baseAng + i * 0.24) * 172,
+                vy: Math.sin(baseAng + i * 0.24) * 172,
+                life: 2.5
               });
             }
             sb.state = 'recover';
-            sb.stateTimer = 0.62;
+            sb.stateTimer = 0.78;
           } else if (act === 'brute_leap') {
             SFX.bossSlam();
             sb.vy = -520;
@@ -2125,12 +2125,12 @@
         if (sb.action === 'dive_swoop') {
           sb.x = clampX(sb.x + sb.vx * dt);
           const perchY = GROUND_Y - sb.height - 4;
-          sb.y += (perchY - sb.y) * Math.min(1, dt * 6.5);
+          sb.y += (perchY - sb.y) * Math.min(1, dt * 4.5);
           if (sb.stateTimer <= 0) {
             sb.vx = 0;
             sb.y = perchY;
             sb.state = 'recover';
-            sb.stateTimer = 0.84; // low perch window for melee players
+            sb.stateTimer = 1.05; // low perch window for melee players
           }
         } else if (sb.action === 'brute_leap') {
           sb.x = clampX(sb.x + sb.vx * dt);

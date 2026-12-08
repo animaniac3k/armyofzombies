@@ -359,13 +359,16 @@ window.PixelBackgrounds = (() => {
   function buildLayer2Kirk() {
     const { c, ctx } = makeCanvas(LAYER_W, LAYER_H);
 
-    // Smooth Cheviot Hills Silhouette
+    // Smooth Cheviot Hills Silhouette (periodic over LAYER_W=800 so tiles join seamlessly)
+    const cheviotY = (x) => {
+      const th = (x / LAYER_W) * Math.PI * 2;
+      return 264 - Math.sin(th) * 24 - Math.cos(th * 3) * 10 - Math.sin(th * 2 + 0.8) * 7;
+    };
     ctx.fillStyle = '#0c172b';
     ctx.beginPath();
     ctx.moveTo(0, GROUND_Y);
-    for (let x = 0; x <= LAYER_W; x += 12) {
-      const y = 264 - Math.sin(x * 0.01) * 28 - Math.cos(x * 0.025) * 12;
-      ctx.lineTo(x, y);
+    for (let x = 0; x <= LAYER_W; x += 8) {
+      ctx.lineTo(x, cheviotY(x));
     }
     ctx.lineTo(LAYER_W, GROUND_Y);
     ctx.closePath();
@@ -375,9 +378,9 @@ window.PixelBackgrounds = (() => {
     ctx.strokeStyle = 'rgba(56, 189, 248, 0.2)';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    for (let x = 0; x <= LAYER_W; x += 12) {
-      const y = 264 - Math.sin(x * 0.01) * 28 - Math.cos(x * 0.025) * 12;
-      if (x === 0) ctx.moveTo(x, y);
+    for (let x = -8; x <= LAYER_W + 8; x += 8) {
+      const y = cheviotY(x);
+      if (x === -8) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     }
     ctx.stroke();
@@ -901,6 +904,7 @@ window.PixelBackgrounds = (() => {
         abbey: buildLayer3AbbeyAndYews(),
         act2Mid: buildAct2MidLayer(1),
         cemetery: buildLayer4Cemetery(),
+        act2Near: buildStage1Act2Near(),
         ground: buildLayer5GroundTile(),
         platCache: new Map()
       };
@@ -936,50 +940,194 @@ window.PixelBackgrounds = (() => {
     7: 'rgba(2, 4, 10, 0.42)'
   };
 
+  function drawScotsPine(ctx, tx, base, scale = 1, lean = 1) {
+    ctx.fillStyle = '#060b14';
+    ctx.beginPath();
+    ctx.moveTo(tx - 9 * scale, base);
+    ctx.lineTo(tx - 5 * scale + lean * 5, base - 70 * scale);
+    ctx.lineTo(tx - 2 * scale + lean * 10, base - 150 * scale);
+    ctx.lineTo(tx + 3 * scale + lean * 10, base - 150 * scale);
+    ctx.lineTo(tx + 6 * scale + lean * 5, base - 70 * scale);
+    ctx.lineTo(tx + 9 * scale, base);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#111c2e';
+    ctx.fillRect(tx - 4 * scale + lean * 4, base - 130 * scale, Math.max(2, 3 * scale), 120 * scale);
+
+    ctx.strokeStyle = '#060b14';
+    ctx.lineCap = 'round';
+    ctx.lineWidth = Math.max(3, 5 * scale);
+    ctx.beginPath();
+    ctx.moveTo(tx + lean * 5, base - 96 * scale);
+    ctx.lineTo(tx - 32 * scale, base - 110 * scale);
+    ctx.lineTo(tx - 46 * scale, base - 102 * scale);
+    ctx.moveTo(tx + lean * 6, base - 116 * scale);
+    ctx.lineTo(tx + 32 * scale, base - 130 * scale);
+    ctx.lineTo(tx + 48 * scale, base - 122 * scale);
+    ctx.stroke();
+
+    const pads = [
+      { dx: -28, dy: -116, rx: 32, ry: 12 },
+      { dx: 30, dy: -130, rx: 32, ry: 13 },
+      { dx: lean * 8, dy: -156, rx: 40, ry: 15 },
+      { dx: -10, dy: -168, rx: 24, ry: 10 }
+    ];
+    pads.forEach((p) => {
+      ctx.fillStyle = '#070d18';
+      ctx.beginPath();
+      ctx.ellipse(tx + p.dx * scale, base + p.dy * scale, p.rx * scale, p.ry * scale, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#0f1b2d';
+      ctx.beginPath();
+      ctx.ellipse(tx + p.dx * scale - 2, base + p.dy * scale - 2, p.rx * scale * 0.7, p.ry * scale * 0.55, 0, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }
+
+  function drawGnarledWeepingWillow(ctx, tx, base) {
+    ctx.fillStyle = '#060a12';
+    ctx.beginPath();
+    ctx.moveTo(tx - 11, base);
+    ctx.lineTo(tx - 5, base - 72);
+    ctx.lineTo(tx - 2, base - 118);
+    ctx.lineTo(tx + 4, base - 118);
+    ctx.lineTo(tx + 7, base - 72);
+    ctx.lineTo(tx + 11, base);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#09111f';
+    ctx.lineWidth = 3;
+    [
+      [-4, -100, -34, -124, -50, -72],
+      [3, -106, 32, -128, 48, -74],
+      [0, -114, -14, -144, -24, -96],
+      [2, -114, 16, -146, 26, -92]
+    ].forEach(([sx, sy, cx, cy, ex, ey]) => {
+      ctx.beginPath();
+      ctx.moveTo(tx + sx, base + sy);
+      ctx.quadraticCurveTo(tx + cx, base + cy, tx + ex, base + ey);
+      ctx.stroke();
+    });
+    ctx.fillStyle = '#0c1626';
+    for (let fx = tx - 46; fx <= tx + 46; fx += 8) {
+      const fh = 22 + (Math.abs(fx * 7) % 18);
+      ctx.fillRect(fx, base - 108, 2, fh);
+    }
+  }
+
+  function buildStage1Act2Near() {
+    const { c, ctx: ng } = makeCanvas(LAYER_W, LAYER_H);
+    const base = GROUND_Y;
+    // Rusted crooked wrought-iron cemetery railings (broken pickets & gaps)
+    [36, 465].forEach((fx) => {
+      const fw = 176;
+      ng.fillStyle = '#0a111f';
+      ng.fillRect(fx, base - 14, fw, 14);
+      ng.fillStyle = '#152238';
+      ng.fillRect(fx, base - 14, fw, 2);
+      ng.fillStyle = '#0e1729';
+      ng.fillRect(fx - 4, base - 58, 14, 58);
+      ng.fillRect(fx + fw - 10, base - 52, 14, 52);
+      ng.fillStyle = '#1b2c4a';
+      ng.fillRect(fx - 6, base - 61, 18, 4);
+      ng.fillRect(fx + fw - 12, base - 55, 18, 4);
+      ng.fillStyle = '#05080f';
+      ng.fillRect(fx + 10, base - 40, fw - 20, 3);
+      for (let px = fx + 18; px < fx + fw - 16; px += 12) {
+        if (px % 36 === 0) continue;
+        const ph = px % 24 === 0 ? 32 : 42;
+        ng.fillRect(px, base - ph - 10, 3, ph);
+        ng.fillRect(px - 1, base - ph - 13, 5, 3);
+      }
+    });
+
+    // Tilted weathered slate headstones & sunken earthen grave mounds
+    [
+      { x: 268, h: 40, tilt: 0.14 },
+      { x: 312, h: 28, tilt: -0.1 },
+      { x: 696, h: 44, tilt: -0.12 },
+      { x: 742, h: 32, tilt: 0.08 }
+    ].forEach((g) => {
+      ng.fillStyle = '#090e18';
+      ng.beginPath();
+      ng.ellipse(g.x + 12, base, 20, 7, 0, Math.PI, 0);
+      ng.fill();
+      ng.save();
+      ng.translate(g.x, base);
+      ng.rotate(g.tilt);
+      ng.fillStyle = '#0d1626';
+      ng.fillRect(-8, -g.h, 16, g.h);
+      ng.fillStyle = '#182842';
+      ng.fillRect(-6, -g.h - 3, 12, 4);
+      ng.restore();
+    });
+
+    // Lone crooked iron grave-lantern post with dim cold ember spark
+    const lx = 398;
+    ng.fillStyle = '#070b14';
+    ng.fillRect(lx, base - 74, 4, 74);
+    ng.fillRect(lx, base - 74, 14, 3);
+    ng.fillRect(lx + 10, base - 71, 6, 9);
+    ng.fillStyle = '#d97706';
+    ng.fillRect(lx + 12, base - 68, 2, 4);
+
+    const fog = ng.createLinearGradient(0, base - 48, 0, base);
+    fog.addColorStop(0, 'rgba(9, 14, 24, 0)');
+    fog.addColorStop(1, 'rgba(9, 14, 24, 0.56)');
+    ng.fillStyle = fog;
+    ng.fillRect(0, base - 48, LAYER_W, 48);
+    return c;
+  }
+
   function buildAct2MidLayer(levelId) {
     const { c, ctx: mg } = makeCanvas(LAYER_W, LAYER_H);
     const base = GROUND_Y;
     if (levelId === 1) {
-      // Stage I Act 2: Overgrown Back-Acre of St. Cuthbert's Kirk (same small parish scale, darker/bleaker)
-      // Low dry-stone churchyard boundary wall with gaps & moss
-      for (let x = 10; x < LAYER_W; x += 260) {
-        drawSmoothStonePlane(mg, x, base - 44, 165, 44, '#0c1629', '#070e1c', '#1c3154', x + 5);
-        drawMossTufts(mg, x, base - 44, 165, x + 9);
-      }
-      // Gnarled leafless dead churchyard oaks (replacing live yews at ~same scale)
-      [145, 495, 730].forEach((tx, idx) => {
-        mg.fillStyle = '#070e1a';
-        mg.fillRect(tx - 8, base - 142 - (idx % 2) * 16, 16, 142 + (idx % 2) * 16);
-        mg.fillRect(tx - 34, base - 118, 28, 6);
-        mg.fillRect(tx + 6, base - 130, 32, 6);
-        mg.fillRect(tx - 44, base - 134, 14, 16);
-        mg.fillRect(tx + 30, base - 148, 14, 18);
-        mg.fillStyle = '#13223b';
-        mg.fillRect(tx - 6, base - 136, 4, 130);
+      // Stage I Act 2: Wild Untended Moor-Edge (no second roofed building, darker briars & Scots pines)
+      [8, 255, 535].forEach((wx, idx) => {
+        const ww = idx === 1 ? 190 : 185;
+        mg.fillStyle = '#080e19';
+        mg.fillRect(wx, base - 30, ww, 30);
+        mg.fillStyle = '#121d30';
+        mg.fillRect(wx, base - 30, ww * 0.45, 3);
+        mg.fillRect(wx + ww * 0.55, base - 26, ww * 0.42, 3);
+        mg.fillStyle = '#060c14';
+        for (let bx = wx + 10; bx < wx + ww - 14; bx += 22) {
+          const bh = 16 + ((bx * 5) % 14);
+          mg.beginPath();
+          mg.ellipse(bx + 10, base - 28, 16, bh * 0.65, 0, Math.PI, 0);
+          mg.fill();
+        }
+        for (let mx = wx + 8; mx < wx + ww - 8; mx += 16) {
+          mg.fillStyle = '#053b2c';
+          mg.fillRect(mx, base - 32, 6, 2);
+        }
       });
-      // Small weathered stone parish sexton-shed / lych-ossuary (kept low so distant kirk dominates)
-      const sx = 285;
-      drawSmoothStonePlane(mg, sx, base - 84, 96, 84, '#0e192d', '#08101f', '#1f365c', 21);
-      mg.fillStyle = '#122038';
+
+      drawScotsPine(mg, 118, base, 1.08, 1);
+      drawGnarledWeepingWillow(mg, 378, base);
+      drawScotsPine(mg, 672, base, 0.96, -1);
+
+      // Tilted broken Celtic ring-cross monument
+      mg.save();
+      mg.translate(230, base);
+      mg.rotate(-0.07);
+      mg.fillStyle = '#0b1322';
+      mg.fillRect(-14, -12, 28, 12);
+      mg.fillRect(-5, -72, 10, 60);
+      mg.fillRect(-18, -58, 36, 9);
+      mg.strokeStyle = '#142238';
+      mg.lineWidth = 3;
       mg.beginPath();
-      mg.moveTo(sx - 6, base - 84);
-      mg.lineTo(sx + 48, base - 114);
-      mg.lineTo(sx + 102, base - 84);
-      mg.closePath();
-      mg.fill();
-      mg.fillStyle = '#04070e';
-      mg.fillRect(sx + 34, base - 52, 28, 52);
-      // Crooked wrought-iron parish crosses
-      [215, 625].forEach((cx) => {
-        mg.fillStyle = '#0a1220';
-        mg.fillRect(cx - 2, base - 58, 4, 58);
-        mg.fillRect(cx - 12, base - 46, 24, 4);
-      });
-      const veil = mg.createLinearGradient(0, base - 120, 0, base);
-      veil.addColorStop(0, 'rgba(7, 14, 28, 0)');
-      veil.addColorStop(1, 'rgba(7, 14, 28, 0.48)');
+      mg.arc(0, -54, 12, 0, Math.PI * 2);
+      mg.stroke();
+      mg.restore();
+
+      const veil = mg.createLinearGradient(0, base - 130, 0, base);
+      veil.addColorStop(0, 'rgba(6, 10, 20, 0)');
+      veil.addColorStop(1, 'rgba(6, 10, 20, 0.62)');
       mg.fillStyle = veil;
-      mg.fillRect(0, base - 120, LAYER_W, 120);
+      mg.fillRect(0, base - 130, LAYER_W, 130);
     } else if (levelId === 2) {
       // Stage II Act 2: Gutted Burned-Out Cottages & Broken Plague Carts (hamlet scale, darker soot)
       for (let x = 22; x < LAYER_W; x += 200) {
@@ -1132,24 +1280,23 @@ window.PixelBackgrounds = (() => {
     ctx.imageSmoothingEnabled = false;
 
     blitTiledLayer(ctx, S1.sky, camX * 0.02);
-    if (zoneBlend > 0.01) {
-      ctx.globalAlpha = zoneBlend;
-      ctx.fillStyle = ACT2_SKY_GLAZE[1];
-      ctx.fillRect(0, 0, w, GROUND_Y);
-      ctx.globalAlpha = 1;
-    }
     blitTiledLayer(ctx, S1.cloudsFar, camX * 0.022 + t * 2.4);
     blitTiledLayer(ctx, S1.cloudsNear, camX * 0.044 + t * 6.2);
     blitTiledLayer(ctx, S1.kirk, camX * 0.05);
 
     // Rose-window glow belongs on the distant kirk behind closer Abbey & Cemetery layers
-    ctx.globalAlpha = 0.16 + 0.12 * Math.sin(t * 2.5);
+    ctx.globalAlpha = (0.16 + 0.12 * Math.sin(t * 2.5)) * (1 - zoneBlend * 0.5);
     ctx.fillStyle = '#22d3ee';
     const kirkOffset = -mod(Math.round(camX * 0.05), LAYER_W);
     for (let kx = kirkOffset + 350; kx < w + 80; kx += LAYER_W) {
       ctx.beginPath();
       ctx.arc(kx, 284, 34, 0, Math.PI * 2);
       ctx.fill();
+    }
+    if (zoneBlend > 0.01) {
+      ctx.globalAlpha = zoneBlend;
+      ctx.fillStyle = ACT2_SKY_GLAZE[1];
+      ctx.fillRect(0, 0, w, GROUND_Y);
     }
     ctx.globalAlpha = 1;
 
@@ -1161,24 +1308,31 @@ window.PixelBackgrounds = (() => {
       ctx.globalAlpha = zoneBlend;
       blitTiledLayer(ctx, S1.act2Mid, camX * 0.11);
     }
+    if (zoneBlend < 0.99) {
+      ctx.globalAlpha = 1 - zoneBlend;
+      blitTiledLayer(ctx, S1.cemetery, camX * 0.21);
+      // Sparse 17th-century wrought-iron torches near lychgate piers & stone pillars
+      drawTiledTorchAnchors(
+        ctx,
+        w,
+        camX,
+        0.21,
+        [
+          { x: 90, y: GROUND_Y - 56, seed: 11 },
+          { x: 288, y: GROUND_Y - 62, seed: 23 },
+          { x: 358, y: GROUND_Y - 62, seed: 37 },
+          { x: 734, y: GROUND_Y - 56, seed: 53 }
+        ],
+        t,
+        'cresset',
+        1
+      );
+    }
+    if (zoneBlend > 0.01 && S1.act2Near) {
+      ctx.globalAlpha = zoneBlend;
+      blitTiledLayer(ctx, S1.act2Near, camX * 0.21);
+    }
     ctx.globalAlpha = 1;
-    blitTiledLayer(ctx, S1.cemetery, camX * 0.21);
-    // Sparse 17th-century wrought-iron torches near lychgate piers & stone pillars
-    drawTiledTorchAnchors(
-      ctx,
-      w,
-      camX,
-      0.21,
-      [
-        { x: 90, y: GROUND_Y - 56, seed: 11 },
-        { x: 288, y: GROUND_Y - 62, seed: 23 },
-        { x: 358, y: GROUND_Y - 62, seed: 37 },
-        { x: 734, y: GROUND_Y - 56, seed: 53 }
-      ],
-      t,
-      'cresset',
-      1
-    );
 
     // Midground gravestone parallax layer (0.58x, drawn BEFORE Ground Floor so flagstones sit cleanly in front)
     drawStage1Gravestones(ctx, w, camX);
