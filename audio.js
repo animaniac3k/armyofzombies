@@ -68,6 +68,35 @@ window.GameAudio = (() => {
       musicGain.gain.value = musicMuted ? 0 : 0.82;
       musicGain.connect(masterGain);
 
+      // Subtle filtered stone-cathedral reverb send for music (high-passed so bass/kick stay punchy)
+      const mRevHp = ctx.createBiquadFilter();
+      mRevHp.type = 'highpass';
+      mRevHp.frequency.value = 260;
+      const mRevLp = ctx.createBiquadFilter();
+      mRevLp.type = 'lowpass';
+      mRevLp.frequency.value = 1650;
+      const mRevWet = ctx.createGain();
+      mRevWet.gain.value = 0.24;
+      const md1 = ctx.createDelay(0.5);
+      md1.delayTime.value = 0.067;
+      const md2 = ctx.createDelay(0.5);
+      md2.delayTime.value = 0.113;
+      const mfb1 = ctx.createGain();
+      mfb1.gain.value = 0.36;
+      const mfb2 = ctx.createGain();
+      mfb2.gain.value = 0.34;
+      musicGain.connect(mRevHp);
+      mRevHp.connect(md1);
+      mRevHp.connect(md2);
+      md1.connect(mRevLp);
+      md2.connect(mRevLp);
+      mRevLp.connect(mRevWet);
+      mRevWet.connect(masterGain);
+      md1.connect(mfb1);
+      mfb1.connect(md2);
+      md2.connect(mfb2);
+      mfb2.connect(md1);
+
       sfxGain = ctx.createGain();
       sfxGain.gain.value = sfxMuted ? 0 : 0.62;
       sfxGain.connect(masterGain);
