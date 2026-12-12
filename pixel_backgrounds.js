@@ -551,140 +551,205 @@ window.PixelBackgrounds = (() => {
   // ==========================================================================
   // LAYER 3 (0.11x): Part A Churchyard — Lush Slate Yews & Ruined Abbey Wall
   // ==========================================================================
+  /** Organic gnarled S-curved trunk with flared claw roots and moonlit bark fissures. */
+  function drawGnarledTrunk(ctx, baseW, topY, leanX, darkCol = '#060d18', rimCol = '#1b354a') {
+    const hw = baseW * 0.5;
+    ctx.fillStyle = darkCol;
+    ctx.beginPath();
+    ctx.moveTo(-hw * 1.65, 2);
+    ctx.quadraticCurveTo(-hw * 0.9, -12, -hw * 0.72, topY * 0.45);
+    ctx.quadraticCurveTo(-hw * 0.4 + leanX * 0.5, topY * 0.75, -hw * 0.28 + leanX, topY);
+    ctx.lineTo(hw * 0.28 + leanX, topY);
+    ctx.quadraticCurveTo(hw * 0.55 + leanX * 0.5, topY * 0.7, hw * 0.8, topY * 0.42);
+    ctx.quadraticCurveTo(hw * 0.95, -12, hw * 1.7, 2);
+    // Root claws gripping the ground
+    ctx.lineTo(hw * 0.85, -3);
+    ctx.lineTo(hw * 0.2, 2);
+    ctx.lineTo(-hw * 0.35, -3);
+    ctx.closePath();
+    ctx.fill();
+
+    // Subtle moonlit bark rim & dark bark cleft
+    ctx.strokeStyle = rimCol;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-hw * 1.15, -2);
+    ctx.quadraticCurveTo(-hw * 0.65, topY * 0.48, -hw * 0.24 + leanX, topY + 4);
+    ctx.stroke();
+
+    ctx.fillStyle = '#03070e';
+    ctx.fillRect(-1 + leanX * 0.25, topY * 0.55, 2, -topY * 0.32);
+  }
+
+  /** Jagged, tattered, wind-torn foliage mass (muted dark silhouette, no UFO rim arcs). */
+  function drawTatteredBough(ctx, cx, cy, rx, ry, seed, darkCol, midCol, hasMoss = true) {
+    const pts = 14;
+    ctx.fillStyle = darkCol;
+    ctx.beginPath();
+    for (let i = 0; i < pts; i++) {
+      const a = (i / pts) * Math.PI * 2;
+      const jag = 0.72 + hash2(seed + i * 3, 17) * 0.48;
+      const px = cx + Math.cos(a) * rx * jag;
+      const py = cy + Math.sin(a) * ry * (Math.sin(a) > 0 ? jag * 0.85 : jag * 1.12);
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+
+    // Soft muted interior depth (subtle, never bright floating caps)
+    ctx.fillStyle = midCol;
+    ctx.beginPath();
+    for (let i = 0; i < 9; i++) {
+      const a = Math.PI * 0.8 + (i / 8) * Math.PI * 1.3;
+      const jag = 0.65 + hash2(seed + i * 5, 31) * 0.34;
+      const px = cx - rx * 0.08 + Math.cos(a) * rx * 0.66 * jag;
+      const py = cy - ry * 0.14 + Math.sin(a) * ry * 0.62 * jag;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+
+    if (hasMoss) {
+      ctx.fillStyle = darkCol;
+      for (let w = -rx * 0.6; w <= rx * 0.6; w += Math.max(5, rx * 0.28)) {
+        const wh = 4 + Math.floor(hash2(seed + w, 53) * 8);
+        ctx.fillRect(Math.round(cx + w), Math.round(cy + ry * 0.45), 2, wh);
+      }
+    }
+  }
+
+  /** Crooked elbowed branch with claw-like twig forks. */
+  function drawCrookedBranch(ctx, sx, sy, mx, my, ex, ey, w, col = '#060d18', rimCol = null) {
+    ctx.strokeStyle = col;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = w;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.lineTo(mx, my);
+    ctx.lineTo(ex, ey);
+    ctx.stroke();
+
+    // Jagged fork twigs at tip
+    const dx = ex - mx;
+    const dy = ey - my;
+    ctx.lineWidth = Math.max(1.2, w * 0.45);
+    ctx.beginPath();
+    ctx.moveTo(mx * 0.45 + ex * 0.55, my * 0.45 + ey * 0.55);
+    ctx.lineTo(ex + dx * 0.32 - dy * 0.25, ey + dy * 0.32 + dx * 0.18);
+    ctx.moveTo(ex, ey);
+    ctx.lineTo(ex + dx * 0.36 + dy * 0.15, ey + dy * 0.36 - dx * 0.22);
+    ctx.stroke();
+
+    if (rimCol) {
+      ctx.strokeStyle = rimCol;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(sx - 1, sy - 1);
+      ctx.lineTo(mx - 1, my - 1);
+      ctx.stroke();
+    }
+  }
+
   function drawSmoothYew(ctx, tx, base, scale = 1, dense = false) {
     ctx.save();
     ctx.translate(tx, base);
     ctx.scale(scale, scale);
-    const trunkW = dense ? 24 : 18;
-    ctx.fillStyle = '#091120';
-    ctx.fillRect(-trunkW / 2, -112, trunkW, 112);
-    ctx.fillStyle = '#182b47';
-    ctx.fillRect(2, -112, dense ? 7 : 5, 112);
 
-    const clusters = dense
+    const trunkW = dense ? 26 : 19;
+    drawGnarledTrunk(ctx, trunkW, -112, dense ? -5 : -3, '#060d18', '#162d40');
+
+    // Spreading crooked limbs piercing through and supporting a unified gnarled yew crown
+    drawCrookedBranch(ctx, -4, -76, -30, -96, -50, -116, dense ? 5.5 : 4.2, '#060d18', '#152b3d');
+    drawCrookedBranch(ctx, 4, -84, 30, -104, 50, -120, dense ? 5 : 4, '#060d18');
+    drawCrookedBranch(ctx, -2, -106, -16, -138, -26, -166, dense ? 3.8 : 3, '#060d18');
+    drawCrookedBranch(ctx, 2, -108, 16, -140, 26, -162, dense ? 3.5 : 2.8, '#060d18');
+
+    // Overlapping ragged foliage mass forming one cohesive twisted canopy
+    const boughs = dense
       ? [
-          [0, -128, 42],
-          [-34, -104, 32],
-          [34, -102, 32],
-          [-20, -148, 28],
-          [22, -144, 28],
-          [0, -158, 26]
+          [0, -118, 44, 24, 5],
+          [-32, -106, 30, 19, 11],
+          [32, -104, 30, 19, 23],
+          [-16, -130, 32, 20, 37],
+          [18, -128, 30, 19, 43],
+          [0, -142, 26, 17, 59]
         ]
       : [
-          [0, -126, 36],
-          [-28, -104, 26],
-          [28, -102, 26],
-          [-16, -142, 22],
-          [18, -138, 22]
+          [0, -114, 36, 20, 5],
+          [-26, -104, 24, 16, 11],
+          [26, -102, 24, 16, 23],
+          [-12, -124, 26, 16, 37],
+          [14, -122, 24, 15, 43],
+          [0, -136, 20, 14, 59]
         ];
-    clusters.forEach(([dx, dy, r]) => {
-      ctx.fillStyle = '#0a1629';
-      ctx.beginPath();
-      ctx.arc(dx, dy, r, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = '#132e47';
-      ctx.beginPath();
-      ctx.arc(dx - 2, dy - 5, r * 0.78, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = 'rgba(45, 212, 191, 0.28)';
-      ctx.beginPath();
-      ctx.arc(dx, dy - 4, r * 0.88, Math.PI * 1.15, Math.PI * 1.85);
-      ctx.fill();
+    boughs.forEach(([bx, by, rx, ry, sd]) => {
+      drawTatteredBough(ctx, bx, by, rx, ry, sd, '#07121f', '#0d2033', true);
     });
     ctx.restore();
   }
 
-  /** Tall gothic cemetery cypress / borderland pine silhouette. */
+  /** Twisted, wind-warped gothic pine/fir (connected gnarled silhouette + crooked lower claws, no stacked pods). */
   function drawTreeCypressPine(ctx, tx, base, scale = 1, thick = false) {
     ctx.save();
     ctx.translate(tx, base);
     ctx.scale(scale, scale);
-    const tw = thick ? 14 : 10;
-    ctx.fillStyle = '#07101c';
-    ctx.fillRect(-tw / 2, -48, tw, 48);
-    ctx.fillStyle = '#162b40';
-    ctx.fillRect(1, -48, 3, 48);
 
-    const tiers = thick
-      ? [
-          [-30, -34, 30, -96],
-          [-26, -72, 26, -132],
-          [-20, -106, 20, -162],
-          [-13, -138, 13, -190]
-        ]
-      : [
-          [-24, -32, 24, -86],
-          [-20, -64, 20, -118],
-          [-15, -96, 15, -148],
-          [-10, -126, 10, -172]
-        ];
-    tiers.forEach(([lx, ly, rx, ty]) => {
-      ctx.fillStyle = '#081422';
-      ctx.beginPath();
-      ctx.moveTo(lx, ly);
-      ctx.lineTo(0, ty);
-      ctx.lineTo(rx, ly);
-      ctx.closePath();
-      ctx.fill();
+    drawGnarledTrunk(ctx, thick ? 20 : 14, -152, thick ? 7 : 4, '#060d18', '#162d40');
 
-      ctx.fillStyle = '#12293d';
-      ctx.beginPath();
-      ctx.moveTo(lx + 4, ly - 3);
-      ctx.lineTo(0, ty + 3);
-      ctx.lineTo(2, ly - 3);
-      ctx.closePath();
-      ctx.fill();
+    // Bare crooked lower limbs + grasping upper branches
+    drawCrookedBranch(ctx, -3, -44, -22, -40, -38, -50, thick ? 4.0 : 3.0, '#060d18');
+    drawCrookedBranch(ctx, 3, -54, 22, -50, 38, -60, thick ? 3.8 : 2.8, '#060d18');
+    drawCrookedBranch(ctx, 4, -142, -8, -166, -14, -184, 2.4, '#060d18');
+    drawCrookedBranch(ctx, 5, -148, 16, -168, 22, -184, 2.2, '#060d18');
+
+    // Continuous overlapping wind-swept jagged pine crown (single unified irregular mass, never separated discs)
+    const wMul = thick ? 1.2 : 0.95;
+    const clusters = [
+      [-10, -76, 28 * wMul, 20, 7],
+      [14, -84, 26 * wMul, 20, 13],
+      [0, -96, 30 * wMul, 22, 19],
+      [-8, -114, 24 * wMul, 18, 29],
+      [10, -120, 22 * wMul, 18, 37],
+      [2, -138, 18 * wMul, 16, 41],
+      [4, -154, 13 * wMul, 13, 53]
+    ];
+    clusters.forEach(([bx, by, rx, ry, sd]) => {
+      drawTatteredBough(ctx, bx, by, rx, ry, sd, '#07121f', '#0d2033', true);
     });
     ctx.restore();
   }
 
-  /** Broad gnarled weeping elder/willow silhouette with draped foliage curtains. */
+  /** Knotted, claw-rooted weeping willow/elder with ragged crown & uneven wavy tendrils. */
   function drawTreeWillow(ctx, tx, base, scale = 1, thick = false) {
     ctx.save();
     ctx.translate(tx, base);
     ctx.scale(scale, scale);
-    const trunkBase = thick ? 16 : 11;
-    ctx.fillStyle = '#070f1b';
-    ctx.beginPath();
-    ctx.moveTo(-trunkBase, 0);
-    ctx.lineTo(-trunkBase * 0.55, -72);
-    ctx.lineTo(-3, -116);
-    ctx.lineTo(5, -116);
-    ctx.lineTo(trunkBase * 0.6, -72);
-    ctx.lineTo(trunkBase, 0);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = '#162b40';
-    ctx.fillRect(-3, -102, 3, 86);
 
+    drawGnarledTrunk(ctx, thick ? 24 : 18, -116, -4, '#060c17', '#162d40');
+
+    drawCrookedBranch(ctx, -4, -90, -28, -118, -48, -94, thick ? 4.8 : 3.6, '#060c17', '#152b3d');
+    drawCrookedBranch(ctx, 3, -96, 28, -122, 48, -96, thick ? 4.6 : 3.5, '#060c17');
+    drawCrookedBranch(ctx, -2, -110, -14, -138, -28, -154, thick ? 3.5 : 2.8, '#060c17');
+    drawCrookedBranch(ctx, 2, -112, 16, -140, 28, -156, thick ? 3.5 : 2.8, '#060c17');
+
+    // Tattered upper elder-willow boughs merged into one ragged canopy
+    drawTatteredBough(ctx, -22, -114, thick ? 26 : 21, 15, 61, '#07121f', '#0d2033', false);
+    drawTatteredBough(ctx, 22, -112, thick ? 26 : 21, 15, 71, '#07121f', '#0d2033', false);
+    drawTatteredBough(ctx, 0, -126, thick ? 30 : 24, 17, 83, '#07121f', '#0f2538', false);
+
+    // Uneven wavy hanging willow tendrils
     ctx.strokeStyle = '#081320';
-    ctx.lineWidth = thick ? 4 : 3;
-    [
-      [-4, -100, -34, -126, -48, -74],
-      [3, -104, 34, -128, 48, -74],
-      [0, -112, -16, -142, -26, -94],
-      [2, -112, 18, -144, 28, -92]
-    ].forEach(([sx, sy, cx, cy, ex, ey]) => {
+    ctx.lineWidth = thick ? 2.2 : 1.8;
+    for (let fx = -42; fx <= 42; fx += 6) {
+      const len = 26 + (Math.abs(fx * 13) % 30);
+      const sway = ((fx % 14) - 7) * 0.45;
       ctx.beginPath();
-      ctx.moveTo(sx, sy);
-      ctx.quadraticCurveTo(cx, cy, ex, ey);
+      ctx.moveTo(fx, -108);
+      ctx.quadraticCurveTo(fx + sway, -108 + len * 0.55, fx - sway * 0.6, -108 + len);
       ctx.stroke();
-    });
-    // Canopy crown & weeping leaf curtains
-    ctx.fillStyle = '#0b1b2c';
-    ctx.beginPath();
-    ctx.ellipse(0, -124, thick ? 46 : 38, thick ? 22 : 18, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = 'rgba(45, 212, 191, 0.2)';
-    ctx.beginPath();
-    ctx.ellipse(-4, -132, thick ? 30 : 24, 9, 0, Math.PI, 0);
-    ctx.fill();
-    ctx.fillStyle = '#0d1f30';
-    for (let fx = -42; fx <= 42; fx += 7) {
-      const fh = 22 + (Math.abs(fx * 7) % 20);
-      ctx.fillRect(fx, -112, 2, fh);
     }
     ctx.restore();
   }
@@ -693,12 +758,12 @@ window.PixelBackgrounds = (() => {
     const { c, ctx } = makeCanvas(LAYER_W, LAYER_H);
     const base = GROUND_Y;
 
-    // Shared 4 borderland tree types at moderate churchyard scale (0.85x–0.96x)
+    // Shared 4 gnarled Fear-of-the-Dark tree types at moderate churchyard scale (0.85x–0.94x)
     const drawPartATrees = (ox) => {
       drawSmoothYew(ctx, 94 + ox, base, 0.90, false);
       drawTreeCypressPine(ctx, 208 + ox, base, 0.88, false);
       drawTreeWillow(ctx, 528 + ox, base, 0.88, false);
-      drawDeadCemeteryTree(ctx, 646 + ox, base, 0.85, -1);
+      drawDeadCemeteryTree(ctx, 646 + ox, base, 0.86, -1);
       drawTreeCypressPine(ctx, 744 + ox, base, 0.94, false);
     };
     drawPartATrees(0);
@@ -745,67 +810,87 @@ window.PixelBackgrounds = (() => {
     return c;
   }
 
-  /** Distant continuous forest treeline behind Part B graveyard & Part C mausoleum (0.07x). */
+  /** Distant tangled gnarled forest treeline behind Part B graveyard & Part C mausoleum (0.07x, cohesive silhouettes). */
   function buildStage1BackForest() {
     const { c, ctx } = makeCanvas(LAYER_W, LAYER_H);
     const base = GROUND_Y;
 
-    // Back misty spruce/pine skyline band
-    const drawPineBand = (step, minH, varH, fillCol, rimCol) => {
-      ctx.fillStyle = fillCol;
-      ctx.beginPath();
-      ctx.moveTo(0, base);
-      for (let x = 0; x <= LAYER_W; x += step) {
-        const h = minH + hash2(x % LAYER_W, step) * varH;
-        ctx.lineTo(x, base - h * 0.62);
-        ctx.lineTo(x + step * 0.5, base - h);
-      }
-      ctx.lineTo(LAYER_W, base);
-      ctx.closePath();
-      ctx.fill();
+    // 1. Far misty woodland skyline: continuous organic gnarled canopy + crooked dead spire twigs
+    ctx.fillStyle = '#071420';
+    ctx.beginPath();
+    ctx.moveTo(0, base);
+    for (let x = 0; x <= LAYER_W; x += 12) {
+      const th = (x / LAYER_W) * Math.PI * 2;
+      const sway = Math.sin(th * 3) * 16 + Math.cos(th * 5 + 0.7) * 10 + Math.sin(th * 9) * 5;
+      const jag = (hash2(x % LAYER_W, 13) - 0.5) * 16;
+      ctx.lineTo(x, base - 144 - sway - jag);
+    }
+    ctx.lineTo(LAYER_W, base);
+    ctx.closePath();
+    ctx.fill();
 
-      if (rimCol) {
-        ctx.strokeStyle = rimCol;
-        ctx.lineWidth = 1.5;
+    // Crooked skeletal branches poking up above the far woodland crest
+    ctx.strokeStyle = '#071420';
+    ctx.lineCap = 'round';
+    const drawSkyTwigs = (ox) => {
+      for (let x = 22; x < LAYER_W; x += 48) {
+        const th = (x / LAYER_W) * Math.PI * 2;
+        const crestY = base - 144 - (Math.sin(th * 3) * 16 + Math.cos(th * 5 + 0.7) * 10);
+        const h = 20 + hash2(x, 29) * 28;
+        const lean = (hash2(x, 47) - 0.5) * 22;
+        ctx.lineWidth = 2.6;
         ctx.beginPath();
-        for (let x = 0; x <= LAYER_W; x += step) {
-          const h = minH + hash2(x % LAYER_W, step) * varH;
-          if (x === 0) ctx.moveTo(x, base - h * 0.62);
-          else ctx.lineTo(x, base - h * 0.62);
-          ctx.lineTo(x + step * 0.5, base - h);
-        }
+        ctx.moveTo(x + ox, crestY + 14);
+        ctx.lineTo(x + ox + lean * 0.4, crestY - h * 0.5);
+        ctx.lineTo(x + ox + lean, crestY - h);
+        ctx.stroke();
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(x + ox + lean * 0.45, crestY - h * 0.55);
+        ctx.lineTo(x + ox + lean * 0.45 - 11, crestY - h * 0.86);
+        ctx.moveTo(x + ox + lean * 0.7, crestY - h * 0.72);
+        ctx.lineTo(x + ox + lean * 0.7 + 12, crestY - h * 0.98);
         ctx.stroke();
       }
     };
+    drawSkyTwigs(0);
+    drawSkyTwigs(-LAYER_W);
+    drawSkyTwigs(LAYER_W);
 
-    drawPineBand(32, 146, 56, '#071521', 'rgba(45, 212, 191, 0.14)');
-    drawPineBand(24, 114, 46, '#05101a', null);
+    // 2. Closer dark tangled grove band (continuous irregular tree mass + visible crooked trunks below)
+    ctx.fillStyle = '#050f19';
+    ctx.beginPath();
+    ctx.moveTo(0, base);
+    for (let x = 0; x <= LAYER_W; x += 10) {
+      const th = (x / LAYER_W) * Math.PI * 2;
+      const wave = Math.sin(th * 4 + 1.2) * 14 + Math.cos(th * 7) * 9;
+      const jag = (hash2(x % LAYER_W, 43) - 0.5) * 14;
+      ctx.lineTo(x, base - 108 - wave - jag);
+    }
+    ctx.lineTo(LAYER_W, base);
+    ctx.closePath();
+    ctx.fill();
 
-    // Rounded distant woodland canopy silhouettes layered in front of pines
-    for (let x = 16; x < LAYER_W; x += 48) {
-      const h = 92 + hash2(x, 41) * 38;
-      const r = 24 + hash2(x, 73) * 14;
-      ctx.fillStyle = '#06121d';
-      ctx.beginPath();
-      ctx.arc(x, base - h + r * 0.35, r, 0, Math.PI * 2);
-      ctx.fill();
-      if (x < 48) {
-        ctx.beginPath();
-        ctx.arc(x + LAYER_W, base - h + r * 0.35, r, 0, Math.PI * 2);
-        ctx.fill();
-      } else if (x > LAYER_W - 48) {
-        ctx.beginPath();
-        ctx.arc(x - LAYER_W, base - h + r * 0.35, r, 0, Math.PI * 2);
-        ctx.fill();
+    for (const ox of [-LAYER_W, 0, LAYER_W]) {
+      for (let x = 24; x < LAYER_W; x += 56) {
+        const th = (x / LAYER_W) * Math.PI * 2;
+        const h = 112 + Math.sin(th * 4 + 1.2) * 14 + hash2(x, 61) * 18;
+        const lean = (hash2(x, 83) - 0.5) * 14;
+        ctx.save();
+        ctx.translate(x + ox, base);
+        drawGnarledTrunk(ctx, 11, -h, lean, '#040c14', '#0e2333');
+        drawCrookedBranch(ctx, lean * 0.5, -h * 0.72, lean - 16, -h * 0.95, lean - 28, -h * 1.14, 2.2, '#040c14');
+        drawCrookedBranch(ctx, lean * 0.5, -h * 0.78, lean + 16, -h * 0.98, lean + 28, -h * 1.16, 2.2, '#040c14');
+        ctx.restore();
       }
     }
 
     // Deep forest-floor atmospheric teal mist separating forest from graveyard ridge
-    const mist = ctx.createLinearGradient(0, base - 120, 0, base);
+    const mist = ctx.createLinearGradient(0, base - 126, 0, base);
     mist.addColorStop(0, 'rgba(6, 26, 32, 0)');
-    mist.addColorStop(1, 'rgba(9, 38, 42, 0.68)');
+    mist.addColorStop(1, 'rgba(9, 38, 42, 0.7)');
     ctx.fillStyle = mist;
-    ctx.fillRect(0, base - 120, LAYER_W, 120);
+    ctx.fillRect(0, base - 126, LAYER_W, 126);
 
     return c;
   }
@@ -1211,41 +1296,22 @@ window.PixelBackgrounds = (() => {
     }
   }
 
-  /** Gnarled leafless winter/cemetery tree silhouette for Stage 1 Part B & C. */
+  /** Gnarled Fear-of-the-Dark bare horror-oak silhouette for Stage 1 Part A, B & C. */
   function drawDeadCemeteryTree(ctx, tx, base, scale = 1, mirror = 1) {
     ctx.save();
     ctx.translate(tx, base);
     ctx.scale(mirror * scale, scale);
-    ctx.fillStyle = '#07111a';
-    ctx.beginPath();
-    ctx.moveTo(-12, 0);
-    ctx.lineTo(-7, -56);
-    ctx.lineTo(-3, -108);
-    ctx.lineTo(5, -108);
-    ctx.lineTo(8, -56);
-    ctx.lineTo(13, 0);
-    ctx.closePath();
-    ctx.fill();
-    // Subtle moonlit bark rim
-    ctx.fillStyle = '#193242';
-    ctx.fillRect(-6, -90, 2, 74);
 
-    ctx.strokeStyle = '#07111a';
-    ctx.lineCap = 'round';
-    [
-      [4, -2, -74, -38, -104, -56, -126],
-      [4, 2, -84, 34, -112, 54, -134],
-      [3, 0, -104, -16, -138, -28, -164],
-      [3, 2, -106, 18, -142, 30, -162],
-      [2, -28, -96, -42, -92, -52, -106],
-      [2, 26, -102, 42, -98, 52, -114]
-    ].forEach(([lw, sx, sy, cx, cy, ex, ey]) => {
-      ctx.lineWidth = lw;
-      ctx.beginPath();
-      ctx.moveTo(sx, sy);
-      ctx.quadraticCurveTo(cx, cy, ex, ey);
-      ctx.stroke();
-    });
+    drawGnarledTrunk(ctx, 25, -112, -5, '#060d18', '#1b354b');
+
+    // Heavy crooked main boughs with jagged clawing sub-twigs
+    drawCrookedBranch(ctx, -4, -74, -30, -96, -54, -124, 5.0, '#060d18', '#193146');
+    drawCrookedBranch(ctx, 4, -84, 30, -108, 56, -132, 4.8, '#060d18');
+    drawCrookedBranch(ctx, -3, -104, -18, -138, -32, -168, 3.6, '#060d18', '#193146');
+    drawCrookedBranch(ctx, 2, -106, 18, -142, 34, -168, 3.4, '#060d18');
+    drawCrookedBranch(ctx, -26, -94, -44, -88, -62, -106, 2.5, '#060d18');
+    drawCrookedBranch(ctx, 26, -102, 46, -94, 62, -112, 2.4, '#060d18');
+    drawCrookedBranch(ctx, -1, -112, -4, -148, 4, -176, 2.6, '#060d18');
     ctx.restore();
   }
 
