@@ -2386,12 +2386,64 @@ window.PixelSprites = (() => {
     return true;
   }
 
+  const SPRITE_MASK_CACHE = new WeakMap();
+
+  /** Build/cache an exact pure-white silhouette mask canvas for any baked sprite frame. */
+  function getSpriteMask(img) {
+    if (!img) return null;
+    let mask = SPRITE_MASK_CACHE.get(img);
+    if (!mask) {
+      mask = document.createElement('canvas');
+      mask.width = img.width;
+      mask.height = img.height;
+      const mctx = mask.getContext('2d');
+      mctx.imageSmoothingEnabled = false;
+      mctx.drawImage(img, 0, 0);
+      mctx.globalCompositeOperation = 'source-in';
+      mctx.fillStyle = '#ffffff';
+      mctx.fillRect(0, 0, mask.width, mask.height);
+      SPRITE_MASK_CACHE.set(img, mask);
+    }
+    return mask;
+  }
+
+  /** Draw a pixel sprite with an optional character-shaped halo + silhouette flash when hit. */
+  function drawSpriteWithHitHalo(ctx, img, x, yBottom, scale, flipX, hitFlash) {
+    if (!img) return;
+    if (hitFlash > 0) {
+      const mask = getSpriteMask(img);
+      const haloScale = scale * 1.1;
+      const haloY = yBottom + (img.height * (haloScale - scale)) * 0.5;
+      ctx.save();
+      ctx.globalAlpha = Math.min(0.32, hitFlash * 2.8);
+      drawPixelSprite(ctx, mask, x, haloY, haloScale, flipX, true);
+      ctx.restore();
+
+      drawPixelSprite(ctx, img, x, yBottom, scale, flipX, true);
+
+      ctx.save();
+      ctx.globalAlpha = Math.min(0.42, hitFlash * 3.5);
+      drawPixelSprite(ctx, mask, x, yBottom, scale, flipX, true);
+      ctx.restore();
+      return;
+    }
+    drawPixelSprite(ctx, img, x, yBottom, scale, flipX, true);
+  }
+
   function drawAnimatedSubBoss(ctx, sb, levelId, t = 0) {
     const bank = getSubBossBank(sb, levelId);
     if (!bank) return false;
     const tt = Number.isFinite(t) ? t : 0;
     const idx = Math.abs(Math.floor(tt * 4.2)) % bank.length;
-    drawPixelSprite(ctx, bank[idx] || bank[0], sb.x, sb.y + (sb.height || 72) + 4, 1.0, (sb.dir || -1) < 0, true);
+    drawSpriteWithHitHalo(
+      ctx,
+      bank[idx] || bank[0],
+      sb.x,
+      sb.y + (sb.height || 72) + 4,
+      1.0,
+      (sb.dir || -1) < 0,
+      sb.hitFlash || 0
+    );
     return true;
   }
 
@@ -2400,7 +2452,15 @@ window.PixelSprites = (() => {
     if (!bank) return false;
     const tt = Number.isFinite(t) ? t : 0;
     const idx = Math.abs(Math.floor(tt * 2.2)) % bank.length;
-    drawPixelSprite(ctx, bank[idx] || bank[0], boss.x, boss.y + (boss.height || 108) + 4, 1.05, (boss.dir || -1) > 0, true);
+    drawSpriteWithHitHalo(
+      ctx,
+      bank[idx] || bank[0],
+      boss.x,
+      boss.y + (boss.height || 108) + 4,
+      1.05,
+      (boss.dir || -1) > 0,
+      boss.hitFlash || 0
+    );
     return true;
   }
 

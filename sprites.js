@@ -848,11 +848,13 @@ window.SpriteRenderer = (() => {
       ctx.fillRect(-Math.round(bw / 2), 0, bw, bh);
       ctx.restore();
     }
-    if (sb.hitFlash > 0) {
+    if (!drewPixel && sb.hitFlash > 0) {
       ctx.save();
-      ctx.globalAlpha = Math.min(0.45, sb.hitFlash * 3.5);
+      ctx.globalAlpha = Math.min(0.4, sb.hitFlash * 3.2);
       ctx.fillStyle = '#ffffff';
-      ctx.fillRect(sb.x + jitterX - bw * 0.35, sb.y + 6, bw * 0.7, bh - 10);
+      ctx.beginPath();
+      ctx.ellipse(sb.x + jitterX, sb.y + bh * 0.5, bw * 0.42, bh * 0.48, 0, 0, Math.PI * 2);
+      ctx.fill();
       ctx.restore();
     }
     if (sb.state === 'telegraph') {
@@ -977,11 +979,13 @@ window.SpriteRenderer = (() => {
       ctx.restore();
     }
 
-    if (boss.hitFlash > 0) {
+    if (!drewPixel && boss.hitFlash > 0) {
       ctx.save();
-      ctx.globalAlpha = Math.min(0.45, boss.hitFlash * 3.5);
+      ctx.globalAlpha = Math.min(0.4, boss.hitFlash * 3.2);
       ctx.fillStyle = '#ffffff';
-      ctx.fillRect(boss.x + jitterX - bw * 0.36, boss.y + 8, bw * 0.72, bh - 12);
+      ctx.beginPath();
+      ctx.ellipse(boss.x + jitterX, boss.y + bh * 0.5, bw * 0.44, bh * 0.48, 0, 0, Math.PI * 2);
+      ctx.fill();
       ctx.restore();
     }
 

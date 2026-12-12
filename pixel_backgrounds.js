@@ -551,44 +551,159 @@ window.PixelBackgrounds = (() => {
   // ==========================================================================
   // LAYER 3 (0.11x): Part A Churchyard — Lush Slate Yews & Ruined Abbey Wall
   // ==========================================================================
-  function drawSmoothYew(ctx, tx, base) {
-    ctx.fillStyle = '#0a1222';
-    ctx.fillRect(tx - 9, base - 108, 18, 108);
-    ctx.fillStyle = '#1b2e4d';
-    ctx.fillRect(tx + 2, base - 108, 5, 108);
+  function drawSmoothYew(ctx, tx, base, scale = 1, dense = false) {
+    ctx.save();
+    ctx.translate(tx, base);
+    ctx.scale(scale, scale);
+    const trunkW = dense ? 24 : 18;
+    ctx.fillStyle = '#091120';
+    ctx.fillRect(-trunkW / 2, -112, trunkW, 112);
+    ctx.fillStyle = '#182b47';
+    ctx.fillRect(2, -112, dense ? 7 : 5, 112);
 
-    const clusters = [
-      [0, -126, 38],
-      [-30, -104, 28],
-      [30, -102, 28],
-      [-18, -142, 24],
-      [20, -138, 24]
-    ];
+    const clusters = dense
+      ? [
+          [0, -128, 42],
+          [-34, -104, 32],
+          [34, -102, 32],
+          [-20, -148, 28],
+          [22, -144, 28],
+          [0, -158, 26]
+        ]
+      : [
+          [0, -126, 36],
+          [-28, -104, 26],
+          [28, -102, 26],
+          [-16, -142, 22],
+          [18, -138, 22]
+        ];
     clusters.forEach(([dx, dy, r]) => {
-      ctx.fillStyle = '#0b182e';
+      ctx.fillStyle = '#0a1629';
       ctx.beginPath();
-      ctx.arc(tx + dx, base + dy, r, 0, Math.PI * 2);
+      ctx.arc(dx, dy, r, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.fillStyle = '#15324e';
+      ctx.fillStyle = '#132e47';
       ctx.beginPath();
-      ctx.arc(tx + dx - 2, base + dy - 5, r * 0.78, 0, Math.PI * 2);
+      ctx.arc(dx - 2, dy - 5, r * 0.78, 0, Math.PI * 2);
       ctx.fill();
 
-      // Subtle moonlit foliage rim on top arc
-      ctx.fillStyle = 'rgba(45, 212, 191, 0.32)';
+      ctx.fillStyle = 'rgba(45, 212, 191, 0.28)';
       ctx.beginPath();
-      ctx.arc(tx + dx, base + dy - 4, r * 0.88, Math.PI * 1.15, Math.PI * 1.85);
+      ctx.arc(dx, dy - 4, r * 0.88, Math.PI * 1.15, Math.PI * 1.85);
       ctx.fill();
     });
+    ctx.restore();
+  }
+
+  /** Tall gothic cemetery cypress / borderland pine silhouette. */
+  function drawTreeCypressPine(ctx, tx, base, scale = 1, thick = false) {
+    ctx.save();
+    ctx.translate(tx, base);
+    ctx.scale(scale, scale);
+    const tw = thick ? 14 : 10;
+    ctx.fillStyle = '#07101c';
+    ctx.fillRect(-tw / 2, -48, tw, 48);
+    ctx.fillStyle = '#162b40';
+    ctx.fillRect(1, -48, 3, 48);
+
+    const tiers = thick
+      ? [
+          [-30, -34, 30, -96],
+          [-26, -72, 26, -132],
+          [-20, -106, 20, -162],
+          [-13, -138, 13, -190]
+        ]
+      : [
+          [-24, -32, 24, -86],
+          [-20, -64, 20, -118],
+          [-15, -96, 15, -148],
+          [-10, -126, 10, -172]
+        ];
+    tiers.forEach(([lx, ly, rx, ty]) => {
+      ctx.fillStyle = '#081422';
+      ctx.beginPath();
+      ctx.moveTo(lx, ly);
+      ctx.lineTo(0, ty);
+      ctx.lineTo(rx, ly);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#12293d';
+      ctx.beginPath();
+      ctx.moveTo(lx + 4, ly - 3);
+      ctx.lineTo(0, ty + 3);
+      ctx.lineTo(2, ly - 3);
+      ctx.closePath();
+      ctx.fill();
+    });
+    ctx.restore();
+  }
+
+  /** Broad gnarled weeping elder/willow silhouette with draped foliage curtains. */
+  function drawTreeWillow(ctx, tx, base, scale = 1, thick = false) {
+    ctx.save();
+    ctx.translate(tx, base);
+    ctx.scale(scale, scale);
+    const trunkBase = thick ? 16 : 11;
+    ctx.fillStyle = '#070f1b';
+    ctx.beginPath();
+    ctx.moveTo(-trunkBase, 0);
+    ctx.lineTo(-trunkBase * 0.55, -72);
+    ctx.lineTo(-3, -116);
+    ctx.lineTo(5, -116);
+    ctx.lineTo(trunkBase * 0.6, -72);
+    ctx.lineTo(trunkBase, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#162b40';
+    ctx.fillRect(-3, -102, 3, 86);
+
+    ctx.strokeStyle = '#081320';
+    ctx.lineWidth = thick ? 4 : 3;
+    [
+      [-4, -100, -34, -126, -48, -74],
+      [3, -104, 34, -128, 48, -74],
+      [0, -112, -16, -142, -26, -94],
+      [2, -112, 18, -144, 28, -92]
+    ].forEach(([sx, sy, cx, cy, ex, ey]) => {
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.quadraticCurveTo(cx, cy, ex, ey);
+      ctx.stroke();
+    });
+    // Canopy crown & weeping leaf curtains
+    ctx.fillStyle = '#0b1b2c';
+    ctx.beginPath();
+    ctx.ellipse(0, -124, thick ? 46 : 38, thick ? 22 : 18, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(45, 212, 191, 0.2)';
+    ctx.beginPath();
+    ctx.ellipse(-4, -132, thick ? 30 : 24, 9, 0, Math.PI, 0);
+    ctx.fill();
+    ctx.fillStyle = '#0d1f30';
+    for (let fx = -42; fx <= 42; fx += 7) {
+      const fh = 22 + (Math.abs(fx * 7) % 20);
+      ctx.fillRect(fx, -112, 2, fh);
+    }
+    ctx.restore();
   }
 
   function buildLayer3AbbeyAndYews() {
     const { c, ctx } = makeCanvas(LAYER_W, LAYER_H);
     const base = GROUND_Y;
 
-    // Left Yew Tree framing the churchyard
-    drawSmoothYew(ctx, 118, base);
+    // Shared 4 borderland tree types at moderate churchyard scale (0.85x–0.96x)
+    const drawPartATrees = (ox) => {
+      drawSmoothYew(ctx, 94 + ox, base, 0.90, false);
+      drawTreeCypressPine(ctx, 208 + ox, base, 0.88, false);
+      drawTreeWillow(ctx, 528 + ox, base, 0.88, false);
+      drawDeadCemeteryTree(ctx, 646 + ox, base, 0.85, -1);
+      drawTreeCypressPine(ctx, 744 + ox, base, 0.94, false);
+    };
+    drawPartATrees(0);
+    drawPartATrees(-LAYER_W);
+    drawPartATrees(LAYER_W);
 
     // Center: Ruined Gothic Abbey Wall (smooth slate masonry — no mausoleum in Part A)
     drawSmoothStonePlane(ctx, 272, base - 160, 172, 160, '#101d34', '#091122', '#223b63', 9);
@@ -620,15 +735,77 @@ window.PixelBackgrounds = (() => {
       ctx.fillRect(vx + 1, base - 154, 2, 12);
     });
 
-    // Right Yew Tree framing the churchyard
-    drawSmoothYew(ctx, 616, base);
-
     // Subtle Slate-Teal Churchyard Mist Veil separating Layer 3 from Near Layer
     const veil = ctx.createLinearGradient(0, base - 135, 0, base);
     veil.addColorStop(0, 'rgba(18, 40, 62, 0)');
     veil.addColorStop(1, 'rgba(22, 52, 74, 0.48)');
     ctx.fillStyle = veil;
     ctx.fillRect(0, base - 135, LAYER_W, 135);
+
+    return c;
+  }
+
+  /** Distant continuous forest treeline behind Part B graveyard & Part C mausoleum (0.07x). */
+  function buildStage1BackForest() {
+    const { c, ctx } = makeCanvas(LAYER_W, LAYER_H);
+    const base = GROUND_Y;
+
+    // Back misty spruce/pine skyline band
+    const drawPineBand = (step, minH, varH, fillCol, rimCol) => {
+      ctx.fillStyle = fillCol;
+      ctx.beginPath();
+      ctx.moveTo(0, base);
+      for (let x = 0; x <= LAYER_W; x += step) {
+        const h = minH + hash2(x % LAYER_W, step) * varH;
+        ctx.lineTo(x, base - h * 0.62);
+        ctx.lineTo(x + step * 0.5, base - h);
+      }
+      ctx.lineTo(LAYER_W, base);
+      ctx.closePath();
+      ctx.fill();
+
+      if (rimCol) {
+        ctx.strokeStyle = rimCol;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        for (let x = 0; x <= LAYER_W; x += step) {
+          const h = minH + hash2(x % LAYER_W, step) * varH;
+          if (x === 0) ctx.moveTo(x, base - h * 0.62);
+          else ctx.lineTo(x, base - h * 0.62);
+          ctx.lineTo(x + step * 0.5, base - h);
+        }
+        ctx.stroke();
+      }
+    };
+
+    drawPineBand(32, 146, 56, '#071521', 'rgba(45, 212, 191, 0.14)');
+    drawPineBand(24, 114, 46, '#05101a', null);
+
+    // Rounded distant woodland canopy silhouettes layered in front of pines
+    for (let x = 16; x < LAYER_W; x += 48) {
+      const h = 92 + hash2(x, 41) * 38;
+      const r = 24 + hash2(x, 73) * 14;
+      ctx.fillStyle = '#06121d';
+      ctx.beginPath();
+      ctx.arc(x, base - h + r * 0.35, r, 0, Math.PI * 2);
+      ctx.fill();
+      if (x < 48) {
+        ctx.beginPath();
+        ctx.arc(x + LAYER_W, base - h + r * 0.35, r, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (x > LAYER_W - 48) {
+        ctx.beginPath();
+        ctx.arc(x - LAYER_W, base - h + r * 0.35, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Deep forest-floor atmospheric teal mist separating forest from graveyard ridge
+    const mist = ctx.createLinearGradient(0, base - 120, 0, base);
+    mist.addColorStop(0, 'rgba(6, 26, 32, 0)');
+    mist.addColorStop(1, 'rgba(9, 38, 42, 0.68)');
+    ctx.fillStyle = mist;
+    ctx.fillRect(0, base - 120, LAYER_W, 120);
 
     return c;
   }
@@ -917,6 +1094,7 @@ window.PixelBackgrounds = (() => {
         cloudsFar: buildCloudLayer('rgba(15, 23, 42, 0.42)', 'rgba(30, 41, 59, 0.36)', 'rgba(186, 230, 253, 0.24)', 0),
         cloudsNear: buildCloudLayer('rgba(15, 23, 42, 0.35)', 'rgba(51, 65, 85, 0.30)', 'rgba(224, 242, 254, 0.28)', 1),
         hills: buildLayer2Hills(),
+        backForest: buildStage1BackForest(),
         kirk: buildStCuthbertsKirk(),
         abbey: buildLayer3AbbeyAndYews(),
         act2Mid: buildAct2MidLayer(1),
@@ -1256,8 +1434,10 @@ window.PixelBackgrounds = (() => {
     mc.fillStyle = '#2b4c6b';
     mc.fillRect(70, base - 86, 28, 4);
 
-    // 2. Gnarled watcher tree silhouette behind right courtyard fence
-    drawDeadCemeteryTree(mc, 710, base - 12, 0.96, -1);
+    // 2. Mixed watcher trees behind boss courtyard fence (ties into distant forest)
+    drawTreeCypressPine(mc, 42, base - 12, 1.15, true);
+    drawDeadCemeteryTree(mc, 710, base - 12, 1.06, -1);
+    drawSmoothYew(mc, 836, base - 14, 1.08, true);
 
     // 3. Spiked wrought-iron boss courtyard fence (localX = 326..910)
     mc.fillStyle = '#0a1421';
@@ -1416,6 +1596,20 @@ window.PixelBackgrounds = (() => {
       }
       mg.stroke();
 
+      // Same 4 tree types as Part A, thicker trunks & mixed larger sizes (1.02x–1.34x) forming a denser graveyard wood
+      const drawPartBTrees = (ox) => {
+        drawSmoothYew(mg, 66 + ox, Math.round(ridgeY(66)) + 10, 1.24, true);
+        drawTreeCypressPine(mg, 156 + ox, Math.round(ridgeY(156)) + 8, 1.32, true);
+        drawTreeWillow(mg, 276 + ox, Math.round(ridgeY(276)) + 10, 1.20, true);
+        drawTreeCypressPine(mg, 386 + ox, Math.round(ridgeY(386)) + 8, 1.02, true);
+        drawDeadCemeteryTree(mg, 534 + ox, Math.round(ridgeY(534)) + 8, 1.22, -1);
+        drawTreeCypressPine(mg, 656 + ox, Math.round(ridgeY(656)) + 8, 1.34, true);
+        drawSmoothYew(mg, 748 + ox, Math.round(ridgeY(748)) + 10, 1.12, true);
+      };
+      drawPartBTrees(0);
+      drawPartBTrees(-LAYER_W);
+      drawPartBTrees(LAYER_W);
+
       // Spiked wrought-iron perimeter fence running along the elevated cemetery slope
       mg.fillStyle = '#050b12';
       for (let fx = 0; fx < LAYER_W; fx += 10) {
@@ -1437,10 +1631,6 @@ window.PixelBackgrounds = (() => {
       drawStoneObelisk(mg, 206, Math.round(ridgeY(206)) + 4, 78, '#0b1824', '#060e16', '#1e394f');
       drawCelticMonument(mg, 464, Math.round(ridgeY(464)) + 4, 68, '#0b1824', '#1e394f');
       drawStoneObelisk(mg, 616, Math.round(ridgeY(616)) + 4, 64, '#0b1824', '#060e16', '#1e394f');
-
-      // Gnarled leafless cemetery trees silhouetted against teal mist
-      drawDeadCemeteryTree(mg, 108, Math.round(ridgeY(108)) + 6, 0.92, 1);
-      drawDeadCemeteryTree(mg, 728, Math.round(ridgeY(728)) + 6, 0.86, -1);
 
       const veil = mg.createLinearGradient(0, base - 138, 0, base);
       veil.addColorStop(0, 'rgba(6, 22, 28, 0)');
@@ -1645,16 +1835,23 @@ window.PixelBackgrounds = (() => {
     blitTiledLayer(ctx, S1.cloudsNear, camX * 0.044 + t * 6.2);
     blitTiledLayer(ctx, S1.hills, camX * 0.05);
 
-    // Heroic non-repeating St. Cuthbert's Kirk in Part A (recedes behind as player enters graveyard)
-    if (zoneBlend < 0.99 && S1.kirk) {
-      const kirkScreenX = Math.round(430 - camX * 0.08 - S1.kirk.width / 2);
+    // Distant woodland treeline rising behind Part B graveyard & Part C mausoleum
+    if (zoneBlend > 0.01 && S1.backForest) {
+      ctx.globalAlpha = zoneBlend;
+      blitTiledLayer(ctx, S1.backForest, camX * 0.07);
+      ctx.globalAlpha = 1;
+    }
+
+    // St. Cuthbert's Kirk stays solid across the transition and scrolls naturally off-screen left
+    if (S1.kirk) {
+      const kirkScreenX = Math.round(430 - camX * 0.06 - S1.kirk.width / 2);
       if (kirkScreenX + S1.kirk.width > -40 && kirkScreenX < w + 40) {
-        ctx.globalAlpha = 1 - zoneBlend * 0.85;
+        ctx.globalAlpha = 1;
         ctx.drawImage(S1.kirk, kirkScreenX, 0);
 
         // Pulsing warm-amber + cyan stained-glass rose-window shimmer
         const roseX = kirkScreenX + S1.kirk.width / 2;
-        ctx.globalAlpha = (0.14 + 0.1 * Math.sin(t * 2.5)) * (1 - zoneBlend);
+        ctx.globalAlpha = 0.14 + 0.1 * Math.sin(t * 2.5);
         ctx.fillStyle = '#fde047';
         ctx.beginPath();
         ctx.arc(roseX, GROUND_Y - 86, 26, 0, Math.PI * 2);
