@@ -1102,6 +1102,18 @@ window.SpriteRenderer = (() => {
     ctx.fillText(livesTxt, 128, 17);
     ctx.fillStyle = '#fde047';
     ctx.fillText(livesTxt, 127, 16);
+    if (hud.godMode) {
+      ctx.fillStyle = 'rgba(6, 78, 59, 0.9)';
+      ctx.fillRect(110, 32, 34, 12);
+      ctx.strokeStyle = '#34d399';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(110.5, 32.5, 33, 11);
+      ctx.font = 'bold 8.5px "Crimson Pro", Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#6ee7b7';
+      ctx.fillText('GOD', 127, 33.5);
+      ctx.textAlign = 'left';
+    }
     ctx.imageSmoothingEnabled = false;
 
     if (hud.showProgress !== false) {
@@ -1302,7 +1314,7 @@ window.SpriteRenderer = (() => {
     const sc = Math.max(1, Math.min(3, (ctx.getTransform && ctx.getTransform().a) || 1));
     const slots = Array.isArray(hud.weapons) && hud.weapons.length > 0 ? hud.weapons.slice(0, 2) : ['fist'];
     const progPx = Math.round(152 * Math.max(0, Math.min(1, hud.progress ?? 0.5)));
-    const key = `${w}|${sc}|${level.roman}:${level.id}|${hud.weapon || 'fist'}|${slots.join(',')}|${hud.lives ?? 3}|${hud.showProgress !== false}|${progPx}|${hud.cpRatio ?? ''}|${hud.cpLit ? 1 : 0}|${hud.bossCpRatio ?? ''}|${hud.bossCpLit ? 1 : 0}|${hud.score || 0}|${hud.timeLeft ?? 180}`;
+    const key = `${w}|${sc}|${level.roman}:${level.id}|${hud.weapon || 'fist'}|${slots.join(',')}|${hud.lives ?? 3}|${hud.godMode ? 1 : 0}|${hud.showProgress !== false}|${progPx}|${hud.cpRatio ?? ''}|${hud.cpLit ? 1 : 0}|${hud.bossCpRatio ?? ''}|${hud.bossCpLit ? 1 : 0}|${hud.score || 0}|${hud.timeLeft ?? 180}`;
     const cw = Math.round(w * sc);
     const ch = Math.round(50 * sc);
     if (!HUD_CACHE.canvas || HUD_CACHE.canvas.width !== cw || HUD_CACHE.canvas.height !== ch) {

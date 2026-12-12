@@ -137,7 +137,9 @@
       this.completedLevels = new Set();
       this.titleMenuIndex = 0;
       this.titleSecretBuf = '';
+      this.godSecretBuf = '';
       this.debugUnlocked = false;
+      this.debugGodMode = false;
       this.postCutsceneTimer = 0;
       this.keys = {};
       this.levelIndex = 0;
@@ -262,6 +264,13 @@
           this.keys[code] = true;
           this.onKeyDown(code);
         }
+        if (e.key && e.key.length === 1 && this.debugUnlocked) {
+          this.godSecretBuf = (this.godSecretBuf + e.key.toLowerCase()).slice(-6);
+          if (this.screenMode !== 'map' && !this.paused && this.godSecretBuf.endsWith('god')) {
+            this.godSecretBuf = '';
+            this.toggleDebugGodMode();
+          }
+        }
         if (this.screenMode === 'title' && e.key && e.key.length === 1) {
           this.titleSecretBuf = (this.titleSecretBuf + e.key.toLowerCase()).slice(-10);
           if (!this.debugUnlocked && this.titleSecretBuf.endsWith('debug')) {
@@ -310,6 +319,10 @@
             const offY = rect.top + (rect.height - drawH) / 2;
             const cx = (e.clientX - offX) / scale;
             const cy = (e.clientY - offY) / scale;
+            if (cx >= W - 168 && cx <= W - 22 && cy >= 36 && cy <= 60) {
+              this.toggleDebugGodMode();
+              return;
+            }
             const mapNodes = this.getWorldMapNodes();
             const hitIdx = mapNodes.findIndex((nd) => Math.hypot(cx - nd.x, cy - nd.y) < 34);
             if (hitIdx >= 0) {
@@ -427,6 +440,8 @@
             this.advanceWorldMap(true);
           } else if (code === 'KeyM') {
             this.advanceWorldMap('midpoint');
+          } else if (code === 'KeyG') {
+            this.toggleDebugGodMode();
           } else if (code === 'Enter' || code === 'Space' || code === 'KeyJ' || code === 'KeyZ') {
             this.advanceWorldMap();
           }
@@ -499,6 +514,8 @@
           if (this.ui && this.ui.toggleFullscreen) {
             this.ui.toggleFullscreen();
           }
+        } else if (code === 'KeyG' && this.debugUnlocked) {
+          this.toggleDebugGodMode();
         }
         return;
       }
@@ -1889,9 +1906,23 @@
       return { left: p.x - 15, right: p.x + 15, top, bottom };
     }
 
+    toggleDebugGodMode() {
+      this.debugGodMode = !this.debugGodMode;
+      SFX.chest();
+      if (this.screenMode === 'playing' && this.player) {
+        this.floatingTexts.push({
+          x: this.player.x,
+          y: this.player.y - 24,
+          text: this.debugGodMode ? 'GOD MODE ON' : 'GOD MODE OFF',
+          color: this.debugGodMode ? '#34d399' : '#cbd5e1',
+          life: 1.5
+        });
+      }
+    }
+
     hurtPlayer() {
       const p = this.player;
-      if (p.invulnTimer > 0 || this.stageCleared || this.gameOver || this.dyingTimer > 0) return;
+      if (this.debugGodMode || p.invulnTimer > 0 || this.stageCleared || this.gameOver || this.dyingTimer > 0) return;
       p.grabbedBy = null;
 
       if (p.armor === 'golden') {
@@ -2692,9 +2723,13 @@
       if (!this.inTraining) {
         this.timeLeft = Math.max(0, this.timeLeft - dt);
         if (this.timeLeft <= 0) {
-          p.invulnTimer = 0;
-          this.hurtPlayer();
-          this.timeLeft = 60;
+          if (this.debugGodMode) {
+            this.timeLeft = 180;
+          } else {
+            p.invulnTimer = 0;
+            this.hurtPlayer();
+            this.timeLeft = 60;
+          }
         }
       }
 
@@ -2818,11 +2853,24 @@
       }
 
       if (p.y > H + 40) {
-        p.armor = 'drawers';
-        p.invulnTimer = 0;
-        this.unlockedWeapons = [];
-        p.weapon = 'fist';
-        this.hurtPlayer();
+        if (this.debugGodMode) {
+          const hitPit = pits.find((pt) => p.x >= pt.x - 10 && p.x <= pt.x + pt.w + 10);
+          if (hitPit) {
+            const leftEdge = Math.max(40, hitPit.x - 24);
+            const rightEdge = Math.min(lvl.stageLength - 40, hitPit.x + hitPit.w + 24);
+            p.x = Math.abs(p.x - rightEdge) <= Math.abs(p.x - leftEdge) ? rightEdge : leftEdge;
+          }
+          p.y = GROUND_Y - p.h - 14;
+          p.vy = -240;
+          p.jumpsLeft = 2;
+          p.doubleJumped = false;
+        } else {
+          p.armor = 'drawers';
+          p.invulnTimer = 0;
+          this.unlockedWeapons = [];
+          p.weapon = 'fist';
+          this.hurtPlayer();
+        }
       }
 
       // Chests
@@ -3296,7 +3344,7 @@
           } else if (en.grabState === 'warn') {
             en.grabTimer -= dt;
             if (en.grabTimer <= 0) {
-              if (Math.abs(p.x - en.x) < 34 && p.y + p.h >= GROUND_Y - 22 && !p.grabbedBy && p.invulnTimer <= 0) {
+              if (!this.debugGodMode && Math.abs(p.x - en.x) < 34 && p.y + p.h >= GROUND_Y - 22 && !p.grabbedBy && p.invulnTimer <= 0) {
                 en.grabState = 'grabbing';
                 en.grabTimer = 2.4;
                 p.grabbedBy = en;
@@ -5917,13 +5965,28 @@
       ctx.fillStyle = '#fde047';
       ctx.fillText(mapTitle, 24, 24);
 
-      const mapHint = isDebug ? '[←/→, 1–7, or Click Node] Launch  •  [M] Midpoint  •  [B] Boss  •  [Esc] Title' : 'Press any key to continue';
+      const mapHint = isDebug ? '[←/→, 1–7, Click] Launch  •  [M] Mid  •  [B] Boss  •  [G] God  •  [Esc] Title' : 'Press any key to continue';
       ctx.textAlign = 'right';
       ctx.font = '600 11.5px "IM Fell English", "Crimson Pro", Georgia, serif';
       ctx.fillStyle = '#020617';
       ctx.fillText(mapHint, W - 23, 24);
       ctx.fillStyle = '#cbd5e1';
       ctx.fillText(mapHint, W - 24, 23);
+      if (isDebug) {
+        const bx = W - 166;
+        const by = 38;
+        const bw = 142;
+        const bh = 21;
+        ctx.fillStyle = this.debugGodMode ? 'rgba(6, 78, 59, 0.92)' : 'rgba(15, 23, 42, 0.88)';
+        ctx.fillRect(bx, by, bw, bh);
+        ctx.strokeStyle = this.debugGodMode ? '#34d399' : '#64748b';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
+        ctx.textAlign = 'center';
+        ctx.font = 'bold 11px "IM Fell English", "Crimson Pro", Georgia, serif';
+        ctx.fillStyle = this.debugGodMode ? '#6ee7b7' : '#cbd5e1';
+        ctx.fillText(`[G] GOD MODE: ${this.debugGodMode ? 'ON' : 'OFF'}`, bx + bw / 2, by + bh / 2 + 1);
+      }
       ctx.restore();
 
       // 16-Bit Bowed Pilgrimage Trail (cleanly stepped beads, zero 90-degree corner clumps)
@@ -6671,7 +6734,8 @@
           bossCpRatio,
           bossCpLit: (this.furthestCheckpointX || 90) >= (lvl.bossCheckpointX || 999999),
           bossName: this.bossActive && this.boss ? lvl.boss.name : this.subBossActive && this.subBoss ? `${this.subBoss.name} (Guardian)` : null,
-          bossHpRatio: this.bossActive && this.boss ? this.boss.hp / this.boss.maxHp : this.subBossActive && this.subBoss ? this.subBoss.hp / this.subBoss.maxHp : null
+          bossHpRatio: this.bossActive && this.boss ? this.boss.hp / this.boss.maxHp : this.subBossActive && this.subBoss ? this.subBoss.hp / this.subBoss.maxHp : null,
+          godMode: Boolean(this.debugGodMode)
         },
         lvl
       );
@@ -6751,6 +6815,11 @@
         ctx.fillStyle = '#e2e8f0';
         ctx.font = '600 14px "Crimson Pro", Georgia, serif';
         ctx.fillText('[ENTER] RESUME   •   [F] FULLSCREEN   •   [T] TITLE SCREEN', W / 2, 222);
+        if (this.debugUnlocked) {
+          ctx.font = 'bold 12.5px "Crimson Pro", Georgia, serif';
+          ctx.fillStyle = this.debugGodMode ? '#34d399' : '#94a3b8';
+          ctx.fillText(`[G] DEBUG GOD MODE: ${this.debugGodMode ? 'ON' : 'OFF'}`, W / 2, 248);
+        }
         ctx.textAlign = 'left';
       }
 
