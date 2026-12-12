@@ -2854,11 +2854,16 @@
 
       if (p.y > H + 40) {
         if (this.debugGodMode) {
-          const hitPit = pits.find((pt) => p.x >= pt.x - 10 && p.x <= pt.x + pt.w + 10);
+          const hitPit =
+            isOverOpenChasm(lvl, p.x, -12) ||
+            (lvl.pits || []).find((pt) => p.x >= pt.x - 10 && p.x <= pt.x + pt.w + 10);
           if (hitPit) {
             const leftEdge = Math.max(40, hitPit.x - 24);
             const rightEdge = Math.min(lvl.stageLength - 40, hitPit.x + hitPit.w + 24);
-            p.x = Math.abs(p.x - rightEdge) <= Math.abs(p.x - leftEdge) ? rightEdge : leftEdge;
+            const pickRight = Math.abs(p.x - rightEdge) <= Math.abs(p.x - leftEdge);
+            const primary = pickRight ? rightEdge : leftEdge;
+            const fallback = pickRight ? leftEdge : rightEdge;
+            p.x = !isOverOpenChasm(lvl, primary, 10) ? primary : fallback;
           }
           p.y = GROUND_Y - p.h - 14;
           p.vy = -240;
