@@ -1170,7 +1170,7 @@ window.GameAudio = (() => {
     if (musicStyle === '8bit') return tr.stepMs;
     const base = tr.fluteStepMs ? Math.round((tr.stepMs + tr.fluteStepMs) / 2) : tr.stepMs;
     if (musicScene === 'combat_boss_enraged') return Math.max(76, Math.round(base * 0.93));
-    if (musicScene === 'elegy' || musicScene === 'omen' || musicScene === 'aftermath') {
+    if (musicScene === 'elegy') {
       return Math.round(base * 1.06);
     }
     return base;
@@ -1223,22 +1223,16 @@ window.GameAudio = (() => {
     }
 
     if (scene === 'omen') {
+      // Stage start: simple exposed solo melody + low drone; lute whispers in on later repeats
       tex.bgFlute = true;
       tex.drone = true;
-      if (chapter === 0) {
-        if (sub === 1) tex.harmFlute = true; // Solo flute -> gentle 3rds join
-      } else if (chapter === 1) {
-        tex.harmFlute = true;
+      tex.bell = chapter === 0 && sub === 0;
+      if (chapter >= 1 && sub === 1) {
         tex.luteArp = true;
-        tex.bass = sub === 1;
-      } else if (chapter === 2) {
-        tex.harmFlute = true;
+      }
+      if (chapter >= 2) {
         tex.luteArp = true;
         tex.ghost8bit = sub === 1;
-      } else {
-        tex.luteArp = true;
-        tex.bass = true;
-        tex.drums = sub === 1 ? 'soft' : 'none';
       }
       return tex;
     }
@@ -1327,54 +1321,89 @@ window.GameAudio = (() => {
 
     if (scene === 'explore_early') {
       if (chapter === 0) {
-        // Chapter 0: Exposed Melody -> Melody + Harmonics
+        // Early Part A: Melody + Bass + Lute -> Harmonies weave in
         tex.bgFlute = true;
+        tex.luteArp = true;
+        tex.bass = true;
         tex.drone = true;
-        if (sub === 1) {
-          tex.harmFlute = true;
-          tex.luteArp = true;
-        }
+        if (sub === 1) tex.harmFlute = true;
       } else if (chapter === 1) {
-        // Chapter 1: Dual-register + Steady Back Rhythm
+        // 8-bit foreground joins gently with soft percussion (harmonies rest)
         tex.fg8bit = true;
         tex.bgFlute = true;
         tex.bass = true;
         tex.drums = 'soft';
-        if (sub === 1) tex.luteArp = true;
       } else if (chapter === 2) {
-        // Chapter 2: Everything Together
-        tex.fg8bit = true;
+        // Warm flute & medieval 3rds/6ths spotlight (8-bit rests)
         tex.bgFlute = true;
         tex.harmFlute = true;
         tex.luteArp = true;
-        tex.chiptuneArp = true;
         tex.bass = true;
-        tex.drone = true;
-        tex.drums = 'drive';
+        tex.drums = 'soft';
       } else {
-        // Chapter 3: Clean 8-bit lead spotlight -> Flute & Lute rejoin
+        // Clean 8-bit + lute pulse -> Harmony rejoins
         tex.fg8bit = true;
-        tex.drone = true;
+        tex.luteArp = true;
+        tex.bass = true;
+        tex.drums = 'soft';
         if (sub === 1) {
           tex.bgFlute = true;
-          tex.luteArp = true;
+          tex.harmFlute = true;
         }
       }
       return tex;
     }
 
-    if (scene === 'explore_mid' || scene === 'explore_late' || scene === 'approach_boss') {
-      const isLate = scene === 'explore_late' || scene === 'approach_boss';
+    if (scene === 'explore_mid') {
       if (chapter === 0) {
-        // Chapter 0: Driving Rhythm + Dual-Register Lead
+        // Mid-Stage: Driving rhythm & dual-register lead -> harmonies enter
         tex.fg8bit = true;
         tex.bgFlute = true;
+        tex.luteArp = true;
+        tex.bass = true;
+        tex.drums = 'drive';
+        if (sub === 1) tex.harmFlute = true;
+      } else if (chapter === 1) {
+        // Rich harmonized ensemble + chiptune shimmer on repeat
+        tex.fg8bit = true;
+        tex.bgFlute = true;
+        tex.harmFlute = true;
+        tex.luteArp = true;
+        tex.bass = true;
+        tex.drone = true;
+        tex.drums = 'drive';
+        if (sub === 1) tex.chiptuneArp = true;
+      } else if (chapter === 2) {
+        // Dynamic breather: 8-bit drops out for flute/harmony counterpoint
+        tex.bgFlute = true;
+        tex.harmFlute = true;
+        tex.luteArp = true;
+        tex.bass = true;
+        tex.drums = 'soft';
+      } else {
+        // 8-bit + arpeggio surge -> full dual-voice rejoin
+        tex.fg8bit = true;
+        tex.chiptuneArp = true;
+        tex.bass = true;
+        tex.drums = 'drive';
+        if (sub === 1) {
+          tex.bgFlute = true;
+          tex.harmFlute = true;
+        }
+      }
+      return tex;
+    }
+
+    if (scene === 'explore_late') {
+      if (chapter === 0) {
+        tex.fg8bit = true;
+        tex.bgFlute = true;
+        tex.harmFlute = true;
+        tex.chiptuneArp = true;
         tex.bass = true;
         tex.drums = 'drive';
         if (sub === 1) tex.luteArp = true;
-        if (isLate && sub === 1) tex.chiptuneArp = true;
       } else if (chapter === 1 || chapter === 3) {
-        // Chapters 1 & 3: Everything Together
         tex.fg8bit = true;
         tex.bgFlute = true;
         tex.harmFlute = true;
@@ -1382,14 +1411,37 @@ window.GameAudio = (() => {
         tex.chiptuneArp = true;
         tex.bass = true;
         tex.drone = true;
-        tex.drums = 'drive';
+        tex.drums = chapter === 3 && sub === 1 ? 'frenzy' : 'drive';
       } else {
-        // Chapter 2: Atmospheric Harmonics Breather (8-bit rests for contrast)
+        // Dramatic pullback then slam back in
         tex.bgFlute = true;
         tex.harmFlute = true;
         tex.luteArp = true;
-        tex.bass = isLate;
-        tex.drums = isLate && sub === 1 ? 'soft' : 'none';
+        tex.bass = true;
+        if (sub === 0) {
+          tex.drums = 'soft';
+        } else {
+          tex.fg8bit = true;
+          tex.chiptuneArp = true;
+          tex.drums = 'drive';
+        }
+      }
+      return tex;
+    }
+
+    if (scene === 'approach_boss') {
+      // Approaching Boss Landmark: full dramatic instrumentation & relentless urgency
+      tex.fg8bit = true;
+      tex.bgFlute = true;
+      tex.harmFlute = true;
+      tex.luteArp = true;
+      tex.bass = true;
+      tex.drone = true;
+      if (chapter === 2 && sub === 0) {
+        tex.drums = 'drive';
+      } else {
+        tex.chiptuneArp = true;
+        tex.drums = 'frenzy';
       }
       return tex;
     }
@@ -1505,86 +1557,122 @@ window.GameAudio = (() => {
     const stepSec = getTrackStepMs(tr) / 1000;
 
     if (musicStyle === '8bit') {
-      if (leadNote > 0) {
-        const noteVal = section === 3 && idx < len / 2 ? leadNote - 12 : leadNote;
-        const f = midiToFreq(noteVal);
-        const cutoff = section === 1 ? 2600 : section === 3 ? 1500 : 2100;
-        playTone(musicGain, f, stepSec * 1.6, tr.leadWave || 'sawtooth', section === 3 ? 0.11 : 0.14, null, cutoff);
-        playTone(musicGain, f * 2, stepSec * 1.3, 'triangle', section === 2 ? 0.075 : 0.055, null, cutoff + 500);
-        if (section === 2 && idx % 2 === 0) {
-          playTone(musicGain, midiToFreq(noteVal + 7), stepSec * 1.4, 'triangle', 0.055, null, 1800);
+      const tex = resolveHybridTexture(musicScene, chapter, sub);
+      if (tex.tacet) {
+        if (bassNote > 0 && idx % 16 === 0) {
+          playTone(musicGain, midiToFreq(bassNote), stepSec * 4.0, 'sine', 0.05, null, 280);
         }
-      }
-      if (bassNote > 0) {
-        playTone(musicGain, midiToFreq(bassNote), stepSec * 1.1, 'triangle', section === 3 ? 0.18 : 0.22, null, 600);
-      }
-      if (arpNote > 0) {
-        if (section !== 3 || idx % 2 === 0) {
-          playTone(musicGain, midiToFreq(arpNote), stepSec * 0.85, tr.arpWave || 'square', section === 1 ? 0.065 : 0.05, null, 1750);
+      } else {
+        if (leadNote > 0) {
+          const noteVal = section === 3 && idx < len / 2 ? leadNote - 12 : leadNote;
+          const f = midiToFreq(noteVal);
+          const isHighDrama = tex.drums === 'frenzy' || tex.chiptuneArp;
+          const cutoff = tex.drums === 'none' ? 1650 : tex.drums === 'soft' ? 1950 : isHighDrama ? 2550 : 2150;
+          playTone(musicGain, f, stepSec * 1.6, tr.leadWave || 'sawtooth', tex.drums === 'none' ? 0.115 : 0.135, null, cutoff);
+          if (tex.chiptuneArp || tex.drums === 'drive' || tex.drums === 'frenzy') {
+            playTone(musicGain, f * 2, stepSec * 1.3, 'triangle', isHighDrama ? 0.072 : 0.05, null, cutoff + 500);
+          }
+          if (tex.harmFlute && (tex.drums === 'drive' || tex.drums === 'frenzy') && idx % 2 === 0) {
+            playTone(musicGain, midiToFreq(noteVal + 7), stepSec * 1.35, 'triangle', 0.052, null, 1850);
+          }
         }
-      }
+        if (bassNote > 0) {
+          if (tex.bass) {
+            playTone(musicGain, midiToFreq(bassNote), stepSec * 1.1, 'triangle', tex.drums === 'frenzy' ? 0.22 : 0.19, null, 600);
+          } else if (tex.drone && idx % 8 === 0) {
+            playTone(musicGain, midiToFreq(bassNote), stepSec * 2.2, 'sine', 0.12, null, 380);
+          }
+        }
+        if (arpNote > 0 && (tex.chiptuneArp || tex.luteArp)) {
+          if (tex.chiptuneArp || idx % 2 === 0) {
+            playTone(musicGain, midiToFreq(arpNote), stepSec * 0.85, tr.arpWave || 'square', tex.chiptuneArp ? 0.062 : 0.044, null, 1750);
+          }
+        }
 
-      const isFill = (section === 1 || section === 2) && idx >= len - 4;
-      if (isFill) {
-        playTone(musicGain, 150 - (idx % 4) * 22, 0.07, 'sine', 0.14, 52);
-        playNoise(musicGain, 0.045, 'highpass', 2200, 0.06);
-      } else if (idx % 4 === 0) {
-        playTone(musicGain, 110, 0.08, 'sine', section === 3 ? 0.11 : 0.16, 42);
-      } else if (idx % 4 === 2 && section !== 3) {
-        playNoise(musicGain, 0.055, 'highpass', 2400, 0.07);
-      } else if (section === 1 && idx % 2 === 1) {
-        playNoise(musicGain, 0.025, 'highpass', 4200, 0.032);
-      }
+        if (tex.drums !== 'none') {
+          const isDrive = tex.drums === 'drive' || tex.drums === 'frenzy';
+          const isFill = isDrive && (section === 1 || section === 2 || tex.drums === 'frenzy') && idx >= len - 4;
+          if (isFill) {
+            playTone(musicGain, 150 - (idx % 4) * 22, 0.07, 'sine', 0.14, 52);
+            playNoise(musicGain, 0.045, 'highpass', 2200, 0.06);
+          } else if (idx % 4 === 0) {
+            playTone(musicGain, 110, 0.08, 'sine', isDrive ? 0.16 : 0.115, 42);
+          } else if (idx % 4 === 2 && isDrive) {
+            playNoise(musicGain, 0.055, 'highpass', 2400, 0.068);
+          } else if (tex.drums === 'frenzy' && idx % 2 === 1) {
+            playNoise(musicGain, 0.025, 'highpass', 4200, 0.034);
+          }
+        }
 
-      if (idx === 0) {
-        const bp = (tr.bellPitch || 146.83) * (section === 1 ? 1.5 : 1);
-        playTone(musicGain, bp, 1.1, 'sine', 0.11);
-        playTone(musicGain, bp * 2, 0.8, 'triangle', 0.06);
+        if (tex.bell && idx === 0) {
+          const bp = (tr.bellPitch || 146.83) * (section === 1 ? 1.5 : 1);
+          playTone(musicGain, bp, 1.1, 'sine', 0.11);
+          playTone(musicGain, bp * 2, 0.8, 'triangle', 0.06);
+        }
       }
     } else if (musicStyle === 'flute') {
-      if (leadNote > 0) {
-        const span = holdSteps(leadArr, idx);
-        const noteVal = section === 3 && idx < len / 2 ? leadNote - 12 : leadNote;
-        playMildFlute(musicGain, midiToFreq(noteVal), stepSec * (span * 0.92 + 0.35), section === 3 ? 0.13 : 0.155, false);
-
-        const explicitHarm = harmArr ? harmArr[idx] : 0;
-        const harmVal = explicitHarm > 0
-          ? (section === 3 && idx < len / 2 ? explicitHarm - 12 : explicitHarm)
-          : deriveMedievalHarmony(noteVal, arpArr, idx);
-        if (harmVal > 0 && (section !== 3 || idx % 2 === 0)) {
-          const hSpan = harmArr ? holdSteps(harmArr, idx) : span;
-          const hGain = section === 2 ? 0.105 : section === 3 ? 0.07 : 0.09;
-          playMildFlute(musicGain, midiToFreq(harmVal), stepSec * (hSpan * 0.9 + 0.3), hGain, true);
+      const tex = resolveHybridTexture(musicScene, chapter, sub);
+      if (tex.tacet) {
+        if (bassNote > 0 && idx % 16 === 0) {
+          playTone(musicGain, midiToFreq(bassNote), stepSec * 4.0, 'sine', 0.045, null, 240);
         }
-      }
-      if (bassNote > 0) {
-        const bSpan = holdSteps(bassArr, idx);
-        const bf = midiToFreq(bassNote);
-        playTone(musicGain, bf, stepSec * (bSpan * 0.88 + 0.35), 'sine', section === 3 ? 0.14 : 0.18, null, 420);
-        if (idx % 8 === 0) {
-          playTone(musicGain, bf * 1.5, stepSec * 2.1, 'triangle', 0.042, null, 520);
-        }
-      }
-      if (arpNote > 0) {
-        if (section !== 3 || idx % 2 === 0) {
-          playLutePluck(musicGain, midiToFreq(arpNote), stepSec * 1.55, section === 1 ? 0.072 : 0.06);
-        }
-      }
+      } else {
+        if (leadNote > 0) {
+          const span = holdSteps(leadArr, idx);
+          const noteVal = section === 3 && idx < len / 2 ? leadNote - 12 : leadNote;
+          playMildFlute(musicGain, midiToFreq(noteVal), stepSec * (span * 0.92 + 0.35), tex.drums === 'none' ? 0.145 : 0.155, false);
+          if (tex.chiptuneArp && tex.drums === 'frenzy' && idx % 2 === 0) {
+            playMildFlute(musicGain, midiToFreq(noteVal + 12), stepSec * (span * 0.85 + 0.25), 0.05, true);
+          }
 
-      const isFill = (section === 1 || section === 2) && idx >= len - 4;
-      if (isFill) {
-        playTone(musicGain, 128 - (idx % 4) * 18, 0.07, 'sine', 0.10, 48);
-        playNoise(musicGain, 0.035, 'bandpass', 1800, 0.028);
-      } else if (idx % 4 === 0) {
-        playTone(musicGain, 96, 0.085, 'sine', section === 3 ? 0.08 : 0.115, 42);
-      } else if (idx % 4 === 2 && section !== 3) {
-        playNoise(musicGain, 0.04, 'bandpass', 2000, 0.028);
-      }
+          if (tex.harmFlute) {
+            const explicitHarm = harmArr ? harmArr[idx] : 0;
+            const harmVal = explicitHarm > 0
+              ? (section === 3 && idx < len / 2 ? explicitHarm - 12 : explicitHarm)
+              : deriveMedievalHarmony(noteVal, arpArr, idx);
+            if (harmVal > 0 && (section !== 3 || idx % 2 === 0)) {
+              const hSpan = harmArr ? holdSteps(harmArr, idx) : span;
+              const hGain = tex.drums === 'frenzy' ? 0.105 : 0.09;
+              playMildFlute(musicGain, midiToFreq(harmVal), stepSec * (hSpan * 0.9 + 0.3), hGain, true);
+            }
+          }
+        }
+        if (bassNote > 0) {
+          const bf = midiToFreq(bassNote);
+          if (tex.bass) {
+            const bSpan = holdSteps(bassArr, idx);
+            playTone(musicGain, bf, stepSec * (bSpan * 0.88 + 0.35), 'sine', tex.drums === 'frenzy' ? 0.18 : 0.15, null, 420);
+          }
+          if (tex.drone && idx % 8 === 0) {
+            playTone(musicGain, bf * 1.5, stepSec * 2.1, 'triangle', 0.042, null, 520);
+          }
+        }
+        if (arpNote > 0 && (tex.luteArp || tex.chiptuneArp)) {
+          if (tex.luteArp || idx % 2 === 0) {
+            playLutePluck(musicGain, midiToFreq(arpNote), stepSec * 1.55, tex.drums === 'frenzy' ? 0.075 : 0.062);
+          }
+        }
 
-      if (idx === 0) {
-        const bp = (tr.bellPitch || 146.83) * (section === 1 ? 1.5 : 1);
-        playTone(musicGain, bp, 1.1, 'sine', 0.085);
-        playTone(musicGain, bp * 2, 0.75, 'triangle', 0.04);
+        if (tex.drums !== 'none') {
+          const isDrive = tex.drums === 'drive' || tex.drums === 'frenzy';
+          const isFill = isDrive && (section === 1 || section === 2 || tex.drums === 'frenzy') && idx >= len - 4;
+          if (isFill) {
+            playTone(musicGain, 128 - (idx % 4) * 18, 0.07, 'sine', 0.10, 48);
+            playNoise(musicGain, 0.035, 'bandpass', 1800, 0.028);
+          } else if (idx % 4 === 0) {
+            playTone(musicGain, 96, 0.085, 'sine', isDrive ? 0.115 : 0.085, 42);
+          } else if (idx % 4 === 2 && isDrive) {
+            playNoise(musicGain, 0.04, 'bandpass', 2000, 0.03);
+          } else if (tex.drums === 'frenzy' && idx % 2 === 1) {
+            playNoise(musicGain, 0.024, 'bandpass', 3200, 0.022);
+          }
+        }
+
+        if (tex.bell && idx === 0) {
+          const bp = (tr.bellPitch || 146.83) * (section === 1 ? 1.5 : 1);
+          playTone(musicGain, bp, 1.1, 'sine', 0.085);
+          playTone(musicGain, bp * 2, 0.75, 'triangle', 0.04);
+        }
       }
     } else {
       // 'hybrid' — Cinematic Mix: 8-bit foreground + Medieval Flute background register + Dynamic Stems

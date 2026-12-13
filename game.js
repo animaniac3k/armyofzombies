@@ -2546,11 +2546,12 @@
       if (!lvl || !this.player || !lvl.bossArenaX) return 'explore_early';
       this.furthestStageX = Math.max(this.furthestStageX || 0, this.player.x);
       const progress = Math.max(0, Math.min(1, this.furthestStageX / lvl.bossArenaX));
-      if (progress < 0.08) return 'omen';
-      if (progress < 0.28) return 'explore_early';
-      if (this.subBossDefeated && progress < 0.62) return 'aftermath';
-      if (progress < 0.62) return 'explore_mid';
-      return 'explore_late';
+      if (progress < 0.14) return 'omen';
+      if (progress < 0.38) return 'explore_early';
+      if (this.subBossDefeated && progress < 0.58) return 'aftermath';
+      if (progress < 0.68) return 'explore_mid';
+      if (progress < 0.85) return 'explore_late';
+      return 'approach_boss';
     }
 
     syncDynamicMusicScene() {
@@ -2733,6 +2734,7 @@
             this.player = this.makeFreshPlayer(respawnArmor);
             this.player.weapon = basicWep;
             this.player.x = respawnX;
+            this.furthestStageX = respawnX;
             this.player.invulnTimer = 2.0;
             this.cameraX = Math.max(0, respawnX - 200);
             this.subBossActive = false;

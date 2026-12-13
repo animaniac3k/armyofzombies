@@ -1713,6 +1713,7 @@ window.PixelBackgrounds = (() => {
         act2Mid: buildAct2MidLayer(1),
         cemetery: buildLayer4Cemetery(),
         act2Near: buildStage1Act2Near(),
+        thresholdGate: buildThresholdLandmark(1),
         bossMausoleum: buildStage1BossMausoleum(),
         ground: buildLayer5GroundTile(),
         platCache: new Map()
@@ -1731,6 +1732,130 @@ window.PixelBackgrounds = (() => {
   }
 
   // ==========================================================================
+  // SPATIAL PART A -> PART B -> PART C TRANSITIONS (ZERO ARTIFICIAL ALPHA FADE)
+  // ==========================================================================
+  function getStageSplitPx(level) {
+    const checkpointX = (level && level.checkpointX) || 3680;
+    const bossCutX = ((level && level.bossArenaX) || 7100) - 240;
+    const camAtCp = Math.max(0, checkpointX - 280);
+    return {
+      checkpointX,
+      bossCutX,
+      midSplitPx: 800,
+      nearSplitPx: Math.round(camAtCp * 0.21 + 310)
+    };
+  }
+
+  /**
+   * Scroll Part A cleanly off-screen left as Part B scrolls in from the right
+   * in exact parallax space—never fading opacity.
+   */
+  function blitSpatialTransitionLayer(ctx, layerA, layerB, camX, parallax, splitPx, w, seamCapFn = null) {
+    if (!layerB) {
+      blitTiledLayer(ctx, layerA, camX * parallax);
+      return;
+    }
+    const splitScreenX = Math.round(splitPx - camX * parallax);
+    if (splitScreenX >= w) {
+      blitTiledLayer(ctx, layerA, camX * parallax);
+    } else if (splitScreenX <= 0) {
+      blitTiledLayer(ctx, layerB, camX * parallax - splitPx);
+    } else {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, splitScreenX, LAYER_H);
+      ctx.clip();
+      blitTiledLayer(ctx, layerA, camX * parallax);
+      ctx.restore();
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(splitScreenX, 0, w - splitScreenX, LAYER_H);
+      ctx.clip();
+      blitTiledLayer(ctx, layerB, camX * parallax - splitPx);
+      ctx.restore();
+    }
+    if (seamCapFn && splitScreenX > -48 && splitScreenX < w + 48) {
+      seamCapFn(ctx, splitScreenX);
+    }
+  }
+
+  function drawStageMidSeamCap(ctx, sx, levelId) {
+    const base = GROUND_Y;
+    if (levelId === 1) {
+      // Stone retaining abutment marking the start of the elevated Part B cemetery terrace
+      const pal = { mortar: '#141d2e', dark: '#172336', mid: '#1d2b42', light: '#263852', rim: '#3b557a', mossDark: '#164239' };
+      drawAshlarWall16(ctx, sx - 8, base - 64, 16, 64, pal, 91, 9);
+      ctx.fillStyle = '#3b557a';
+      ctx.fillRect(sx - 10, base - 67, 20, 3);
+    }
+  }
+
+  function drawStageNearSeamCap(ctx, sx, levelId) {
+    const base = GROUND_Y;
+    const cols = {
+      1: { dark: '#141e2e', mid: '#1f2e45', rim: '#3b557a', cap: '#2d4363' },
+      2: { dark: '#140b0a', mid: '#291715', rim: '#472b24', cap: '#3b1d17' },
+      3: { dark: '#06140f', mid: '#0f2b22', rim: '#225440', cap: '#163d2f' },
+      4: { dark: '#0f172a', mid: '#1e293b', rim: '#475569', cap: '#334155' },
+      5: { dark: '#140a0e', mid: '#2b1b20', rim: '#4a3239', cap: '#3d282f' },
+      6: { dark: '#0c152b', mid: '#1b2b4d', rim: '#475569', cap: '#334155' },
+      7: { dark: '#06120d', mid: '#122a1f', rim: '#255c46', cap: '#1b3d2f' }
+    }[levelId] || { dark: '#141e2e', mid: '#1f2e45', rim: '#3b557a', cap: '#2d4363' };
+
+    ctx.fillStyle = cols.dark;
+    ctx.fillRect(sx - 10, base - 76, 20, 76);
+    ctx.fillStyle = cols.mid;
+    ctx.fillRect(sx - 8, base - 74, 16, 74);
+    ctx.fillStyle = cols.cap;
+    ctx.fillRect(sx - 12, base - 79, 24, 5);
+    ctx.fillStyle = cols.rim;
+    ctx.fillRect(sx - 12, base - 79, 24, 2);
+    ctx.fillRect(sx - 4, base - 88, 8, 9);
+  }
+
+  function drawSpatialTorchAnchors(ctx, w, camX, parallax, anchorsA, anchorsB, splitPx, bossCutX, t, kindA, kindB, levelId, drawPostAFn = null, drawPostBFn = null) {
+    const splitScreenX = Math.round(splitPx - camX * parallax);
+    const bossCutScreenX = Math.round(bossCutX - camX);
+
+    if (anchorsA && anchorsA.length && splitScreenX > -24) {
+      const scrollA = Math.round(camX * parallax);
+      const firstTile = Math.floor(scrollA / LAYER_W);
+      const startX = -(scrollA - firstTile * LAYER_W);
+      for (let tileIdx = firstTile; startX + (tileIdx - firstTile) * LAYER_W < w + 80; tileIdx++) {
+        const tsx = startX + (tileIdx - firstTile) * LAYER_W;
+        for (let ai = 0; ai < anchorsA.length; ai++) {
+          const ax = tsx + anchorsA[ai].x;
+          if (ax < -24 || ax > w + 24 || ax >= splitScreenX - 18) continue;
+          const h = hash2(tileIdx * 11 + ai + 3, levelId * 97 + 13);
+          if (h < 0.56) continue;
+          const unlit = h < 0.69;
+          if (drawPostAFn) drawPostAFn(ctx, ax, anchorsA[ai].y);
+          drawWorldTorch(ctx, ax, anchorsA[ai].y, t, anchorsA[ai].seed || (tileIdx * 17 + ai * 7), anchorsA[ai].kind || kindA, unlit);
+        }
+      }
+    }
+
+    if (anchorsB && anchorsB.length && splitScreenX < w + 24) {
+      const scrollB = Math.round(camX * parallax - splitPx);
+      const firstTile = Math.floor(scrollB / LAYER_W);
+      const startX = -(scrollB - firstTile * LAYER_W);
+      for (let tileIdx = firstTile; startX + (tileIdx - firstTile) * LAYER_W < w + 80; tileIdx++) {
+        const tsx = startX + (tileIdx - firstTile) * LAYER_W;
+        for (let ai = 0; ai < anchorsB.length; ai++) {
+          const ax = tsx + anchorsB[ai].x;
+          if (ax < -24 || ax > w + 24 || ax <= splitScreenX + 18 || ax >= bossCutScreenX - 24) continue;
+          const h = hash2(tileIdx * 13 + ai + 5, levelId * 103 + 29);
+          if (h < 0.52) continue;
+          const unlit = h < 0.66;
+          if (drawPostBFn) drawPostBFn(ctx, ax, anchorsB[ai].y);
+          drawWorldTorch(ctx, ax, anchorsB[ai].y, t, anchorsB[ai].seed || (tileIdx * 19 + ai * 11), anchorsB[ai].kind || kindB, unlit);
+        }
+      }
+    }
+  }
+
+  // ==========================================================================
   // PUBLIC IN-GAME RENDERERS FOR STAGE I
   // ==========================================================================
   function getZoneBlend(camX, w, level) {
@@ -1738,16 +1863,6 @@ window.PixelBackgrounds = (() => {
     const raw = (camX + w * 0.45 - level.checkpointX) / 560;
     return Math.max(0, Math.min(1, raw));
   }
-
-  const ACT2_SKY_GLAZE = {
-    1: 'rgba(3, 22, 26, 0.42)',
-    2: 'rgba(10, 3, 3, 0.34)',
-    3: 'rgba(2, 10, 7, 0.36)',
-    4: 'rgba(3, 8, 22, 0.38)',
-    5: 'rgba(14, 3, 8, 0.36)',
-    6: 'rgba(3, 6, 18, 0.36)',
-    7: 'rgba(2, 4, 10, 0.42)'
-  };
 
   const STAGE1_CRESSET_ANCHORS = [
     { x: 148, y: GROUND_Y - 56, seed: 11 },
@@ -2524,7 +2639,9 @@ window.PixelBackgrounds = (() => {
 
   function drawStage1Background(ctx, w, h, camX, level, t, platformsOverride, pitsOverride) {
     const S1 = getStage1Layers();
-    const zoneBlend = getZoneBlend(camX, w, level);
+    const { midSplitPx, nearSplitPx, bossCutX } = getStageSplitPx(level);
+    const nearSplitScreenX = Math.round(nearSplitPx - camX * 0.21);
+    const bossCutScreenX = Math.round(bossCutX - camX);
     ctx.save();
     ctx.imageSmoothingEnabled = false;
 
@@ -2555,43 +2672,25 @@ window.PixelBackgrounds = (() => {
       }
     }
 
-    // Horizon atmosphere shift: smooth vertical gradient fog (lighter away from the floor)
-    if (zoneBlend < 0.99) {
-      ctx.globalAlpha = 1 - zoneBlend;
-      ctx.fillStyle = getHorizonMistGrad(ctx, '1a_horizon', GROUND_Y - 135, GROUND_Y, [
-        [0, 'rgba(30, 66, 84, 0)'],
-        [0.55, 'rgba(30, 66, 84, 0.12)'],
-        [1, 'rgba(30, 66, 84, 0.28)']
-      ]);
-      ctx.fillRect(0, GROUND_Y - 135, w, 135);
-    }
-    if (zoneBlend > 0.01) {
-      ctx.globalAlpha = zoneBlend;
-      ctx.fillStyle = ACT2_SKY_GLAZE[1];
-      ctx.fillRect(0, 0, w, GROUND_Y);
-      ctx.fillStyle = getHorizonMistGrad(ctx, '1b_horizon', GROUND_Y - 125, GROUND_Y, [
-        [0, 'rgba(15, 76, 73, 0)'],
-        [0.55, 'rgba(15, 76, 73, 0.14)'],
-        [1, 'rgba(15, 76, 73, 0.32)']
-      ]);
-      ctx.fillRect(0, GROUND_Y - 125, w, 125);
-    }
+    // Consistent valley horizon mist (no abrupt sky glaze fade)
     ctx.globalAlpha = 1;
+    ctx.fillStyle = getHorizonMistGrad(ctx, '1_horizon', GROUND_Y - 130, GROUND_Y, [
+      [0, 'rgba(20, 62, 74, 0)'],
+      [0.55, 'rgba(20, 62, 74, 0.12)'],
+      [1, 'rgba(20, 62, 74, 0.28)']
+    ]);
+    ctx.fillRect(0, GROUND_Y - 130, w, 130);
 
-    if (zoneBlend < 0.99) {
-      ctx.globalAlpha = 1 - zoneBlend;
-      blitTiledLayer(ctx, S1.abbey, camX * 0.11);
-    }
-    if (zoneBlend > 0.01 && S1.act2Mid) {
-      ctx.globalAlpha = zoneBlend;
-      blitTiledLayer(ctx, S1.act2Mid, camX * 0.11);
-    }
-    ctx.globalAlpha = 1;
+    // Spatial 0.11x scroll: Ruined Abbey (Part A) scrolls off left as Terraced Cemetery Ridge (Part B) scrolls in
+    blitSpatialTransitionLayer(ctx, S1.abbey, S1.act2Mid, camX, 0.11, midSplitPx, w, (c, sx) => drawStageMidSeamCap(c, sx, 1));
+
     drawStage1Trees(ctx, w, camX, level);
-    if (zoneBlend < 0.99) {
-      ctx.globalAlpha = 1 - zoneBlend;
-      blitTiledLayer(ctx, S1.cemetery, camX * 0.21);
-      // Live 16-bit flaming iron tripod braziers along Part A churchyard path (Design 3 Part A)
+
+    // Spatial 0.21x scroll: Parish Lychgate & Dyke (Part A) scrolls off left as Grand Monuments (Part B) scroll in
+    blitSpatialTransitionLayer(ctx, S1.cemetery, S1.act2Near, camX, 0.21, nearSplitPx, w, (c, sx) => drawStageNearSeamCap(c, sx, 1));
+
+    // Part A warm iron braziers (scroll off with Part A, zero opacity fade)
+    if (nearSplitScreenX > -28) {
       const scroll021 = Math.round(camX * 0.21);
       const firstTile = Math.floor(scroll021 / LAYER_W);
       const startX = -(scroll021 - firstTile * LAYER_W);
@@ -2600,33 +2699,41 @@ window.PixelBackgrounds = (() => {
         for (let ai = 0; ai < STAGE1_CRESSET_ANCHORS.length; ai++) {
           const anc = STAGE1_CRESSET_ANCHORS[ai];
           const ax = tsx + anc.x;
-          if (ax < -28 || ax > w + 28) continue;
+          if (ax < -28 || ax > w + 28 || ax >= nearSplitScreenX - 20) continue;
           const h = hash2(tileIdx * 11 + ai + 3, 110);
           if (h < 0.42) continue;
           draw16BitBrazier(ctx, ax, GROUND_Y - 56, t, anc.seed + tileIdx * 17, 'warm');
         }
       }
     }
-    if (zoneBlend > 0.01 && S1.act2Near) {
-      ctx.globalAlpha = zoneBlend;
-      blitTiledLayer(ctx, S1.act2Near, camX * 0.21);
-      // Sparse eerie emerald grave-posts in Part B Grand Graveyard
-      drawTiledTorchAnchors(
-        ctx,
-        w,
-        camX,
-        0.21,
-        STAGE1_SOUL_ANCHORS,
-        t,
-        'bonesconce',
-        1,
-        drawStage1SoulPost
-      );
+
+    // Part B eerie emerald soul-posts (scroll in with Part B, pinned to Part B tile phase)
+    if (nearSplitScreenX < w + 28) {
+      const scroll021B = Math.round(camX * 0.21 - nearSplitPx);
+      const firstTile = Math.floor(scroll021B / LAYER_W);
+      const startX = -(scroll021B - firstTile * LAYER_W);
+      for (let tileIdx = firstTile; startX + (tileIdx - firstTile) * LAYER_W < w + 80; tileIdx++) {
+        const tsx = startX + (tileIdx - firstTile) * LAYER_W;
+        for (let ai = 0; ai < STAGE1_SOUL_ANCHORS.length; ai++) {
+          const anc = STAGE1_SOUL_ANCHORS[ai];
+          const ax = tsx + anc.x;
+          if (ax < -24 || ax > w + 24 || ax <= nearSplitScreenX + 20 || ax >= bossCutScreenX - 24) continue;
+          const h = hash2(tileIdx * 11 + ai + 3, 1 * 97 + 13);
+          if (h < 0.56) continue;
+          const unlit = h < 0.69;
+          drawStage1SoulPost(ctx, ax, anc.y);
+          drawWorldTorch(ctx, ax, anc.y, t, anc.seed || (tileIdx * 17 + ai * 7), 'bonesconce', unlit);
+        }
+      }
     }
-    ctx.globalAlpha = 1;
 
     // Midground gravestone parallax layer (0.58x: small parish graves in Part A, grander monuments in Part B)
     drawStage1Gravestones(ctx, w, camX, level);
+
+    // Part A -> Part B Threshold Gatehouse (world-anchored at checkpointX)
+    if (S1.thresholdGate) {
+      drawThresholdLandmark(ctx, w, camX, level, t, S1.thresholdGate);
+    }
 
     // Part C: World-anchored Grand Mausoleum & Boss Courtyard (1.0x behind floor flagstones)
     if (S1.bossMausoleum) {
@@ -4078,15 +4185,837 @@ window.PixelBackgrounds = (() => {
     return { sky, far, mid, near, ground, accent: '#00e676', platCache: new Map() };
   }
 
+  // ==========================================================================
+  // STAGES II–VII PART B NEAR LAYERS, THRESHOLD GATES & PART C BOSS LANDMARKS
+  // ==========================================================================
+  function buildAct2NearLayer(levelId) {
+    const { c, ctx: ng } = makeCanvas(LAYER_W, H);
+    const base = GROUND_Y;
+
+    if (levelId === 2) {
+      // Stage II Part B: Charred street barricades, overturned plague-carts & gibbet warning posts
+      for (let x = 26; x < LAYER_W; x += 200) {
+        // Scorched stone & charred timber barricade wall
+        ng.fillStyle = '#140908';
+        ng.fillRect(x, base - 28, 92, 28);
+        ng.fillStyle = '#291310';
+        for (let bx = x + 4; bx < x + 86; bx += 20) {
+          ng.fillRect(bx, base - 25, 16, 10);
+          ng.fillRect(bx + 4, base - 13, 14, 9);
+        }
+        // Angled charred wooden stakes
+        ng.fillStyle = '#1f0d0a';
+        for (let sx = x + 10; sx < x + 84; sx += 18) {
+          ng.fillRect(sx, base - 38, 4, 16);
+          ng.fillStyle = '#5c2619';
+          ng.fillRect(sx, base - 38, 2, 10);
+          ng.fillStyle = '#1f0d0a';
+        }
+        // Overturned broken plague-cart wheel & quarantine crate
+        ng.fillStyle = '#24110d';
+        ng.fillRect(x + 116, base - 22, 42, 14);
+        ng.fillStyle = '#0f0605';
+        ng.beginPath();
+        ng.arc(x + 132, base - 14, 13, 0, Math.PI * 2);
+        ng.fill();
+        ng.fillStyle = '#472219';
+        ng.beginPath();
+        ng.arc(x + 132, base - 14, 10, 0, Math.PI * 2);
+        ng.fill();
+        ng.fillStyle = '#180a08';
+        ng.beginPath();
+        ng.arc(x + 132, base - 14, 5, 0, Math.PI * 2);
+        ng.fill();
+        // Tall blackened quarantine signpost (braziers spawn sparsely via anchors)
+        ng.fillStyle = '#170a08';
+        ng.fillRect(x + 172, base - 72, 5, 72);
+        ng.fillRect(x + 158, base - 64, 24, 4);
+      }
+    } else if (levelId === 3) {
+      // Stage III Part B: Moorland boulders, ancient rune-stones & gnarled deadwood stakes
+      for (let x = 24; x < LAYER_W; x += 200) {
+        // Low weathered dry-stone moor dyke
+        ng.fillStyle = '#081712';
+        ng.fillRect(x, base - 26, 78, 26);
+        ng.fillStyle = '#123327';
+        ng.fillRect(x + 4, base - 24, 30, 10);
+        ng.fillRect(x + 38, base - 22, 34, 12);
+        // Glowing Celtic standing rune-monolith
+        ng.fillStyle = '#0c241b';
+        ng.beginPath();
+        ng.moveTo(x + 98, base);
+        ng.lineTo(x + 102, base - 66);
+        ng.lineTo(x + 114, base - 76);
+        ng.lineTo(x + 124, base - 64);
+        ng.lineTo(x + 128, base);
+        ng.closePath();
+        ng.fill();
+        ng.fillStyle = '#194736';
+        ng.fillRect(x + 102, base - 64, 4, 62);
+        ng.fillStyle = '#34d399';
+        ng.fillRect(x + 111, base - 52, 3, 14);
+        ng.fillRect(x + 107, base - 46, 11, 3);
+        // Gnarled druidic antler-stake totem
+        ng.fillStyle = '#1c140e';
+        ng.fillRect(x + 158, base - 68, 6, 68);
+        ng.fillRect(x + 148, base - 58, 26, 4);
+        ng.fillStyle = '#cbd5e1';
+        ng.fillRect(x + 156, base - 74, 10, 8);
+      }
+    } else if (levelId === 4) {
+      // Stage IV Part B: Storm-breached viaduct parapet, iron mooring bollards & anchor chains
+      for (let x = 16; x < LAYER_W; x += 200) {
+        // Intact stone pier + broken parapet teeth
+        ng.fillStyle = '#0f1b2e';
+        ng.fillRect(x, base - 38, 22, 38);
+        ng.fillStyle = '#1e2f4d';
+        ng.fillRect(x - 2, base - 41, 26, 4);
+        ng.fillStyle = '#15233b';
+        ng.fillRect(x + 22, base - 22, 54, 22);
+        ng.fillStyle = '#294066';
+        ng.fillRect(x + 22, base - 24, 34, 3);
+        // Jagged gap & heavy iron mooring bollard + coiled anchor chain
+        ng.fillStyle = '#0f172a';
+        ng.fillRect(x + 102, base - 24, 14, 24);
+        ng.fillStyle = '#334155';
+        ng.fillRect(x + 99, base - 27, 20, 5);
+        for (let cx = x + 116; cx < x + 164; cx += 8) {
+          ng.fillStyle = '#1e293b';
+          ng.fillRect(cx, base - 8 + ((cx / 8) % 2) * 2, 6, 4);
+        }
+        // Splintered ship-rib timbers washed against bridge wall
+        ng.fillStyle = '#291a12';
+        ng.fillRect(x + 168, base - 44, 7, 44);
+        ng.fillRect(x + 158, base - 32, 24, 4);
+      }
+    } else if (levelId === 5) {
+      // Stage V Part B: Soot-blackened wynd buttress piers, barred cellar grates & quarantine coffins
+      for (let x = 22; x < LAYER_W; x += 200) {
+        // Sooty stone wynd buttress
+        ng.fillStyle = '#13090d';
+        ng.fillRect(x, base - 72, 22, 72);
+        ng.fillStyle = '#26141a';
+        ng.fillRect(x + 2, base - 70, 18, 16);
+        ng.fillRect(x + 2, base - 48, 18, 20);
+        ng.fillRect(x + 2, base - 22, 18, 22);
+        ng.fillStyle = '#3b212a';
+        ng.fillRect(x - 2, base - 75, 26, 4);
+        // Iron-barred plague cellar archway
+        ng.fillStyle = '#090306';
+        ng.fillRect(x + 44, base - 32, 42, 32);
+        ng.fillStyle = '#29161d';
+        ng.fillRect(x + 42, base - 35, 46, 4);
+        ng.fillStyle = '#475569';
+        for (let bx = x + 50; bx < x + 82; bx += 8) {
+          ng.fillRect(bx, base - 31, 2, 31);
+        }
+        // Stacked quarantine casks & wooden cart wheel
+        ng.fillStyle = '#2e1810';
+        ng.fillRect(x + 116, base - 22, 24, 22);
+        ng.fillRect(x + 142, base - 16, 18, 16);
+        ng.fillStyle = '#1e293b';
+        ng.fillRect(x + 116, base - 16, 24, 2);
+        ng.fillRect(x + 116, base - 8, 24, 2);
+      }
+    } else if (levelId === 6) {
+      // Stage VI Part B: Carved sanctuary choir buttresses, iron choir screens & golden lamp plinths
+      for (let x = 18; x < LAYER_W; x += 200) {
+        // Fluted cathedral pier
+        ng.fillStyle = '#0e172e';
+        ng.fillRect(x, base - 82, 22, 82);
+        ng.fillStyle = '#1d2f59';
+        ng.fillRect(x + 3, base - 80, 16, 78);
+        ng.fillStyle = '#475569';
+        ng.fillRect(x - 3, base - 86, 28, 5);
+        ng.fillStyle = '#d97706';
+        ng.fillRect(x - 2, base - 88, 26, 2);
+        // Wrought-iron choir railing with gilded tips
+        ng.fillStyle = '#0b1224';
+        ng.fillRect(x + 22, base - 42, 118, 4);
+        ng.fillRect(x + 22, base - 14, 118, 14);
+        for (let bx = x + 30; bx < x + 136; bx += 12) {
+          ng.fillStyle = '#090e1c';
+          ng.fillRect(bx, base - 52, 3, 38);
+          ng.fillStyle = '#fbbf24';
+          ng.fillRect(bx, base - 55, 3, 3);
+        }
+        // Brass sanctuary lantern plinth
+        ng.fillStyle = '#1e293b';
+        ng.fillRect(x + 158, base - 58, 12, 58);
+        ng.fillStyle = '#d97706';
+        ng.fillRect(x + 156, base - 61, 16, 4);
+      }
+    } else {
+      // Stage VII Part B: Jagged obsidian stalagmites, chained skull-cages & ossuary bone plinths
+      for (let x = 20; x < LAYER_W; x += 200) {
+        // Jagged obsidian cavern spire
+        ng.fillStyle = '#07140f';
+        ng.beginPath();
+        ng.moveTo(x, base);
+        ng.lineTo(x + 12, base - 78);
+        ng.lineTo(x + 26, base);
+        ng.closePath();
+        ng.fill();
+        ng.fillStyle = '#113024';
+        ng.fillRect(x + 10, base - 64, 4, 64);
+        // Hanging iron skull-cage on chain
+        ng.fillStyle = '#1e293b';
+        ng.fillRect(x + 68, base - 118, 2, 42);
+        ng.fillStyle = '#0f172a';
+        ng.fillRect(x + 56, base - 76, 26, 30);
+        ng.fillStyle = '#334155';
+        ng.fillRect(x + 58, base - 74, 2, 26);
+        ng.fillRect(x + 68, base - 74, 2, 26);
+        ng.fillRect(x + 78, base - 74, 2, 26);
+        ng.fillStyle = '#cbd5e1';
+        ng.fillRect(x + 64, base - 60, 10, 10);
+        ng.fillStyle = '#06120e';
+        ng.fillRect(x + 66, base - 57, 2, 2);
+        ng.fillRect(x + 70, base - 57, 2, 2);
+        // Cracked bone-inlaid stone sarcophagus
+        ng.fillStyle = '#0d211a';
+        ng.fillRect(x + 118, base - 26, 54, 26);
+        ng.fillStyle = '#1b3b2f';
+        ng.fillRect(x + 115, base - 30, 60, 5);
+      }
+    }
+    return c;
+  }
+
+  /** World-anchored 1.0x Part A -> Part B Threshold Gatehouse / Archway at level.checkpointX. */
+  function buildThresholdLandmark(levelId) {
+    const PAD_X = 64;
+    const W_LAND = 320 + PAD_X * 2;
+    const { c, ctx: tc } = makeCanvas(W_LAND, LAYER_H);
+    c._padX = PAD_X;
+    tc.save();
+    tc.translate(PAD_X, 0);
+    const base = GROUND_Y;
+    const cx = 108; // aligns directly with checkpointX when drawn at checkpointX - 108
+
+    if (levelId === 1) {
+      // Stage I: Grand Parish Cemetery Iron Gatehouse (Kirk Churchyard -> Back Graveyard)
+      const gPal = { mortar: '#141d2e', dark: '#172336', mid: '#1f2e45', light: '#2a3f5e', rim: '#425e85', mossDark: '#164239' };
+      draw16BitTree(tc, 22, base - 4, { scale: 0.96, variant: 3, shade: 1, thick: false, leafAlpha: 1 });
+      draw16BitTree(tc, 206, base - 4, { scale: 1.02, variant: 2, shade: 3, thick: true, leafAlpha: 1 });
+      // Low ashlar wing walls
+      drawAshlarWall16(tc, 14, base - 24, 42, 24, gPal, 11, 8);
+      drawAshlarWall16(tc, 160, base - 24, 62, 24, gPal, 17, 8);
+      // Tall gatehouse piers
+      drawAshlarWall16(tc, cx - 54, base - 108, 22, 108, gPal, 31, 9);
+      drawAshlarWall16(tc, cx + 32, base - 108, 22, 108, gPal, 37, 9);
+      [cx - 57, cx + 29].forEach((px) => {
+        tc.fillStyle = '#2d4466';
+        tc.fillRect(px, base - 114, 28, 6);
+        tc.fillStyle = '#4a6b96';
+        tc.fillRect(px, base - 115, 28, 2);
+        tc.fillStyle = '#22344f';
+        tc.fillRect(px + 9, base - 125, 10, 10);
+      });
+      // Wrought-iron arched gate overthrow & central iron cross
+      tc.strokeStyle = '#09111c';
+      tc.lineWidth = 5;
+      tc.beginPath();
+      tc.arc(cx, base - 106, 42, Math.PI, 0);
+      tc.stroke();
+      tc.strokeStyle = '#335378';
+      tc.lineWidth = 2;
+      tc.beginPath();
+      tc.arc(cx, base - 106, 42, Math.PI, 0);
+      tc.stroke();
+      tc.fillStyle = '#1e293b';
+      tc.fillRect(cx - 2, base - 166, 4, 18);
+      tc.fillRect(cx - 7, base - 159, 14, 4);
+      // Swung-open iron gates inside piers
+      [cx - 32, cx + 22].forEach((gx) => {
+        tc.fillStyle = '#070d17';
+        tc.fillRect(gx, base - 82, 10, 82);
+        tc.fillStyle = '#253c59';
+        tc.fillRect(gx + 2, base - 80, 2, 78);
+        tc.fillRect(gx + 6, base - 80, 2, 78);
+      });
+      drawMossTufts(tc, cx - 54, base - 108, 22, 41);
+      drawMossTufts(tc, cx + 32, base - 108, 22, 47);
+    } else if (levelId === 2) {
+      // Stage II: Crossmoor Quarantine Toll-Gate & Plague Bell-Arch
+      const pPal = { mortar: '#140908', dark: '#21100e', mid: '#361914', light: '#4d241c', rim: '#783b2c' };
+      drawAshlarWall16(tc, cx - 58, base - 106, 24, 106, pPal, 21, 9);
+      drawAshlarWall16(tc, cx + 34, base - 106, 24, 106, pPal, 29, 9);
+      // Heavy charred oak lintel & peaked timber gatehouse roof
+      tc.fillStyle = '#1c0c09';
+      tc.fillRect(cx - 64, base - 120, 128, 16);
+      tc.fillStyle = '#3d1b14';
+      tc.fillRect(cx - 64, base - 120, 128, 3);
+      drawShingledRoof16(tc, cx - 70, cx + 70, base - 120, base - 156, cx - 4, cx + 4, {
+        base: '#240f0b', dark: '#140806', light: '#471e15', rim: '#7c2d12'
+      }, 17);
+      // Hanging cast-iron quarantine bell & tattered red plague pennant
+      tc.fillStyle = '#0f172a';
+      tc.fillRect(cx - 1, base - 104, 2, 16);
+      tc.fillStyle = '#57534e';
+      tc.fillRect(cx - 7, base - 88, 14, 12);
+      tc.fillStyle = '#9a3412';
+      tc.fillRect(cx + 38, base - 94, 14, 28);
+      tc.fillStyle = '#fef2f2';
+      tc.fillRect(cx + 44, base - 88, 2, 14);
+      tc.fillRect(cx + 40, base - 82, 10, 2);
+    } else if (levelId === 3) {
+      // Stage III: Ancient Borderland Trilithon Standing-Stone Gate
+      const stPal = { mortar: '#06140f', dark: '#0c241b', mid: '#14382b', light: '#1d4f3d', rim: '#2e735a', mossDark: '#052e16' };
+      drawAshlarWall16(tc, cx - 58, base - 118, 26, 118, stPal, 31, 14);
+      drawAshlarWall16(tc, cx + 32, base - 118, 26, 118, stPal, 37, 14);
+      // Colossal mossy lintel monolith
+      drawAshlarWall16(tc, cx - 68, base - 144, 136, 26, stPal, 43, 12);
+      drawMossTufts(tc, cx - 66, base - 144, 132, 55);
+      // Glowing emerald Celtic runes carved down uprights & hanging stag antlers
+      [cx - 46, cx + 44].forEach((rx) => {
+        tc.fillStyle = '#34d399';
+        tc.fillRect(rx - 1, base - 96, 3, 18);
+        tc.fillRect(rx - 5, base - 90, 11, 3);
+        tc.fillRect(rx - 3, base - 64, 7, 3);
+      });
+      tc.fillStyle = '#cbd5e1';
+      tc.fillRect(cx - 5, base - 118, 10, 10);
+      tc.fillStyle = '#e2e8f0';
+      tc.fillRect(cx - 18, base - 128, 13, 3);
+      tc.fillRect(cx + 5, base - 128, 13, 3);
+    } else if (levelId === 4) {
+      // Stage IV: Firth Harbour Portcullis Bastion
+      const sPal = { mortar: '#091322', dark: '#15253a', mid: '#233b5c', light: '#33527d', rim: '#5b82b8' };
+      drawAshlarWall16(tc, cx - 60, base - 124, 24, 124, sPal, 41, 10);
+      drawAshlarWall16(tc, cx + 36, base - 124, 24, 124, sPal, 47, 10);
+      drawAshlarWall16(tc, cx - 64, base - 148, 128, 26, sPal, 53, 9);
+      for (let bx = cx - 62; bx < cx + 62; bx += 22) {
+        drawAshlarWall16(tc, bx, base - 160, 14, 12, sPal, bx, 6);
+      }
+      // Raised iron portcullis teeth under archway
+      tc.fillStyle = '#09111c';
+      tc.fillRect(cx - 36, base - 122, 72, 20);
+      for (let px = cx - 32; px < cx + 34; px += 10) {
+        tc.fillStyle = '#475569';
+        tc.fillRect(px, base - 122, 3, 24);
+        tc.fillStyle = '#94a3b8';
+        tc.fillRect(px, base - 98, 3, 5);
+      }
+    } else if (levelId === 5) {
+      // Stage V: Netherbow Port Edinburgh City Gatehouse
+      const ePal = { mortar: '#0e0609', dark: '#1c0d12', mid: '#2d1920', light: '#422630', rim: '#693d4c' };
+      drawAshlarWall16(tc, cx - 62, base - 126, 26, 126, ePal, 51, 10);
+      drawAshlarWall16(tc, cx + 36, base - 126, 26, 126, ePal, 57, 10);
+      drawAshlarWall16(tc, cx - 64, base - 154, 128, 28, ePal, 61, 10);
+      // Twin corbelled Scottish bartizan turrets
+      [cx - 68, cx + 44].forEach((tx) => {
+        drawAshlarWall16(tc, tx, base - 178, 24, 28, ePal, tx, 8);
+        drawShingledRoof16(tc, tx - 3, tx + 27, base - 178, base - 204, tx + 11, tx + 13, {
+          base: '#181e29', dark: '#0d1017', light: '#2a3447', rim: '#475569'
+        }, 5);
+      });
+      // Arched portcullis & warm amber lantern slit
+      tc.fillStyle = '#090306';
+      tc.fillRect(cx - 36, base - 126, 72, 18);
+      tc.fillStyle = '#f59e0b';
+      tc.fillRect(cx - 4, base - 144, 8, 12);
+    } else if (levelId === 6) {
+      // Stage VI: St. Giles Inner Sanctuary Choir-Screen & Bronze Bell-Arch
+      const cPal = { mortar: '#090e1c', dark: '#141e36', mid: '#1e2e52', light: '#2d4578', rim: '#6485c4' };
+      drawAshlarWall16(tc, cx - 60, base - 134, 24, 134, cPal, 61, 10);
+      drawAshlarWall16(tc, cx + 36, base - 134, 24, 134, cPal, 67, 10);
+      // Pointed Gothic gable & gilded cross
+      tc.fillStyle = '#182647';
+      tc.beginPath();
+      tc.moveTo(cx - 64, base - 134);
+      tc.lineTo(cx, base - 188);
+      tc.lineTo(cx + 64, base - 134);
+      tc.closePath();
+      tc.fill();
+      tc.strokeStyle = '#d97706';
+      tc.lineWidth = 3;
+      tc.beginPath();
+      tc.moveTo(cx - 62, base - 134);
+      tc.lineTo(cx, base - 188);
+      tc.lineTo(cx + 62, base - 134);
+      tc.stroke();
+      tc.fillStyle = '#fbbf24';
+      tc.fillRect(cx - 2, base - 210, 4, 22);
+      tc.fillRect(cx - 8, base - 202, 16, 4);
+      // Three suspended bronze sanctus bells
+      [cx - 20, cx, cx + 20].forEach((bx, bi) => {
+        tc.fillStyle = '#090e1c';
+        tc.fillRect(bx - 1, base - 146, 2, 16);
+        tc.fillStyle = '#92400e';
+        tc.fillRect(bx - 5, base - 130 + (bi === 1 ? 3 : 0), 10, 10);
+        tc.fillStyle = '#fbbf24';
+        tc.fillRect(bx - 6, base - 120 + (bi === 1 ? 3 : 0), 12, 3);
+      });
+    } else {
+      // Stage VII: The Rib-Bone Ossuary Arch
+      const oPal = { mortar: '#050c09', dark: '#0b1c15', mid: '#143025', light: '#1d4737', rim: '#2e6b54' };
+      drawAshlarWall16(tc, cx - 58, base - 132, 24, 132, oPal, 71, 10);
+      drawAshlarWall16(tc, cx + 34, base - 132, 24, 132, oPal, 77, 10);
+      // Giant curved bleached rib-bones forming pointed arch
+      tc.strokeStyle = '#cbd5e1';
+      tc.lineWidth = 6;
+      tc.beginPath();
+      tc.moveTo(cx - 46, base - 110);
+      tc.quadraticCurveTo(cx - 28, base - 168, cx, base - 178);
+      tc.moveTo(cx + 46, base - 110);
+      tc.quadraticCurveTo(cx + 28, base - 168, cx, base - 178);
+      tc.stroke();
+      // Skull relief cluster on piers
+      [cx - 46, cx + 46].forEach((sx) => {
+        for (let sy = base - 112; sy < base - 24; sy += 24) {
+          tc.fillStyle = '#cbd5e1';
+          tc.fillRect(sx - 5, sy, 10, 9);
+          tc.fillStyle = '#050c09';
+          tc.fillRect(sx - 3, sy + 3, 2, 2);
+          tc.fillRect(sx + 1, sy + 3, 2, 2);
+        }
+      });
+    }
+
+    tc.restore();
+    return c;
+  }
+
+  function drawThresholdLandmark(ctx, w, camX, level, t, gateCanvas) {
+    if (!gateCanvas || !level.checkpointX) return;
+    const originX = level.checkpointX - 108;
+    const padX = gateCanvas._padX || 0;
+    const sx = Math.round(originX - camX);
+    if (sx - padX + gateCanvas.width < -20 || sx - padX > w + 20) return;
+
+    ctx.drawImage(gateCanvas, sx - padX, 0);
+
+    // Live animated accents on threshold gatehouse
+    const cx = sx + 108;
+    const base = GROUND_Y;
+    if (level.id === 1) {
+      drawWorldTorch(ctx, cx, base - 118, t, 17, 'lantern', false);
+    } else if (level.id === 2) {
+      draw16BitBrazier(ctx, cx - 46, base - 56, t, 23, 'warm');
+      draw16BitBrazier(ctx, cx + 46, base - 56, t, 29, 'warm');
+    } else if (level.id === 3) {
+      draw16BitBrazier(ctx, cx - 44, base - 56, t, 31, 'emerald');
+      draw16BitBrazier(ctx, cx + 44, base - 56, t, 37, 'emerald');
+    } else if (level.id === 4) {
+      drawWorldTorch(ctx, cx - 48, base - 100, t, 41, 'lantern', false);
+      drawWorldTorch(ctx, cx + 48, base - 100, t, 43, 'lantern', false);
+    } else if (level.id === 5) {
+      drawWorldTorch(ctx, cx - 48, base - 100, t, 51, 'cresset', false);
+      drawWorldTorch(ctx, cx + 48, base - 100, t, 53, 'cresset', false);
+    } else if (level.id === 6) {
+      draw16BitBrazier(ctx, cx - 48, base - 56, t, 61, 'warm');
+      draw16BitBrazier(ctx, cx + 48, base - 56, t, 67, 'warm');
+    } else if (level.id === 7) {
+      draw16BitBrazier(ctx, cx - 46, base - 56, t, 71, 'emerald');
+      draw16BitBrazier(ctx, cx + 46, base - 56, t, 77, 'emerald');
+    }
+  }
+
+  /** World-anchored 1.0x Part C Boss Arena Landmarks for Levels 2–7 (mirroring Stage 1 Boss Mausoleum). */
+  function buildBossArenaLandmark(levelId) {
+    const PAD_X = 96;
+    const mw = 920 + PAD_X * 2;
+    const { c, ctx: mc } = makeCanvas(mw, LAYER_H);
+    c._padX = PAD_X;
+    mc.save();
+    mc.translate(PAD_X, 0);
+    const base = GROUND_Y;
+
+    if (levelId === 2) {
+      // Stage II Part C: Crossmoor Market Square & Plagued Parish Abbey Pyre
+      const pal = { mortar: '#140908', dark: '#21100e', mid: '#361914', light: '#4d241c', rim: '#783b2c' };
+      // Left Ruined Plagued Parish Abbey Facade (localX = 80..320)
+      const ax = 80;
+      const aw = 236;
+      const cx = ax + aw / 2;
+      drawAshlarWall16(mc, ax, base - 142, aw, 142, pal, 21, 10);
+      drawShingledRoof16(mc, ax - 10, ax + aw + 10, base - 142, base - 196, cx - 6, cx + 6, {
+        base: '#240f0b', dark: '#140806', light: '#471e15', rim: '#7c2d12'
+      }, 9);
+      // Sulfur-amber stained rose window & arched abbey door
+      mc.fillStyle = '#090303';
+      mc.beginPath();
+      mc.arc(cx, base - 106, 22, 0, Math.PI * 2);
+      mc.fill();
+      mc.fillStyle = '#f97316';
+      mc.beginPath();
+      mc.arc(cx, base - 106, 18, 0, Math.PI * 2);
+      mc.fill();
+      mc.fillStyle = '#fde047';
+      mc.beginPath();
+      mc.arc(cx, base - 106, 8, 0, Math.PI * 2);
+      mc.fill();
+      mc.fillStyle = '#090303';
+      mc.fillRect(cx - 26, base - 68, 52, 68);
+      mc.beginPath();
+      mc.arc(cx, base - 68, 26, Math.PI, 0);
+      mc.fill();
+      // Market Square Wrought-Iron Courtyard Fence & Carved Stone Market Cross (localX = 320..900)
+      drawAshlarWall16(mc, 320, base - 18, 580, 18, pal, 33, 9);
+      mc.fillStyle = '#0a0404';
+      mc.fillRect(320, base - 56, 580, 3);
+      for (let px = 330; px < 896; px += 12) {
+        mc.fillRect(px, base - 70, 3, 52);
+        mc.fillRect(px - 1, base - 74, 5, 4);
+      }
+      // Tall Stone Market Cross Monument (center-right of square)
+      const mcx = 620;
+      drawAshlarWall16(mc, mcx - 24, base - 16, 48, 16, pal, 41, 8);
+      drawAshlarWall16(mc, mcx - 16, base - 30, 32, 14, pal, 43, 8);
+      drawAshlarWall16(mc, mcx - 6, base - 128, 12, 98, pal, 45, 10);
+      mc.fillStyle = '#4d241c';
+      mc.fillRect(mcx - 20, base - 110, 40, 10);
+      // Central Iron Plague-Cauldron Pyre Basin (localX = 468)
+      mc.fillStyle = '#0f172a';
+      mc.beginPath();
+      mc.arc(468, base - 22, 22, 0, Math.PI);
+      mc.fill();
+      mc.fillRect(444, base - 26, 48, 5);
+    } else if (levelId === 3) {
+      // Stage III Part C: The Antlered Stone Circle & Hellfire Dolmen
+      const stPal = { mortar: '#06140f', dark: '#0c241b', mid: '#14382b', light: '#1d4f3d', rim: '#2e735a', mossDark: '#052e16' };
+      // Flanking ancient gnarled oaks framing the stone circle
+      draw16BitTree(mc, 44, base - 10, { scale: 1.18, variant: 1, shade: 3, thick: true, leafAlpha: 1 });
+      draw16BitTree(mc, 842, base - 10, { scale: 1.14, variant: 2, shade: 1, thick: true, leafAlpha: 1 });
+      // Massive Sacrificial Druid Dolmen on left (localX = 96..324)
+      drawAshlarWall16(mc, 106, base - 128, 34, 128, stPal, 11, 14);
+      drawAshlarWall16(mc, 274, base - 128, 34, 128, stPal, 19, 14);
+      // Colossal crooked dolmen capstone
+      mc.fillStyle = '#0a1f17';
+      mc.beginPath();
+      mc.moveTo(76, base - 126);
+      mc.lineTo(114, base - 168);
+      mc.lineTo(312, base - 158);
+      mc.lineTo(334, base - 124);
+      mc.closePath();
+      mc.fill();
+      mc.fillStyle = '#1b4737';
+      mc.fillRect(108, base - 164, 200, 5);
+      drawMossTufts(mc, 102, base - 166, 210, 31);
+      // Giant Wicker-Antler Crown atop Dolmen
+      mc.strokeStyle = '#cbd5e1';
+      mc.lineWidth = 4;
+      mc.beginPath();
+      mc.moveTo(208, base - 162);
+      mc.quadraticCurveTo(176, base - 208, 152, base - 216);
+      mc.moveTo(208, base - 162);
+      mc.quadraticCurveTo(240, base - 208, 264, base - 216);
+      mc.stroke();
+      // Ring of tall Rune-Carved Standing Stones across arena (localX = 370..890)
+      [388, 496, 616, 738].forEach((sx, si) => {
+        const sh = 104 + (si % 2) * 26;
+        drawAshlarWall16(mc, sx, base - sh, 32, sh, stPal, sx, 12);
+        mc.fillStyle = '#34d399';
+        mc.fillRect(sx + 14, base - sh + 24, 4, 22);
+        mc.fillRect(sx + 9, base - sh + 32, 14, 3);
+      });
+    } else if (levelId === 4) {
+      // Stage IV Part C: Shattered Sea-Keep Bastion & Storm Beacon Pier
+      const sPal = { mortar: '#091322', dark: '#15253a', mid: '#233b5c', light: '#33527d', rim: '#5b82b8' };
+      // Towering Coastal Sea-Keep Watchtower on left (localX = 86..310)
+      drawAshlarWall16(mc, 96, base - 184, 148, 184, sPal, 17, 11);
+      drawAshlarWall16(mc, 86, base - 202, 168, 18, sPal, 23, 9);
+      for (let bx = 86; bx < 254; bx += 26) {
+        drawAshlarWall16(mc, bx, base - 218, 16, 16, sPal, bx, 6);
+      }
+      // Sea-Keep arched bastion gate & storm-beacon turret basket
+      mc.fillStyle = '#040a14';
+      mc.fillRect(142, base - 76, 56, 76);
+      mc.beginPath();
+      mc.arc(170, base - 76, 28, Math.PI, 0);
+      mc.fill();
+      mc.fillStyle = '#0f172a';
+      mc.fillRect(150, base - 246, 40, 28);
+      mc.fillStyle = '#475569';
+      mc.fillRect(144, base - 252, 52, 6);
+      // Breached Seawall Parapet & Sunken Galleon Mast (localX = 310..900)
+      drawAshlarWall16(mc, 244, base - 46, 656, 46, sPal, 41, 10);
+      for (let px = 280; px < 890; px += 80) {
+        drawAshlarWall16(mc, px, base - 64, 24, 18, sPal, px, 7);
+      }
+      // Snapped Ship Mast & Cross-Yard rising behind breached seawall
+      mc.fillStyle = '#1f120b';
+      mc.fillRect(580, 74, 12, base - 74);
+      mc.fillRect(512, 128, 148, 8);
+      mc.fillRect(530, 176, 112, 6);
+      // Tattered storm sail silhouette
+      mc.fillStyle = 'rgba(203, 213, 225, 0.24)';
+      mc.beginPath();
+      mc.moveTo(520, 136);
+      mc.lineTo(648, 136);
+      mc.lineTo(626, 212);
+      mc.lineTo(548, 198);
+      mc.closePath();
+      mc.fill();
+    } else if (levelId === 5) {
+      // Stage V Part C: Burning Tolbooth & St. Giles Belfry Courtyard
+      const ePal = { mortar: '#0e0609', dark: '#1c0d12', mid: '#2d1920', light: '#422630', rim: '#693d4c' };
+      // Grand Old Town Tolbooth / Parliament Facade (localX = 82..326)
+      const tx = 84;
+      const tw = 236;
+      const cx = tx + tw / 2;
+      drawAshlarWall16(mc, tx, base - 156, tw, 156, ePal, 19, 10);
+      // Crow-stepped gable & central clock/belfry spire
+      for (let s = 0; s < 5; s++) {
+        const sw = tw - s * 28;
+        drawAshlarWall16(mc, cx - sw / 2, base - 156 - (s + 1) * 10, sw, 10, ePal, s + 31, 6);
+      }
+      drawAshlarWall16(mc, cx - 28, base - 256, 56, 62, ePal, 47, 9);
+      drawShingledRoof16(mc, cx - 34, cx + 34, base - 256, base - 306, cx - 1, cx + 1, {
+        base: '#181e29', dark: '#0d1017', light: '#2a3447', rim: '#693d4c'
+      }, 11);
+      // Glowing crimson-amber rose window & lancets
+      mc.fillStyle = '#f59e0b';
+      mc.beginPath();
+      mc.arc(cx, base - 226, 12, 0, Math.PI * 2);
+      mc.fill();
+      [tx + 38, tx + tw - 54].forEach((lx) => {
+        mc.fillStyle = '#ea580c';
+        mc.fillRect(lx, base - 118, 16, 42);
+        mc.fillStyle = '#fde047';
+        mc.fillRect(lx + 4, base - 112, 8, 28);
+      });
+      mc.fillStyle = '#090306';
+      mc.fillRect(cx - 28, base - 72, 56, 72);
+      mc.beginPath();
+      mc.arc(cx, base - 72, 28, Math.PI, 0);
+      mc.fill();
+      // St. Giles Precinct Iron Railings across courtyard (localX = 320..900)
+      drawAshlarWall16(mc, 320, base - 18, 580, 18, ePal, 55, 9);
+      mc.fillStyle = '#090306';
+      mc.fillRect(320, base - 62, 580, 3);
+      for (let px = 330; px < 896; px += 12) {
+        mc.fillRect(px, base - 76, 3, 58);
+        mc.fillRect(px - 1, base - 80, 5, 4);
+      }
+      [460, 620, 780].forEach((pierX) => {
+        drawAshlarWall16(mc, pierX, base - 88, 20, 88, ePal, pierX, 9);
+        mc.fillStyle = '#693d4c';
+        mc.fillRect(pierX - 3, base - 92, 26, 4);
+      });
+    } else if (levelId === 6) {
+      // Stage VI Part C: The Shattered High-Altar & Threshold of the Pit
+      const cPal = { mortar: '#090e1c', dark: '#141e36', mid: '#1e2e52', light: '#2d4578', rim: '#6485c4' };
+      const ax = 76;
+      const aw = 248;
+      const cx = ax + aw / 2;
+      drawAshlarWall16(mc, ax, base - 168, aw, 168, cPal, 23, 10);
+      // Pointed Cathedral Gable & Golden Halo Cross
+      mc.fillStyle = '#182647';
+      mc.beginPath();
+      mc.moveTo(ax - 8, base - 168);
+      mc.lineTo(cx, base - 236);
+      mc.lineTo(ax + aw + 8, base - 168);
+      mc.closePath();
+      mc.fill();
+      mc.strokeStyle = '#fbbf24';
+      mc.lineWidth = 3;
+      mc.beginPath();
+      mc.moveTo(ax - 6, base - 168);
+      mc.lineTo(cx, base - 236);
+      mc.lineTo(ax + aw + 6, base - 168);
+      mc.stroke();
+      // Golden Stained-Glass Rose Window & Shattered Sanctuary Doors
+      mc.fillStyle = '#d97706';
+      mc.beginPath();
+      mc.arc(cx, base - 134, 24, 0, Math.PI * 2);
+      mc.fill();
+      mc.fillStyle = '#fde047';
+      mc.beginPath();
+      mc.arc(cx, base - 134, 14, 0, Math.PI * 2);
+      mc.fill();
+      // Half-open Sanctuary Doors with brimstone crimson-gold glow
+      mc.fillStyle = '#04060d';
+      mc.fillRect(cx - 34, base - 92, 68, 92);
+      mc.beginPath();
+      mc.arc(cx, base - 92, 34, Math.PI, 0);
+      mc.fill();
+      mc.fillStyle = '#991b1b';
+      mc.fillRect(cx - 14, base - 88, 28, 88);
+      mc.fillStyle = '#f59e0b';
+      mc.fillRect(cx - 6, base - 82, 12, 82);
+      // Gilded Sanctuary Choir Railings & Hanging Bells (localX = 324..900)
+      drawAshlarWall16(mc, 324, base - 18, 576, 18, cPal, 41, 9);
+      mc.fillStyle = '#090e1c';
+      mc.fillRect(324, base - 64, 576, 4);
+      for (let px = 334; px < 896; px += 14) {
+        mc.fillStyle = '#090e1c';
+        mc.fillRect(px, base - 76, 3, 58);
+        mc.fillStyle = '#fbbf24';
+        mc.fillRect(px, base - 80, 3, 4);
+      }
+      [480, 660, 840].forEach((pierX) => {
+        drawAshlarWall16(mc, pierX, base - 118, 24, 118, cPal, pierX, 10);
+        mc.fillStyle = '#fbbf24';
+        mc.fillRect(pierX - 3, base - 122, 30, 4);
+      });
+    } else {
+      // Stage VII Part C: The Half-Open Gates of Hell & Malachi's Forbidden Dais
+      const oPal = { mortar: '#050c09', dark: '#0b1c15', mid: '#143025', light: '#1d4737', rim: '#2e6b54' };
+      const gx = 74;
+      const gw = 264;
+      const cx = gx + gw / 2;
+      // Stepped Abyssal Altar Dais
+      drawAshlarWall16(mc, gx - 14, base - 12, gw + 28, 12, oPal, 1, 10);
+      drawAshlarWall16(mc, gx, base - 24, gw, 12, oPal, 2, 10);
+      // Colossal Obsidian Portal Frame
+      drawAshlarWall16(mc, gx + 14, base - 188, gw - 28, 164, oPal, 9, 12);
+      mc.fillStyle = '#1b3b2f';
+      mc.beginPath();
+      mc.moveTo(gx, base - 188);
+      mc.lineTo(cx, base - 254);
+      mc.lineTo(gx + gw, base - 188);
+      mc.closePath();
+      mc.fill();
+      mc.strokeStyle = '#34d399';
+      mc.lineWidth = 3;
+      mc.beginPath();
+      mc.moveTo(gx + 2, base - 188);
+      mc.lineTo(cx, base - 254);
+      mc.lineTo(gx + gw - 2, base - 188);
+      mc.stroke();
+      // Half-open Gates of Hell radiating emerald abyssal chasm light
+      mc.fillStyle = '#020806';
+      mc.fillRect(cx - 46, base - 146, 92, 122);
+      mc.beginPath();
+      mc.arc(cx, base - 146, 46, Math.PI, 0);
+      mc.fill();
+      const hellGrad = mc.createLinearGradient(0, base - 170, 0, base - 24);
+      hellGrad.addColorStop(0, '#00e676');
+      hellGrad.addColorStop(0.6, '#059669');
+      hellGrad.addColorStop(1, '#a7f3d0');
+      mc.fillStyle = hellGrad;
+      mc.fillRect(cx - 18, base - 166, 36, 142);
+      // Snapped iron binding chains & skull-inlaid obsidian colonnade (localX = 338..900)
+      mc.strokeStyle = '#334155';
+      mc.lineWidth = 4;
+      mc.beginPath();
+      mc.moveTo(cx - 46, base - 102);
+      mc.lineTo(cx - 12, base - 78);
+      mc.moveTo(cx + 46, base - 102);
+      mc.lineTo(cx + 12, base - 78);
+      mc.stroke();
+      [386, 540, 694, 848].forEach((px) => {
+        drawAshlarWall16(mc, px, base - 148, 34, 148, oPal, px, 10);
+        mc.fillStyle = '#cbd5e1';
+        for (let sy = base - 132; sy < base - 28; sy += 24) {
+          mc.fillRect(px + 7, sy, 8, 8);
+          mc.fillRect(px + 19, sy, 8, 8);
+        }
+        mc.fillStyle = '#1e293b';
+        mc.fillRect(px + 94, 38, 2, 92);
+        mc.fillStyle = '#10b981';
+        mc.beginPath();
+        mc.arc(px + 95, 136, 7, 0, Math.PI * 2);
+        mc.fill();
+      });
+    }
+
+    mc.restore();
+    return c;
+  }
+
+  function drawBossArenaLandmark(ctx, w, camX, level, t, bossCanvas) {
+    if (!bossCanvas) return;
+    const bossOriginX = (level.bossArenaX || 7100) - 220;
+    const padX = bossCanvas._padX || 0;
+    const sx = Math.round(bossOriginX - camX);
+    if (sx - padX + bossCanvas.width < -20 || sx - padX > w + 20) return;
+
+    ctx.drawImage(bossCanvas, sx - padX, 0);
+    const base = GROUND_Y;
+    const id = level.id;
+
+    if (id === 2) {
+      // Animated central Plague-Cauldron Bone-Pyre + twin square braziers
+      draw16BitBrazier(ctx, sx + 106, base - 56, t, 21, 'warm');
+      draw16BitBrazier(ctx, sx + 294, base - 56, t, 27, 'warm');
+      draw16BitBrazier(ctx, sx + 468, base - 24, t, 33, 'warm');
+    } else if (id === 3) {
+      // Pulsing emerald Dolmen altar glow + twin emerald braziers
+      const pulse = 0.24 + 0.12 * Math.sin(t * 2.6);
+      ctx.save();
+      const g = ctx.createRadialGradient(sx + 206, base - 46, 4, sx + 206, base - 46, 56);
+      g.addColorStop(0, `rgba(105, 240, 174, ${pulse.toFixed(3)})`);
+      g.addColorStop(1, 'rgba(16, 185, 129, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(sx + 206, base - 46, 56, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      draw16BitBrazier(ctx, sx + 122, base - 56, t, 31, 'emerald');
+      draw16BitBrazier(ctx, sx + 290, base - 56, t, 39, 'emerald');
+    } else if (id === 4) {
+      // Roaring Storm-Beacon Fire atop Sea-Keep Turret + storm lanterns + crashing Firth sea-spray crests
+      draw16BitBrazier(ctx, sx + 170, base - 252, t, 41, 'warm');
+      drawWorldTorch(ctx, sx + 114, base - 64, t, 43, 'lantern', false);
+      drawWorldTorch(ctx, sx + 226, base - 64, t, 47, 'lantern', false);
+      ctx.save();
+      for (let wi = 0; wi < 4; wi++) {
+        const wavePhase = t * 2.2 + wi * 1.65;
+        const crestH = Math.max(0, Math.sin(wavePhase)) * 18;
+        if (crestH > 3) {
+          const wx = sx + 318 + wi * 136;
+          ctx.fillStyle = 'rgba(224, 242, 254, 0.34)';
+          ctx.fillRect(wx, base - 46 - Math.round(crestH), 32, Math.round(crestH * 0.55));
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+          ctx.fillRect(wx + 6, base - 48 - Math.round(crestH), 18, 3);
+        }
+      }
+      ctx.restore();
+    } else if (id === 5) {
+      // Burning Tolbooth twin braziers & flickering stained glass pulse
+      draw16BitBrazier(ctx, sx + 112, base - 56, t, 51, 'warm');
+      draw16BitBrazier(ctx, sx + 292, base - 56, t, 59, 'warm');
+    } else if (id === 6) {
+      // Crimson-gold brimstone glow from shattered Sanctuary Doors + twin altar braziers
+      const pulse = 0.24 + 0.12 * Math.sin(t * 3.0);
+      ctx.save();
+      const g = ctx.createRadialGradient(sx + 200, base - 34, 4, sx + 200, base - 34, 52);
+      g.addColorStop(0, `rgba(251, 191, 36, ${pulse.toFixed(3)})`);
+      g.addColorStop(0.55, `rgba(220, 38, 38, ${(pulse * 0.5).toFixed(3)})`);
+      g.addColorStop(1, 'rgba(220, 38, 38, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(sx + 200, base - 34, 52, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      draw16BitBrazier(ctx, sx + 106, base - 56, t, 61, 'warm');
+      draw16BitBrazier(ctx, sx + 294, base - 56, t, 67, 'warm');
+    } else if (id === 7) {
+      // Blinding pulsing emerald abyssal rift in Half-Open Gates of Hell + twin emerald braziers
+      const pulse = 0.30 + 0.14 * Math.sin(t * 2.8);
+      ctx.save();
+      const g = ctx.createRadialGradient(sx + 206, base - 74, 6, sx + 206, base - 74, 72);
+      g.addColorStop(0, `rgba(167, 243, 208, ${pulse.toFixed(3)})`);
+      g.addColorStop(0.5, `rgba(0, 230, 118, ${(pulse * 0.55).toFixed(3)})`);
+      g.addColorStop(1, 'rgba(0, 230, 118, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(sx + 206, base - 74, 72, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      draw16BitBrazier(ctx, sx + 104, base - 56, t, 71, 'emerald');
+      draw16BitBrazier(ctx, sx + 308, base - 56, t, 79, 'emerald');
+    }
+  }
+
   function getStageLayers(levelId) {
     if (!STAGE_LAYER_CACHE.has(levelId)) {
       STAGE_LAYER_CACHE.clear();
-      if (levelId === 2) STAGE_LAYER_CACHE.set(2, buildStage2Layers());
-      else if (levelId === 3) STAGE_LAYER_CACHE.set(3, buildStage3Layers());
-      else if (levelId === 4) STAGE_LAYER_CACHE.set(4, buildStage4Layers());
-      else if (levelId === 5) STAGE_LAYER_CACHE.set(5, buildStage5Layers());
-      else if (levelId === 6) STAGE_LAYER_CACHE.set(6, buildStage6Layers());
-      else STAGE_LAYER_CACHE.set(levelId, buildStage7Layers());
+      let layers;
+      if (levelId === 2) layers = buildStage2Layers();
+      else if (levelId === 3) layers = buildStage3Layers();
+      else if (levelId === 4) layers = buildStage4Layers();
+      else if (levelId === 5) layers = buildStage5Layers();
+      else if (levelId === 6) layers = buildStage6Layers();
+      else layers = buildStage7Layers();
+      layers.act2Mid = buildAct2MidLayer(levelId);
+      layers.act2Near = buildAct2NearLayer(levelId);
+      layers.thresholdGate = buildThresholdLandmark(levelId);
+      layers.bossArena = buildBossArenaLandmark(levelId);
+      STAGE_LAYER_CACHE.set(levelId, layers);
     }
     return STAGE_LAYER_CACHE.get(levelId);
   }
@@ -4690,10 +5619,16 @@ window.PixelBackgrounds = (() => {
     { x: 670, y: 198, size: 1 }
   ];
   const STAGE2_TORCH_ANCHORS = [199, 399, 599, 799].map((ax, i) => ({ x: ax, y: GROUND_Y - 68, seed: 20 + i * 11 }));
+  const STAGE2B_TORCH_ANCHORS = [198, 398, 598, 798].map((ax, i) => ({ x: ax, y: GROUND_Y - 64, seed: 25 + i * 13 }));
+  const STAGE3B_TORCH_ANCHORS = [184, 384, 584, 784].map((ax, i) => ({ x: ax, y: GROUND_Y - 62, seed: 35 + i * 11 }));
   const STAGE4_TORCH_ANCHORS = [45, 245, 445, 645].map((ax, i) => ({ x: ax, y: GROUND_Y - 76, seed: 40 + i * 13 }));
+  const STAGE4B_TORCH_ANCHORS = [27, 227, 427, 627].map((ax, i) => ({ x: ax, y: GROUND_Y - 46, seed: 45 + i * 13 }));
   const STAGE5_TORCH_ANCHORS = [50, 250, 450, 650].map((ax, i) => ({ x: ax, y: GROUND_Y - 54, seed: 50 + i * 17 }));
+  const STAGE5B_TORCH_ANCHORS = [44, 244, 444, 644].map((ax, i) => ({ x: ax, y: GROUND_Y - 62, seed: 55 + i * 17 }));
   const STAGE6_TORCH_ANCHORS = [99, 299, 499, 699].map((ax, i) => ({ x: ax, y: GROUND_Y - 62, seed: 60 + i * 17 }));
+  const STAGE6B_TORCH_ANCHORS = [182, 382, 582, 782].map((ax, i) => ({ x: ax, y: GROUND_Y - 66, seed: 65 + i * 17 }));
   const STAGE7_TORCH_ANCHORS = [123, 323, 523, 723].map((ax, i) => ({ x: ax, y: GROUND_Y - 54, seed: 70 + i * 19 }));
+  const STAGE7B_TORCH_ANCHORS = [91, 291, 491, 691].map((ax, i) => ({ x: ax, y: GROUND_Y - 48, seed: 75 + i * 19 }));
 
   function drawStage2TorchPost(c2, px, py) {
     c2.fillStyle = '#0f172a';
@@ -4850,52 +5785,40 @@ window.PixelBackgrounds = (() => {
       return;
     }
     const L = getStageLayers(level.id);
-    if (!L.act2Mid) {
-      L.act2Mid = buildAct2MidLayer(level.id);
-    }
-    const zoneBlend = getZoneBlend(camX, w, level);
+    const { midSplitPx, nearSplitPx, bossCutX } = getStageSplitPx(level);
+    const midSplitScreenX = Math.round(midSplitPx - camX * 0.11);
     ctx.save();
     ctx.imageSmoothingEnabled = false;
 
     blitTiledLayer(ctx, L.sky, camX * 0.02);
-    if (zoneBlend > 0.01 && ACT2_SKY_GLAZE[level.id]) {
-      ctx.globalAlpha = zoneBlend;
-      ctx.fillStyle = ACT2_SKY_GLAZE[level.id];
-      ctx.fillRect(0, 0, w, GROUND_Y);
-      ctx.globalAlpha = 1;
-    }
     if (L.cloudsFar) blitTiledLayer(ctx, L.cloudsFar, camX * 0.022 + t * 2.4);
     if (L.cloudsNear) blitTiledLayer(ctx, L.cloudsNear, camX * 0.044 + t * 6.2);
     blitTiledLayer(ctx, L.far, camX * 0.05);
-    if (zoneBlend < 0.99) {
-      ctx.globalAlpha = 1 - zoneBlend;
-      blitTiledLayer(ctx, L.mid, camX * 0.11);
-    }
-    if (zoneBlend > 0.01 && L.act2Mid) {
-      ctx.globalAlpha = zoneBlend;
-      blitTiledLayer(ctx, L.act2Mid, camX * 0.11);
-    }
-    ctx.globalAlpha = 1;
 
-    // Stage II: 8-bit rising chimney & burning-roof smoke plumes (0.11x behind near walls)
-    if (level.id === 2) {
+    // Spatial 0.11x scroll: Part A midground scrolls off left as Part B midground scrolls in (zero alpha fade)
+    blitSpatialTransitionLayer(ctx, L.mid, L.act2Mid, camX, 0.11, midSplitPx, w);
+
+    // Stage II: 8-bit rising chimney & burning-roof smoke plumes (only on Part A burning cottages)
+    if (level.id === 2 && midSplitScreenX > -90) {
       const smokeScroll = mod(Math.round(camX * 0.11), LAYER_W);
       for (let tileOff = -smokeScroll; tileOff < w + LAYER_W; tileOff += LAYER_W) {
         for (let si = 0; si < STAGE2_SMOKE_SOURCES.length; si++) {
           const src = STAGE2_SMOKE_SOURCES[si];
           const baseX = tileOff + src.x;
-          if (baseX < -90 || baseX > w + 90) continue;
+          if (baseX < -90 || baseX > w + 90 || baseX >= midSplitScreenX - 18) continue;
 
           // Subtle stepped pixel roof fire tongues on blazing cottages
           if (src.flameX !== undefined) {
             const fx = tileOff + src.flameX;
-            const ff = Math.floor(t * 9 + si * 3) % 3;
-            ctx.fillStyle = '#ea580c';
-            ctx.fillRect(fx - 8, src.flameY - 8 - ff * 2, 16, 10 + ff * 2);
-            ctx.fillStyle = '#fb923c';
-            ctx.fillRect(fx - 5, src.flameY - 12 - ff * 2, 10, 9);
-            ctx.fillStyle = '#fde047';
-            ctx.fillRect(fx - 2 + (ff % 2), src.flameY - 9 - ff, 4, 5);
+            if (fx < midSplitScreenX - 12) {
+              const ff = Math.floor(t * 9 + si * 3) % 3;
+              ctx.fillStyle = '#ea580c';
+              ctx.fillRect(fx - 8, src.flameY - 8 - ff * 2, 16, 10 + ff * 2);
+              ctx.fillStyle = '#fb923c';
+              ctx.fillRect(fx - 5, src.flameY - 12 - ff * 2, 10, 9);
+              ctx.fillStyle = '#fde047';
+              ctx.fillRect(fx - 2 + (ff % 2), src.flameY - 9 - ff, 4, 5);
+            }
           }
 
           // Rising diagonal 8-bit smoke puffs drifting up and leftward into night sky
@@ -4921,25 +5844,38 @@ window.PixelBackgrounds = (() => {
       ctx.globalAlpha = 1;
     }
 
-    blitTiledLayer(ctx, L.near, camX * 0.21);
+    // Spatial 0.21x scroll: Part A near layer scrolls off left as Part B near layer scrolls in
+    blitSpatialTransitionLayer(ctx, L.near, L.act2Near, camX, 0.21, nearSplitPx, w, (c, sx) => drawStageNearSeamCap(c, sx, level.id));
 
-    // Sparse, non-repetitive 8-bit torches/lanterns mounted cleanly with their iron posts/brackets
+    // Sparse, non-repetitive 8-bit torches/lanterns mounted cleanly in Part A & Part B spaces
     if (level.id === 2) {
-      drawTiledTorchAnchors(ctx, w, camX, 0.21, STAGE2_TORCH_ANCHORS, t, 'cresset', 2, drawStage2TorchPost);
+      drawSpatialTorchAnchors(ctx, w, camX, 0.21, STAGE2_TORCH_ANCHORS, STAGE2B_TORCH_ANCHORS, nearSplitPx, bossCutX, t, 'cresset', 'brazier', 2, drawStage2TorchPost);
+    } else if (level.id === 3) {
+      drawSpatialTorchAnchors(ctx, w, camX, 0.21, null, STAGE3B_TORCH_ANCHORS, nearSplitPx, bossCutX, t, 'bonesconce', 'bonesconce', 3);
     } else if (level.id === 4) {
-      drawTiledTorchAnchors(ctx, w, camX, 0.21, STAGE4_TORCH_ANCHORS, t, 'lantern', 4, drawStage4LampPost);
+      drawSpatialTorchAnchors(ctx, w, camX, 0.21, STAGE4_TORCH_ANCHORS, STAGE4B_TORCH_ANCHORS, nearSplitPx, bossCutX, t, 'lantern', 'lantern', 4, drawStage4LampPost);
     } else if (level.id === 5) {
-      drawTiledTorchAnchors(ctx, w, camX, 0.21, STAGE5_TORCH_ANCHORS, t, 'cresset', 5, drawStage5TorchBracket);
+      drawSpatialTorchAnchors(ctx, w, camX, 0.21, STAGE5_TORCH_ANCHORS, STAGE5B_TORCH_ANCHORS, nearSplitPx, bossCutX, t, 'cresset', 'cresset', 5, drawStage5TorchBracket, drawStage5TorchBracket);
     } else if (level.id === 6) {
-      drawTiledTorchAnchors(ctx, w, camX, 0.21, STAGE6_TORCH_ANCHORS, t, 'lantern', 4);
+      drawSpatialTorchAnchors(ctx, w, camX, 0.21, STAGE6_TORCH_ANCHORS, STAGE6B_TORCH_ANCHORS, nearSplitPx, bossCutX, t, 'lantern', 'lantern', 4);
     } else if (level.id === 7) {
-      drawTiledTorchAnchors(ctx, w, camX, 0.21, STAGE7_TORCH_ANCHORS, t, 'bonesconce', 6);
+      drawSpatialTorchAnchors(ctx, w, camX, 0.21, STAGE7_TORCH_ANCHORS, STAGE7B_TORCH_ANCHORS, nearSplitPx, bossCutX, t, 'bonesconce', 'bonesconce', 6);
     }
 
     // Stage IV occasional lightning flash
     if (level.id === 4 && Math.sin(t * 1.7) > 0.96) {
       ctx.fillStyle = 'rgba(224, 242, 254, 0.22)';
       ctx.fillRect(0, 0, w, GROUND_Y);
+    }
+
+    // Part A -> Part B Threshold Gatehouse / Archway (world-anchored 1.0x at checkpointX)
+    if (L.thresholdGate) {
+      drawThresholdLandmark(ctx, w, camX, level, t, L.thresholdGate);
+    }
+
+    // Part C Boss Arena Landmark & Courtyard (world-anchored 1.0x at bossArenaX - 220)
+    if (L.bossArena) {
+      drawBossArenaLandmark(ctx, w, camX, level, t, L.bossArena);
     }
 
     blitTiledLayer(ctx, L.ground, camX, GROUND_Y);
