@@ -4166,7 +4166,7 @@ window.PixelBackgrounds = (() => {
 
   /** Render sparse, muted floor & platform vegetation with natural overhanging sprigs. */
   function drawStageFlora(ctx, w, camX, level, platforms, pits) {
-    const id = level.id || 1;
+    const id = level.isTraining ? 1 : (level.id || 1);
     const pal = FLORA_PALETTES[id] || FLORA_PALETTES[1];
     const bridges = level.bridges || [];
     const maxLen = level.stageLength || 5200;
@@ -4243,7 +4243,7 @@ window.PixelBackgrounds = (() => {
     const tileW = 1440;
     const tileH = 34;
     const { c, ctx } = makeCanvas(tileW, tileH);
-    const id = level.id || 1;
+    const id = level.isTraining ? 1 : (level.id || 1);
     // Deep muted environment-matched shadows with subtle dusk contour
     const palettes = {
       1: { shadow: '#03060d', soft: '#070e1b' },
@@ -4409,7 +4409,138 @@ window.PixelBackgrounds = (() => {
     c2.fillRect(Math.round(px) - 6, Math.round(py) + 4, 7, 3);
   }
 
+  let TRAINING_LAYER_CACHE = null;
+
+  function getTrainingLayers() {
+    if (TRAINING_LAYER_CACHE) return TRAINING_LAYER_CACHE;
+    const base = GROUND_Y;
+
+    // 0.11x Cheviot Blackwood Trail Midground: pre-baked 16-bit pixel trees + ruined stone boundary peel tower
+    const { c: trailMid, ctx: mCtx } = makeCanvas(LAYER_W, H);
+    const peelPal = { mortar: '#040812', dark: '#091221', mid: '#0e1b30', light: '#162945', rim: '#27436b', mossDark: '#053b2c' };
+    drawAshlarWall16(mCtx, 518, base - 134, 62, 134, peelPal, 23, 10);
+    drawAshlarWall16(mCtx, 514, base - 148, 20, 14, peelPal, 27, 8);
+    drawAshlarWall16(mCtx, 562, base - 144, 18, 10, peelPal, 29, 8);
+    // Warm narrow arrow-slit lantern glow inside ruined border watchtower
+    mCtx.fillStyle = '#03060c';
+    mCtx.fillRect(545, base - 98, 8, 22);
+    mCtx.fillStyle = '#78350f';
+    mCtx.fillRect(547, base - 94, 4, 12);
+    mCtx.fillStyle = '#d97706';
+    mCtx.fillRect(548, base - 92, 2, 7);
+
+    const drawTrailTrees = (ox) => {
+      draw16BitTree(mCtx, 74 + ox, base, { scale: 1.04, variant: 0, shade: 0, thick: true, leafAlpha: 1 });
+      draw16BitTree(mCtx, 188 + ox, base, { scale: 0.90, variant: 3, shade: 1, thick: false, leafAlpha: 1 });
+      draw16BitTree(mCtx, 312 + ox, base, { scale: 1.12, variant: 1, shade: 2, thick: true, leafAlpha: 1 });
+      draw16BitTree(mCtx, 434 + ox, base, { scale: 0.96, variant: 2, shade: 3, thick: false, leafAlpha: 1 });
+      draw16BitTree(mCtx, 650 + ox, base, { scale: 1.08, variant: 0, shade: 1, thick: true, leafAlpha: 1 });
+      draw16BitTree(mCtx, 760 + ox, base, { scale: 0.92, variant: 3, shade: 2, thick: false, leafAlpha: 1 });
+    };
+    drawTrailTrees(0);
+    drawTrailTrees(-LAYER_W);
+    drawTrailTrees(LAYER_W);
+
+    // 0.21x Low Mossy Borderland Ashlar Boundary Wall, Wayside Shrine Crosses & Boulders
+    const { c: trailNear, ctx: nCtx } = makeCanvas(LAYER_W, H);
+    const wallPal = { mortar: '#03070f', dark: '#070f1d', mid: '#0d1a2e', light: '#142642', rim: '#244069', mossDark: '#053b2c' };
+    drawAshlarWall16(nCtx, 0, base - 34, 240, 34, wallPal, 41, 9);
+    drawAshlarWall16(nCtx, 310, base - 30, 290, 30, wallPal, 53, 9);
+    drawAshlarWall16(nCtx, 660, base - 36, 140, 36, wallPal, 67, 9);
+    [236, 302, 594, 654].forEach((px) => {
+      drawAshlarWall16(nCtx, px, base - 52, 16, 52, wallPal, px, 8);
+      nCtx.fillStyle = '#2d5080';
+      nCtx.fillRect(px - 2, base - 55, 20, 3);
+    });
+    // Wayside weathered cross markers along the Blackwood Trail
+    [138, 456, 738].forEach((cx) => {
+      nCtx.fillStyle = '#070c17';
+      nCtx.fillRect(cx - 4, base - 64, 8, 30);
+      nCtx.fillRect(cx - 12, base - 56, 24, 6);
+      nCtx.fillStyle = '#2b1b12';
+      nCtx.fillRect(cx - 3, base - 63, 6, 29);
+      nCtx.fillRect(cx - 11, base - 55, 22, 4);
+      nCtx.fillStyle = '#4f3221';
+      nCtx.fillRect(cx - 3, base - 63, 2, 28);
+      nCtx.fillRect(cx - 11, base - 55, 22, 1);
+    });
+    // Trail brazier iron stands matching Stage I Part A
+    const brazierAnchors = [
+      { x: 102, seed: 3 },
+      { x: 386, seed: 7 },
+      { x: 696, seed: 11 }
+    ];
+    for (const b of brazierAnchors) {
+      drawStage1CressetStand(nCtx, b.x, base);
+    }
+
+    TRAINING_LAYER_CACHE = { trailMid, trailNear, brazierAnchors };
+    return TRAINING_LAYER_CACHE;
+  }
+
+  function drawTrainingBackground(ctx, w, h, camX, level, t, platformsOverride, pitsOverride) {
+    const S1 = getStage1Layers();
+    const TL = getTrainingLayers();
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+
+    blitTiledLayer(ctx, S1.sky, camX * 0.02);
+    blitTiledLayer(ctx, S1.cloudsFar, camX * 0.022 + t * 2.4);
+    blitTiledLayer(ctx, S1.cloudsNear, camX * 0.044 + t * 6.2);
+    blitTiledLayer(ctx, S1.hills, camX * 0.05);
+    if (S1.backForest) blitTiledLayer(ctx, S1.backForest, camX * 0.07);
+
+    // Subtle cool night horizon mist matching Stage I Part A
+    ctx.globalAlpha = 0.22;
+    ctx.fillStyle = '#143242';
+    ctx.fillRect(0, GROUND_Y - 120, w, 120);
+    ctx.globalAlpha = 1;
+
+    blitTiledLayer(ctx, TL.trailMid, camX * 0.11);
+    blitTiledLayer(ctx, TL.trailNear, camX * 0.21);
+
+    // Live 16-bit flickering trail braziers aligned with trailNear pedestals
+    const scroll021 = Math.round(camX * 0.21);
+    const firstTile = Math.floor(scroll021 / LAYER_W);
+    const startX = -(scroll021 - firstTile * LAYER_W);
+    for (let tileIdx = firstTile; startX + (tileIdx - firstTile) * LAYER_W < w + 80; tileIdx++) {
+      const tsx = startX + (tileIdx - firstTile) * LAYER_W;
+      for (const anc of TL.brazierAnchors) {
+        const ax = tsx + anc.x;
+        if (ax < -28 || ax > w + 28) continue;
+        draw16BitBrazier(ctx, ax, GROUND_Y - 56, t, anc.seed + tileIdx * 13, 'warm');
+      }
+    }
+
+    // Subtle depth glaze separating background parallax from 1.0x gameplay plane
+    ctx.fillStyle = 'rgba(3, 7, 16, 0.24)';
+    ctx.fillRect(0, 0, w, GROUND_Y);
+
+    // Stage I 16-bit Flagstones & Mossy Ledge Platforms (preserving exact hitboxes)
+    blitTiledLayer(ctx, S1.ground, camX, GROUND_Y);
+    const pits = pitsOverride || level.pits || [];
+    drawStagePits(ctx, w, h, camX, pits, 1, level.bridges || []);
+    drawStageBridges(ctx, w, h, camX, { ...level, id: 1 }, t);
+
+    const platforms = platformsOverride || level.platforms || [];
+    for (const plat of platforms) {
+      const sx = Math.round(plat.x - camX);
+      if (sx + plat.w < -20 || sx > w + 20) continue;
+      if (!S1.platCache.has(plat.w)) {
+        S1.platCache.set(plat.w, buildPlatformTile(plat.w, 1));
+      }
+      ctx.drawImage(S1.platCache.get(plat.w), sx, Math.round(plat.y));
+    }
+
+    drawStageFlora(ctx, w, camX, level, platforms, pits);
+    ctx.restore();
+  }
+
   function drawStageBackground(ctx, w, h, camX, level, t, platformsOverride, pitsOverride) {
+    if (level.isTraining) {
+      drawTrainingBackground(ctx, w, h, camX, level, t, platformsOverride, pitsOverride);
+      return;
+    }
     if (level.id === 1) {
       drawStage1Background(ctx, w, h, camX, level, t, platformsOverride, pitsOverride);
       return;
@@ -4528,7 +4659,7 @@ window.PixelBackgrounds = (() => {
   }
 
   function drawStageForeground(ctx, w, h, camX, level, t) {
-    if (level.id === 1) {
+    if (level.id === 1 || level.isTraining) {
       drawStage1Foreground(ctx, w, h, camX, level, t);
       return;
     }

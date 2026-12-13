@@ -1559,9 +1559,9 @@ window.TRAINING_LEVEL = {
   checkpointX: 90,
   bossArenaX: 3650,
   palette: {
-    skyBottom: '#144439',
-    groundFill: '#0b1914',
-    accentColor: '#69f0ae'
+    skyBottom: '#0c1f35',
+    groundFill: '#0b101b',
+    accentColor: '#67e8f9'
   },
   enemies: [
     {

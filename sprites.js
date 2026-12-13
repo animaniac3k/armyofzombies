@@ -221,9 +221,9 @@ window.SpriteRenderer = (() => {
     if (_northGateBack && _northGateRightFront) {
       return { back: _northGateBack, front: _northGateRightFront };
     }
-    // 48x64 minimalist 8-bit stone gatehouse (2x => 96x128 world px, matching background architecture)
-    const GW = 48;
-    const GH = 64;
+    // 96x128 native 16-bit ashlar stone gatehouse matching Stage I Borderland Kirk & Mausoleum stonework
+    const GW = 96;
+    const GH = 128;
     const mk = () => {
       const c = document.createElement('canvas');
       c.width = GW;
@@ -240,65 +240,99 @@ window.SpriteRenderer = (() => {
       };
     };
 
-    // Back layer: symmetrical mossy Blackwood gatehouse & pure black archway (rendered BEHIND hero)
+    const paintStoneWall = (h, x, y, w, hPx, seed = 1) => {
+      const rows = Math.ceil(hPx / 10);
+      h.rect(x, y, w, hPx, '#040812');
+      for (let r = 0; r < rows; r++) {
+        const sy = y + r * 10;
+        const sh = Math.min(9, y + hPx - sy);
+        const off = (r % 2) * 9;
+        for (let lx = -off; lx < w; lx += 18) {
+          const sx = Math.max(x, x + lx);
+          const sw = Math.min(x + w, x + lx + 17) - sx;
+          if (sw <= 1 || sh <= 1) continue;
+          const t = ((r * 7 + lx + seed) & 7);
+          h.rect(sx, sy, sw, sh, t >= 6 ? '#1e3357' : t >= 2 ? '#122038' : '#0b1424');
+          h.rect(sx, sy, sw, 1, '#355587');
+          h.rect(sx, sy + sh - 1, sw, 1, '#040812');
+        }
+      }
+    };
+
+    // Back layer: symmetrical 16-bit ashlar gatehouse & pointed gothic portal (rendered BEHIND hero)
     const b = mk();
-    // Symmetrical stepped outer silhouette around center x = 24
-    b.rect(4, 2, 8, 8, '#040a09');
-    b.rect(20, 2, 8, 8, '#040a09');
-    b.rect(36, 2, 8, 8, '#040a09');
-    b.rect(4, 8, 40, 52, '#040a09');
-    b.rect(2, 57, 44, 7, '#040a09');
+    // Stepped merlon silhouette outline
+    [8, 40, 72].forEach((mx) => b.rect(mx - 1, 4, 18, 16, '#040812'));
+    b.rect(8, 16, 80, 102, '#040812');
+    b.rect(4, 114, 88, 14, '#040812');
 
-    // Symmetrical 8-bit battlements & mossy forest-slate coping
-    [5, 21, 37].forEach((mx) => {
-      b.rect(mx, 3, 6, 5, '#1d3630');
-      b.rect(mx, 3, 6, 1, '#31594f');
+    // Main stone gatehouse & battlements
+    paintStoneWall(b, 10, 18, 76, 98, 5);
+    [9, 41, 73].forEach((mx, idx) => {
+      paintStoneWall(b, mx, 6, 14, 13, 17 + idx);
+      b.rect(mx - 1, 5, 16, 3, '#355587');
+      b.rect(mx, 5, 14, 1, '#5b87c4');
     });
-    b.rect(5, 8, 38, 4, '#24423b');
-    b.rect(5, 8, 38, 1, '#366358');
+    // Beveled stone cornice & plinth
+    b.rect(8, 16, 80, 5, '#1e3357');
+    b.rect(8, 16, 80, 2, '#4770ab');
+    b.rect(6, 114, 84, 11, '#122038');
+    b.rect(6, 114, 84, 3, '#2d4c7a');
+    b.rect(6, 114, 84, 1, '#547cb8');
 
-    // Symmetrical Blackwood forest-slate stonework matching Stage 3 environment lighting
-    b.rect(6, 12, 36, 46, '#142622');
-    b.rect(6, 12, 2, 46, '#234039');
-    b.rect(40, 12, 2, 46, '#0d1a17');
-    [22, 34, 46].forEach((by) => b.rect(6, by, 36, 1, '#0b1614'));
-    // Subtle symmetrical moss tufts on battlements & lower plinth
-    b.rect(6, 11, 4, 2, '#15803d');
-    b.rect(38, 11, 4, 2, '#15803d');
-    b.rect(4, 57, 5, 2, '#14532d');
-    b.rect(39, 57, 5, 2, '#14532d');
+    // Hanging emerald moss tufts matching Stage I brickwork
+    [12, 76].forEach((mx) => {
+      b.rect(mx, 21, 8, 3, '#059669');
+      b.rect(mx + 2, 24, 4, 2, '#10b981');
+    });
+    b.rect(8, 112, 10, 3, '#047857');
+    b.rect(78, 112, 10, 3, '#047857');
 
-    // Symmetrical ground plinth
-    b.rect(3, 58, 42, 5, '#101f1b');
-    b.rect(3, 58, 42, 1, '#294a42');
+    // Pointed Gothic portal arch centered at x = 48 (w = 36, rows from y = 38..124)
+    b.rect(30, 52, 36, 72, '#020408');
+    for (let ay = 0; ay < 16; ay++) {
+      const half = Math.max(2, Math.round(18 * Math.pow(ay / 16, 0.72)));
+      b.rect(48 - half, 36 + ay, half * 2, 2, '#020408');
+      b.rect(48 - half - 2, 36 + ay, 2, 2, '#2d4c7a');
+      b.rect(48 + half, 36 + ay, 2, 2, '#122038');
+    }
+    b.rect(28, 52, 2, 64, '#2d4c7a');
+    b.rect(66, 52, 2, 64, '#0f1c30');
+    // Raised wrought-iron portcullis spikes peeking beneath keystone
+    [34, 40, 46, 52, 58, 62].forEach((px) => {
+      b.rect(px, 46, 2, 10, '#1e293b');
+      b.rect(px, 55, 2, 2, '#64748b');
+    });
+    // Silver cross relief sigil set into keystone above arch
+    b.rect(46, 23, 4, 11, '#94a3b8');
+    b.rect(47, 23, 2, 10, '#ffffff');
+    b.rect(42, 27, 12, 3, '#e2e8f0');
+    b.rect(47, 27, 2, 2, '#ffffff');
+    // Iron brazier sconce brackets (left & right pier)
+    [18, 74].forEach((bx) => {
+      b.rect(bx, 68, 5, 8, '#0f172a');
+      b.rect(bx - 2, 66, 9, 3, '#334155');
+      b.rect(bx - 1, 66, 7, 1, '#64748b');
+    });
 
-    // Pure black arched entrance (symmetrical x = 15..33, centered at 24)
-    b.rect(15, 25, 18, 36, '#020305');
-    b.rect(17, 21, 14, 4, '#020305');
-    b.rect(20, 19, 8, 2, '#020305');
-    b.rect(15, 25, 1, 35, '#25423b');
-    b.rect(32, 25, 1, 35, '#25423b');
-
-    // Symmetrical cross sigil above keystone
-    b.rect(23, 12, 2, 5, '#a3e635');
-    b.rect(21, 14, 6, 1, '#a3e635');
-
-    // Front layer: ONLY the right pier (x >= 33) so hero enters smoothly inside the black doorway
+    // Front layer: right stone pier (x >= 66) so hero passes behind the pier into the black arch
     const f = mk();
-    f.rect(36, 2, 8, 7, '#040a09');
-    f.rect(33, 8, 11, 52, '#040a09');
-    f.rect(33, 57, 13, 7, '#040a09');
-    f.rect(37, 3, 6, 5, '#1d3630');
-    f.rect(37, 3, 6, 1, '#31594f');
-    f.rect(34, 8, 9, 4, '#24423b');
-    f.rect(34, 8, 9, 1, '#366358');
-    f.rect(34, 12, 8, 46, '#142622');
-    f.rect(40, 12, 2, 46, '#0d1a17');
-    [22, 34, 46].forEach((by) => f.rect(34, by, 8, 1, '#0b1614'));
-    f.rect(33, 25, 1, 34, '#25423b');
-    f.rect(38, 11, 4, 2, '#15803d');
-    f.rect(33, 58, 12, 5, '#101f1b');
-    f.rect(33, 58, 12, 1, '#294a42');
+    f.rect(71, 4, 18, 16, '#040812');
+    f.rect(66, 16, 22, 102, '#040812');
+    f.rect(66, 114, 26, 14, '#040812');
+    paintStoneWall(f, 67, 18, 19, 98, 11);
+    paintStoneWall(f, 73, 6, 14, 13, 19);
+    f.rect(72, 5, 16, 3, '#355587');
+    f.rect(73, 5, 14, 1, '#5b87c4');
+    f.rect(66, 16, 22, 5, '#1e3357');
+    f.rect(66, 16, 22, 2, '#4770ab');
+    f.rect(66, 52, 2, 64, '#0f1c30');
+    f.rect(76, 21, 8, 3, '#059669');
+    f.rect(66, 114, 24, 11, '#122038');
+    f.rect(66, 114, 24, 3, '#2d4c7a');
+    f.rect(74, 68, 5, 8, '#0f172a');
+    f.rect(72, 66, 9, 3, '#334155');
+    f.rect(73, 66, 7, 1, '#64748b');
 
     _northGateBack = b.c;
     _northGateRightFront = f.c;
@@ -344,7 +378,7 @@ window.SpriteRenderer = (() => {
 
   function drawNorthGate(ctx, x, t = 0, layer = 'full') {
     const { back, front } = getNorthGateSprites();
-    const scale = 2;
+    const scale = 1;
     const drawW = back.width * scale;   // 96px
     const drawH = back.height * scale;  // 128px
     const left = Math.round(x - drawW / 2);
