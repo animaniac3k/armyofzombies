@@ -56,9 +56,9 @@ window.PixelBackgrounds = (() => {
       const h = hash2(mx, seed);
       if (h > 0.42) {
         const len = 4 + Math.floor(h * 6);
-        ctx.fillStyle = '#065f46';
+        ctx.fillStyle = '#164239';
         ctx.fillRect(mx, y, len, 3);
-        ctx.fillStyle = '#10b981';
+        ctx.fillStyle = '#28695a';
         ctx.fillRect(mx + 1, y - 1, Math.max(2, len - 2), 2);
       }
     }
@@ -268,127 +268,681 @@ window.PixelBackgrounds = (() => {
   }
 
   // ==========================================================================
-  // LAYER 1 (0.05x): Smooth Nocturnal Sky, HD Cratered Moon & Soft Clouds
+  // 16-BIT CONSOLE PIXEL ART PRIMITIVES (STAGE I OVERHAUL)
+  // ==========================================================================
+  const BAYER_4X4 = [
+    [0, 8, 2, 10],
+    [12, 4, 14, 6],
+    [3, 11, 1, 9],
+    [15, 7, 13, 5]
+  ];
+  const DITHER_PAT_CACHE = new Map();
+
+  function getDitherPattern(ctx, colA, colB, level) {
+    const lv = Math.max(0, Math.min(16, level | 0));
+    const key = `${colA}|${colB}|${lv}`;
+    if (!DITHER_PAT_CACHE.has(key)) {
+      const { c, ctx: pctx } = makeCanvas(4, 4);
+      pctx.fillStyle = colA;
+      pctx.fillRect(0, 0, 4, 4);
+      pctx.fillStyle = colB;
+      for (let py = 0; py < 4; py++) {
+        for (let px = 0; px < 4; px++) {
+          if (BAYER_4X4[py][px] < lv) pctx.fillRect(px, py, 1, 1);
+        }
+      }
+      DITHER_PAT_CACHE.set(key, c);
+    }
+    return ctx.createPattern(DITHER_PAT_CACHE.get(key), 'repeat');
+  }
+
+  /** Draw a Bayer-dithered horizontal gradient band for 16-bit skies & mist. */
+  function fillDitherBand16(ctx, x, y, w, h, cols, stepPx = 1) {
+    const n = cols.length - 1;
+    if (n <= 0) {
+      ctx.fillStyle = cols[0];
+      ctx.fillRect(x, y, w, h);
+      return;
+    }
+    for (let row = 0; row < h; row += stepPx) {
+      const t = row / Math.max(1, h - 1);
+      const seg = Math.min(n - 1, Math.floor(t * n));
+      const local = t * n - seg;
+      const lv = Math.round(local * 16);
+      if (lv <= 0) {
+        ctx.fillStyle = cols[seg];
+      } else if (lv >= 16) {
+        ctx.fillStyle = cols[seg + 1];
+      } else {
+        ctx.fillStyle = getDitherPattern(ctx, cols[seg], cols[seg + 1], lv);
+      }
+      ctx.fillRect(x, y + row, w, Math.min(stepPx, h - row));
+    }
+  }
+
+  /** 16-bit staggered ashlar stone masonry with soft misty-slate bevels, subtle cracks & muted moss. */
+  function drawAshlarWall16(ctx, x, y, w, h, pal, seed = 1, rowH = 10) {
+    const rx = Math.round(x);
+    const ry = Math.round(y);
+    const rw = Math.round(w);
+    const rh = Math.round(h);
+    if (rw <= 0 || rh <= 0) return;
+
+    ctx.fillStyle = pal.mortar || '#151f30';
+    ctx.fillRect(rx, ry, rw, rh);
+
+    const rows = Math.ceil(rh / rowH);
+    for (let r = 0; r < rows; r++) {
+      const by = ry + r * rowH;
+      const bh = Math.min(rowH - 1, ry + rh - by);
+      if (bh <= 1) continue;
+      let bx = rx - ((r % 2) * 10);
+      let colIdx = 0;
+      while (bx < rx + rw) {
+        const bwRaw = 16 + Math.floor(hash2(r * 17 + colIdx, seed) * 12);
+        const startX = Math.max(rx, bx);
+        const endX = Math.min(rx + rw, bx + bwRaw - 1);
+        const bw = endX - startX;
+        if (bw >= 3) {
+          const tone = hash2(colIdx * 13 + r, seed + 29);
+          const bodyCol = tone < 0.28 ? pal.dark : tone > 0.72 ? pal.light : pal.mid;
+          ctx.fillStyle = bodyCol;
+          ctx.fillRect(startX, by, bw, bh);
+
+          // Softened, broken top ambient bevel (avoids harsh high-contrast grid lines)
+          if (tone > 0.38) {
+            ctx.fillStyle = tone > 0.62 ? (pal.rim || pal.light) : pal.light;
+            ctx.fillRect(startX, by, Math.max(2, bw - 3), 1);
+          }
+
+          // Subtle bottom course shadow
+          ctx.fillStyle = pal.dark;
+          ctx.fillRect(startX, by + bh - 1, bw, 1);
+
+          // Subtle pixel weathering / stone pit / muted moss
+          if (tone > 0.84 && bw >= 8 && bh >= 5) {
+            ctx.fillStyle = pal.mortar || '#151f30';
+            ctx.fillRect(startX + 3, by + 2, 1, 2);
+            ctx.fillRect(startX + 4, by + 3, 2, 1);
+          } else if (tone < 0.16 && bw >= 6 && bh >= 5) {
+            ctx.fillStyle = pal.mossDark || '#164239';
+            ctx.fillRect(startX + 2, by + 1, Math.min(4, bw - 3), 2);
+          }
+        }
+        bx += bwRaw;
+        colIdx++;
+      }
+    }
+    if (pal.rim) {
+      ctx.fillStyle = pal.rim;
+      ctx.fillRect(rx, ry, rw, 1);
+    }
+  }
+
+  /** 16-bit dry-stone fieldstone dyke with fitted irregular cobbles & muted moss cushions. */
+  function drawFieldstoneWall16(ctx, x, y, w, h, pal, seed = 1) {
+    const rx = Math.round(x);
+    const ry = Math.round(y);
+    const rw = Math.round(w);
+    const rh = Math.round(h);
+    ctx.fillStyle = pal.mortar || '#141d2e';
+    ctx.fillRect(rx, ry + 2, rw, rh - 2);
+
+    const rowH = 9;
+    const rows = Math.ceil((rh - 2) / rowH);
+    for (let r = 0; r < rows; r++) {
+      let cx = rx + ((r % 2) * 6);
+      const cy = ry + 3 + r * rowH;
+      let idx = 0;
+      while (cx < rx + rw - 4) {
+        const sw = 10 + Math.floor(hash2(idx + r * 13, seed) * 9);
+        const sh = Math.min(rowH - 1, ry + rh - cy);
+        const sx = cx;
+        const maxW = Math.min(sw - 1, rx + rw - sx);
+        if (maxW >= 5 && sh >= 4) {
+          const hVal = hash2(idx * 7 + r, seed + 41);
+          const body = hVal < 0.3 ? pal.dark : hVal > 0.7 ? pal.light : pal.mid;
+          ctx.fillStyle = body;
+          ctx.fillRect(sx + 1, cy, maxW - 2, sh);
+          ctx.fillRect(sx, cy + 1, maxW, Math.max(1, sh - 2));
+          // Softened top bevel highlight
+          if (hVal > 0.35) {
+            ctx.fillStyle = hVal > 0.58 ? pal.rim : pal.light;
+            ctx.fillRect(sx + 1, cy, Math.max(2, maxW - 3), 1);
+          }
+          // Bottom shadow
+          ctx.fillStyle = pal.dark;
+          ctx.fillRect(sx + 1, cy + sh - 1, maxW - 2, 1);
+        }
+        cx += sw;
+        idx++;
+      }
+    }
+
+    // Irregular draped moss cushions along top cap
+    for (let mx = rx + 2; mx < rx + rw - 6; mx += 7) {
+      const m = hash2(mx, seed + 77);
+      if (m > 0.34) {
+        const mw = 6 + Math.floor(m * 8);
+        ctx.fillStyle = pal.mossDark || '#164239';
+        ctx.fillRect(mx, ry + 1, mw, 4);
+        ctx.fillStyle = pal.mossMid || '#1f5448';
+        ctx.fillRect(mx + 1, ry, mw - 2, 3);
+        ctx.fillStyle = pal.mossLight || '#28695a';
+        ctx.fillRect(mx + 2, ry, Math.max(2, mw - 5), 1);
+      }
+    }
+  }
+
+  /** 16-bit scalloped/coursed slate or timber shingle roof. */
+  function drawShingledRoof16(ctx, xL, xR, yBase, yPeak, xPeakL, xPeakR, pal, seed = 5) {
+    ctx.fillStyle = pal.base;
+    ctx.beginPath();
+    ctx.moveTo(xL, yBase);
+    ctx.lineTo(xPeakL, yPeak);
+    ctx.lineTo(xPeakR, yPeak);
+    ctx.lineTo(xR, yBase);
+    ctx.closePath();
+    ctx.fill();
+
+    const height = Math.max(1, yBase - yPeak);
+    const courseH = 6;
+    for (let dy = 3; dy < height; dy += courseH) {
+      const t = dy / height;
+      const rowY = Math.round(yPeak + dy);
+      const lx = Math.round(xPeakL + (xL - xPeakL) * t);
+      const rx = Math.round(xPeakR + (xR - xPeakR) * t);
+      // Horizontal shingle course shadow
+      ctx.fillStyle = pal.dark;
+      ctx.fillRect(lx, rowY, Math.max(1, rx - lx), 1);
+      // Individual shingle tabs & moonlight highlights
+      let idx = 0;
+      for (let sx = lx + ((dy % 12 === 3) ? 0 : 4); sx < rx - 3; sx += 8) {
+        const sh = hash2(sx + dy, seed);
+        if (sh > 0.55) {
+          ctx.fillStyle = pal.light;
+          ctx.fillRect(sx, rowY - 3, 5, 2);
+        } else if (sh < 0.25) {
+          ctx.fillStyle = pal.moss || '#065f46';
+          ctx.fillRect(sx, rowY - 2, 4, 2);
+        }
+        ctx.fillStyle = pal.dark;
+        ctx.fillRect(sx + 6, rowY - 4, 1, 4);
+        idx++;
+      }
+    }
+    // Left sunlit roof slope rim & ridge cap
+    ctx.strokeStyle = pal.rim;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(xL, yBase);
+    ctx.lineTo(xPeakL, yPeak);
+    ctx.stroke();
+    ctx.fillStyle = pal.rim;
+    ctx.fillRect(Math.round(xPeakL), Math.round(yPeak) - 1, Math.max(2, Math.round(xPeakR - xPeakL)), 3);
+  }
+
+  const TREE_16BIT_PALS = [
+    { barkDark: '#04080f', barkMid: '#0a1421', barkHi: '#16273d', leafDeep: '#030910', leafDark: '#06141f', leafMid: '#0b222d', leafLight: '#12333e', leafRim: '#1f4950' },
+    { barkDark: '#03080c', barkMid: '#09161e', barkHi: '#132a33', leafDeep: '#03090d', leafDark: '#06161c', leafMid: '#0b272a', leafLight: '#103937', leafRim: '#1e524a' },
+    { barkDark: '#040810', barkMid: '#0b1424', barkHi: '#172642', leafDeep: '#030812', leafDark: '#071224', leafMid: '#0f1f38', leafLight: '#162d4f', leafRim: '#274670' },
+    { barkDark: '#03070b', barkMid: '#08111a', barkHi: '#11202c', leafDeep: '#02070c', leafDark: '#051017', leafMid: '#091d24', leafLight: '#0e2b31', leafRim: '#1b4346' }
+  ];
+
+  const _treeSpriteCache = new Map();
+
+  function getBaked16BitTree(variant, shade, thick) {
+    const v = ((variant % 4) + 4) % 4;
+    const s = ((shade % TREE_16BIT_PALS.length) + TREE_16BIT_PALS.length) % TREE_16BIT_PALS.length;
+    const key = `${v}_${s}_${thick ? 1 : 0}`;
+    if (_treeSpriteCache.has(key)) return _treeSpriteCache.get(key);
+
+    const pal = TREE_16BIT_PALS[s];
+    const W = 200;
+    const H = 236;
+    const ax = 100;
+    const ay = 228;
+    const { c, ctx } = makeCanvas(W, H);
+    const trunkH = [108, 128, 104, 92][v];
+    const tw = thick ? 22 : 16;
+
+    // 1. Pixel-art gnarled trunk, spreading roots & bough forks
+    const fillBarkCol = (bx, by, bw, bh, col) => {
+      ctx.fillStyle = col;
+      ctx.fillRect(Math.round(bx), Math.round(by), Math.round(bw), Math.round(bh));
+    };
+    const rootSpread = thick ? 1.15 : 0.95;
+    for (let ry = 0; ry <= trunkH; ry++) {
+      const t = ry / trunkH;
+      const flare = ry < 22 ? Math.pow(1 - ry / 22, 1.8) * (tw * 0.72 * rootSpread) : 0;
+      const crownFlare = ry > trunkH - 18 ? ((ry - (trunkH - 18)) / 18) * 5 : 0;
+      const sway = Math.round(Math.sin(t * Math.PI * 1.4 + v * 1.3) * (v === 2 ? 3.5 : 2));
+      const halfW = Math.max(4, Math.round(tw * (0.48 - t * 0.14) + flare + crownFlare));
+      const yPos = ay - ry;
+      fillBarkCol(ax + sway - halfW, yPos, halfW * 2, 1, pal.barkDark);
+      // Interior midtone & right/left furrowed ridges (moonlit toward upper-right)
+      const midW = Math.max(2, Math.round(halfW * 1.1));
+      fillBarkCol(ax + sway - Math.round(halfW * 0.35), yPos, midW, 1, pal.barkMid);
+      if ((ry + v * 3) % 7 < 5 && halfW >= 6) {
+        fillBarkCol(ax + sway + Math.max(1, halfW - 4), yPos, 2, 1, pal.barkHi);
+      }
+      if ((ry + v * 5) % 9 < 3 && halfW >= 7) {
+        fillBarkCol(ax + sway - Math.round(halfW * 0.65), yPos, 2, 1, pal.barkDark);
+      }
+    }
+    // Root tendrils gripping soil
+    fillBarkCol(ax - Math.round(tw * 0.95), ay - 3, 6, 4, pal.barkDark);
+    fillBarkCol(ax + Math.round(tw * 0.55), ay - 4, 7, 5, pal.barkDark);
+    fillBarkCol(ax - Math.round(tw * 0.5), ay - 6, 3, 4, pal.barkHi);
+    fillBarkCol(ax + Math.round(tw * 0.35), ay - 5, 3, 3, pal.barkMid);
+    // Knot hollow on trunk
+    fillBarkCol(ax - 2, ay - Math.round(trunkH * 0.52), 4, 7, pal.barkDark);
+    fillBarkCol(ax + 1, ay - Math.round(trunkH * 0.52) + 1, 1, 5, pal.barkHi);
+
+    // Gnarled primary boughs branching into sub-crowns
+    const drawBarkLimb = (x0, y0, x1, y1, w0, w1) => {
+      const steps = Math.max(8, Math.ceil(Math.hypot(x1 - x0, y1 - y0)));
+      for (let i = 0; i <= steps; i++) {
+        const p = i / steps;
+        const lx = Math.round(x0 + (x1 - x0) * p);
+        const ly = Math.round(y0 + (y1 - y0) * p + Math.sin(p * Math.PI) * -4);
+        const lw = Math.max(2, Math.round(w0 + (w1 - w0) * p));
+        fillBarkCol(lx - Math.floor(lw / 2), ly - Math.floor(lw / 2), lw, lw, pal.barkDark);
+        if (lw >= 4 && i % 2 === 0) {
+          fillBarkCol(lx, ly - Math.floor(lw / 2), Math.max(1, lw - 2), 1, pal.barkHi);
+        }
+      }
+    };
+    drawBarkLimb(ax - 2, ay - trunkH + 16, ax - 30, ay - trunkH - 10, thick ? 7 : 5, 2);
+    drawBarkLimb(ax + 2, ay - trunkH + 14, ax + 32, ay - trunkH - 12, thick ? 7 : 5, 2);
+    drawBarkLimb(ax, ay - trunkH + 10, ax + (v % 2 === 0 ? -6 : 6), ay - trunkH - 26, thick ? 6 : 4, 2);
+
+    // 2. Authentic 16-bit Pixel-Cluster Foliage (clustered boughs + serrated leaf edge + 2x2 Bayer dithering, ZERO emboss rim)
+    // Coordinates relative to (ax, ay); sub-crowns carry depth layer (0 = back/deep pocket, 1 = mid mass, 2 = upper moonlit tuft)
+    const crownBoughs = [
+      // v=0 Broad gnarled oak
+      [
+        [-34, -104, 24, 20, 0], [34, -102, 24, 20, 0], [0, -110, 30, 24, 0],
+        [-22, -132, 24, 21, 1], [24, -128, 25, 21, 1], [0, -146, 26, 20, 2],
+        [-36, -118, 17, 15, 1], [38, -115, 18, 16, 2], [-10, -126, 22, 18, 1]
+      ],
+      // v=1 Tall layered graveyard elm
+      [
+        [-32, -98, 22, 18, 0], [32, -96, 22, 18, 0], [0, -114, 28, 22, 0],
+        [-24, -130, 22, 19, 1], [24, -128, 22, 19, 1],
+        [-14, -152, 21, 18, 1], [16, -150, 20, 18, 2], [0, -166, 22, 18, 2]
+      ],
+      // v=2 Wide spreading kirk yew
+      [
+        [-42, -98, 24, 19, 0], [42, -96, 24, 19, 0], [0, -108, 32, 24, 0],
+        [-24, -128, 23, 19, 1], [26, -126, 24, 20, 2], [0, -140, 26, 20, 2],
+        [-44, -112, 16, 14, 1], [44, -110, 16, 14, 2]
+      ],
+      // v=3 Slender churchyard thorn/cypress
+      [
+        [-22, -90, 18, 16, 0], [22, -88, 18, 16, 0], [0, -106, 24, 22, 0],
+        [-14, -124, 18, 17, 1], [16, -122, 18, 17, 2], [0, -140, 18, 16, 2]
+      ]
+    ][v];
+
+    // Precompute bounding box in canvas coords & draw pixel-by-pixel organic foliage
+    let minX = W, minY = H, maxX = 0, maxY = 0;
+    for (const [bx, by, rx, ry] of crownBoughs) {
+      minX = Math.min(minX, Math.floor(ax + bx - rx - 8));
+      maxX = Math.max(maxX, Math.ceil(ax + bx + rx + 8));
+      minY = Math.min(minY, Math.floor(ay + by - ry - 8));
+      maxY = Math.max(maxY, Math.ceil(ay + by + ry + 8));
+    }
+    minX = Math.max(0, minX); maxX = Math.min(W - 1, maxX);
+    minY = Math.max(0, minY); maxY = Math.min(H - 1, maxY);
+
+    const BAYER2 = [[0, 2], [3, 1]];
+    const leafColors = [pal.leafDeep, pal.leafDark, pal.leafMid, pal.leafLight, pal.leafRim];
+
+    // Quantize to crisp 2x2px pixel-art clusters + 1px leaf-edge breakup for true 16-bit SNES foliage texture
+    for (let py = minY; py <= maxY; py++) {
+      for (let px = minX; px <= maxX; px++) {
+        const lx = px - ax;
+        const ly = py - ay;
+
+        // Quantized leaf cluster grid coordinate creates distinct leafy pixel tufts
+        const gx = Math.floor((px + v * 3) / 3);
+        const gy = Math.floor((py + v * 5) / 3);
+        const clumpNoise = hash2(gx + s * 17, gy + v * 29);
+        const fineNoise = hash2(px * 0.7 + v * 11, py * 0.7 + s * 13);
+
+        let inside = false;
+        let bestDepth = -1;
+        let bestLocalLit = -1;
+        let edgeDist = 0;
+
+        for (let i = 0; i < crownBoughs.length; i++) {
+          const [bx, by, rx, ry, tier] = crownBoughs[i];
+          const dx = lx - bx;
+          const dy = ly - by;
+          // Serrated organic leaf-tuft edge perturbation instead of smooth vector arc!
+          const ang = Math.atan2(dy, dx);
+          const notch = (Math.sin(ang * 7 + i * 2.1) * 0.08 + Math.cos(ang * 11 - i * 1.4) * 0.06 + (clumpNoise - 0.5) * 0.19);
+          const normDist = Math.hypot(dx / (rx * (1 + notch)), dy / (ry * (1 + notch * 0.85)));
+
+          if (normDist <= 1.0) {
+            inside = true;
+            // Upper-right directional moonlight within each sub-bough clump (never concentric rings!)
+            const directional = (dx / rx) * 0.24 - (dy / ry) * 0.56;
+            const clumpLift = (clumpNoise - 0.35) * 0.42;
+            const creviceDrop = normDist > 0.78 ? -0.34 : 0;
+            const localLit = tier * 0.26 + directional + clumpLift + creviceDrop + (1 - normDist) * 0.22;
+            if (tier > bestDepth || (tier === bestDepth && localLit > bestLocalLit)) {
+              bestDepth = tier;
+              bestLocalLit = localLit;
+            }
+            edgeDist = Math.max(edgeDist, 1.0 - normDist);
+          }
+        }
+
+        if (!inside) continue;
+
+        // Break outer 1-2px margin into irregular pixel leaves (eliminates smooth paper cutout edge)
+        if (edgeDist < 0.09 && fineNoise < 0.46) continue;
+
+        // Global canopy lighting + interior bough-crevice pockets
+        const bayer = (BAYER2[py & 1][px & 1] - 1.5) * 0.09;
+        const val = bestLocalLit + bayer;
+
+        let toneIdx = 0;
+        if (edgeDist < 0.14 && bestDepth < 2) {
+          // Dark underside/edge leaf shadow (never bright emboss rim!)
+          toneIdx = fineNoise > 0.72 && val > 0.25 ? 1 : 0;
+        } else if (val > 0.96 && bestDepth === 2 && clumpNoise > 0.58) {
+          // Sparse moonlit leaf-tip pixels ONLY on upper-right top boughs
+          toneIdx = 4;
+        } else if (val > 0.68) {
+          toneIdx = 3;
+        } else if (val > 0.36) {
+          toneIdx = 2;
+        } else if (val > 0.10) {
+          toneIdx = 1;
+        } else {
+          toneIdx = 0;
+        }
+
+        ctx.fillStyle = leafColors[toneIdx];
+        ctx.fillRect(px, py, 1, 1);
+      }
+    }
+
+    const baked = { canvas: c, ax, ay };
+    _treeSpriteCache.set(key, baked);
+    return baked;
+  }
+
+  /** Draw a pre-baked 16-bit SNES pixel-art tree with gnarled roots, dithered leaf tufts & natural depth. */
+  function draw16BitTree(ctx, tx, base, { scale = 1, variant = 0, shade = 0, thick = false, leafAlpha = 1 } = {}) {
+    const baked = getBaked16BitTree(variant, shade, thick);
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.globalAlpha *= leafAlpha;
+    const dw = Math.round(baked.canvas.width * scale);
+    const dh = Math.round(baked.canvas.height * scale);
+    const dx = Math.round(tx - baked.ax * scale);
+    const dy = Math.round(base - baked.ay * scale);
+    ctx.drawImage(baked.canvas, dx, dy, dw, dh);
+    ctx.restore();
+  }
+
+  /** Draw a live 16-bit ornate flaming iron brazier pedestal (Design 3 Part A) or emerald crypt brazier (Part C). */
+  function draw16BitBrazier(ctx, x, y, t, seed = 1, style = 'warm') {
+    const px = Math.round(x);
+    const py = Math.round(y);
+    const isEmerald = style === 'emerald';
+    const f = Math.floor(t * (8.2 + (seed % 4) * 0.9) + seed * 1.7) % 4;
+    const sw = f === 1 ? -1 : f === 3 ? 1 : 0;
+
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+
+    // Warm or spectral emerald atmospheric glow halo
+    const wave = Math.sin(t * 6.2 + seed * 2.1) * 0.5 + Math.cos(t * 9.8 + seed) * 0.5;
+    const glowR = (isEmerald ? 34 : 38) + wave * 3;
+    ctx.globalAlpha = 0.28 + wave * 0.04;
+    ctx.drawImage(getTorchGlowSprite(isEmerald), px - glowR, py - 14 - glowR, glowR * 2, glowR * 2);
+    ctx.globalAlpha = 1;
+
+    if (!isEmerald) {
+      // Ornate wrought-iron tripod / stone-plinth brazier stand (Design 3 Part A)
+      ctx.fillStyle = '#0c1524';
+      ctx.fillRect(px - 8, py + 48, 16, 8);
+      ctx.fillStyle = '#243a59';
+      ctx.fillRect(px - 8, py + 48, 16, 2);
+      ctx.fillStyle = '#080e18';
+      ctx.fillRect(px - 2, py + 4, 4, 44);
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(px - 1, py + 5, 1, 42);
+      // Tripod scroll legs
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(px - 6, py + 38, 3, 10);
+      ctx.fillRect(px + 3, py + 38, 3, 10);
+      // Forged iron fire-basket bowl
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(px - 9, py - 2, 18, 5);
+      ctx.fillRect(px - 7, py + 3, 14, 4);
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(px - 9, py - 2, 18, 2);
+      ctx.fillRect(px - 6, py + 1, 12, 1);
+    }
+
+    // Multi-layered 16-bit animated flame tongues
+    const cols = isEmerald
+      ? ['#047857', '#10b981', '#5eead4', '#ecfdf5']
+      : ['#b91c1c', '#f97316', '#fde047', '#fef9c3'];
+
+    // Outer flame silhouette
+    ctx.fillStyle = cols[0];
+    ctx.fillRect(px - 7, py - 9, 14, 7);
+    ctx.fillRect(px - 5 + sw, py - 15 - (f & 1), 10, 7);
+    ctx.fillRect(px - 2 + sw, py - 20 - (f % 2), 5, 6);
+    // Mid bright flame
+    ctx.fillStyle = cols[1];
+    ctx.fillRect(px - 5, py - 8, 10, 6);
+    ctx.fillRect(px - 3 + sw, py - 14 - (f & 1), 7, 7);
+    ctx.fillRect(px - 1 + sw, py - 18, 3, 5);
+    // Inner hot core
+    ctx.fillStyle = cols[2];
+    ctx.fillRect(px - 3, py - 7, 6, 5);
+    ctx.fillRect(px - 2 + sw, py - 11, 4, 5);
+    // White-hot kernel
+    ctx.fillStyle = cols[3];
+    ctx.fillRect(px - 1, py - 6, 3, 3);
+    // Rising spark pixel
+    const sparkY = py - 22 - ((f * 3 + seed) % 9);
+    const sparkX = px + ((f + seed) % 3) - 1;
+    ctx.fillStyle = cols[2];
+    ctx.fillRect(sparkX, sparkY, 2, 2);
+
+    ctx.restore();
+  }
+
+  // ==========================================================================
+  // LAYER 1 (0.02x): 16-Bit Dithered Nocturnal Sky, Stars & Cratered Moon
   // ==========================================================================
   function buildLayer1Sky() {
     const { c, ctx } = makeCanvas(LAYER_W, LAYER_H);
 
-    // Smooth 24-step midnight sky gradient
-    const skyGrad = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
-    skyGrad.addColorStop(0, '#040812');
-    skyGrad.addColorStop(0.5, '#0b1629');
-    skyGrad.addColorStop(1, '#162b4a');
-    ctx.fillStyle = skyGrad;
-    ctx.fillRect(0, 0, LAYER_W, LAYER_H);
+    // Darker 16-bit Bayer-dithered nocturnal sky ramp so foreground pops
+    fillDitherBand16(ctx, 0, 0, LAYER_W, GROUND_Y, ['#02040a', '#040914', '#071121', '#0b1b30', '#102540'], 2);
+    ctx.fillStyle = '#102540';
+    ctx.fillRect(0, GROUND_Y, LAYER_W, LAYER_H - GROUND_Y);
 
-    // Subtle crisp distant pixel stars
-    for (let i = 0; i < 55; i++) {
+    // Crisp twinkling 16-bit starfield
+    for (let i = 0; i < 68; i++) {
       const sx = Math.floor(hash2(i, 1) * LAYER_W);
-      const sy = Math.floor(hash2(i, 2) * 230);
+      const sy = Math.floor(hash2(i, 2) * 235);
       const b = hash2(i, 3);
-      ctx.fillStyle = b > 0.85 ? '#bae6fd' : b > 0.5 ? '#94a3b8' : '#475569';
-      ctx.fillRect(sx, sy, b > 0.88 ? 2 : 1, b > 0.88 ? 2 : 1);
-      if (b > 0.92) {
-        ctx.fillStyle = 'rgba(186, 230, 253, 0.5)';
-        ctx.fillRect(sx - 2, sy, 6, 1);
-        ctx.fillRect(sx, sy - 2, 1, 6);
+      ctx.fillStyle = b > 0.86 ? '#e0f2fe' : b > 0.55 ? '#94a3b8' : '#475569';
+      ctx.fillRect(sx, sy, b > 0.9 ? 2 : 1, b > 0.9 ? 2 : 1);
+      if (b > 0.91) {
+        ctx.fillStyle = 'rgba(186, 230, 253, 0.55)';
+        ctx.fillRect(sx - 3, sy, 7, 1);
+        ctx.fillRect(sx, sy - 3, 1, 7);
       }
     }
 
-    // HD 76px Full Moon with Soft Atmospheric Glow & Lunar Maria
+    // Detailed 16-bit Full Moon with Dithered Halo & Cratered Lunar Maria
     const mx = 590;
     const my = 96;
-    const halo = ctx.createRadialGradient(mx, my, 32, mx, my, 125);
-    halo.addColorStop(0, 'rgba(125, 211, 252, 0.35)');
-    halo.addColorStop(0.45, 'rgba(56, 189, 248, 0.12)');
+    const halo = ctx.createRadialGradient(mx, my, 34, mx, my, 132);
+    halo.addColorStop(0, 'rgba(186, 230, 253, 0.36)');
+    halo.addColorStop(0.45, 'rgba(56, 189, 248, 0.14)');
     halo.addColorStop(1, 'rgba(11, 22, 41, 0)');
     ctx.fillStyle = halo;
     ctx.beginPath();
-    ctx.arc(mx, my, 125, 0, Math.PI * 2);
+    ctx.arc(mx, my, 132, 0, Math.PI * 2);
     ctx.fill();
 
-    // Moon disc clipped cleanly as pixel-crisp circle
-    ctx.fillStyle = '#e2e8f0';
-    ctx.beginPath();
-    ctx.arc(mx, my, 38, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Moon shading & soft lunar craters
-    ctx.fillStyle = '#f8fafc';
-    ctx.beginPath();
-    ctx.arc(mx - 6, my - 6, 28, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = '#cbd5e1';
+    // Pixel-stepped moon disc
+    const moonR = 38;
+    for (let dy = -moonR; dy <= moonR; dy++) {
+      for (let dx = -moonR; dx <= moonR; dx++) {
+        const d2 = dx * dx + dy * dy;
+        if (d2 > moonR * moonR) continue;
+        const d = Math.sqrt(d2);
+        let col = '#e2e8f0';
+        if (dx < -4 && dy < -4 && d < 30) col = '#f8fafc';
+        else if (d > 33 && dx > 8 && dy > 6) col = '#94a3b8';
+        else if (d > 35) col = '#cbd5e1';
+        ctx.fillStyle = col;
+        ctx.fillRect(mx + dx, my + dy, 1, 1);
+      }
+    }
+    // Lunar Maria & Crater Rims
     [
-      [-12, -8, 10],
-      [14, 10, 8],
-      [-4, 16, 6],
-      [10, -14, 5]
-    ].forEach(([dx, dy, r]) => {
+      [-12, -9, 10, '#cbd5e1', '#94a3b8'],
+      [14, 10, 8, '#cbd5e1', '#94a3b8'],
+      [-5, 16, 6, '#cbd5e1', '#94a3b8'],
+      [11, -13, 5, '#cbd5e1', '#94a3b8'],
+      [-18, 6, 4, '#cbd5e1', '#94a3b8']
+    ].forEach(([dx, dy, r, fill, rim]) => {
+      ctx.fillStyle = rim;
       ctx.beginPath();
-      ctx.arc(mx + dx, my + dy, r, 0, Math.PI * 2);
+      ctx.arc(mx + dx + 1, my + dy + 1, r, 0, Math.PI * 2);
       ctx.fill();
-    });
-
-    // Smooth Cloud Banks with Soft Curved Moonlight Top Rim
-    [
-      { x: 110, y: 78, w: 170, h: 26 },
-      { x: 410, y: 120, w: 200, h: 30 },
-      { x: 690, y: 66, w: 140, h: 24 }
-    ].forEach((cl) => {
-      ctx.fillStyle = 'rgba(125, 211, 252, 0.22)';
+      ctx.fillStyle = fill;
       ctx.beginPath();
-      ctx.ellipse(cl.x, cl.y - 2, cl.w / 2, cl.h / 2, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = 'rgba(10, 19, 36, 0.92)';
-      ctx.beginPath();
-      ctx.ellipse(cl.x, cl.y, cl.w / 2, cl.h / 2, 0, 0, Math.PI * 2);
-      ctx.ellipse(cl.x - 36, cl.y + 4, cl.w / 3, cl.h / 2.2, 0, 0, Math.PI * 2);
-      ctx.ellipse(cl.x + 40, cl.y + 5, cl.w / 3.2, cl.h / 2.3, 0, 0, Math.PI * 2);
+      ctx.arc(mx + dx, my + dy, r * 0.85, 0, Math.PI * 2);
       ctx.fill();
     });
 
     return c;
   }
 
+  /** 16-bit Billowing Storm Cloud Layer with multi-tone shading & moonlit top rims. */
+  function buildStage1CloudLayer(pal, variant = 0) {
+    const { c, ctx: g } = makeCanvas(LAYER_W, LAYER_H);
+    const draw16Cloud = (cx, cy, rx, ry, seed) => {
+      const lobes = [
+        [0, 0, rx, ry],
+        [-rx * 0.56, ry * 0.24, rx * 0.62, ry * 0.72],
+        [rx * 0.54, ry * 0.26, rx * 0.58, ry * 0.68],
+        [-rx * 0.22, -ry * 0.36, rx * 0.52, ry * 0.76],
+        [rx * 0.26, -ry * 0.3, rx * 0.48, ry * 0.66],
+        [-rx * 0.85, ry * 0.36, rx * 0.35, ry * 0.52],
+        [rx * 0.84, ry * 0.38, rx * 0.34, ry * 0.5]
+      ];
+      // Deep cloud belly shadow
+      g.fillStyle = pal.deep;
+      lobes.forEach(([ox, oy, lr, hr]) => {
+        g.beginPath();
+        g.ellipse(Math.round(cx + ox), Math.round(cy + oy + 5), Math.round(lr), Math.round(hr), 0, 0, Math.PI * 2);
+        g.fill();
+      });
+      // Mid cloud body
+      g.fillStyle = pal.mid;
+      lobes.forEach(([ox, oy, lr, hr]) => {
+        g.beginPath();
+        g.ellipse(Math.round(cx + ox), Math.round(cy + oy + 1), Math.round(lr * 0.94), Math.round(hr * 0.88), 0, 0, Math.PI * 2);
+        g.fill();
+      });
+      // Lit upper wisp band
+      g.fillStyle = pal.light;
+      lobes.slice(0, 5).forEach(([ox, oy, lr, hr]) => {
+        g.beginPath();
+        g.ellipse(Math.round(cx + ox - 2), Math.round(cy + oy - hr * 0.22), Math.round(lr * 0.78), Math.round(hr * 0.54), 0, 0, Math.PI * 2);
+        g.fill();
+      });
+      // Crisp moonlit rim edge
+      g.fillStyle = pal.rim;
+      lobes.slice(0, 4).forEach(([ox, oy, lr, hr], idx) => {
+        if ((seed + idx) % 2 === 0 || idx === 0) {
+          g.beginPath();
+          g.ellipse(Math.round(cx + ox - 2), Math.round(cy + oy - hr * 0.44), Math.round(lr * 0.62), Math.round(hr * 0.26), 0, 0, Math.PI * 2);
+          g.fill();
+        }
+      });
+    };
+
+    const clusters = variant === 0
+      ? [
+          [75, 62, 54, 17, 1], [240, 88, 66, 19, 2], [415, 50, 58, 16, 3],
+          [580, 82, 70, 20, 4], [745, 56, 54, 16, 5]
+        ]
+      : [
+          [140, 98, 72, 20, 2], [330, 68, 56, 17, 5], [520, 108, 76, 21, 1],
+          [700, 74, 60, 17, 4]
+        ];
+    clusters.forEach(([cx, cy, rx, ry, seed]) => {
+      draw16Cloud(cx, cy, rx, ry, seed);
+      if (cx - rx - 40 < 40) draw16Cloud(cx + LAYER_W, cy, rx, ry, seed);
+      if (cx + rx + 40 > LAYER_W - 40) draw16Cloud(cx - LAYER_W, cy, rx, ry, seed);
+    });
+    return c;
+  }
+
   // ==========================================================================
-  // LAYER 2 (0.05x hills + 0.08x landmark): Misty Cheviot Hills & St. Cuthbert's Kirk
+  // LAYER 2 (0.05x hills + 0.06x landmark): 16-Bit Cheviot Hills & St. Cuthbert's Kirk
   // ==========================================================================
   function buildLayer2Hills() {
     const { c, ctx } = makeCanvas(LAYER_W, LAYER_H);
 
-    // Smooth Cheviot Hills Silhouette (periodic over LAYER_W=800 so tiles join seamlessly)
-    const cheviotY = (x) => {
+    // Far misty ridge (periodic over LAYER_W=800)
+    const farRidgeY = (x) => {
       const th = (x / LAYER_W) * Math.PI * 2;
-      return 264 - Math.sin(th) * 24 - Math.cos(th * 3) * 10 - Math.sin(th * 2 + 0.8) * 7;
+      return 244 - Math.cos(th + 0.5) * 20 - Math.sin(th * 2) * 10;
     };
-    ctx.fillStyle = '#0c172b';
+    ctx.fillStyle = '#0f2038';
     ctx.beginPath();
     ctx.moveTo(0, GROUND_Y);
-    for (let x = 0; x <= LAYER_W; x += 8) {
-      ctx.lineTo(x, cheviotY(x));
-    }
+    for (let x = 0; x <= LAYER_W; x += 6) ctx.lineTo(x, farRidgeY(x));
     ctx.lineTo(LAYER_W, GROUND_Y);
     ctx.closePath();
     ctx.fill();
 
-    // Subtle ridge highlight
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.2)';
+    // Closer Cheviot Hills Silhouette with dithered valley fog & moonlit rim
+    const cheviotY = (x) => {
+      const th = (x / LAYER_W) * Math.PI * 2;
+      return 268 - Math.sin(th) * 24 - Math.cos(th * 3) * 10 - Math.sin(th * 2 + 0.8) * 7;
+    };
+    ctx.fillStyle = '#0a1526';
+    ctx.beginPath();
+    ctx.moveTo(0, GROUND_Y);
+    for (let x = 0; x <= LAYER_W; x += 6) ctx.lineTo(x, cheviotY(x));
+    ctx.lineTo(LAYER_W, GROUND_Y);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = 'rgba(103, 232, 249, 0.25)';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    for (let x = -8; x <= LAYER_W + 8; x += 8) {
+    for (let x = -8; x <= LAYER_W + 8; x += 6) {
       const y = cheviotY(x);
       if (x === -8) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     }
     ctx.stroke();
 
-    // Faint distant ridge tree clusters & misty parish spire silhouette (far horizon depth)
+    // Distant woodland silhouettes & misty parish spire on horizon
     [136, 468, 682].forEach((tx, idx) => {
       const baseY = cheviotY(tx) + 6;
-      ctx.fillStyle = '#091324';
+      ctx.fillStyle = '#081120';
       ctx.beginPath();
       ctx.arc(tx, baseY - 8, 12 + (idx % 2) * 4, Math.PI, 0);
       ctx.arc(tx + 12, baseY - 6, 10, Math.PI, 0);
@@ -396,108 +950,139 @@ window.PixelBackgrounds = (() => {
     });
     const spireX = 638;
     const spireY = cheviotY(spireX) + 4;
-    ctx.fillStyle = '#0d1a30';
+    ctx.fillStyle = '#0c182d';
     ctx.fillRect(spireX - 8, spireY - 22, 16, 22);
     ctx.beginPath();
     ctx.moveTo(spireX - 6, spireY - 22);
-    ctx.lineTo(spireX, spireY - 46);
+    ctx.lineTo(spireX, spireY - 48);
     ctx.lineTo(spireX + 6, spireY - 22);
     ctx.closePath();
     ctx.fill();
+    ctx.fillStyle = '#334e73';
+    ctx.fillRect(spireX - 1, spireY - 54, 2, 7);
 
-    // Soft Horizon Atmospheric Mist Veil
-    const mist = ctx.createLinearGradient(0, GROUND_Y - 85, 0, GROUND_Y);
-    mist.addColorStop(0, 'rgba(18, 38, 62, 0)');
-    mist.addColorStop(1, 'rgba(24, 54, 74, 0.56)');
-    ctx.fillStyle = mist;
-    ctx.fillRect(0, GROUND_Y - 85, LAYER_W, 85);
+    // Dithered Horizon Atmospheric Mist Veil
+    fillDitherBand16(ctx, 0, GROUND_Y - 78, LAYER_W, 78, ['rgba(18, 38, 62, 0)', 'rgba(20, 48, 68, 0.35)', 'rgba(26, 62, 82, 0.62)'], 2);
 
     return c;
   }
 
-  /** Heroic non-repeating St. Cuthbert's Kirk for Part A (warm amber windows in cool slate mist). */
+  /** 16-Bit Ashlar-Stone St. Cuthbert's Kirk (Part A centerpiece, Design 3). */
   function buildStCuthbertsKirk() {
     const kw = 360;
     const { c, ctx } = makeCanvas(kw, LAYER_H);
     const kx = kw / 2;
     const base = GROUND_Y;
 
-    // Main Stone Nave
-    drawSmoothStonePlane(ctx, kx - 118, base - 118, 236, 118, '#0f1c33', '#091224', '#223b63', 2);
+    const kirkStone = {
+      mortar: '#141d2e',
+      dark: '#172336',
+      mid: '#1d2b42',
+      light: '#253752',
+      rim: '#375075',
+      mossDark: '#164239'
+    };
+    const slateRoof = {
+      base: '#121c2e',
+      dark: '#0d1524',
+      light: '#1d2d47',
+      rim: '#334b70',
+      moss: '#164239'
+    };
 
-    // Pitched Slate Nave Roof
-    ctx.fillStyle = '#152745';
-    ctx.beginPath();
-    ctx.moveTo(kx - 126, base - 118);
-    ctx.lineTo(kx - 64, base - 154);
-    ctx.lineTo(kx + 64, base - 154);
-    ctx.lineTo(kx + 126, base - 118);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = '#2d4b7a';
-    ctx.fillRect(kx - 64, base - 154, 128, 2);
+    // Main Stone Nave with full 16-bit ashlar masonry courses
+    drawAshlarWall16(ctx, kx - 118, base - 118, 236, 118, kirkStone, 2, 9);
 
-    // Flying Buttresses
-    drawSmoothStonePlane(ctx, kx - 134, base - 94, 18, 94, '#11213b', '#0a1426', '#264270', 3);
-    drawSmoothStonePlane(ctx, kx + 116, base - 94, 18, 94, '#11213b', '#0a1426', '#264270', 4);
+    // Pitched Shingled Slate Nave Roof
+    drawShingledRoof16(ctx, kx - 128, kx + 128, base - 118, base - 156, kx - 66, kx + 66, slateRoof, 7);
+    // Molded Stone Eave Cornice
+    ctx.fillStyle = '#131d2e';
+    ctx.fillRect(kx - 124, base - 118, 248, 4);
+    ctx.fillStyle = '#364f75';
+    ctx.fillRect(kx - 124, base - 119, 248, 2);
 
-    // Belfry Tower & Crenellations
-    drawSmoothStonePlane(ctx, kx - 44, base - 220, 88, 104, '#11203b', '#0a1426', '#284575', 5);
-    for (let bx = kx - 44; bx < kx + 44; bx += 16) {
-      ctx.fillStyle = '#192f54';
-      ctx.fillRect(bx, base - 230, 10, 10);
-      ctx.fillStyle = '#67e8f9';
-      ctx.fillRect(bx, base - 230, 10, 2);
+    // Stepped Flying Buttresses with caps
+    [kx - 135, kx + 117].forEach((bx, bi) => {
+      drawAshlarWall16(ctx, bx, base - 94, 18, 94, kirkStone, 3 + bi, 9);
+      ctx.fillStyle = '#263a57';
+      ctx.fillRect(bx - 2, base - 97, 22, 4);
+      ctx.fillStyle = '#3e587d';
+      ctx.fillRect(bx - 2, base - 98, 22, 2);
+    });
+
+    // Belfry Tower & Ashlar Crenellations
+    drawAshlarWall16(ctx, kx - 44, base - 220, 88, 104, kirkStone, 5, 9);
+    // Corner stone quoins on belfry tower
+    for (let qy = base - 218; qy < base - 120; qy += 14) {
+      ctx.fillStyle = '#293e5e';
+      ctx.fillRect(kx - 44, qy, 8, 7);
+      ctx.fillRect(kx + 36, qy, 8, 7);
     }
-    // Belfry Louvers
-    ctx.fillStyle = '#060c18';
-    ctx.fillRect(kx - 28, base - 198, 16, 28);
-    ctx.fillRect(kx + 12, base - 198, 16, 28);
+    for (let bx = kx - 44; bx < kx + 44; bx += 16) {
+      drawAshlarWall16(ctx, bx, base - 231, 11, 11, kirkStone, bx, 6);
+      ctx.fillStyle = '#46648f';
+      ctx.fillRect(bx, base - 231, 11, 1);
+    }
 
-    // Tapered Slate Spire & Iron Cross
-    ctx.fillStyle = '#162948';
+    // Louvered Belfry Windows with stone sills
+    [kx - 28, kx + 12].forEach((lx) => {
+      ctx.fillStyle = '#050a14';
+      ctx.fillRect(lx, base - 199, 16, 29);
+      ctx.fillStyle = '#315382';
+      ctx.fillRect(lx - 2, base - 170, 20, 3);
+      ctx.fillStyle = '#1b3152';
+      for (let sy = base - 195; sy < base - 172; sy += 5) {
+        ctx.fillRect(lx + 2, sy, 12, 2);
+      }
+    });
+
+    // Tapered Shingled Slate Spire & Wrought-Iron Cross
+    drawShingledRoof16(ctx, kx - 36, kx + 36, base - 231, base - 305, kx - 1, kx + 1, slateRoof, 11);
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(kx - 1, base - 328, 2, 24);
+    ctx.fillRect(kx - 7, base - 321, 14, 2);
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(kx - 1, base - 328, 1, 8);
+
+    // Arched Oak Porch Doorway with Voussoir Arch Stones & Iron Straps
+    ctx.fillStyle = '#294670';
     ctx.beginPath();
-    ctx.moveTo(kx - 36, base - 230);
-    ctx.lineTo(kx, base - 304);
-    ctx.lineTo(kx + 36, base - 230);
-    ctx.closePath();
+    ctx.arc(kx, base - 46, 22, Math.PI, 0);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(125, 211, 252, 0.38)';
-    ctx.lineWidth = 2;
+    ctx.fillRect(kx - 22, base - 46, 44, 46);
+    ctx.fillStyle = '#22140c';
     ctx.beginPath();
-    ctx.moveTo(kx - 36, base - 230);
-    ctx.lineTo(kx, base - 304);
-    ctx.stroke();
-
-    ctx.fillStyle = '#94a3b8';
-    ctx.fillRect(kx - 1, base - 326, 2, 24);
-    ctx.fillRect(kx - 7, base - 320, 14, 2);
-
-    // Arched Kirk Porch Doorway (center base)
-    ctx.fillStyle = '#070d1a';
-    ctx.fillRect(kx - 18, base - 46, 36, 46);
-    ctx.beginPath();
-    ctx.arc(kx, base - 46, 18, Math.PI, 0);
+    ctx.arc(kx, base - 46, 17, Math.PI, 0);
     ctx.fill();
-    ctx.fillStyle = '#243c63';
-    ctx.fillRect(kx - 20, base - 46, 2, 46);
-    ctx.fillRect(kx + 18, base - 46, 2, 46);
+    ctx.fillRect(kx - 17, base - 46, 34, 46);
+    // Vertical oak planks & wrought-iron hinges
+    ctx.fillStyle = '#140b06';
+    for (let dx = kx - 12; dx <= kx + 12; dx += 6) ctx.fillRect(dx, base - 60, 1, 60);
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(kx - 16, base - 36, 12, 2);
+    ctx.fillRect(kx - 16, base - 18, 12, 2);
+    ctx.fillRect(kx + 4, base - 36, 12, 2);
+    ctx.fillRect(kx + 4, base - 18, 12, 2);
 
-    // HD 44px STAINED-GLASS ROSE WINDOW (Warm Amber-Gold & Cyan Glow)
+    // HD 16-bit STAINED-GLASS ROSE WINDOW (Warm Amber-Gold & Jewel Glass + Stone Tracery)
     const rx = kx;
     const ry = base - 86;
-    const roseBloom = ctx.createRadialGradient(rx, ry, 6, rx, ry, 44);
-    roseBloom.addColorStop(0, 'rgba(251, 191, 36, 0.48)');
-    roseBloom.addColorStop(0.55, 'rgba(34, 211, 238, 0.24)');
+    const roseBloom = ctx.createRadialGradient(rx, ry, 6, rx, ry, 48);
+    roseBloom.addColorStop(0, 'rgba(251, 191, 36, 0.54)');
+    roseBloom.addColorStop(0.5, 'rgba(249, 115, 22, 0.24)');
     roseBloom.addColorStop(1, 'rgba(34, 211, 238, 0)');
     ctx.fillStyle = roseBloom;
     ctx.beginPath();
-    ctx.arc(rx, ry, 44, 0, Math.PI * 2);
+    ctx.arc(rx, ry, 48, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = '#243e6b';
+    ctx.fillStyle = '#33578a';
     ctx.beginPath();
-    ctx.arc(rx, ry, 23, 0, Math.PI * 2);
+    ctx.arc(rx, ry, 24, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#070e1c';
+    ctx.beginPath();
+    ctx.arc(rx, ry, 21, 0, Math.PI * 2);
     ctx.fill();
 
     const colors = ['#f59e0b', '#fde047', '#0ea5e9', '#e11d48'];
@@ -505,11 +1090,11 @@ window.PixelBackgrounds = (() => {
       ctx.fillStyle = colors[seg % colors.length];
       ctx.beginPath();
       ctx.moveTo(rx, ry);
-      ctx.arc(rx, ry, 20, (seg * Math.PI) / 4 + 0.08, ((seg + 1) * Math.PI) / 4 - 0.08);
+      ctx.arc(rx, ry, 19, (seg * Math.PI) / 4 + 0.09, ((seg + 1) * Math.PI) / 4 - 0.09);
       ctx.closePath();
       ctx.fill();
     }
-    ctx.strokeStyle = '#091121';
+    ctx.strokeStyle = '#070e1c';
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.arc(rx, ry, 10, 0, Math.PI * 2);
@@ -519,336 +1104,398 @@ window.PixelBackgrounds = (() => {
     ctx.arc(rx, ry, 7, 0, Math.PI * 2);
     ctx.fill();
 
-    // Warm Amber-Lit Gothic Lancet Windows (Design 3 warm glow vs cool slate fog)
+    // Warm Amber-Lit Arched Gothic Lancet Windows with Stone Framing & Lead Mullions
     [-86, -54, 42, 74].forEach((off) => {
       const lx = kx + off;
-      const halo = ctx.createRadialGradient(lx + 6, base - 68, 3, lx + 6, base - 68, 24);
-      halo.addColorStop(0, 'rgba(251, 191, 36, 0.34)');
+      const halo = ctx.createRadialGradient(lx + 7, base - 68, 3, lx + 7, base - 68, 28);
+      halo.addColorStop(0, 'rgba(251, 191, 36, 0.42)');
       halo.addColorStop(1, 'rgba(251, 191, 36, 0)');
       ctx.fillStyle = halo;
-      ctx.fillRect(lx - 18, base - 102, 48, 66);
+      ctx.fillRect(lx - 20, base - 104, 54, 70);
 
+      // Stone lancet surround
+      ctx.fillStyle = '#325482';
+      ctx.fillRect(lx - 2, base - 91, 18, 45);
+      ctx.beginPath();
+      ctx.arc(lx + 7, base - 91, 9, Math.PI, 0);
+      ctx.fill();
+
+      // Glowing stained glass panes
       ctx.fillStyle = '#070e1c';
       ctx.fillRect(lx, base - 90, 14, 42);
+      ctx.beginPath();
+      ctx.arc(lx + 7, base - 90, 7, Math.PI, 0);
+      ctx.fill();
+
       ctx.fillStyle = '#d97706';
       ctx.fillRect(lx + 2, base - 88, 10, 38);
+      ctx.beginPath();
+      ctx.arc(lx + 7, base - 88, 5, Math.PI, 0);
+      ctx.fill();
+
       ctx.fillStyle = '#fde047';
-      ctx.fillRect(lx + 4, base - 84, 6, 30);
+      ctx.fillRect(lx + 4, base - 85, 6, 31);
+      ctx.fillStyle = '#fef9c3';
+      ctx.fillRect(lx + 5, base - 80, 4, 16);
+      // Lead lattice mullions
       ctx.fillStyle = '#070e1c';
-      ctx.fillRect(lx + 6, base - 88, 2, 38);
+      ctx.fillRect(lx + 6, base - 93, 2, 43);
+      ctx.fillRect(lx + 1, base - 76, 12, 2);
+      ctx.fillRect(lx + 1, base - 62, 12, 2);
     });
 
-    // Soft slate mist hugging kirk base
-    const baseMist = ctx.createLinearGradient(0, base - 54, 0, base);
-    baseMist.addColorStop(0, 'rgba(22, 45, 68, 0)');
-    baseMist.addColorStop(1, 'rgba(26, 56, 78, 0.58)');
-    ctx.fillStyle = baseMist;
-    ctx.fillRect(0, base - 54, kw, 54);
+    // Soft horizontally-feathered gradient mist hugging kirk base (no edge seams)
+    for (let x = 0; x < kw; x += 2) {
+      const edge = Math.sin((x / kw) * Math.PI);
+      const aTop = 0;
+      const aMid = 0.24 * edge;
+      const aBot = 0.46 * edge;
+      const g = ctx.createLinearGradient(0, base - 52, 0, base);
+      g.addColorStop(0, `rgba(20, 44, 66, ${aTop})`);
+      g.addColorStop(0.55, `rgba(24, 56, 78, ${aMid.toFixed(3)})`);
+      g.addColorStop(1, `rgba(28, 66, 88, ${aBot.toFixed(3)})`);
+      ctx.fillStyle = g;
+      ctx.fillRect(x, base - 52, 2, 52);
+    }
 
     return c;
   }
 
   // ==========================================================================
-  // LAYER 3 (0.11x): Part A Churchyard — Lush Slate Yews & Ruined Abbey Wall
+  // LAYER 3 (0.11x): Part A Churchyard — 16-Bit Yews/Oaks & Ruined Ashlar Abbey Wall
   // ==========================================================================
-  const ROUNDY_TREE_SHADES = [
-    { trunk: '#0a1222', trunkHi: '#1b2e4d', dark: '#0b182e', mid: '#15324e', rim: 'rgba(45, 212, 191, 0.30)' },
-    { trunk: '#08131d', trunkHi: '#173245', dark: '#091d29', mid: '#123a4a', rim: 'rgba(94, 234, 212, 0.26)' },
-    { trunk: '#0b1224', trunkHi: '#1e3054', dark: '#0e1936', mid: '#19305c', rim: 'rgba(125, 211, 252, 0.25)' },
-    { trunk: '#071019', trunkHi: '#142a38', dark: '#081722', mid: '#0f2c3a', rim: 'rgba(45, 212, 191, 0.22)' }
-  ];
-
-  const ROUNDY_CLUSTERS = [
-    {
-      trunkTop: -112,
-      clusters: [[0, -126, 38], [-30, -104, 28], [30, -102, 28], [-18, -142, 24], [20, -138, 24]]
-    },
-    {
-      trunkTop: -134,
-      clusters: [[0, -152, 30], [-24, -130, 24], [24, -128, 24], [-28, -96, 28], [28, -94, 28], [0, -112, 34]]
-    },
-    {
-      trunkTop: -108,
-      clusters: [[0, -116, 40], [-38, -98, 30], [38, -96, 30], [-20, -132, 26], [22, -128, 26]]
-    },
-    {
-      trunkTop: -96,
-      clusters: [[0, -104, 28], [-22, -88, 22], [22, -86, 22], [0, -122, 20]]
-    }
-  ];
-
-  function drawRoundyTree(ctx, tx, base, { scale = 1, variant = 0, shade = 0, thick = false, leafAlpha = 0.88 } = {}) {
-    const pal = ROUNDY_TREE_SHADES[shade % ROUNDY_TREE_SHADES.length];
-    const spec = ROUNDY_CLUSTERS[variant % ROUNDY_CLUSTERS.length];
-    const trunkW = thick ? 24 : 18;
-
-    ctx.save();
-    ctx.translate(tx, base);
-    ctx.scale(scale, scale);
-
-    ctx.fillStyle = pal.trunk;
-    ctx.fillRect(-trunkW / 2, spec.trunkTop, trunkW, -spec.trunkTop);
-    ctx.fillStyle = pal.trunkHi;
-    ctx.fillRect(2, spec.trunkTop, thick ? 7 : 5, -spec.trunkTop);
-
-    ctx.globalAlpha = leafAlpha;
-    spec.clusters.forEach(([dx, dy, r]) => {
-      ctx.fillStyle = pal.dark;
-      ctx.beginPath();
-      ctx.arc(dx, dy, r, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = pal.mid;
-      ctx.beginPath();
-      ctx.arc(dx - 2, dy - 5, r * 0.78, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = pal.rim;
-      ctx.beginPath();
-      ctx.arc(dx, dy - 4, r * 0.88, Math.PI * 1.15, Math.PI * 1.85);
-      ctx.fill();
-    });
-    ctx.restore();
+  function drawRoundyTree(ctx, tx, base, opts = {}) {
+    draw16BitTree(ctx, tx, base, opts);
   }
 
   function buildLayer3AbbeyAndYews() {
     const { c, ctx } = makeCanvas(LAYER_W, LAYER_H);
     const base = GROUND_Y;
 
-    // Part A: Original roundy trees in moderate sizes & lighter slate/teal/indigo shades
-    const drawPartATrees = (ox) => {
-      drawRoundyTree(ctx, 94 + ox, base, { scale: 0.94, variant: 0, shade: 0, thick: false, leafAlpha: 0.88 });
-      drawRoundyTree(ctx, 206 + ox, base, { scale: 0.84, variant: 3, shade: 2, thick: false, leafAlpha: 0.88 });
-      drawRoundyTree(ctx, 534 + ox, base, { scale: 0.92, variant: 2, shade: 1, thick: false, leafAlpha: 0.88 });
-      drawRoundyTree(ctx, 646 + ox, base, { scale: 0.96, variant: 1, shade: 2, thick: false, leafAlpha: 0.88 });
-      drawRoundyTree(ctx, 744 + ox, base, { scale: 0.88, variant: 0, shade: 1, thick: false, leafAlpha: 0.88 });
-    };
-    drawPartATrees(0);
-    drawPartATrees(-LAYER_W);
-    drawPartATrees(LAYER_W);
+    // Flank Ruined Gothic Abbey Wall (drawn offscreen so arch cutouts never punch through layers behind it)
+    const abbeyX = 604;
+    const abbeyPal = { mortar: '#141d2e', dark: '#172336', mid: '#1d2b42', light: '#253752', rim: '#375075', mossDark: '#164239' };
+    const abbeyW = 148;
+    const abbeyH = 142;
+    const { c: abC, ctx: abCtx } = makeCanvas(abbeyW, abbeyH);
+    const abBase = abbeyH;
+    drawAshlarWall16(abCtx, 0, abBase - 118, 140, 118, abbeyPal, 9, 10);
+    drawAshlarWall16(abCtx, 0, abBase - 132, 34, 14, abbeyPal, 11, 8);
+    drawAshlarWall16(abCtx, 66, abBase - 128, 28, 10, abbeyPal, 13, 8);
+    drawAshlarWall16(abCtx, 110, abBase - 134, 30, 16, abbeyPal, 15, 8);
 
-    // Center: Ruined Gothic Abbey Wall (smooth slate masonry — no mausoleum in Part A)
-    drawSmoothStonePlane(ctx, 272, base - 160, 172, 160, '#101d34', '#091122', '#223b63', 9);
-    // Crumbled battlements
-    ctx.fillStyle = '#101d34';
-    ctx.fillRect(272, base - 174, 38, 14);
-    ctx.fillRect(360, base - 170, 32, 10);
-    ctx.fillRect(412, base - 178, 32, 18);
+    // Cutout pointed gothic arch openings (scoped to offscreen abbey wall canvas)
+    abCtx.save();
+    abCtx.globalCompositeOperation = 'destination-out';
+    [24, 84].forEach((ax) => {
+      abCtx.fillRect(ax, abBase - 82, 28, 56);
+      abCtx.beginPath();
+      abCtx.moveTo(ax, abBase - 82);
+      abCtx.lineTo(ax + 14, abBase - 102);
+      abCtx.lineTo(ax + 28, abBase - 82);
+      abCtx.closePath();
+      abCtx.fill();
+    });
+    abCtx.restore();
+    ctx.drawImage(abC, abbeyX, base - abbeyH);
 
-    // Cutout pointed gothic arch openings
-    ctx.save();
-    ctx.globalCompositeOperation = 'destination-out';
-    [304, 376].forEach((ax) => {
-      ctx.fillRect(ax, base - 114, 34, 80);
+    // Rim highlight inside arch openings & trailing ivy vines
+    [abbeyX + 24, abbeyX + 84].forEach((ax) => {
+      ctx.strokeStyle = '#324a6e';
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(ax, base - 114);
-      ctx.lineTo(ax + 17, base - 138);
-      ctx.lineTo(ax + 34, base - 114);
-      ctx.closePath();
-      ctx.fill();
-    });
-    ctx.restore();
-
-    drawMossTufts(ctx, 272, base - 160, 172, 12);
-    [296, 326, 372, 418].forEach((vx, idx) => {
-      ctx.fillStyle = '#047857';
-      ctx.fillRect(vx, base - 158, 3, 26 + (idx % 2) * 16);
-      ctx.fillStyle = '#10b981';
-      ctx.fillRect(vx + 1, base - 154, 2, 12);
+      ctx.moveTo(ax, base - 26);
+      ctx.lineTo(ax, base - 82);
+      ctx.lineTo(ax + 14, base - 102);
+      ctx.lineTo(ax + 28, base - 82);
+      ctx.lineTo(ax + 28, base - 26);
+      ctx.stroke();
     });
 
-    // Subtle Slate-Teal Churchyard Mist Veil separating Layer 3 from Near Layer
-    const veil = ctx.createLinearGradient(0, base - 135, 0, base);
-    veil.addColorStop(0, 'rgba(18, 40, 62, 0)');
-    veil.addColorStop(1, 'rgba(22, 52, 74, 0.48)');
-    ctx.fillStyle = veil;
-    ctx.fillRect(0, base - 135, LAYER_W, 135);
+    drawMossTufts(ctx, abbeyX, base - 118, 140, 12);
+    [abbeyX + 18, abbeyX + 52, abbeyX + 82, abbeyX + 118].forEach((vx, idx) => {
+      ctx.fillStyle = '#164239';
+      ctx.fillRect(vx, base - 116, 4, 24 + (idx % 2) * 14);
+      ctx.fillStyle = '#28695a';
+      ctx.fillRect(vx + 1, base - 112, 2, 12);
+    });
 
+    fillDitherBand16(ctx, 0, base - 110, LAYER_W, 110, ['rgba(18, 40, 62, 0)', 'rgba(20, 48, 70, 0.32)', 'rgba(24, 58, 78, 0.54)'], 2);
     return c;
   }
 
-  /** Distant continuous roundy forest behind Part B graveyard & Part C mausoleum (0.07x). */
+  /** Distant continuous 16-bit woodland along the valley horizon (0.07x). */
   function buildStage1BackForest() {
     const { c, ctx } = makeCanvas(LAYER_W, LAYER_H);
     const base = GROUND_Y;
 
-    // 1. Far misty woodland skyline (overlapping roundy tree crowns)
-    ctx.fillStyle = '#071421';
-    ctx.fillRect(0, base - 108, LAYER_W, 108);
+    // 1. Far misty woodland ridge (stride 50 divides 800 cleanly so wrap seam is invisible)
+    ctx.fillStyle = '#050e17';
+    ctx.fillRect(0, base - 82, LAYER_W, 82);
     for (const ox of [-LAYER_W, 0, LAYER_W]) {
-      for (let x = 20; x < LAYER_W; x += 48) {
-        const h = 118 + hash2(x, 19) * 44;
-        const r = 28 + hash2(x, 37) * 16;
-        ctx.fillStyle = '#071624';
+      for (let x = 25; x < LAYER_W; x += 50) {
+        const h = 78 + hash2(x, 19) * 30;
+        const r = 22 + hash2(x, 37) * 10;
+        ctx.fillStyle = '#05101a';
         ctx.beginPath();
         ctx.arc(x + ox, base - h, r, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = 'rgba(45, 212, 191, 0.14)';
+        ctx.fillStyle = '#091b29';
+        ctx.beginPath();
+        ctx.arc(x + ox - 3, base - h - 4, r * 0.72, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(34, 150, 140, 0.14)';
         ctx.beginPath();
         ctx.arc(x + ox, base - h - 2, r * 0.88, Math.PI * 1.15, Math.PI * 1.85);
         ctx.fill();
       }
     }
 
-    // 2. Closer darker roundy forest canopy band with slight translucency
-    ctx.save();
-    ctx.globalAlpha = 0.9;
+    // 2. Closer dark gnarled forest canopy
     for (const ox of [-LAYER_W, 0, LAYER_W]) {
-      for (let x = 14; x < LAYER_W; x += 56) {
-        const h = 90 + hash2(x, 61) * 34;
-        const r = 26 + hash2(x, 79) * 14;
-        ctx.fillStyle = '#05101b';
+      for (let x = 0; x < LAYER_W; x += 50) {
+        const h = 58 + hash2(x, 61) * 24;
+        const r = 20 + hash2(x, 79) * 9;
+        ctx.fillStyle = '#040c14';
         ctx.fillRect(x + ox - 5, base - h, 10, h);
         ctx.beginPath();
         ctx.arc(x + ox, base - h, r, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = '#0b1e2e';
+        ctx.fillStyle = '#081724';
         ctx.beginPath();
         ctx.arc(x + ox - 2, base - h - 4, r * 0.72, 0, Math.PI * 2);
         ctx.fill();
       }
     }
-    ctx.restore();
 
-    // Deep forest-floor atmospheric teal mist separating forest from graveyard ridge
-    const mist = ctx.createLinearGradient(0, base - 126, 0, base);
-    mist.addColorStop(0, 'rgba(6, 26, 32, 0)');
-    mist.addColorStop(1, 'rgba(9, 38, 42, 0.72)');
-    ctx.fillStyle = mist;
-    ctx.fillRect(0, base - 126, LAYER_W, 126);
-
+    fillDitherBand16(ctx, 0, base - 96, LAYER_W, 96, ['rgba(5, 20, 26, 0)', 'rgba(7, 28, 34, 0.45)', 'rgba(9, 36, 40, 0.74)'], 2);
     return c;
   }
 
   // ==========================================================================
-  // LAYER 4 (0.21x): Part A Near Churchyard — Dry-Stone Dyke, Lychgate & Small Graves
+  // LAYER 4 (0.21x): Part A Near Churchyard — 16-Bit Dry-Stone Dyke, Lychgate & Graves
   // ==========================================================================
   function buildLayer4Cemetery() {
     const { c, ctx } = makeCanvas(LAYER_W, LAYER_H);
     const base = GROUND_Y;
 
-    // 17th-c weathered dry-stone kirk boundary dyke (left & right segments)
-    const drawDyke = (sx, w) => {
-      ctx.fillStyle = '#101b2e';
-      ctx.fillRect(sx, base - 30, w, 30);
-      for (let dx = sx + 4; dx < sx + w - 12; dx += 20) {
-        ctx.fillStyle = '#1b2e4d';
-        ctx.fillRect(dx, base - 27, 16, 9);
-        ctx.fillStyle = '#162540';
-        ctx.fillRect(dx + 6, base - 15, 16, 9);
-      }
-      drawMossTufts(ctx, sx + 4, base - 30, w - 8, sx + 9);
+    const dykePal = {
+      mortar: '#141d2e',
+      dark: '#182436',
+      mid: '#1e2c42',
+      light: '#263852',
+      rim: '#395278',
+      mossDark: '#164239',
+      mossMid: '#1f5448',
+      mossLight: '#28695a'
     };
-    drawDyke(14, 224);
-    drawDyke(456, 226);
+    drawFieldstoneWall16(ctx, 14, base - 32, 224, 32, dykePal, 9);
+    drawFieldstoneWall16(ctx, 456, base - 32, 226, 32, dykePal, 23);
 
-    // Modest small parish headstones & simple wooden crosses behind/near the dyke
-    const drawSmallParishGrave = (gx, kind, tilt = 0) => {
+    // 16-bit weathered churchyard headstones & grained timber crosses
+    const drawSmallParishGrave16 = (gx, kind, tilt = 0) => {
       ctx.save();
       ctx.translate(gx, base + 1);
       ctx.rotate(tilt);
       if (kind === 0) {
-        // Small rounded granite marker
-        ctx.fillStyle = '#111c30';
+        ctx.fillStyle = '#121b2b';
+        ctx.fillRect(-7, -21, 14, 21);
+        ctx.fillRect(-5, -24, 10, 3);
+        ctx.fillStyle = '#1c2a40';
         ctx.fillRect(-6, -20, 12, 20);
         ctx.fillRect(-4, -23, 8, 3);
-        ctx.fillStyle = '#243a5e';
-        ctx.fillRect(-4, -22, 6, 2);
+        ctx.fillStyle = '#2d4363';
+        ctx.fillRect(-5, -20, 2, 18);
+        ctx.fillRect(-4, -23, 7, 1);
+        ctx.fillStyle = '#131c2c';
+        ctx.fillRect(-3, -15, 6, 1);
+        ctx.fillRect(-2, -11, 5, 1);
       } else if (kind === 1) {
-        // Simple weathered timber churchyard cross
-        ctx.fillStyle = '#2c1a12';
+        ctx.fillStyle = '#1a110c';
+        ctx.fillRect(-3, -25, 6, 25);
+        ctx.fillRect(-8, -19, 16, 4);
+        ctx.fillStyle = '#2e1e15';
         ctx.fillRect(-2, -24, 4, 24);
-        ctx.fillRect(-7, -18, 14, 3);
-        ctx.fillStyle = '#472c1e';
-        ctx.fillRect(-2, -24, 2, 24);
+        ctx.fillRect(-7, -18, 14, 2);
+        ctx.fillStyle = '#40291c';
+        ctx.fillRect(-2, -24, 1, 24);
+        ctx.fillRect(-7, -18, 14, 1);
       } else {
-        // Low moss-topped slab
-        ctx.fillStyle = '#111c30';
+        ctx.fillStyle = '#121b2b';
+        ctx.fillRect(-6, -16, 12, 16);
+        ctx.fillStyle = '#1a273d';
         ctx.fillRect(-5, -15, 10, 15);
-        ctx.fillStyle = '#065f46';
-        ctx.fillRect(-4, -16, 5, 2);
+        ctx.fillStyle = '#2a3f5e';
+        ctx.fillRect(-5, -15, 8, 2);
+        ctx.fillStyle = '#1b4f43';
+        ctx.fillRect(-4, -16, 6, 2);
       }
+      // Grass tuft at grave base
+      ctx.fillStyle = '#164239';
+      ctx.fillRect(-8, -3, 16, 3);
+      ctx.fillStyle = '#28695a';
+      ctx.fillRect(-6, -4, 3, 2);
+      ctx.fillRect(3, -5, 2, 3);
       ctx.restore();
     };
     [
       [48, 0, -0.06], [86, 1, 0.04], [190, 2, -0.08], [248, 1, 0.05],
       [428, 0, -0.04], [506, 1, 0.07], [608, 2, -0.05], [706, 0, 0.06], [762, 1, -0.04]
-    ].forEach(([gx, kind, tilt]) => drawSmallParishGrave(gx, kind, tilt));
+    ].forEach(([gx, kind, tilt]) => drawSmallParishGrave16(gx, kind, tilt));
 
-    // Iconic Gabled Wooden Lychgate with Warm Amber Lantern (Design 3 Part A)
+    // Iconic 16-bit Gabled Timber Lychgate with Shingled Roof, Braced Posts & Warm Lantern (Design 3 Part A)
     const lx = 334;
+    // Stone plinth bases under posts
+    const pierPal = { mortar: '#141d2e', dark: '#182436', mid: '#1f2e45', light: '#273954', rim: '#3b557a', mossDark: '#164239' };
+    drawAshlarWall16(ctx, lx - 40, base - 16, 13, 16, pierPal, 31, 8);
+    drawAshlarWall16(ctx, lx + 27, base - 16, 13, 16, pierPal, 33, 8);
+
+    // Grained oak posts & angled knee braces
+    [lx - 38, lx + 29].forEach((px) => {
+      ctx.fillStyle = '#1c100a';
+      ctx.fillRect(px, base - 92, 9, 76);
+      ctx.fillStyle = '#3d2417';
+      ctx.fillRect(px + 1, base - 92, 6, 76);
+      ctx.fillStyle = '#5c3724';
+      ctx.fillRect(px + 2, base - 90, 2, 74);
+    });
+    // Cross tie-beam & angled braces
     ctx.fillStyle = '#2e1b12';
-    ctx.fillRect(lx - 38, base - 90, 9, 90);
-    ctx.fillRect(lx + 29, base - 90, 9, 90);
-    // Low timber gate doors
-    ctx.fillStyle = '#3d2417';
-    ctx.fillRect(lx - 29, base - 38, 26, 36);
-    ctx.fillRect(lx + 3, base - 38, 26, 36);
-    ctx.fillStyle = '#1f120c';
-    ctx.fillRect(lx - 29, base - 26, 58, 3);
-    // Shingled gabled roof
-    ctx.fillStyle = '#1f120c';
+    ctx.fillRect(lx - 42, base - 94, 84, 7);
+    ctx.fillStyle = '#4f3020';
+    ctx.fillRect(lx - 42, base - 94, 84, 2);
+    ctx.strokeStyle = '#3d2417';
+    ctx.lineWidth = 4;
     ctx.beginPath();
-    ctx.moveTo(lx - 54, base - 90);
-    ctx.lineTo(lx, base - 124);
-    ctx.lineTo(lx + 54, base - 90);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = '#3d2417';
-    ctx.fillRect(lx - 54, base - 92, 108, 3);
-    // Warm amber hanging lantern glow
-    const gateGlow = ctx.createRadialGradient(lx, base - 82, 2, lx, base - 82, 28);
-    gateGlow.addColorStop(0, 'rgba(251, 191, 36, 0.62)');
+    ctx.moveTo(lx - 31, base - 76);
+    ctx.lineTo(lx - 18, base - 90);
+    ctx.moveTo(lx + 31, base - 76);
+    ctx.lineTo(lx + 18, base - 90);
+    ctx.stroke();
+
+    // Open low slatted wooden picket gate doors
+    ctx.fillStyle = '#29170f';
+    ctx.fillRect(lx - 29, base - 38, 25, 36);
+    ctx.fillRect(lx + 4, base - 38, 25, 36);
+    ctx.fillStyle = '#4a2c1c';
+    for (let sx = lx - 27; sx <= lx - 7; sx += 5) ctx.fillRect(sx, base - 37, 3, 35);
+    for (let sx = lx + 6; sx <= lx + 26; sx += 5) ctx.fillRect(sx, base - 37, 3, 35);
+    ctx.fillStyle = '#1f120c';
+    ctx.fillRect(lx - 29, base - 27, 25, 3);
+    ctx.fillRect(lx + 4, base - 27, 25, 3);
+    ctx.fillRect(lx - 29, base - 12, 25, 3);
+    ctx.fillRect(lx + 4, base - 12, 25, 3);
+
+    // Mossy shingled gabled timber roof
+    drawShingledRoof16(
+      ctx,
+      lx - 58,
+      lx + 58,
+      base - 92,
+      base - 128,
+      lx - 2,
+      lx + 2,
+      { base: '#24140d', dark: '#140b07', light: '#472b1c', rim: '#784b32', moss: '#065f46' },
+      19
+    );
+
+    // Warm amber hanging lantern & radial glow
+    const gateGlow = ctx.createRadialGradient(lx, base - 80, 2, lx, base - 80, 34);
+    gateGlow.addColorStop(0, 'rgba(251, 191, 36, 0.72)');
+    gateGlow.addColorStop(0.5, 'rgba(249, 115, 22, 0.28)');
     gateGlow.addColorStop(1, 'rgba(251, 191, 36, 0)');
     ctx.fillStyle = gateGlow;
     ctx.beginPath();
-    ctx.arc(lx, base - 82, 28, 0, Math.PI * 2);
+    ctx.arc(lx, base - 80, 34, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#fbbf24';
-    ctx.fillRect(lx - 4, base - 88, 8, 11);
-    ctx.fillStyle = '#fef08a';
-    ctx.fillRect(lx - 2, base - 86, 4, 7);
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(lx - 1, base - 91, 2, 5);
+    ctx.fillRect(lx - 5, base - 87, 10, 2);
+    ctx.fillRect(lx - 5, base - 76, 10, 2);
+    ctx.fillStyle = '#f97316';
+    ctx.fillRect(lx - 4, base - 85, 8, 9);
+    ctx.fillStyle = '#fde047';
+    ctx.fillRect(lx - 2, base - 84, 4, 7);
+    ctx.fillStyle = '#fef9c3';
+    ctx.fillRect(lx - 1, base - 83, 2, 4);
 
-    // Stone Kirk Gate Piers (subtle framing at outer edges)
+    // Stone Kirk Gate Piers (ashlar masonry + cap + moss)
     [136, 728].forEach((px) => {
-      drawSmoothStonePlane(ctx, px, base - 72, 24, 72, '#132036', '#0b1322', '#263f66', px);
-      ctx.fillStyle = '#263f66';
-      ctx.fillRect(px - 3, base - 76, 30, 4);
-      drawMossTufts(ctx, px, base - 76, 24, px + 3);
+      drawAshlarWall16(ctx, px, base - 74, 24, 74, pierPal, px, 9);
+      ctx.fillStyle = '#335382';
+      ctx.fillRect(px - 3, base - 78, 30, 5);
+      ctx.fillStyle = '#5c89c7';
+      ctx.fillRect(px - 3, base - 79, 30, 2);
+      ctx.fillStyle = '#243d63';
+      ctx.fillRect(px + 6, base - 86, 12, 7);
+      drawMossTufts(ctx, px, base - 79, 24, px + 3);
     });
 
     return c;
   }
 
   // ==========================================================================
-  // LAYER 5 (1.00x): Clean Mossy Flagstone Floor & Muted Under-Crypt Foundation
+  // LAYER 5 (1.00x): 16-Bit Beveled Flagstone Path & Muted Subterranean Strata
   // ==========================================================================
   function buildLayer5GroundTile() {
     const gw = LAYER_W * 2;
     const { c, ctx } = makeCanvas(gw, LAYER_H - GROUND_Y);
     const h = c.height; // 84 px
 
-    // Dark muted subterranean earth (low contrast so HUD & characters read clearly)
-    ctx.fillStyle = '#060a14';
+    // Deep muted subterranean earth & misty-slate mortar base
+    ctx.fillStyle = '#0b111c';
     ctx.fillRect(0, 0, gw, h);
+    fillDitherBand16(ctx, 0, 18, gw, h - 18, ['#0e1624', '#0b111c', '#080c15'], 2);
 
-    // Clean bevelled top stone flagstones (y = 0..16)
-    ctx.fillStyle = '#1e2f4a';
-    ctx.fillRect(0, 0, gw, 16);
-    ctx.fillStyle = '#47658f';
-    ctx.fillRect(0, 0, gw, 3);
-    ctx.fillStyle = '#2d4466';
-    ctx.fillRect(0, 3, gw, 6);
-    // Subtle flagstone joints
-    ctx.fillStyle = '#0b1220';
-    for (let sx = 0; sx < gw; sx += 44) {
-      ctx.fillRect(sx, 0, 2, 16);
+    // 16-bit Softened Beveled Flagstones (y = 0..17) with varied block widths, subtle cracks & muted moss
+    ctx.fillStyle = '#141e2e';
+    ctx.fillRect(0, 0, gw, 18);
+    let sx = 0;
+    let sIdx = 0;
+    while (sx < gw) {
+      const sw = 28 + Math.floor(hash2(sIdx, 91) * 26);
+      const bw = Math.min(sw - 2, gw - sx);
+      if (bw >= 6) {
+        const tone = hash2(sIdx, 43);
+        const body = tone < 0.3 ? '#1c2a3f' : tone > 0.7 ? '#273a55' : '#22324a';
+        ctx.fillStyle = body;
+        ctx.fillRect(sx, 1, bw, 15);
+        // Softened top highlight rim
+        ctx.fillStyle = tone > 0.5 ? '#3e587d' : '#324869';
+        ctx.fillRect(sx, 1, bw, 1);
+        ctx.fillStyle = '#2b3f5e';
+        ctx.fillRect(sx, 2, bw, 3);
+        // Bottom bevel shadow
+        ctx.fillStyle = '#141e2e';
+        ctx.fillRect(sx, 13, bw, 3);
+        // Hairline stone crack
+        if (tone > 0.75 && bw > 14) {
+          ctx.fillStyle = '#121a29';
+          ctx.fillRect(sx + 8, 3, 1, 5);
+          ctx.fillRect(sx + 9, 7, 3, 1);
+        }
+        // Grass & moss tucked into stone seam
+        if (tone < 0.45) {
+          ctx.fillStyle = '#164239';
+          ctx.fillRect(sx - 2, 0, 6, 3);
+          ctx.fillStyle = '#28695a';
+          ctx.fillRect(sx - 1, 0, 3, 2);
+        }
+      }
+      sx += sw;
+      sIdx++;
     }
+    // Second lower muted masonry course (y = 18..28)
+    for (let lx = 14; lx < gw; lx += 38) {
+      ctx.fillStyle = '#131c2b';
+      ctx.fillRect(lx, 18, 35, 9);
+      ctx.fillStyle = '#1d2b42';
+      ctx.fillRect(lx, 18, 35, 2);
+    }
+
     drawMossTufts(ctx, 0, 0, gw, 77);
 
-    // Sparse, irregular buried cemetery relics across 1600px ("less is more")
-    ctx.fillStyle = '#0a101d';
-    ctx.fillRect(0, 18, gw, h - 18);
+    // Sparse muted buried cemetery niches & bones below ground lip
     const spots = [
       { x: 118, kind: 'niche' },
       { x: 472, kind: 'bones' },
@@ -859,31 +1506,33 @@ window.PixelBackgrounds = (() => {
     for (const sp of spots) {
       const nx = sp.x;
       if (sp.kind === 'niche') {
-        ctx.fillStyle = '#05080f';
-        ctx.fillRect(nx, 30, 44, 36);
-        ctx.fillStyle = '#142036';
-        ctx.fillRect(nx - 2, 28, 48, 3);
-        ctx.fillStyle = '#2d3b4e';
-        ctx.fillRect(nx + 10, 48, 9, 9);
-        ctx.fillRect(nx + 25, 49, 8, 8);
-        ctx.fillStyle = '#05080f';
-        ctx.fillRect(nx + 12, 51, 2, 2);
-        ctx.fillRect(nx + 16, 51, 2, 2);
-        ctx.fillRect(nx + 27, 52, 2, 2);
+        ctx.fillStyle = '#04070d';
+        ctx.fillRect(nx, 32, 46, 36);
+        ctx.fillStyle = '#17253d';
+        ctx.fillRect(nx - 2, 29, 50, 4);
+        ctx.fillStyle = '#253959';
+        ctx.fillRect(nx - 2, 29, 50, 1);
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(nx + 10, 50, 9, 9);
+        ctx.fillRect(nx + 25, 51, 8, 8);
+        ctx.fillStyle = '#04070d';
+        ctx.fillRect(nx + 12, 53, 2, 2);
+        ctx.fillRect(nx + 16, 53, 2, 2);
+        ctx.fillRect(nx + 27, 54, 2, 2);
       } else if (sp.kind === 'bones') {
         ctx.fillStyle = '#1e293b';
-        ctx.fillRect(nx, 44, 18, 3);
-        ctx.fillRect(nx + 3, 49, 12, 2);
-        ctx.fillRect(nx + 5, 53, 10, 2);
-        ctx.fillRect(nx + 26, 57, 15, 3);
+        ctx.fillRect(nx, 46, 18, 3);
+        ctx.fillRect(nx + 3, 51, 12, 2);
+        ctx.fillRect(nx + 5, 55, 10, 2);
+        ctx.fillRect(nx + 26, 59, 15, 3);
       } else {
-        ctx.fillStyle = '#243144';
-        ctx.fillRect(nx, 50, 9, 9);
-        ctx.fillStyle = '#05080f';
-        ctx.fillRect(nx + 2, 53, 2, 2);
-        ctx.fillRect(nx + 6, 53, 2, 2);
+        ctx.fillStyle = '#273549';
+        ctx.fillRect(nx, 52, 10, 9);
+        ctx.fillStyle = '#04070d';
+        ctx.fillRect(nx + 2, 55, 2, 2);
+        ctx.fillRect(nx + 6, 55, 2, 2);
         ctx.fillStyle = '#192334';
-        ctx.fillRect(nx + 14, 55, 13, 3);
+        ctx.fillRect(nx + 14, 57, 13, 3);
       }
     }
 
@@ -892,10 +1541,41 @@ window.PixelBackgrounds = (() => {
 
   function buildPlatformTile(widthPx, levelId = 1) {
     const nw = Math.max(48, Math.round(widthPx));
-    const nh = 20;
+    const nh = 22;
     const { c, ctx } = makeCanvas(nw, nh);
+    if (levelId === 1) {
+      // 16-bit carved cemetery stone platform with softened misty-slate slabs, moss cushions & corbels
+      drawAshlarWall16(
+        ctx,
+        0,
+        0,
+        nw,
+        13,
+        { mortar: '#151f30', dark: '#192538', mid: '#1f2e45', light: '#273954', rim: '#3e587d', mossDark: '#164239' },
+        nw + 17,
+        13
+      );
+      drawMossTufts(ctx, 0, 0, nw, 33);
+      // Hanging moss/root tendrils
+      for (let rx = 14; rx < nw - 10; rx += 28) {
+        ctx.fillStyle = '#164239';
+        ctx.fillRect(rx, 12, 3, 5 + (rx % 3));
+      }
+      // Carved stepped stone corbels underneath
+      for (let bx = 10; bx < nw - 14; bx += 34) {
+        ctx.fillStyle = '#141d2e';
+        ctx.fillRect(bx, 13, 14, 6);
+        ctx.fillRect(bx + 3, 19, 8, 3);
+        ctx.fillStyle = '#1f2e45';
+        ctx.fillRect(bx + 1, 13, 11, 4);
+        ctx.fillStyle = '#375075';
+        ctx.fillRect(bx + 1, 13, 11, 1);
+      }
+      return c;
+    }
+
     const themes = {
-      1: { body: '#18263d', top: '#4b6b94', seam: '#09101c', corbel: '#101b2e', moss: true },
+      1: { body: '#1c2a3f', top: '#3e587d', seam: '#141d2e', corbel: '#182438', moss: true },
       2: { body: '#3b1d17', top: '#92400e', seam: '#1c0a06', corbel: '#27120e', plank: true },
       3: { body: '#241c11', top: '#3f6212', seam: '#120e08', corbel: '#16281c', vine: true },
       4: { body: '#1e293b', top: '#64748b', seam: '#0f172a', corbel: '#0f172a', rivet: true },
@@ -933,7 +1613,6 @@ window.PixelBackgrounds = (() => {
       ctx.fillStyle = '#cbd5e1';
       for (let bx = 12; bx < nw - 10; bx += 22) ctx.fillRect(bx, 5, 6, 3);
     }
-    // Corbel / bracket supports underneath
     for (let bx = 10; bx < nw - 14; bx += 32) {
       ctx.fillStyle = th.corbel;
       ctx.fillRect(bx, 12, 12, 5);
@@ -945,7 +1624,6 @@ window.PixelBackgrounds = (() => {
   function buildCloudLayer(shadowCol, baseCol, hiCol, variant = 0) {
     const { c, ctx: g } = makeCanvas(LAYER_W, LAYER_H);
     const drawOrganicCloud = (cx, cy, rx, ry, seed) => {
-      // Billowing pixel-quantized ellipses for organic cloud silhouette (no boxy rects)
       const lobes = [
         [0, 0, rx, ry],
         [-rx * 0.55, ry * 0.22, rx * 0.62, ry * 0.72],
@@ -953,21 +1631,18 @@ window.PixelBackgrounds = (() => {
         [-rx * 0.22, -ry * 0.35, rx * 0.54, ry * 0.76],
         [rx * 0.24, -ry * 0.28, rx * 0.48, ry * 0.68]
       ];
-      // Underside shadow pass
       g.fillStyle = shadowCol;
       lobes.forEach(([ox, oy, lr, hr]) => {
         g.beginPath();
         g.ellipse(Math.round(cx + ox), Math.round(cy + oy + 4), Math.round(lr), Math.round(hr), 0, 0, Math.PI * 2);
         g.fill();
       });
-      // Main cloud body
       g.fillStyle = baseCol;
       lobes.forEach(([ox, oy, lr, hr]) => {
         g.beginPath();
         g.ellipse(Math.round(cx + ox), Math.round(cy + oy), Math.round(lr * 0.94), Math.round(hr * 0.88), 0, 0, Math.PI * 2);
         g.fill();
       });
-      // Moonlit silver/tinted top rim highlight
       g.fillStyle = hiCol;
       lobes.slice(0, 4).forEach(([ox, oy, lr, hr], idx) => {
         if ((seed + idx) % 2 === 0 || idx === 0) {
@@ -989,7 +1664,6 @@ window.PixelBackgrounds = (() => {
         ];
     clusters.forEach(([cx, cy, rx, ry, seed]) => {
       drawOrganicCloud(cx, cy, rx, ry, seed);
-      // Wrap across LAYER_W seam cleanly
       if (cx - rx < 40) drawOrganicCloud(cx + LAYER_W, cy, rx, ry, seed);
       if (cx + rx > LAYER_W - 40) drawOrganicCloud(cx - LAYER_W, cy, rx, ry, seed);
     });
@@ -1001,8 +1675,18 @@ window.PixelBackgrounds = (() => {
     if (!LAYERS) {
       LAYERS = {
         sky: buildLayer1Sky(),
-        cloudsFar: buildCloudLayer('rgba(15, 23, 42, 0.42)', 'rgba(30, 41, 59, 0.36)', 'rgba(186, 230, 253, 0.24)', 0),
-        cloudsNear: buildCloudLayer('rgba(15, 23, 42, 0.35)', 'rgba(51, 65, 85, 0.30)', 'rgba(224, 242, 254, 0.28)', 1),
+        cloudsFar: buildStage1CloudLayer({
+          deep: 'rgba(7, 13, 25, 0.56)',
+          mid: 'rgba(15, 25, 44, 0.46)',
+          light: 'rgba(28, 46, 76, 0.32)',
+          rim: 'rgba(125, 185, 224, 0.20)'
+        }, 0),
+        cloudsNear: buildStage1CloudLayer({
+          deep: 'rgba(6, 11, 22, 0.48)',
+          mid: 'rgba(18, 32, 54, 0.38)',
+          light: 'rgba(34, 58, 88, 0.28)',
+          rim: 'rgba(165, 210, 238, 0.24)'
+        }, 1),
         hills: buildLayer2Hills(),
         backForest: buildStage1BackForest(),
         kirk: buildStCuthbertsKirk(),
@@ -1046,400 +1730,443 @@ window.PixelBackgrounds = (() => {
     7: 'rgba(2, 4, 10, 0.42)'
   };
 
-  function drawScotsPine(ctx, tx, base, scale = 1, lean = 1) {
-    ctx.fillStyle = '#060b14';
-    ctx.beginPath();
-    ctx.moveTo(tx - 9 * scale, base);
-    ctx.lineTo(tx - 5 * scale + lean * 5, base - 70 * scale);
-    ctx.lineTo(tx - 2 * scale + lean * 10, base - 150 * scale);
-    ctx.lineTo(tx + 3 * scale + lean * 10, base - 150 * scale);
-    ctx.lineTo(tx + 6 * scale + lean * 5, base - 70 * scale);
-    ctx.lineTo(tx + 9 * scale, base);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = '#111c2e';
-    ctx.fillRect(tx - 4 * scale + lean * 4, base - 130 * scale, Math.max(2, 3 * scale), 120 * scale);
+  const STAGE1_CRESSET_ANCHORS = [
+    { x: 148, y: GROUND_Y - 56, seed: 11 },
+    { x: 256, y: GROUND_Y - 58, seed: 23 },
+    { x: 560, y: GROUND_Y - 56, seed: 37 },
+    { x: 702, y: GROUND_Y - 58, seed: 53 }
+  ];
+  const STAGE1_SOUL_ANCHORS = [
+    { x: 162, y: GROUND_Y - 62, seed: 61 },
+    { x: 454, y: GROUND_Y - 60, seed: 79 },
+    { x: 598, y: GROUND_Y - 62, seed: 89 },
+    { x: 768, y: GROUND_Y - 60, seed: 97 }
+  ];
 
-    ctx.strokeStyle = '#060b14';
-    ctx.lineCap = 'round';
-    ctx.lineWidth = Math.max(3, 5 * scale);
-    ctx.beginPath();
-    ctx.moveTo(tx + lean * 5, base - 96 * scale);
-    ctx.lineTo(tx - 32 * scale, base - 110 * scale);
-    ctx.lineTo(tx - 46 * scale, base - 102 * scale);
-    ctx.moveTo(tx + lean * 6, base - 116 * scale);
-    ctx.lineTo(tx + 32 * scale, base - 130 * scale);
-    ctx.lineTo(tx + 48 * scale, base - 122 * scale);
-    ctx.stroke();
-
-    const pads = [
-      { dx: -28, dy: -116, rx: 32, ry: 12 },
-      { dx: 30, dy: -130, rx: 32, ry: 13 },
-      { dx: lean * 8, dy: -156, rx: 40, ry: 15 },
-      { dx: -10, dy: -168, rx: 24, ry: 10 }
-    ];
-    pads.forEach((p) => {
-      ctx.fillStyle = '#070d18';
-      ctx.beginPath();
-      ctx.ellipse(tx + p.dx * scale, base + p.dy * scale, p.rx * scale, p.ry * scale, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#0f1b2d';
-      ctx.beginPath();
-      ctx.ellipse(tx + p.dx * scale - 2, base + p.dy * scale - 2, p.rx * scale * 0.7, p.ry * scale * 0.55, 0, 0, Math.PI * 2);
-      ctx.fill();
-    });
-  }
-
-  function drawGnarledWeepingWillow(ctx, tx, base) {
-    ctx.fillStyle = '#060a12';
-    ctx.beginPath();
-    ctx.moveTo(tx - 11, base);
-    ctx.lineTo(tx - 5, base - 72);
-    ctx.lineTo(tx - 2, base - 118);
-    ctx.lineTo(tx + 4, base - 118);
-    ctx.lineTo(tx + 7, base - 72);
-    ctx.lineTo(tx + 11, base);
-    ctx.closePath();
-    ctx.fill();
-    ctx.strokeStyle = '#09111f';
-    ctx.lineWidth = 3;
-    [
-      [-4, -100, -34, -124, -50, -72],
-      [3, -106, 32, -128, 48, -74],
-      [0, -114, -14, -144, -24, -96],
-      [2, -114, 16, -146, 26, -92]
-    ].forEach(([sx, sy, cx, cy, ex, ey]) => {
-      ctx.beginPath();
-      ctx.moveTo(tx + sx, base + sy);
-      ctx.quadraticCurveTo(tx + cx, base + cy, tx + ex, base + ey);
-      ctx.stroke();
-    });
-    ctx.fillStyle = '#0c1626';
-    for (let fx = tx - 46; fx <= tx + 46; fx += 8) {
-      const fh = 22 + (Math.abs(fx * 7) % 18);
-      ctx.fillRect(fx, base - 108, 2, fh);
-    }
-  }
-
-  /** Dead cemetery silhouette retained only if needed elsewhere. */
-  function drawDeadCemeteryTree(ctx, tx, base, scale = 1, shade = 3) {
-    drawRoundyTree(ctx, tx, base, { scale, variant: 1, shade, thick: true, leafAlpha: 0.88 });
-  }
-
-  function drawStoneObelisk(ctx, ox, base, h = 92, colBody = '#101f30', colShade = '#08111c', colRim = '#2b4a69') {
-    const bw = 26;
-    ctx.fillStyle = colShade;
-    ctx.fillRect(ox - bw / 2 - 4, base - 12, bw + 8, 12);
-    ctx.fillStyle = colBody;
-    ctx.fillRect(ox - bw / 2, base - 24, bw, 12);
+  function drawStoneObelisk(ctx, ox, base, h = 92, colBody = '#1c2a40', colShade = '#141e2e', colRim = '#334a6e') {
+    const bw = 28;
+    const plPal = { mortar: '#141d2e', dark: colShade, mid: colBody, light: colRim, rim: '#3e587d', mossDark: '#164239' };
+    drawAshlarWall16(ctx, ox - bw / 2 - 4, base - 13, bw + 8, 13, plPal, ox, 6);
+    drawAshlarWall16(ctx, ox - bw / 2, base - 25, bw, 12, plPal, ox + 7, 6);
     ctx.fillStyle = colRim;
-    ctx.fillRect(ox - bw / 2 - 4, base - 12, bw + 8, 2);
-    ctx.fillRect(ox - bw / 2, base - 24, bw, 2);
-    // Tapered shaft
+    ctx.fillRect(ox - bw / 2 - 4, base - 13, bw + 8, 2);
+    ctx.fillRect(ox - bw / 2, base - 25, bw, 2);
+
+    // Tapered carved granite shaft with fluting, shadow face & moonlight rim
     ctx.fillStyle = colBody;
     ctx.beginPath();
-    ctx.moveTo(ox - 10, base - 24);
+    ctx.moveTo(ox - 11, base - 25);
     ctx.lineTo(ox - 6, base - h + 16);
     ctx.lineTo(ox, base - h);
     ctx.lineTo(ox + 6, base - h + 16);
-    ctx.lineTo(ox + 10, base - 24);
+    ctx.lineTo(ox + 11, base - 25);
     ctx.closePath();
     ctx.fill();
+
+    // Right shadow facet
     ctx.fillStyle = colShade;
-    ctx.fillRect(ox + 1, base - h + 18, 6, h - 42);
+    ctx.beginPath();
+    ctx.moveTo(ox + 1, base - 25);
+    ctx.lineTo(ox + 1, base - h + 4);
+    ctx.lineTo(ox + 6, base - h + 16);
+    ctx.lineTo(ox + 11, base - 25);
+    ctx.closePath();
+    ctx.fill();
+
+    // Left sunlit chamfer & pyramidion tip
     ctx.fillStyle = colRim;
-    ctx.fillRect(ox - 8, base - h + 20, 2, h - 46);
+    ctx.fillRect(ox - 9, base - h + 20, 2, h - 46);
+    ctx.fillRect(ox - 5, base - h + 15, 10, 2);
+    // Horizontal stone block seams & crack
+    ctx.fillStyle = colShade;
+    for (let sy = base - 42; sy > base - h + 24; sy -= 16) {
+      ctx.fillRect(ox - 7, sy, 14, 1);
+    }
+    drawMossTufts(ctx, ox - bw / 2 - 2, base - 13, bw + 4, ox + 19);
   }
 
-  function drawCelticMonument(ctx, cx, base, h = 88, colBody = '#112233', colRim = '#2d4d6e') {
-    ctx.fillStyle = '#08111c';
-    ctx.fillRect(cx - 18, base - 14, 36, 14);
+  function drawCelticMonument(ctx, cx, base, h = 88, colBody = '#1c2a40', colRim = '#334a6e') {
+    const pal = { mortar: '#141d2e', dark: '#141e2e', mid: colBody, light: colRim, rim: '#3e587d', mossDark: '#164239' };
+    drawAshlarWall16(ctx, cx - 19, base - 15, 38, 15, pal, cx, 7);
+    drawAshlarWall16(ctx, cx - 14, base - 24, 28, 9, pal, cx + 5, 5);
+    // Shaft & arms with carved beveled borders
+    ctx.fillStyle = '#121b2b';
+    ctx.fillRect(cx - 7, base - h - 1, 14, h - 22);
+    ctx.fillRect(cx - 25, base - h + 15, 50, 12);
     ctx.fillStyle = colBody;
-    ctx.fillRect(cx - 14, base - 22, 28, 8);
-    ctx.fillRect(cx - 6, base - h, 12, h - 22);
+    ctx.fillRect(cx - 6, base - h, 12, h - 24);
     ctx.fillRect(cx - 24, base - h + 16, 48, 10);
+    // Carved Celtic ring & inner boss relief
+    ctx.strokeStyle = '#121b2b';
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.arc(cx, base - h + 21, 15, 0, Math.PI * 2);
+    ctx.stroke();
     ctx.strokeStyle = colRim;
     ctx.lineWidth = 4;
     ctx.beginPath();
     ctx.arc(cx, base - h + 21, 15, 0, Math.PI * 2);
     ctx.stroke();
-    ctx.fillStyle = colRim;
-    ctx.fillRect(cx - 24, base - h + 16, 48, 2);
+    ctx.fillStyle = '#3e587d';
     ctx.fillRect(cx - 6, base - h, 12, 2);
+    ctx.fillRect(cx - 24, base - h + 16, 48, 2);
+    ctx.fillRect(cx - 5, base - h + 2, 2, h - 28);
+    // Center carved knot boss
+    ctx.fillStyle = '#3e587d';
+    ctx.fillRect(cx - 3, base - h + 18, 6, 6);
+    ctx.fillStyle = '#141e2e';
+    ctx.fillRect(cx - 1, base - h + 20, 2, 2);
     drawMossTufts(ctx, cx - 22, base - h + 16, 44, cx);
   }
 
   function drawWeepingAngelStatue(ctx, ax, base) {
-    // Stepped stone pedestal
-    drawSmoothStonePlane(ctx, ax - 24, base - 14, 48, 14, '#0c1826', '#070e17', '#24415c', ax);
-    drawSmoothStonePlane(ctx, ax - 18, base - 46, 36, 32, '#112133', '#09121e', '#2d4f6e', ax + 3);
-    ctx.fillStyle = '#2d4f6e';
-    ctx.fillRect(ax - 20, base - 48, 40, 3);
+    const pal = { mortar: '#141d2e', dark: '#172336', mid: '#1f2e45', light: '#2b4061', rim: '#3e587d', mossDark: '#164239' };
+    // Stepped 16-bit ashlar pedestal
+    drawAshlarWall16(ctx, ax - 26, base - 15, 52, 15, pal, ax, 7);
+    drawAshlarWall16(ctx, ax - 19, base - 47, 38, 32, pal, ax + 3, 8);
+    ctx.fillStyle = '#2d4363';
+    ctx.fillRect(ax - 22, base - 50, 44, 4);
+    ctx.fillStyle = '#415d85';
+    ctx.fillRect(ax - 22, base - 50, 44, 1);
 
-    // Folded stone wings behind figure
-    ctx.fillStyle = '#182b3f';
-    ctx.beginPath();
-    ctx.moveTo(ax - 4, base - 76);
-    ctx.lineTo(ax - 24, base - 102);
-    ctx.lineTo(ax - 22, base - 64);
-    ctx.lineTo(ax - 6, base - 52);
-    ctx.closePath();
-    ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(ax + 4, base - 76);
-    ctx.lineTo(ax + 24, base - 102);
-    ctx.lineTo(ax + 22, base - 64);
-    ctx.lineTo(ax + 6, base - 52);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = '#386285';
-    ctx.fillRect(ax - 23, base - 100, 3, 24);
-    ctx.fillRect(ax + 20, base - 100, 3, 24);
+    // Sculpted layered feathered stone wings
+    [-1, 1].forEach((dir) => {
+      ctx.fillStyle = '#1a273d';
+      ctx.beginPath();
+      ctx.moveTo(ax + dir * 4, base - 78);
+      ctx.lineTo(ax + dir * 26, base - 106);
+      ctx.lineTo(ax + dir * 24, base - 64);
+      ctx.lineTo(ax + dir * 6, base - 52);
+      ctx.closePath();
+      ctx.fill();
 
-    // Draped robe & bowed head (moonlit silver-slate rim)
-    ctx.fillStyle = '#1e354d';
+      // Layered feather ridges
+      ctx.fillStyle = '#283d5c';
+      for (let f = 0; f < 4; f++) {
+        ctx.fillRect(ax + dir * (10 + f * 3) - (dir < 0 ? 5 : 0), base - 94 + f * 8, 6, 4);
+      }
+      ctx.fillStyle = '#3d5880';
+      ctx.fillRect(ax + dir * 23 - (dir < 0 ? 3 : 0), base - 104, 3, 28);
+    });
+
+    // Draped fluted marble robe & praying arms
+    ctx.fillStyle = '#20314a';
     ctx.beginPath();
-    ctx.moveTo(ax - 12, base - 48);
-    ctx.lineTo(ax - 8, base - 84);
-    ctx.lineTo(ax + 8, base - 84);
-    ctx.lineTo(ax + 13, base - 48);
+    ctx.moveTo(ax - 13, base - 50);
+    ctx.lineTo(ax - 8, base - 86);
+    ctx.lineTo(ax + 8, base - 86);
+    ctx.lineTo(ax + 14, base - 50);
     ctx.closePath();
     ctx.fill();
-    ctx.fillStyle = '#33587a';
-    ctx.fillRect(ax - 7, base - 82, 4, 32);
-    // Bowed head & folded praying hands
-    ctx.fillStyle = '#25425e';
+    // Pleated robe highlights & shadows
+    ctx.fillStyle = '#2e4566';
+    ctx.fillRect(ax - 7, base - 84, 3, 33);
+    ctx.fillRect(ax - 1, base - 82, 2, 31);
+    ctx.fillStyle = '#162336';
+    ctx.fillRect(ax + 3, base - 83, 2, 32);
+    ctx.fillStyle = '#415d85';
+    ctx.fillRect(ax - 8, base - 84, 2, 24);
+
+    // Veiled bowed head & folded praying hands
+    ctx.fillStyle = '#263a57';
     ctx.beginPath();
-    ctx.arc(ax - 1, base - 92, 8, 0, Math.PI * 2);
+    ctx.arc(ax - 1, base - 94, 8, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#47789e';
+    ctx.fillStyle = '#3d5880';
     ctx.beginPath();
-    ctx.arc(ax - 3, base - 94, 4, 0, Math.PI * 2);
+    ctx.arc(ax - 3, base - 96, 4, 0, Math.PI * 2);
     ctx.fill();
-    drawMossTufts(ctx, ax - 18, base - 48, 36, ax + 11);
+    ctx.fillStyle = '#2d4363';
+    ctx.fillRect(ax - 4, base - 85, 6, 6);
+    drawMossTufts(ctx, ax - 19, base - 50, 38, ax + 11);
   }
 
   function drawFamilyBoxTomb(ctx, tx, base, w = 68, h = 34) {
-    drawSmoothStonePlane(ctx, tx - 4, base - 8, w + 8, 8, '#0b1624', '#060c14', '#213c57', tx);
-    drawSmoothStonePlane(ctx, tx, base - h, w, h - 8, '#122236', '#091320', '#2b4c6b', tx + 5);
-    // Carved side stone panels
-    ctx.fillStyle = '#0b1624';
-    ctx.fillRect(tx + 8, base - h + 6, (w - 22) / 2, h - 18);
-    ctx.fillRect(tx + w / 2 + 3, base - h + 6, (w - 22) / 2, h - 18);
+    const pal = { mortar: '#141d2e', dark: '#172336', mid: '#1f2e45', light: '#2b4061', rim: '#3d5880', mossDark: '#164239' };
+    drawAshlarWall16(ctx, tx - 5, base - 9, w + 10, 9, pal, tx, 9);
+    drawAshlarWall16(ctx, tx, base - h, w, h - 9, pal, tx + 5, 8);
+    // Carved recessed stone panels with bevels
+    const pw = Math.floor((w - 22) / 2);
+    [tx + 8, tx + Math.floor(w / 2) + 3].forEach((px) => {
+      ctx.fillStyle = '#131c2b';
+      ctx.fillRect(px, base - h + 6, pw, h - 19);
+      ctx.fillStyle = '#2d4363';
+      ctx.fillRect(px, base - h + 6 + h - 19, pw, 1);
+      ctx.fillRect(px + pw - 1, base - h + 6, 1, h - 19);
+    });
     // Heavy bevelled sarcophagus lid
-    ctx.fillStyle = '#193047';
+    ctx.fillStyle = '#22334d';
     ctx.beginPath();
-    ctx.moveTo(tx - 4, base - h);
-    ctx.lineTo(tx + 8, base - h - 10);
-    ctx.lineTo(tx + w - 8, base - h - 10);
-    ctx.lineTo(tx + w + 4, base - h);
+    ctx.moveTo(tx - 5, base - h);
+    ctx.lineTo(tx + 8, base - h - 11);
+    ctx.lineTo(tx + w - 8, base - h - 11);
+    ctx.lineTo(tx + w + 5, base - h);
     ctx.closePath();
     ctx.fill();
-    ctx.fillStyle = '#365e82';
-    ctx.fillRect(tx + 8, base - h - 10, w - 16, 2);
-    drawMossTufts(ctx, tx, base - h - 10, w, tx + 9);
+    ctx.fillStyle = '#152033';
+    ctx.fillRect(tx - 4, base - h - 2, w + 8, 2);
+    ctx.fillStyle = '#3d5880';
+    ctx.fillRect(tx + 8, base - h - 11, w - 16, 2);
+    drawMossTufts(ctx, tx, base - h - 11, w, tx + 9);
   }
 
   function buildStage1Act2Near() {
     const { c, ctx: ng } = makeCanvas(LAYER_W, LAYER_H);
     const base = GROUND_Y;
+    const fenceWallPal = { mortar: '#141d2e', dark: '#172336', mid: '#1f2e45', light: '#293e5c', rim: '#3b557a', mossDark: '#164239' };
 
-    // 1. Tall tapered stone obelisk on left
+    // 1. Tall fluted granite obelisk on left
     drawStoneObelisk(ng, 84, base, 98);
 
-    // 2. Wrought-iron family plot railings with stone piers (center-left & right)
+    // 2. Wrought-iron family plot railings with ashlar stone plinths & piers
     [136, 476].forEach((fx) => {
       const fw = 128;
-      ng.fillStyle = '#09121e';
-      ng.fillRect(fx, base - 12, fw, 12);
-      ng.fillStyle = '#1b3148';
-      ng.fillRect(fx, base - 12, fw, 2);
-      ng.fillStyle = '#0d1a29';
-      ng.fillRect(fx - 4, base - 56, 12, 56);
-      ng.fillRect(fx + fw - 8, base - 56, 12, 56);
-      ng.fillStyle = '#233f5c';
-      ng.fillRect(fx - 6, base - 59, 16, 4);
-      ng.fillRect(fx + fw - 10, base - 59, 16, 4);
-      ng.fillStyle = '#050a12';
-      ng.fillRect(fx + 8, base - 42, fw - 16, 3);
-      for (let px = fx + 16; px < fx + fw - 12; px += 11) {
+      drawAshlarWall16(ng, fx, base - 13, fw, 13, fenceWallPal, fx, 6);
+      drawAshlarWall16(ng, fx - 4, base - 58, 13, 58, fenceWallPal, fx + 3, 8);
+      drawAshlarWall16(ng, fx + fw - 9, base - 58, 13, 58, fenceWallPal, fx + 9, 8);
+      ng.fillStyle = '#2d4363';
+      ng.fillRect(fx - 6, base - 61, 17, 4);
+      ng.fillRect(fx + fw - 11, base - 61, 17, 4);
+      ng.fillStyle = '#425e85';
+      ng.fillRect(fx - 6, base - 61, 17, 1);
+      ng.fillRect(fx + fw - 11, base - 61, 17, 1);
+
+      // Forged iron rails & spear finials
+      ng.fillStyle = '#040910';
+      ng.fillRect(fx + 9, base - 43, fw - 18, 3);
+      ng.fillRect(fx + 9, base - 24, fw - 18, 2);
+      for (let px = fx + 17; px < fx + fw - 12; px += 11) {
         if (px % 44 === 0) continue;
-        ng.fillRect(px, base - 52, 3, 40);
-        ng.fillRect(px - 1, base - 55, 5, 3);
+        ng.fillStyle = '#040910';
+        ng.fillRect(px, base - 53, 3, 40);
+        ng.fillRect(px - 1, base - 56, 5, 3);
+        ng.fillRect(px, base - 58, 3, 2);
+        ng.fillStyle = '#1f3b54';
+        ng.fillRect(px, base - 52, 1, 38);
       }
     });
 
     // 3. Centerpiece Weeping Angel Statue on stepped plinth (Design 1 Part B)
     drawWeepingAngelStatue(ng, 232, base);
 
-    // 4. Heavy Raised Family Box-Tomb & Tilted Slab (center)
+    // 4. Heavy Raised Family Box-Tomb (center)
     drawFamilyBoxTomb(ng, 344, base, 74, 36);
 
     // 5. Ornate Celtic Wheel-Cross Monument (center-right)
     drawCelticMonument(ng, 636, base, 90);
 
-    // 6. Second Family Vault Sarcophagus & Tilted Urn Plinth (far right)
+    // 6. Second Family Vault Sarcophagus (far right)
     drawFamilyBoxTomb(ng, 696, base, 64, 32);
 
-    // Chilly Teal-Emerald Graveyard Mist Veil pooling at monument bases
-    const fog = ng.createLinearGradient(0, base - 56, 0, base);
-    fog.addColorStop(0, 'rgba(6, 26, 30, 0)');
-    fog.addColorStop(1, 'rgba(8, 36, 40, 0.58)');
-    ng.fillStyle = fog;
-    ng.fillRect(0, base - 56, LAYER_W, 56);
+    // Dithered chilly teal-emerald graveyard mist veil pooling at monument bases
+    fillDitherBand16(ng, 0, base - 52, LAYER_W, 52, ['rgba(6, 26, 30, 0)', 'rgba(8, 34, 38, 0.35)', 'rgba(10, 44, 48, 0.62)'], 2);
     return c;
   }
 
-  /** World-anchored Grand Mausoleum & Wrought-Iron Boss Courtyard for Design 1 Part C. */
+  /** World-anchored 16-bit Grand Mausoleum & Wrought-Iron Boss Courtyard for Design 1 Part C. */
   function buildStage1BossMausoleum() {
-    const mw = 920;
+    const PAD_X = 96;
+    const mw = 920 + PAD_X * 2;
     const { c, ctx: mc } = makeCanvas(mw, LAYER_H);
+    c._padX = PAD_X;
+    mc.save();
+    mc.translate(PAD_X, 0);
     const base = GROUND_Y;
+    const mPal = { mortar: '#141d2e', dark: '#172336', mid: '#1d2b42', light: '#263852', rim: '#375075', mossDark: '#164239' };
 
     // 1. Approach wing fence & stone entrance pier (localX = 12..90)
-    mc.fillStyle = '#09121e';
-    mc.fillRect(12, base - 16, 78, 16);
-    mc.fillStyle = '#1b3148';
-    mc.fillRect(12, base - 16, 78, 2);
-    mc.fillStyle = '#050a12';
+    drawAshlarWall16(mc, 12, base - 16, 78, 16, mPal, 12, 8);
+    mc.fillStyle = '#0d1522';
     mc.fillRect(14, base - 50, 74, 3);
     for (let px = 18; px < 86; px += 11) {
+      mc.fillStyle = '#0d1522';
       mc.fillRect(px, base - 62, 3, 46);
       mc.fillRect(px - 1, base - 65, 5, 3);
+      mc.fillStyle = '#253954';
+      mc.fillRect(px, base - 60, 1, 42);
     }
-    drawSmoothStonePlane(mc, 74, base - 82, 20, 82, '#102033', '#070f1a', '#2b4c6b', 41);
-    mc.fillStyle = '#2b4c6b';
+    drawAshlarWall16(mc, 74, base - 82, 20, 82, mPal, 41, 9);
+    mc.fillStyle = '#3b557a';
     mc.fillRect(70, base - 86, 28, 4);
 
-    // 2. Consistent roundy trees behind boss courtyard fence (varied sizes & darker shades)
-    drawRoundyTree(mc, 42, base - 12, { scale: 1.18, variant: 1, shade: 3, thick: true, leafAlpha: 0.88 });
-    drawRoundyTree(mc, 712, base - 12, { scale: 1.12, variant: 2, shade: 1, thick: true, leafAlpha: 0.88 });
-    drawRoundyTree(mc, 838, base - 14, { scale: 1.06, variant: 0, shade: 3, thick: true, leafAlpha: 0.88 });
+    // 2. 16-bit layered foliage trees framing boss courtyard behind fence (zero edge clip thanks to PAD_X)
+    draw16BitTree(mc, 42, base - 12, { scale: 1.18, variant: 1, shade: 3, thick: true, leafAlpha: 1 });
+    draw16BitTree(mc, 712, base - 12, { scale: 1.12, variant: 2, shade: 1, thick: true, leafAlpha: 1 });
+    draw16BitTree(mc, 838, base - 14, { scale: 1.06, variant: 0, shade: 3, thick: true, leafAlpha: 1 });
 
     // 3. Spiked wrought-iron boss courtyard fence (localX = 326..910)
-    mc.fillStyle = '#0a1421';
-    mc.fillRect(326, base - 18, 584, 18);
-    mc.fillStyle = '#1f3952';
-    mc.fillRect(326, base - 18, 584, 2);
-    mc.fillStyle = '#050a12';
+    drawAshlarWall16(mc, 326, base - 18, 584, 18, mPal, 55, 9);
+    mc.fillStyle = '#04080f';
     mc.fillRect(326, base - 56, 584, 3);
     mc.fillRect(326, base - 34, 584, 2);
     for (let px = 336; px < 906; px += 12) {
+      mc.fillStyle = '#04080f';
       mc.fillRect(px, base - 72, 3, 54);
       mc.fillRect(px - 1, base - 76, 5, 4);
+      mc.fillRect(px, base - 79, 3, 3);
+      mc.fillStyle = '#24435e';
+      mc.fillRect(px, base - 70, 1, 50);
     }
     [454, 594, 734, 874].forEach((pierX) => {
-      drawSmoothStonePlane(mc, pierX, base - 84, 20, 84, '#112236', '#08101c', '#2c4f6e', pierX);
-      mc.fillStyle = '#2c4f6e';
-      mc.fillRect(pierX - 3, base - 88, 26, 4);
-      mc.fillStyle = '#1b354d';
-      mc.fillRect(pierX + 6, base - 96, 8, 8);
+      drawAshlarWall16(mc, pierX, base - 84, 20, 84, mPal, pierX, 9);
+      mc.fillStyle = '#2e4566';
+      mc.fillRect(pierX - 3, base - 88, 26, 5);
+      mc.fillStyle = '#415d85';
+      mc.fillRect(pierX - 3, base - 89, 26, 2);
+      // Carved stone ball finial
+      mc.fillStyle = '#22344f';
+      mc.fillRect(pierX + 5, base - 97, 10, 8);
+      mc.fillStyle = '#3b557a';
+      mc.fillRect(pierX + 6, base - 97, 4, 4);
     });
 
-    // 4. Grand Family Mausoleum Facade (localX = 90..330, center = 210)
+    // 4. Grand 16-Bit Classical-Gothic Family Mausoleum Facade (localX = 90..330, center = 210)
     const mx = 90;
     const mWidth = 240;
     const cx = mx + mWidth / 2;
 
-    // Stepped stone threshold plinth
-    drawSmoothStonePlane(mc, mx - 8, base - 10, mWidth + 16, 10, '#0d1a29', '#060c14', '#264461', 1);
-    drawSmoothStonePlane(mc, mx, base - 20, mWidth, 10, '#112133', '#08101c', '#2e5173', 2);
+    // Stepped ashlar threshold plinths
+    drawAshlarWall16(mc, mx - 10, base - 10, mWidth + 20, 10, mPal, 1, 10);
+    drawAshlarWall16(mc, mx, base - 20, mWidth, 10, mPal, 2, 10);
 
-    // Main stone mausoleum cella
-    drawSmoothStonePlane(mc, mx + 12, base - 134, mWidth - 24, 114, '#112236', '#08101c', '#2b4b6b', 7);
+    // Main ashlar stone cella
+    drawAshlarWall16(mc, mx + 12, base - 134, mWidth - 24, 114, mPal, 7, 10);
 
-    // 4 Fluted classical-gothic pilasters
+    // 4 Fluted Classical Pilasters with carved bases, shafts & Corinthian capitals
     [mx + 18, mx + 52, mx + mWidth - 68, mx + mWidth - 34].forEach((px) => {
-      drawSmoothStonePlane(mc, px, base - 132, 16, 112, '#162b42', '#0b1624', '#386085', px);
-      mc.fillStyle = '#2d5070';
-      mc.fillRect(px - 2, base - 134, 20, 4);
-      mc.fillRect(px - 2, base - 24, 20, 4);
+      drawAshlarWall16(mc, px, base - 132, 16, 112, { ...mPal, mid: '#21334d', light: '#2d4466' }, px, 14);
+      // Vertical column fluting grooves
+      mc.fillStyle = '#141e2e';
+      mc.fillRect(px + 4, base - 128, 2, 102);
+      mc.fillRect(px + 10, base - 128, 2, 102);
+      mc.fillStyle = '#3b557a';
+      mc.fillRect(px + 2, base - 128, 2, 102);
+      // Capital & plinth base
+      mc.fillStyle = '#2e4566';
+      mc.fillRect(px - 3, base - 136, 22, 5);
+      mc.fillRect(px - 2, base - 25, 20, 5);
+      mc.fillStyle = '#415d85';
+      mc.fillRect(px - 3, base - 136, 22, 2);
     });
 
-    // Entablature & carved cornice
-    drawSmoothStonePlane(mc, mx + 4, base - 150, mWidth - 8, 16, '#152940', '#09121e', '#3a658c', 9);
-    mc.fillStyle = '#3d6b94';
-    mc.fillRect(mx, base - 152, mWidth, 3);
+    // Entablature & Dentil Cornice
+    drawAshlarWall16(mc, mx + 4, base - 151, mWidth - 8, 16, mPal, 9, 8);
+    mc.fillStyle = '#141d2e';
+    for (let dx = mx + 6; dx < mx + mWidth - 8; dx += 8) {
+      mc.fillRect(dx, base - 139, 4, 3);
+    }
+    mc.fillStyle = '#3e587d';
+    mc.fillRect(mx - 2, base - 153, mWidth + 4, 3);
 
-    // Triangular pediment & stone cross finial
-    mc.fillStyle = '#14263b';
+    // Triangular Pediment with Recessed Tympanum & Carved Stone Cross Finial
+    mc.fillStyle = '#15283d';
     mc.beginPath();
-    mc.moveTo(mx - 6, base - 152);
-    mc.lineTo(cx, base - 196);
-    mc.lineTo(mx + mWidth + 6, base - 152);
+    mc.moveTo(mx - 8, base - 153);
+    mc.lineTo(cx, base - 199);
+    mc.lineTo(mx + mWidth + 8, base - 153);
     mc.closePath();
     mc.fill();
-    mc.strokeStyle = '#386287';
+    mc.strokeStyle = '#497ca8';
     mc.lineWidth = 3;
     mc.beginPath();
-    mc.moveTo(mx - 4, base - 152);
-    mc.lineTo(cx, base - 196);
-    mc.lineTo(mx + mWidth + 4, base - 152);
+    mc.moveTo(mx - 6, base - 153);
+    mc.lineTo(cx, base - 199);
+    mc.lineTo(mx + mWidth + 6, base - 153);
     mc.stroke();
-    // Recessed tympanum panel
-    mc.fillStyle = '#0c1826';
+
+    // Recessed tympanum panel & carved skull-cross medallion
+    mc.fillStyle = '#0b1624';
     mc.beginPath();
-    mc.moveTo(mx + 26, base - 156);
-    mc.lineTo(cx, base - 184);
-    mc.lineTo(mx + mWidth - 26, base - 156);
+    mc.moveTo(mx + 26, base - 157);
+    mc.lineTo(cx, base - 187);
+    mc.lineTo(mx + mWidth - 26, base - 157);
     mc.closePath();
     mc.fill();
-    // Peak cross finial
-    mc.fillStyle = '#2f5273';
-    mc.fillRect(cx - 3, base - 222, 6, 26);
-    mc.fillRect(cx - 10, base - 214, 20, 5);
-    mc.fillStyle = '#4f82ad';
-    mc.fillRect(cx - 3, base - 222, 6, 2);
+    mc.fillStyle = '#2d4f6e';
+    mc.fillRect(cx - 2, base - 178, 4, 15);
+    mc.fillRect(cx - 7, base - 173, 14, 4);
 
-    // Arched Mausoleum Vault Doorway & Wrought-Iron Gate
+    // Peak Cross Finial
+    mc.fillStyle = '#2f5273';
+    mc.fillRect(cx - 4, base - 226, 8, 27);
+    mc.fillRect(cx - 11, base - 217, 22, 6);
+    mc.fillStyle = '#6096c4';
+    mc.fillRect(cx - 3, base - 226, 6, 2);
+    mc.fillRect(cx - 11, base - 217, 22, 2);
+
+    // Arched Mausoleum Vault Doorway with Voussoir Arch Stones & Wrought-Iron Gate
     const gx = cx - 34;
     const gw = 68;
-    mc.fillStyle = '#03080c';
+    // Outer stone archivolts / radiating voussoir surround
+    mc.fillStyle = '#2b4d6e';
+    mc.beginPath();
+    mc.arc(cx, base - 92, gw / 2 + 6, Math.PI, 0);
+    mc.fill();
+    mc.fillRect(gx - 6, base - 92, gw + 12, 72);
+    // Keystone & voussoir joint lines
+    mc.fillStyle = '#08101c';
+    for (let a = 1; a <= 7; a++) {
+      const ang = Math.PI + (a * Math.PI) / 8;
+      mc.fillRect(Math.round(cx + Math.cos(ang) * (gw / 2 + 2)), Math.round(base - 92 + Math.sin(ang) * (gw / 2 + 2)), 2, 3);
+    }
+    mc.fillStyle = '#5386b3';
+    mc.fillRect(cx - 4, base - 92 - gw / 2 - 7, 8, 8);
+
+    // Deep dark crypt interior + pulsing emerald mist base
+    mc.fillStyle = '#02060a';
     mc.fillRect(gx, base - 92, gw, 72);
     mc.beginPath();
     mc.arc(cx, base - 92, gw / 2, Math.PI, 0);
     mc.fill();
-    // Stone archivolts framing doorway
-    mc.strokeStyle = '#2d4f6e';
-    mc.lineWidth = 4;
-    mc.beginPath();
-    mc.arc(cx, base - 92, gw / 2 + 2, Math.PI, 0);
-    mc.stroke();
-    mc.fillStyle = '#25435e';
-    mc.fillRect(gx - 4, base - 92, 4, 72);
-    mc.fillRect(gx + gw, base - 92, 4, 72);
-    // Faint emerald crypt glow inside the iron gate
+
     const cryptGlow = mc.createLinearGradient(0, base - 100, 0, base - 20);
     cryptGlow.addColorStop(0, 'rgba(16, 185, 129, 0.04)');
-    cryptGlow.addColorStop(1, 'rgba(20, 184, 166, 0.28)');
+    cryptGlow.addColorStop(1, 'rgba(20, 184, 166, 0.34)');
     mc.fillStyle = cryptGlow;
     mc.fillRect(gx + 2, base - 92, gw - 4, 72);
-    // Vertical iron bars & lock bar
-    mc.fillStyle = '#09121c';
-    for (let bx = gx + 8; bx < gx + gw - 4; bx += 9) {
-      mc.fillRect(bx, base - 120, 3, 100);
-    }
-    mc.fillRect(gx, base - 64, gw, 4);
-    mc.fillRect(gx, base - 92, gw, 3);
 
-    // Flanking Stone Brazier Pedestals (animated emerald flames drawn live in drawStage1Background)
+    // Wrought-iron gate bars, spear tips & lock plate
+    for (let bx = gx + 8; bx < gx + gw - 4; bx += 9) {
+      mc.fillStyle = '#09121c';
+      mc.fillRect(bx, base - 120, 3, 100);
+      mc.fillStyle = '#2a4a69';
+      mc.fillRect(bx, base - 118, 1, 96);
+    }
+    mc.fillStyle = '#09121c';
+    mc.fillRect(gx, base - 64, gw, 5);
+    mc.fillRect(gx, base - 92, gw, 4);
+    mc.fillStyle = '#38628a';
+    mc.fillRect(cx - 5, base - 67, 10, 10);
+
+    // Flanking Carved Stone Brazier Pedestals (Design 1 Boss Mausoleum)
     [mx + 24, mx + mWidth - 24].forEach((bx) => {
-      drawSmoothStonePlane(mc, bx - 12, base - 44, 24, 24, '#15283d', '#09121e', '#345a7d', bx);
-      mc.fillStyle = '#2f5375';
-      mc.fillRect(bx - 14, base - 46, 28, 4);
-      mc.fillStyle = '#09121e';
-      mc.fillRect(bx - 10, base - 50, 20, 4);
+      drawAshlarWall16(mc, bx - 13, base - 44, 26, 24, mPal, bx, 8);
+      mc.fillStyle = '#3c6a94';
+      mc.fillRect(bx - 15, base - 47, 30, 4);
+      mc.fillStyle = '#6096c4';
+      mc.fillRect(bx - 15, base - 47, 30, 1);
+      mc.fillStyle = '#0c1826';
+      mc.fillRect(bx - 11, base - 52, 22, 5);
+      mc.fillStyle = '#2d4f6e';
+      mc.fillRect(bx - 11, base - 52, 22, 1);
     });
 
     drawMossTufts(mc, mx + 12, base - 134, mWidth - 24, 88);
 
-    // Subtle ground-level teal mist along courtyard floor
-    const yardFog = mc.createLinearGradient(0, base - 42, 0, base);
-    yardFog.addColorStop(0, 'rgba(8, 36, 40, 0)');
-    yardFog.addColorStop(1, 'rgba(12, 48, 50, 0.42)');
-    mc.fillStyle = yardFog;
-    mc.fillRect(0, base - 42, mw, 42);
-
+    // Soft horizontally-feathered gradient mist hugging mausoleum base (no edge seams)
+    for (let lx = -PAD_X; lx < 920 + PAD_X; lx += 4) {
+      const edgeL = Math.max(0, Math.min(1, (lx + PAD_X) / (PAD_X + 24)));
+      const edgeR = Math.max(0, Math.min(1, (920 + PAD_X - lx) / (PAD_X + 24)));
+      const edge = Math.min(edgeL, edgeR);
+      if (edge <= 0.01) continue;
+      const g = mc.createLinearGradient(0, base - 46, 0, base);
+      g.addColorStop(0, 'rgba(10, 42, 46, 0)');
+      g.addColorStop(0.55, `rgba(10, 42, 46, ${(0.18 * edge).toFixed(3)})`);
+      g.addColorStop(1, `rgba(10, 42, 46, ${(0.38 * edge).toFixed(3)})`);
+      mc.fillStyle = g;
+      mc.fillRect(lx, base - 46, 4, 46);
+    }
+    mc.restore();
     return c;
   }
 
@@ -1447,52 +2174,57 @@ window.PixelBackgrounds = (() => {
     const { c, ctx: mg } = makeCanvas(LAYER_W, LAYER_H);
     const base = GROUND_Y;
     if (levelId === 1) {
-      // Stage I Part B (Design 1): Elevated Graveyard Ridge with Iron Railings, Obelisks & Dead Trees
+      // Stage I Part B (Design 1): 16-Bit Multi-Tiered Elevated Graveyard Ridge with Stone Steps, Iron Railings & Monuments
       const ridgeY = (x) => {
         const th = (x / LAYER_W) * Math.PI * 2;
-        return base - 48 - Math.sin(th) * 14 - Math.cos(th * 2) * 5;
+        return base - 52 - Math.sin(th) * 14 - Math.cos(th * 2) * 5;
       };
-      mg.fillStyle = '#08121c';
+
+      // Terraced earth & ashlar retaining wall along the ridge
+      const ridgePal = { mortar: '#141d2e', dark: '#172336', mid: '#1d2b42', light: '#253752', rim: '#375075', mossDark: '#164239' };
+      mg.fillStyle = '#111a29';
       mg.beginPath();
       mg.moveTo(0, base);
-      for (let x = 0; x <= LAYER_W; x += 8) {
-        mg.lineTo(x, ridgeY(x));
-      }
+      for (let x = 0; x <= LAYER_W; x += 6) mg.lineTo(x, ridgeY(x));
       mg.lineTo(LAYER_W, base);
       mg.closePath();
       mg.fill();
 
-      // Stone retaining edge along ridge crest
-      mg.strokeStyle = '#1b3347';
+      // Ashlar stone retaining courses along ridge face
+      for (let x = 0; x < LAYER_W; x += 28) {
+        const y = Math.round(ridgeY(x));
+        const h = base - y;
+        drawAshlarWall16(mg, x, y + 4, 28, Math.min(34, h), ridgePal, x + 7, 9);
+      }
+
+      // Stone coping crest
+      mg.strokeStyle = '#2a4d6b';
       mg.lineWidth = 3;
       mg.beginPath();
-      for (let x = -8; x <= LAYER_W + 8; x += 8) {
+      for (let x = -8; x <= LAYER_W + 8; x += 6) {
         const y = ridgeY(x);
         if (x === -8) mg.moveTo(x, y);
         else mg.lineTo(x, y);
       }
       mg.stroke();
 
-      // Part B: Same roundy tree style, thicker trunks, mixed larger sizes (0.96x–1.34x) & deeper shades
-      const drawPartBTrees = (ox) => {
-        drawRoundyTree(mg, 66 + ox, Math.round(ridgeY(66)) + 10, { scale: 1.24, variant: 0, shade: 3, thick: true, leafAlpha: 0.88 });
-        drawRoundyTree(mg, 158 + ox, Math.round(ridgeY(158)) + 8, { scale: 1.32, variant: 1, shade: 1, thick: true, leafAlpha: 0.88 });
-        drawRoundyTree(mg, 276 + ox, Math.round(ridgeY(276)) + 10, { scale: 1.20, variant: 2, shade: 3, thick: true, leafAlpha: 0.88 });
-        drawRoundyTree(mg, 386 + ox, Math.round(ridgeY(386)) + 8, { scale: 0.98, variant: 3, shade: 2, thick: true, leafAlpha: 0.88 });
-        drawRoundyTree(mg, 534 + ox, Math.round(ridgeY(534)) + 8, { scale: 1.26, variant: 1, shade: 3, thick: true, leafAlpha: 0.88 });
-        drawRoundyTree(mg, 656 + ox, Math.round(ridgeY(656)) + 8, { scale: 1.34, variant: 2, shade: 1, thick: true, leafAlpha: 0.88 });
-        drawRoundyTree(mg, 748 + ox, Math.round(ridgeY(748)) + 10, { scale: 1.12, variant: 0, shade: 0, thick: true, leafAlpha: 0.88 });
-      };
-      drawPartBTrees(0);
-      drawPartBTrees(-LAYER_W);
-      drawPartBTrees(LAYER_W);
+      // Carved stone stairway climbing the graveyard terrace (Design 1 Part B signature detail)
+      const stairX = 368;
+      for (let s = 0; s < 6; s++) {
+        const sx = stairX + s * 10;
+        const sy = base - 8 - s * 7;
+        mg.fillStyle = '#0c1826';
+        mg.fillRect(sx, sy, 34 - s * 2, 8);
+        mg.fillStyle = '#294b6b';
+        mg.fillRect(sx, sy, 34 - s * 2, 2);
+      }
 
       // Spiked wrought-iron perimeter fence running along the elevated cemetery slope
-      mg.fillStyle = '#050b12';
+      mg.fillStyle = '#040910';
       for (let fx = 0; fx < LAYER_W; fx += 10) {
         const fy = ridgeY(fx);
         mg.fillRect(fx, fy - 24, 2, 24);
-        mg.fillRect(fx - 1, fy - 26, 4, 2);
+        mg.fillRect(fx - 1, fy - 27, 4, 3);
       }
       mg.beginPath();
       for (let x = 0; x <= LAYER_W; x += 16) {
@@ -1500,20 +2232,16 @@ window.PixelBackgrounds = (() => {
         if (x === 0) mg.moveTo(x, y);
         else mg.lineTo(x, y);
       }
-      mg.strokeStyle = '#050b12';
+      mg.strokeStyle = '#040910';
       mg.lineWidth = 2;
       mg.stroke();
 
       // Tall distant monuments perched on the cemetery ridge
-      drawStoneObelisk(mg, 206, Math.round(ridgeY(206)) + 4, 78, '#0b1824', '#060e16', '#1e394f');
-      drawCelticMonument(mg, 464, Math.round(ridgeY(464)) + 4, 68, '#0b1824', '#1e394f');
-      drawStoneObelisk(mg, 616, Math.round(ridgeY(616)) + 4, 64, '#0b1824', '#060e16', '#1e394f');
+      drawStoneObelisk(mg, 206, Math.round(ridgeY(206)) + 4, 78, '#0d1d2b', '#060e16', '#244561');
+      drawCelticMonument(mg, 464, Math.round(ridgeY(464)) + 4, 68, '#0d1d2b', '#244561');
+      drawStoneObelisk(mg, 616, Math.round(ridgeY(616)) + 4, 64, '#0d1d2b', '#060e16', '#244561');
 
-      const veil = mg.createLinearGradient(0, base - 138, 0, base);
-      veil.addColorStop(0, 'rgba(6, 22, 28, 0)');
-      veil.addColorStop(1, 'rgba(8, 30, 36, 0.62)');
-      mg.fillStyle = veil;
-      mg.fillRect(0, base - 138, LAYER_W, 138);
+      fillDitherBand16(mg, 0, base - 110, LAYER_W, 110, ['rgba(6, 22, 28, 0)', 'rgba(8, 30, 36, 0.36)', 'rgba(10, 38, 42, 0.64)'], 2);
     } else if (levelId === 2) {
       // Stage II Act 2: Gutted Burned-Out Cottages & Broken Plague Carts (hamlet scale, darker soot)
       for (let x = 22; x < LAYER_W; x += 200) {
@@ -1680,25 +2408,90 @@ window.PixelBackgrounds = (() => {
 
   function drawStage1BossMausoleum(ctx, w, camX, level, t, bossCanvas) {
     const bossOriginX = (level.bossArenaX || 7100) - 220;
+    const padX = bossCanvas._padX || 0;
     const sx = Math.round(bossOriginX - camX);
-    if (sx + bossCanvas.width < -20 || sx > w + 20) return;
+    if (sx - padX + bossCanvas.width < -20 || sx - padX > w + 20) return;
 
-    ctx.drawImage(bossCanvas, sx, 0);
+    ctx.drawImage(bossCanvas, sx - padX, 0);
 
-    // Subtle pulsing emerald crypt mist inside the arched mausoleum gate
+    // Pulsing emerald crypt mist spilling out of the arched mausoleum gate (smooth radial gradient)
     const gateCx = sx + 210;
-    const gatePulse = 0.14 + 0.08 * Math.sin(t * 2.4);
+    const gateCy = GROUND_Y - 28;
+    const gatePulse = 0.22 + 0.12 * Math.sin(t * 2.4);
     ctx.save();
-    ctx.globalAlpha = gatePulse;
-    ctx.fillStyle = '#2dd4bf';
+    ctx.translate(gateCx, gateCy);
+    ctx.scale(1, 0.48);
+    const gateMist = ctx.createRadialGradient(0, 0, 2, 0, 0, 38);
+    gateMist.addColorStop(0, `rgba(45, 212, 191, ${gatePulse.toFixed(3)})`);
+    gateMist.addColorStop(0.55, `rgba(20, 184, 166, ${(gatePulse * 0.45).toFixed(3)})`);
+    gateMist.addColorStop(1, 'rgba(20, 184, 166, 0)');
+    ctx.fillStyle = gateMist;
     ctx.beginPath();
-    ctx.ellipse(gateCx, GROUND_Y - 30, 28, 12, 0, 0, Math.PI * 2);
+    ctx.arc(0, 0, 38, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
 
-    // Two live animated emerald-flame stone braziers flanking the mausoleum gate
-    drawWorldTorch(ctx, sx + 114, GROUND_Y - 50, t, 41, 'bonesconce', false);
-    drawWorldTorch(ctx, sx + 306, GROUND_Y - 50, t, 73, 'bonesconce', false);
+    // Twin live animated 16-bit emerald-cyan spectral flames on the mausoleum brazier pedestals
+    draw16BitBrazier(ctx, sx + 114, GROUND_Y - 52, t, 41, 'emerald');
+    draw16BitBrazier(ctx, sx + 306, GROUND_Y - 52, t, 73, 'emerald');
+  }
+
+  const STAGE1_PART_A_TREES = [
+    { px: 84, scale: 0.94, variant: 0, shade: 0, thick: false },
+    { px: 198, scale: 0.84, variant: 3, shade: 2, thick: false },
+    { px: 560, scale: 0.92, variant: 2, shade: 1, thick: false },
+    { px: 738, scale: 0.96, variant: 1, shade: 2, thick: false },
+    { px: 884, scale: 0.90, variant: 0, shade: 1, thick: false },
+    { px: 1004, scale: 0.88, variant: 2, shade: 2, thick: false }
+  ];
+
+  const STAGE1_PART_B_TREE_STYLES = [
+    { scale: 1.24, variant: 0, shade: 3, thick: true },
+    { scale: 1.32, variant: 1, shade: 1, thick: true },
+    { scale: 1.20, variant: 2, shade: 3, thick: true },
+    { scale: 1.26, variant: 1, shade: 3, thick: true },
+    { scale: 1.34, variant: 2, shade: 1, thick: true },
+    { scale: 1.12, variant: 0, shade: 0, thick: true }
+  ];
+
+  /** Render solid Part A & Part B 16-bit trees in continuous parallax space so they scroll in naturally without fading. */
+  function drawStage1Trees(ctx, w, camX, level) {
+    const rate = 0.30;
+    const pxCam = camX * rate;
+    const checkpointX = (level && level.checkpointX) || 3680;
+    const partBStartPx = Math.round(checkpointX * rate) + 24;
+    const bossCutPx = Math.round((((level && level.bossArenaX) || 7100) - 240) * rate);
+
+    for (const tr of STAGE1_PART_A_TREES) {
+      if (tr.px >= partBStartPx - 60) continue;
+      const sx = Math.round(tr.px - pxCam);
+      if (sx < -150 || sx > w + 150) continue;
+      draw16BitTree(ctx, sx, GROUND_Y - 6, {
+        scale: tr.scale,
+        variant: tr.variant,
+        shade: tr.shade,
+        thick: tr.thick,
+        leafAlpha: 1
+      });
+    }
+
+    const stride = 116;
+    const startIdx = Math.max(0, Math.floor((pxCam - 150 - partBStartPx) / stride));
+    const endIdx = Math.ceil((pxCam + w + 150 - partBStartPx) / stride);
+    for (let i = startIdx; i <= endIdx; i++) {
+      const px = partBStartPx + i * stride + ((i * 29) % 19) - 9;
+      if (px >= bossCutPx) break;
+      const sx = Math.round(px - pxCam);
+      if (sx < -150 || sx > w + 150) continue;
+      const spec = STAGE1_PART_B_TREE_STYLES[i % STAGE1_PART_B_TREE_STYLES.length];
+      draw16BitTree(ctx, sx, GROUND_Y - 16, {
+        scale: spec.scale,
+        variant: spec.variant,
+        shade: spec.shade,
+        thick: spec.thick,
+        leafAlpha: 1
+      });
+    }
   }
 
   function drawStage1Background(ctx, w, h, camX, level, t, platformsOverride, pitsOverride) {
@@ -1712,11 +2505,9 @@ window.PixelBackgrounds = (() => {
     blitTiledLayer(ctx, S1.cloudsNear, camX * 0.044 + t * 6.2);
     blitTiledLayer(ctx, S1.hills, camX * 0.05);
 
-    // Distant woodland treeline rising behind Part B graveyard & Part C mausoleum
-    if (zoneBlend > 0.01 && S1.backForest) {
-      ctx.globalAlpha = zoneBlend;
+    // Distant woodland treeline along the valley horizon (solid across Part A -> B -> C, zero fade)
+    if (S1.backForest) {
       blitTiledLayer(ctx, S1.backForest, camX * 0.07);
-      ctx.globalAlpha = 1;
     }
 
     // St. Cuthbert's Kirk stays solid across the transition and scrolls naturally off-screen left
@@ -1726,29 +2517,36 @@ window.PixelBackgrounds = (() => {
         ctx.globalAlpha = 1;
         ctx.drawImage(S1.kirk, kirkScreenX, 0);
 
-        // Pulsing warm-amber + cyan stained-glass rose-window shimmer
+        // Pulsing warm-amber stained-glass rose-window shimmer & warm lancet pulse
         const roseX = kirkScreenX + S1.kirk.width / 2;
-        ctx.globalAlpha = 0.14 + 0.1 * Math.sin(t * 2.5);
+        ctx.globalAlpha = 0.16 + 0.10 * Math.sin(t * 2.5);
         ctx.fillStyle = '#fde047';
         ctx.beginPath();
-        ctx.arc(roseX, GROUND_Y - 86, 26, 0, Math.PI * 2);
+        ctx.arc(roseX, GROUND_Y - 86, 28, 0, Math.PI * 2);
         ctx.fill();
       }
     }
 
-    // Horizon atmosphere shift: Part A cool slate fog -> Part B/C cold teal-emerald nocturnal glaze
+    // Horizon atmosphere shift: smooth vertical gradient fog (lighter away from the floor)
     if (zoneBlend < 0.99) {
-      ctx.globalAlpha = (1 - zoneBlend) * 0.28;
-      ctx.fillStyle = '#1e4254';
-      ctx.fillRect(0, GROUND_Y - 120, w, 120);
+      ctx.globalAlpha = 1 - zoneBlend;
+      ctx.fillStyle = getHorizonMistGrad(ctx, '1a_horizon', GROUND_Y - 135, GROUND_Y, [
+        [0, 'rgba(30, 66, 84, 0)'],
+        [0.55, 'rgba(30, 66, 84, 0.12)'],
+        [1, 'rgba(30, 66, 84, 0.28)']
+      ]);
+      ctx.fillRect(0, GROUND_Y - 135, w, 135);
     }
     if (zoneBlend > 0.01) {
       ctx.globalAlpha = zoneBlend;
       ctx.fillStyle = ACT2_SKY_GLAZE[1];
       ctx.fillRect(0, 0, w, GROUND_Y);
-      ctx.globalAlpha = zoneBlend * 0.28;
-      ctx.fillStyle = '#0f4c49';
-      ctx.fillRect(0, GROUND_Y - 110, w, 110);
+      ctx.fillStyle = getHorizonMistGrad(ctx, '1b_horizon', GROUND_Y - 125, GROUND_Y, [
+        [0, 'rgba(15, 76, 73, 0)'],
+        [0.55, 'rgba(15, 76, 73, 0.14)'],
+        [1, 'rgba(15, 76, 73, 0.32)']
+      ]);
+      ctx.fillRect(0, GROUND_Y - 125, w, 125);
     }
     ctx.globalAlpha = 1;
 
@@ -1760,26 +2558,26 @@ window.PixelBackgrounds = (() => {
       ctx.globalAlpha = zoneBlend;
       blitTiledLayer(ctx, S1.act2Mid, camX * 0.11);
     }
+    ctx.globalAlpha = 1;
+    drawStage1Trees(ctx, w, camX, level);
     if (zoneBlend < 0.99) {
       ctx.globalAlpha = 1 - zoneBlend;
       blitTiledLayer(ctx, S1.cemetery, camX * 0.21);
-      // Warm freestanding cresset torches along Part A churchyard path (Design 3 Part A)
-      drawTiledTorchAnchors(
-        ctx,
-        w,
-        camX,
-        0.21,
-        [
-          { x: 148, y: GROUND_Y - 56, seed: 11 },
-          { x: 256, y: GROUND_Y - 58, seed: 23 },
-          { x: 560, y: GROUND_Y - 56, seed: 37 },
-          { x: 702, y: GROUND_Y - 58, seed: 53 }
-        ],
-        t,
-        'cresset',
-        1,
-        drawStage1CressetStand
-      );
+      // Live 16-bit flaming iron tripod braziers along Part A churchyard path (Design 3 Part A)
+      const scroll021 = Math.round(camX * 0.21);
+      const firstTile = Math.floor(scroll021 / LAYER_W);
+      const startX = -(scroll021 - firstTile * LAYER_W);
+      for (let tileIdx = firstTile; startX + (tileIdx - firstTile) * LAYER_W < w + 80; tileIdx++) {
+        const tsx = startX + (tileIdx - firstTile) * LAYER_W;
+        for (let ai = 0; ai < STAGE1_CRESSET_ANCHORS.length; ai++) {
+          const anc = STAGE1_CRESSET_ANCHORS[ai];
+          const ax = tsx + anc.x;
+          if (ax < -28 || ax > w + 28) continue;
+          const h = hash2(tileIdx * 11 + ai + 3, 110);
+          if (h < 0.42) continue;
+          draw16BitBrazier(ctx, ax, GROUND_Y - 56, t, anc.seed + tileIdx * 17, 'warm');
+        }
+      }
     }
     if (zoneBlend > 0.01 && S1.act2Near) {
       ctx.globalAlpha = zoneBlend;
@@ -1790,12 +2588,7 @@ window.PixelBackgrounds = (() => {
         w,
         camX,
         0.21,
-        [
-          { x: 162, y: GROUND_Y - 62, seed: 61 },
-          { x: 454, y: GROUND_Y - 60, seed: 79 },
-          { x: 598, y: GROUND_Y - 62, seed: 89 },
-          { x: 768, y: GROUND_Y - 60, seed: 97 }
-        ],
+        STAGE1_SOUL_ANCHORS,
         t,
         'bonesconce',
         1,
@@ -1811,6 +2604,10 @@ window.PixelBackgrounds = (() => {
     if (S1.bossMausoleum) {
       drawStage1BossMausoleum(ctx, w, camX, level, t, S1.bossMausoleum);
     }
+
+    // Subtle atmospheric depth glaze between background parallax and 1.0x gameplay plane so action pops
+    ctx.fillStyle = 'rgba(3, 7, 16, 0.24)';
+    ctx.fillRect(0, 0, w, GROUND_Y);
 
     // Ground Floor (locked 1.0x to match pits, platforms, and player footing)
     blitTiledLayer(ctx, S1.ground, camX, GROUND_Y);
@@ -1836,6 +2633,143 @@ window.PixelBackgrounds = (() => {
     ctx.restore();
   }
 
+  /** Draw a single zone-aware 16-bit midground gravestone onto the parallax canvas. */
+  function stampStage1Gravestone(ctx, w, pxCam, gx, seed, checkpointX, bossCutX) {
+    const sx = Math.round(gx - pxCam);
+    if (sx < -52 || sx > w + 52) return;
+
+    const worldApprox = gx / 0.58;
+    if (worldApprox >= bossCutX) return; // Leave Boss Mausoleum courtyard clean
+    const inPartB = worldApprox >= checkpointX;
+
+    const kind = seed % 4;
+    const sc = inPartB
+      ? 1.14 + ((seed * 7) % 28) / 100
+      : 0.86 + ((seed * 7) % 24) / 100;
+    const sink = (seed * 11) % 6;
+    const lean = ((((seed * 17) % 21) - 10) * (inPartB ? 0.75 : 1.15) * Math.PI) / 180;
+
+    ctx.save();
+    ctx.translate(sx, GROUND_Y + 5);
+    ctx.rotate(lean);
+    ctx.scale(sc, sc);
+    ctx.translate(0, sink);
+
+    if (!inPartB) {
+      if (kind === 0) {
+        // Part A Type 1: Beveled 16-bit Rounded Parish Headstone with Carved Border & Grass
+        ctx.fillStyle = '#070e1a';
+        ctx.fillRect(-8, -3, 16, 7);
+        ctx.fillRect(-6, -18, 12, 15);
+        ctx.fillRect(-4, -20, 8, 2);
+        ctx.fillStyle = '#172740';
+        ctx.fillRect(-7, -2, 14, 6);
+        ctx.fillRect(-5, -17, 10, 15);
+        ctx.fillRect(-3, -19, 6, 2);
+        ctx.fillStyle = '#365885';
+        ctx.fillRect(-5, -17, 2, 13);
+        ctx.fillRect(-3, -19, 5, 1);
+        ctx.fillStyle = '#0c1626';
+        ctx.fillRect(-2, -13, 5, 1);
+        ctx.fillRect(-2, -10, 4, 1);
+      } else if (kind === 1) {
+        // Part A Type 2: Grained Timber Churchyard Cross
+        ctx.fillStyle = '#140c08';
+        ctx.fillRect(-3, -24, 6, 24);
+        ctx.fillRect(-8, -19, 16, 4);
+        ctx.fillStyle = '#3d2417';
+        ctx.fillRect(-2, -23, 4, 23);
+        ctx.fillRect(-7, -18, 14, 2);
+        ctx.fillStyle = '#633c27';
+        ctx.fillRect(-2, -23, 1, 23);
+        ctx.fillRect(-7, -18, 14, 1);
+      } else if (kind === 2) {
+        // Part A Type 3: Low Mossy Carved Slate Marker
+        ctx.fillStyle = '#08101c';
+        ctx.fillRect(-7, -14, 14, 17);
+        ctx.fillStyle = '#182942';
+        ctx.fillRect(-6, -13, 12, 16);
+        ctx.fillStyle = '#2d4b75';
+        ctx.fillRect(-6, -13, 10, 2);
+        ctx.fillStyle = '#059669';
+        ctx.fillRect(-4, -14, 6, 2);
+      } else {
+        // Part A Type 4: Small Gabled Stone Marker with Cross Relief
+        ctx.fillStyle = '#08101c';
+        ctx.fillRect(-7, -17, 14, 20);
+        ctx.fillRect(-5, -20, 10, 3);
+        ctx.fillStyle = '#192b45';
+        ctx.fillRect(-6, -16, 12, 19);
+        ctx.fillRect(-4, -19, 8, 3);
+        ctx.fillStyle = '#365885';
+        ctx.fillRect(-6, -16, 2, 14);
+        ctx.fillStyle = '#0d1829';
+        ctx.fillRect(-1, -13, 2, 6);
+        ctx.fillRect(-3, -11, 6, 2);
+      }
+      ctx.fillStyle = '#064e3b';
+      ctx.fillRect(-7, -4, 14, 3);
+    } else if (kind === 0) {
+      // Part B Type 1: Tall Stepped Fluted Granite Obelisk
+      ctx.fillStyle = '#060f17';
+      ctx.fillRect(-10, -6, 20, 10);
+      ctx.fillRect(-7, -13, 14, 7);
+      ctx.fillStyle = '#13273b';
+      ctx.fillRect(-6, -35, 12, 22);
+      ctx.fillRect(-4, -41, 8, 6);
+      ctx.fillRect(-2, -45, 4, 4);
+      ctx.fillStyle = '#36628a';
+      ctx.fillRect(-6, -35, 2, 22);
+      ctx.fillRect(-4, -41, 2, 6);
+      ctx.fillStyle = '#091521';
+      ctx.fillRect(2, -35, 3, 22);
+    } else if (kind === 1) {
+      // Part B Type 2: Ornate Celtic Ring-Cross Monument
+      ctx.fillStyle = '#060f17';
+      ctx.fillRect(-10, -5, 20, 9);
+      ctx.fillRect(-3, -34, 6, 29);
+      ctx.fillRect(-10, -27, 20, 5);
+      ctx.fillStyle = '#162d42';
+      ctx.fillRect(-9, -4, 18, 8);
+      ctx.fillRect(-2, -33, 4, 29);
+      ctx.fillRect(-9, -26, 18, 3);
+      ctx.strokeStyle = '#3c6b94';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, -25, 6, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = '#5389b8';
+      ctx.fillRect(-2, -33, 4, 2);
+    } else if (kind === 2) {
+      // Part B Type 3: Raised Stone Family Box-Tomb
+      ctx.fillStyle = '#060f17';
+      ctx.fillRect(-16, -15, 32, 19);
+      ctx.fillStyle = '#14273b';
+      ctx.fillRect(-15, -14, 30, 18);
+      ctx.fillStyle = '#366087';
+      ctx.fillRect(-17, -17, 34, 3);
+      ctx.fillStyle = '#091420';
+      ctx.fillRect(-11, -11, 9, 7);
+      ctx.fillRect(2, -11, 9, 7);
+      ctx.fillStyle = '#059669';
+      ctx.fillRect(-12, -18, 7, 2);
+    } else {
+      // Part B Type 4: Hooded Statue / Urn Pedestal Memorial
+      ctx.fillStyle = '#060f17';
+      ctx.fillRect(-10, -17, 20, 21);
+      ctx.fillStyle = '#162b40';
+      ctx.fillRect(-9, -16, 18, 20);
+      ctx.fillRect(-5, -29, 10, 13);
+      ctx.fillRect(-3, -35, 6, 6);
+      ctx.fillStyle = '#3d6d96';
+      ctx.fillRect(-5, -29, 3, 12);
+      ctx.fillRect(-3, -35, 3, 3);
+      ctx.fillStyle = '#091521';
+      ctx.fillRect(-6, -13, 12, 2);
+    }
+    ctx.restore();
+  }
+
   /** Render zone-aware midground graves (0.58x): small parish graves in Part A, larger monuments in Part B. */
   function drawStage1Gravestones(ctx, w, camX, level) {
     const pxCam = camX * 0.58;
@@ -1845,167 +2779,243 @@ window.PixelBackgrounds = (() => {
     const checkpointX = (level && level.checkpointX) || 3680;
     const bossCutX = ((level && level.bossArenaX) || 7100) - 240;
 
-    const stampStone = (gx, seed) => {
-      const sx = Math.round(gx - pxCam);
-      if (sx < -52 || sx > w + 52) return;
-
-      const worldApprox = gx / 0.58;
-      if (worldApprox >= bossCutX) return; // Leave Boss Mausoleum courtyard clean
-      const inPartB = worldApprox >= checkpointX;
-
-      const kind = seed % 4;
-      const sc = inPartB
-        ? 1.14 + ((seed * 7) % 28) / 100  // Part B: 1.14x–1.41x grander monuments
-        : 0.86 + ((seed * 7) % 24) / 100; // Part A: 0.86x–1.09x modest parish graves
-      const sink = (seed * 11) % 6;
-      const lean = ((((seed * 17) % 21) - 10) * (inPartB ? 0.75 : 1.15) * Math.PI) / 180;
-
-      ctx.save();
-      ctx.translate(sx, GROUND_Y + 5);
-      ctx.rotate(lean);
-      ctx.scale(sc, sc);
-      ctx.translate(0, sink);
-
-      if (!inPartB) {
-        if (kind === 0) {
-          // Part A Type 1: Small Rounded Parish Headstone
-          ctx.fillStyle = '#09111f';
-          ctx.fillRect(-7, -3, 14, 7);
-          ctx.fillRect(-5, -17, 10, 14);
-          ctx.fillRect(-3, -19, 6, 2);
-          ctx.fillStyle = '#17253d';
-          ctx.fillRect(-6, -2, 12, 6);
-          ctx.fillRect(-4, -16, 8, 14);
-          ctx.fillStyle = '#2b4266';
-          ctx.fillRect(-4, -16, 2, 12);
-        } else if (kind === 1) {
-          // Part A Type 2: Modest Timber Churchyard Cross
-          ctx.fillStyle = '#140c08';
-          ctx.fillRect(-2, -23, 4, 23);
-          ctx.fillRect(-7, -18, 14, 3);
-          ctx.fillStyle = '#2e1b12';
-          ctx.fillRect(-1, -22, 3, 22);
-          ctx.fillRect(-6, -17, 12, 2);
-        } else if (kind === 2) {
-          // Part A Type 3: Low Mossy Slate Marker
-          ctx.fillStyle = '#09111f';
-          ctx.fillRect(-6, -13, 12, 16);
-          ctx.fillStyle = '#152236';
-          ctx.fillRect(-5, -12, 10, 15);
-          ctx.fillStyle = '#047857';
-          ctx.fillRect(-2, -13, 5, 2);
-        } else {
-          // Part A Type 4: Small Gabled Stone Marker
-          ctx.fillStyle = '#09111f';
-          ctx.fillRect(-6, -16, 12, 19);
-          ctx.fillRect(-4, -19, 8, 3);
-          ctx.fillStyle = '#16243b';
-          ctx.fillRect(-5, -15, 10, 18);
-          ctx.fillRect(-3, -18, 6, 3);
-          ctx.fillStyle = '#294063';
-          ctx.fillRect(-5, -15, 2, 13);
-        }
-      } else if (kind === 0) {
-        // Part B Type 1: Tall Stepped Granite Obelisk
-        ctx.fillStyle = '#071019';
-        ctx.fillRect(-9, -6, 18, 10);
-        ctx.fillRect(-6, -12, 12, 6);
-        ctx.fillStyle = '#112233';
-        ctx.fillRect(-5, -34, 10, 22);
-        ctx.fillRect(-3, -40, 6, 6);
-        ctx.fillRect(-1, -43, 2, 3);
-        ctx.fillStyle = '#2b4d6e';
-        ctx.fillRect(-5, -34, 2, 22);
-      } else if (kind === 1) {
-        // Part B Type 2: Ornate Celtic Ring-Cross Monument
-        ctx.fillStyle = '#071019';
-        ctx.fillRect(-9, -5, 18, 9);
-        ctx.fillRect(-3, -33, 6, 28);
-        ctx.fillRect(-9, -26, 18, 5);
-        ctx.fillStyle = '#15293d';
-        ctx.fillRect(-8, -4, 16, 8);
-        ctx.fillRect(-2, -32, 4, 28);
-        ctx.fillRect(-8, -25, 16, 3);
-        ctx.strokeStyle = '#2f5273';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(0, -24, 6, 0, Math.PI * 2);
-        ctx.stroke();
-      } else if (kind === 2) {
-        // Part B Type 3: Raised Stone Family Box-Tomb
-        ctx.fillStyle = '#071019';
-        ctx.fillRect(-15, -14, 30, 18);
-        ctx.fillStyle = '#132436';
-        ctx.fillRect(-14, -13, 28, 17);
-        ctx.fillStyle = '#2a4a69';
-        ctx.fillRect(-16, -16, 32, 3);
-        ctx.fillStyle = '#0a1521';
-        ctx.fillRect(-10, -10, 8, 6);
-        ctx.fillRect(2, -10, 8, 6);
-      } else {
-        // Part B Type 4: Hooded Statue / Urn Pedestal Memorial
-        ctx.fillStyle = '#071019';
-        ctx.fillRect(-9, -16, 18, 20);
-        ctx.fillStyle = '#15283b';
-        ctx.fillRect(-8, -15, 16, 19);
-        ctx.fillRect(-5, -28, 10, 13);
-        ctx.fillRect(-3, -34, 6, 6);
-        ctx.fillStyle = '#31577a';
-        ctx.fillRect(-5, -28, 3, 12);
-        ctx.fillRect(-3, -34, 3, 3);
-      }
-      ctx.restore();
-    };
-
     for (let idx = Math.max(0, idxStart); idx <= idxEnd; idx++) {
       const wx = idx * SPACING;
       const h = ((idx * 2654435761) >>> 0) % 1000;
       if (h % 100 < 12) continue;
       const gx = wx + ((h % 49) - 24);
-      stampStone(gx, h);
+      stampStage1Gravestone(ctx, w, pxCam, gx, h, checkpointX, bossCutX);
       if ((h % 7) === 0) {
-        stampStone(gx + 34 + (h % 14), h + 31);
+        stampStage1Gravestone(ctx, w, pxCam, gx + 34 + (h % 14), h + 31, checkpointX, bossCutX);
       }
     }
   }
 
-  const MIST_GRAD_CACHE = new WeakMap();
+  const HORIZON_MIST_CACHE = new WeakMap();
+  function getHorizonMistGrad(ctx, key, y0, y1, stops) {
+    let map = HORIZON_MIST_CACHE.get(ctx);
+    if (!map) {
+      map = new Map();
+      HORIZON_MIST_CACHE.set(ctx, map);
+    }
+    let g = map.get(key);
+    if (!g) {
+      g = ctx.createLinearGradient(0, y0, 0, y1);
+      for (const [off, col] of stops) g.addColorStop(off, col);
+      map.set(key, g);
+    }
+    return g;
+  }
+
+  const SEAMLESS_FOG_CACHE = new Map();
+  const STAGE_FOG_CONFIGS = {
+    '1a': {
+      floorTop: 58,
+      floorStops: [
+        [0, 'rgba(56, 189, 248, 0)'],
+        [0.48, 'rgba(56, 189, 248, 0.055)'],
+        [0.86, 'rgba(34, 211, 238, 0.16)'],
+        [1, 'rgba(34, 211, 238, 0)']
+      ],
+      back: { rgb: [96, 194, 232], h: 78, minH: 22, maxH: 58, alpha: 0.15, p: 0.40, v: -14, var: 0 },
+      front: { rgb: [186, 230, 253], h: 62, minH: 14, maxH: 42, alpha: 0.11, p: 0.62, v: -26, var: 1 }
+    },
+    '1b': {
+      floorTop: 62,
+      floorStops: [
+        [0, 'rgba(20, 184, 166, 0)'],
+        [0.48, 'rgba(20, 184, 166, 0.08)'],
+        [0.86, 'rgba(15, 118, 110, 0.20)'],
+        [1, 'rgba(15, 118, 110, 0)']
+      ],
+      back: { rgb: [20, 184, 166], h: 82, minH: 26, maxH: 64, alpha: 0.17, p: 0.40, v: -14, var: 2 },
+      front: { rgb: [110, 231, 183], h: 64, minH: 16, maxH: 44, alpha: 0.12, p: 0.62, v: -26, var: 3 }
+    },
+    2: {
+      floorTop: 54,
+      floorStops: [
+        [0, 'rgba(120, 72, 48, 0)'],
+        [0.50, 'rgba(104, 62, 42, 0.06)'],
+        [0.86, 'rgba(92, 54, 38, 0.14)'],
+        [1, 'rgba(92, 54, 38, 0)']
+      ],
+      back: { rgb: [130, 86, 64], h: 74, minH: 20, maxH: 54, alpha: 0.15, p: 0.42, v: -18, var: 4 },
+      front: { rgb: [214, 158, 108], h: 54, minH: 12, maxH: 36, alpha: 0.09, p: 0.64, v: -30, var: 5 }
+    },
+    3: {
+      floorTop: 64,
+      floorStops: [
+        [0, 'rgba(16, 120, 92, 0)'],
+        [0.48, 'rgba(16, 120, 92, 0.07)'],
+        [0.86, 'rgba(16, 110, 84, 0.17)'],
+        [1, 'rgba(16, 110, 84, 0)']
+      ],
+      back: { rgb: [22, 132, 100], h: 84, minH: 26, maxH: 66, alpha: 0.17, p: 0.40, v: -12, var: 6 },
+      front: { rgb: [110, 231, 183], h: 64, minH: 16, maxH: 44, alpha: 0.11, p: 0.60, v: -22, var: 7 }
+    },
+    4: {
+      floorTop: 46,
+      floorStops: [
+        [0, 'rgba(56, 139, 194, 0)'],
+        [0.52, 'rgba(56, 139, 194, 0.045)'],
+        [0.86, 'rgba(56, 139, 194, 0.10)'],
+        [1, 'rgba(56, 139, 194, 0)']
+      ],
+      back: { rgb: [125, 185, 224], h: 66, minH: 18, maxH: 48, alpha: 0.11, p: 0.45, v: -28, var: 8 },
+      front: { rgb: [186, 230, 253], h: 48, minH: 10, maxH: 30, alpha: 0.07, p: 0.68, v: -44, var: 9 }
+    },
+    5: {
+      floorTop: 52,
+      floorStops: [
+        [0, 'rgba(136, 32, 46, 0)'],
+        [0.50, 'rgba(128, 30, 42, 0.055)'],
+        [0.86, 'rgba(120, 28, 40, 0.13)'],
+        [1, 'rgba(120, 28, 40, 0)']
+      ],
+      back: { rgb: [118, 48, 60], h: 72, minH: 20, maxH: 52, alpha: 0.14, p: 0.42, v: -16, var: 10 },
+      front: { rgb: [176, 134, 138], h: 54, minH: 12, maxH: 34, alpha: 0.085, p: 0.62, v: -26, var: 11 }
+    },
+    6: {
+      floorTop: 54,
+      floorStops: [
+        [0, 'rgba(59, 110, 184, 0)'],
+        [0.50, 'rgba(59, 110, 184, 0.055)'],
+        [0.86, 'rgba(59, 110, 184, 0.13)'],
+        [1, 'rgba(59, 110, 184, 0)']
+      ],
+      back: { rgb: [96, 145, 212], h: 74, minH: 20, maxH: 54, alpha: 0.13, p: 0.38, v: -10, var: 12 },
+      front: { rgb: [191, 219, 254], h: 56, minH: 12, maxH: 36, alpha: 0.085, p: 0.58, v: -18, var: 13 }
+    },
+    7: {
+      floorTop: 60,
+      floorStops: [
+        [0, 'rgba(6, 95, 70, 0)'],
+        [0.48, 'rgba(6, 120, 86, 0.07)'],
+        [0.86, 'rgba(6, 95, 70, 0.16)'],
+        [1, 'rgba(6, 95, 70, 0)']
+      ],
+      back: { rgb: [16, 138, 92], h: 80, minH: 24, maxH: 60, alpha: 0.16, p: 0.40, v: -11, var: 14 },
+      front: { rgb: [52, 211, 153], h: 60, minH: 14, maxH: 40, alpha: 0.095, p: 0.60, v: -20, var: 15 }
+    }
+  };
+
+  /**
+   * Build a mathematically periodic (zero-seam) vertical-gradient fog ribbon of width LAYER_W.
+   * Fog is densest hugging the floor and fades smoothly upward away from the floor.
+   */
+  function buildSeamlessFogRibbon(spec) {
+    const { rgb, h: height, minH, maxH, alpha, var: variant } = spec;
+    const { c, ctx } = makeCanvas(LAYER_W, height);
+    const img = ctx.createImageData(LAYER_W, height);
+    const data = img.data;
+    const [r, g, b] = rgb;
+    const floorY = height - 10;
+    const p1 = variant * 2.17 + 0.4;
+    const p2 = variant * 3.41 + 1.1;
+    const p3 = variant * 1.63 + 2.3;
+    const p4 = variant * 2.85 + 0.8;
+
+    for (let x = 0; x < LAYER_W; x++) {
+      const th = (x / LAYER_W) * Math.PI * 2;
+      const wave = Math.max(
+        0,
+        Math.min(
+          1,
+          0.5 +
+            0.24 * Math.sin(th * 2 + p1) +
+            0.16 * Math.cos(th * 3 + p2) +
+            0.10 * Math.sin(th * 5 + p3)
+        )
+      );
+      const densityMod = 0.72 + 0.28 * Math.sin(th * 2 + p4) * Math.cos(th + p2);
+      const colH = minH + (maxH - minH) * wave;
+
+      for (let y = 0; y < height; y++) {
+        let falloff = 0;
+        if (y <= floorY) {
+          const dist = floorY - y;
+          if (dist < colH) {
+            const u = 1 - dist / colH; // 0 at top crest, 1 at floor
+            falloff = u * u * (0.45 + 0.55 * u);
+          }
+        } else {
+          const below = (y - floorY) / 10;
+          if (below < 1) {
+            const bt = 1 - below;
+            falloff = bt * bt * (3 - 2 * bt);
+          }
+        }
+        if (falloff <= 0) continue;
+        const idx = (y * LAYER_W + x) * 4;
+        data[idx] = r;
+        data[idx + 1] = g;
+        data[idx + 2] = b;
+        data[idx + 3] = Math.round(255 * alpha * densityMod * falloff);
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    return c;
+  }
+
+  function getStageFogAssets(fogKey) {
+    if (!SEAMLESS_FOG_CACHE.has(fogKey)) {
+      const cfg = STAGE_FOG_CONFIGS[fogKey] || STAGE_FOG_CONFIGS['1a'];
+      SEAMLESS_FOG_CACHE.set(fogKey, {
+        cfg,
+        back: buildSeamlessFogRibbon(cfg.back),
+        front: buildSeamlessFogRibbon(cfg.front)
+      });
+    }
+    return SEAMLESS_FOG_CACHE.get(fogKey);
+  }
+
+  const FOG_PAT_CACHE = new WeakMap();
+  function blitSeamlessFogRibbon(ctx, ribbon, w, scrollX, yDest) {
+    let map = FOG_PAT_CACHE.get(ctx);
+    if (!map) {
+      map = new Map();
+      FOG_PAT_CACHE.set(ctx, map);
+    }
+    let pat = map.get(ribbon);
+    if (!pat) {
+      pat = ctx.createPattern(ribbon, 'repeat-x');
+      map.set(ribbon, pat);
+    }
+    const offset = mod(scrollX, ribbon.width);
+    ctx.save();
+    ctx.translate(-offset, yDest);
+    ctx.fillStyle = pat;
+    ctx.fillRect(offset, 0, w, ribbon.height);
+    ctx.restore();
+  }
+
+  /** Draw smooth vertical-gradient floor fog with invisible seams between periodic fog ribbons. */
+  function drawStageGroundFog(ctx, w, camX, t, fogKey, alphaScale = 1) {
+    if (alphaScale <= 0.01) return;
+    const { cfg, back, front } = getStageFogAssets(fogKey);
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    ctx.globalAlpha = alphaScale;
+    ctx.fillStyle = getHorizonMistGrad(ctx, `floor_${fogKey}`, GROUND_Y - cfg.floorTop, GROUND_Y + 8, cfg.floorStops);
+    ctx.fillRect(0, GROUND_Y - cfg.floorTop, w, cfg.floorTop + 8);
+    blitSeamlessFogRibbon(ctx, back, w, camX * cfg.back.p + t * cfg.back.v, GROUND_Y - (cfg.back.h - 10));
+    blitSeamlessFogRibbon(ctx, front, w, camX * cfg.front.p + t * cfg.front.v, GROUND_Y - (cfg.front.h - 10));
+    ctx.restore();
+  }
 
   function drawStage1Foreground(ctx, w, h, camX, level, t) {
     ctx.save();
-    const zb = getZoneBlend(camX, w, level);
-    // Smooth translucent layered mist ribbons drifting across the floor (slate-blue -> teal-emerald)
-    const drift = camX * 0.59 - t * 22;
-    let mistGrad = MIST_GRAD_CACHE.get(ctx);
-    if (!mistGrad) {
-      mistGrad = ctx.createLinearGradient(0, GROUND_Y - 34, 0, GROUND_Y + 6);
-      mistGrad.addColorStop(0, 'rgba(56, 189, 248, 0)');
-      mistGrad.addColorStop(0.65, 'rgba(56, 189, 248, 0.11)');
-      mistGrad.addColorStop(1, 'rgba(34, 211, 238, 0.18)');
-      MIST_GRAD_CACHE.set(ctx, mistGrad);
+    const zb = level && level.isTraining ? 0 : getZoneBlend(camX, w, level);
+    if (zb < 0.99) {
+      drawStageGroundFog(ctx, w, camX, t, '1a', 1 - zb);
     }
-    ctx.globalAlpha = 1 - zb * 0.45;
-    ctx.fillStyle = mistGrad;
-    ctx.fillRect(0, GROUND_Y - 34, w, 40);
-
-    if (zb > 0.05) {
-      ctx.globalAlpha = zb * 0.24;
-      ctx.fillStyle = '#14b8a6';
-      ctx.fillRect(0, GROUND_Y - 22, w, 26);
-    }
-    ctx.globalAlpha = 1;
-
-    for (let i = 0; i < 5; i++) {
-      const mx = mod(i * 220 - drift, w + 240) - 120;
-      ctx.fillStyle = zb > 0.5 ? 'rgba(45, 212, 191, 0.09)' : 'rgba(103, 232, 249, 0.08)';
-      ctx.beginPath();
-      ctx.ellipse(mx, GROUND_Y - 6, 125, 14, 0, 0, Math.PI * 2);
-      ctx.fill();
+    if (zb > 0.01) {
+      drawStageGroundFog(ctx, w, camX, t, '1b', zb);
     }
 
-    // Unsynchronized drifting bog firefly/spore motes (shifting subtly toward pale emerald in Part B/C)
+    // Unsynchronized drifting bog firefly/spore motes & warm church ember wisps
     drawOrganicParticles(ctx, w, h, camX, t, {
-      count: 14,
+      count: 16,
       seed: 109,
       parallax: 0.56,
       vxBase: -6,
@@ -2017,10 +3027,10 @@ window.PixelBackgrounds = (() => {
       topY: 96,
       bottomY: GROUND_Y - 12,
       colors: zb > 0.5
-        ? ['rgba(94, 234, 212, 0.55)', 'rgba(167, 243, 208, 0.42)']
-        : ['rgba(125, 211, 252, 0.55)', 'rgba(186, 230, 253, 0.42)'],
+        ? ['rgba(94, 234, 212, 0.62)', 'rgba(167, 243, 208, 0.48)']
+        : ['rgba(125, 211, 252, 0.58)', 'rgba(253, 224, 71, 0.44)'],
       sizes: [[2, 2], [1, 1], [2, 1]],
-      alpha: 0.72
+      alpha: 0.78
     });
     if (zb > 0.25) {
       drawOrganicParticles(ctx, w, h, camX, t, {
@@ -3060,26 +4070,45 @@ window.PixelBackgrounds = (() => {
     const bt = getBridgeTorchStates(brSeed, levelId);
 
     if (levelId === 1) {
-      // Stage 1: simple weathered timber plank bridge with no edge lights or torch stands
-      ctx.fillStyle = '#29150b';
-      ctx.fillRect(x1, GROUND_Y + 2, spanW, 6);
-      ctx.fillStyle = '#451a03';
-      ctx.fillRect(x1, GROUND_Y + 4, spanW, 4);
+      // Stage 1: 16-bit weathered timber plank bridge with grained stringers, iron bolts & splintered ends
+      ctx.fillStyle = '#140904';
+      ctx.fillRect(x1, GROUND_Y + 2, spanW, 8);
+      ctx.fillStyle = '#3b1c0a';
+      ctx.fillRect(x1, GROUND_Y + 3, spanW, 5);
+      ctx.fillStyle = '#5c2c10';
+      ctx.fillRect(x1, GROUND_Y + 3, spanW, 2);
+      // Angled under-deck timber knee braces near stone abutments
+      if (spanW > 26) {
+        ctx.fillStyle = '#291206';
+        ctx.fillRect(x1 + 2, GROUND_Y + 8, 10, 5);
+        ctx.fillRect(x2 - 12, GROUND_Y + 8, 10, 5);
+      }
+      // Individual beveled deck planks with iron bolt rivets & mossy edge flecks
       for (let lx = 0; lx < spanW; lx += 10) {
         const px = x1 + lx;
         const j = ((lx / 10) | 0) % 2;
         const pw = Math.min(9, spanW - lx);
-        ctx.fillStyle = '#78350f';
-        ctx.fillRect(px, GROUND_Y - 1 + j, pw, 5);
-        ctx.fillStyle = '#92400e';
-        ctx.fillRect(px, GROUND_Y - 1 + j, pw, 1);
+        ctx.fillStyle = '#5c2c10';
+        ctx.fillRect(px, GROUND_Y - 2 + j, pw, 6);
+        ctx.fillStyle = '#854116';
+        ctx.fillRect(px, GROUND_Y - 2 + j, pw, 3);
+        ctx.fillStyle = '#b45a22';
+        ctx.fillRect(px, GROUND_Y - 2 + j, pw, 1);
+        if (pw >= 5) {
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(px + 2, GROUND_Y + j, 1, 2);
+          ctx.fillRect(px + pw - 3, GROUND_Y + j, 1, 2);
+        }
       }
       if (side === 'left' || side === 'right') {
         const tipX = side === 'left' ? x2 : x1;
         const dirTip = side === 'left' ? 1 : -1;
-        ctx.fillStyle = '#78350f';
-        ctx.fillRect(tipX, GROUND_Y, 5 * dirTip, 3);
-        ctx.fillRect(tipX, GROUND_Y + 4, 3 * dirTip, 2);
+        ctx.fillStyle = '#854116';
+        ctx.fillRect(tipX, GROUND_Y - 1, 6 * dirTip, 3);
+        ctx.fillStyle = '#5c2c10';
+        ctx.fillRect(tipX, GROUND_Y + 3, 4 * dirTip, 3);
+        ctx.fillStyle = '#b45a22';
+        ctx.fillRect(tipX, GROUND_Y - 1, 3 * dirTip, 1);
       }
     } else if (levelId === 2) {
       // Crossmoor timber village footbridge with wooden handrails & sparse varied pier braziers
@@ -3247,7 +4276,7 @@ window.PixelBackgrounds = (() => {
   }
 
   const PIT_EDGE_PALETTES = {
-    1: { stone: '#243754', stoneDark: '#121e33', ledge: '#17233a', shade: '#0a101d', rim: '#16a34a', mist: 'rgba(34, 211, 238, 0.16)', abutCap: '#64748b', abutBlock: '#334155', abutBase: '#1e293b', abutMortar: '#090f1c' },
+    1: { stone: '#1f2e45', stoneDark: '#172336', ledge: '#1a273d', shade: '#101826', rim: '#28695a', mist: 'rgba(34, 211, 238, 0.12)', abutCap: '#445b7d', abutBlock: '#2b3e59', abutBase: '#1b283d', abutMortar: '#141d2e' },
     2: { stone: '#3f2718', stoneDark: '#23140b', ledge: '#2b190e', shade: '#140a05', rim: '#ea580c', mist: 'rgba(249, 115, 22, 0.2)', abutCap: '#78716c', abutBlock: '#44403c', abutBase: '#292524', abutMortar: '#140c08' },
     3: { stone: '#1e3a2f', stoneDark: '#0f221b', ledge: '#142c22', shade: '#07130d', rim: '#22c55e', mist: 'rgba(74, 222, 128, 0.2)', abutCap: '#64748b', abutBlock: '#334155', abutBase: '#1e293b', abutMortar: '#08120e' },
     4: { stone: '#274060', stoneDark: '#15253a', ledge: '#1a2d45', shade: '#09111d', rim: '#38bdf8', mist: 'rgba(56, 189, 248, 0.22)', abutCap: '#94a3b8', abutBlock: '#475569', abutBase: '#1e3a5f', abutMortar: '#091322' },
@@ -3271,8 +4300,11 @@ window.PixelBackgrounds = (() => {
 
       ctx.fillStyle = '#02040a';
       ctx.fillRect(pxX, GROUND_Y, pit.w, h - GROUND_Y);
-      ctx.fillStyle = pal.mist;
-      ctx.fillRect(pxX, h - 18, pit.w, 18);
+      ctx.fillStyle = getHorizonMistGrad(ctx, `pit_${levelId}`, h - 28, h, [
+        [0, 'rgba(0, 0, 0, 0)'],
+        [1, pal.mist]
+      ]);
+      ctx.fillRect(pxX, h - 28, pit.w, 28);
 
       const hasBridge = bridges.some((br) => br.x < pit.x + pit.w && br.x + br.w > pit.x);
 
@@ -3283,13 +4315,17 @@ window.PixelBackgrounds = (() => {
           const ax = inwardDir > 0 ? edgeX - 14 : edgeX;
           ctx.fillStyle = pal.abutCap;
           ctx.fillRect(ax - 1, GROUND_Y - 1, 16, 5);
+          if (levelId === 1) {
+            ctx.fillStyle = '#94a3b8';
+            ctx.fillRect(ax - 1, GROUND_Y - 1, 16, 2);
+          }
           ctx.fillStyle = pal.abutBase;
           ctx.fillRect(ax, GROUND_Y + 4, 14, h - GROUND_Y - 4);
           for (let ry = GROUND_Y + 4; ry < h; ry += 12) {
             ctx.fillStyle = pal.abutMortar;
             ctx.fillRect(ax, ry, 14, 1);
             ctx.fillStyle = pal.abutBlock;
-            ctx.fillRect(ax + (inwardDir > 0 ? 10 : 1), ry + 1, 3, Math.min(10, h - ry - 1));
+            ctx.fillRect(ax + (inwardDir > 0 ? 9 : 1), ry + 1, 4, Math.min(10, h - ry - 1));
             ctx.fillStyle = pal.abutMortar;
             ctx.fillRect(ax + 6, ry + 1, 1, Math.min(10, h - ry - 1));
           }
@@ -3299,13 +4335,13 @@ window.PixelBackgrounds = (() => {
         // Unbridged open chasm: chipped top capstone + subtle turf rim + stepped rocky strata
         ctx.fillStyle = '#02040a';
         ctx.fillRect(inwardDir > 0 ? edgeX - 2 : edgeX - 1, GROUND_Y, 3, 2);
-        const bevelX = inwardDir > 0 ? edgeX - 4 : edgeX;
+        const bevelX = inwardDir > 0 ? edgeX - 5 : edgeX;
         ctx.fillStyle = pal.stone;
-        ctx.fillRect(bevelX, GROUND_Y + 2, 4, 14);
+        ctx.fillRect(bevelX, GROUND_Y + 2, 5, 14);
         ctx.fillStyle = pal.stoneDark;
-        ctx.fillRect(inwardDir > 0 ? bevelX + 2 : bevelX, GROUND_Y + 3, 2, 13);
+        ctx.fillRect(inwardDir > 0 ? bevelX + 3 : bevelX, GROUND_Y + 3, 2, 13);
         ctx.fillStyle = pal.rim;
-        ctx.fillRect(inwardDir > 0 ? edgeX - 3 : edgeX, GROUND_Y + 1, 3, 2);
+        ctx.fillRect(inwardDir > 0 ? edgeX - 4 : edgeX, GROUND_Y + 1, 4, 2);
 
         for (const [sy0, sy1, sw] of rockSteps) {
           const sh = sy1 - sy0;
@@ -3316,6 +4352,10 @@ window.PixelBackgrounds = (() => {
           ctx.fillRect(inwardDir > 0 ? edgeX - sw - 5 : edgeX + sw - 2, GROUND_Y + sy0, 7, sh);
           ctx.fillStyle = pal.ledge;
           ctx.fillRect(inwardDir > 0 ? edgeX - sw - 3 : edgeX + sw - 1, GROUND_Y + sy0, 4, Math.min(4, sh));
+          if (levelId === 1) {
+            ctx.fillStyle = pal.stone;
+            ctx.fillRect(inwardDir > 0 ? edgeX - sw - 3 : edgeX + sw - 1, GROUND_Y + sy0, 4, 1);
+          }
         }
       }
     }
@@ -3384,20 +4424,38 @@ window.PixelBackgrounds = (() => {
 
   /** Render sparse, muted floor & platform vegetation with natural overhanging sprigs. */
   function drawStageFlora(ctx, w, camX, level, platforms, pits) {
-    const id = level.id || 1;
+    const id = level.isTraining ? 1 : (level.id || 1);
     const pal = FLORA_PALETTES[id] || FLORA_PALETTES[1];
     const bridges = level.bridges || [];
     const maxLen = level.stageLength || 5200;
 
-    // 1. Sparse Ground Flora (~240px apart, skipping pits & bridge decks)
-    for (let wx = 195; wx < maxLen - 160; wx += 235) {
+    // 1. Sparse Ground Flora (~235px apart, culled to viewport before hashing/pit checks)
+    const minSlot = Math.max(0, Math.floor((camX - 42 - 195) / 235));
+    const wxStart = 195 + minSlot * 235;
+    const wxEnd = Math.min(maxLen - 160, camX + w + 42);
+    for (let wx = wxStart; wx < wxEnd; wx += 235) {
       const hash = ((wx * 2654435761) >>> 0) % 100;
       if (hash < 22) continue;
       const fx = wx + ((hash % 41) - 20);
       const sx = Math.round(fx - camX);
       if (sx < -20 || sx > w + 20) continue;
-      if (pits.some((pt) => fx >= pt.x - 16 && fx <= pt.x + pt.w + 16)) continue;
-      if (bridges.some((br) => fx >= br.x - 12 && fx <= br.x + br.w + 12)) continue;
+      let blocked = false;
+      for (let pi = 0; pi < pits.length; pi++) {
+        const pt = pits[pi];
+        if (fx >= pt.x - 16 && fx <= pt.x + pt.w + 16) {
+          blocked = true;
+          break;
+        }
+      }
+      if (blocked) continue;
+      for (let bi = 0; bi < bridges.length; bi++) {
+        const br = bridges[bi];
+        if (fx >= br.x - 12 && fx <= br.x + br.w + 12) {
+          blocked = true;
+          break;
+        }
+      }
+      if (blocked) continue;
       // Sparse creeping vines overhang the top stone lip every few tufts
       const kind = hash % 4;
       const overhangDir = kind === 3 || hash > 72 ? (hash % 2 === 0 ? 1 : -1) : 0;
@@ -3405,17 +4463,18 @@ window.PixelBackgrounds = (() => {
     }
 
     // 2. Sparse Platform Flora (on ~40% of elevated platforms, perched & overhanging near edges)
-    platforms.forEach((plat, idx) => {
-      if (idx % 3 !== 0 && idx % 5 !== 2) return;
+    for (let idx = 0; idx < platforms.length; idx++) {
+      if (idx % 3 !== 0 && idx % 5 !== 2) continue;
+      const plat = platforms[idx];
       const onRightEdge = idx % 2 === 1;
       const px = onRightEdge ? plat.x + plat.w - 14 : plat.x + 14;
       const sx = Math.round(px - camX);
-      if (sx < -24 || sx > w + 24) return;
+      if (sx < -24 || sx > w + 24) continue;
       const sy = Math.round(plat.y);
       // Alternate trailing bramble vine vs edge fern so platforms get delicate hanging silhouettes
       const kind = idx % 2 === 0 ? 3 : 0;
       drawFloraSprite(ctx, sx, sy + 1, kind, pal, onRightEdge ? 1 : -1);
-    });
+    }
   }
 
   /** Render stage-themed intact and broken chasm bridges from level.bridges. */
@@ -3442,7 +4501,7 @@ window.PixelBackgrounds = (() => {
     const tileW = 1440;
     const tileH = 34;
     const { c, ctx } = makeCanvas(tileW, tileH);
-    const id = level.id || 1;
+    const id = level.isTraining ? 1 : (level.id || 1);
     // Deep muted environment-matched shadows with subtle dusk contour
     const palettes = {
       1: { shadow: '#03060d', soft: '#070e1b' },
@@ -3480,17 +4539,27 @@ window.PixelBackgrounds = (() => {
       ctx.fillStyle = pal.shadow;
       if (id === 1) {
         if (variant === 0) {
-          const th = sh(22);
-          ctx.fillRect(x, tileH - th, 14, th);
-          ctx.fillRect(x + 2, tileH - th - 3, 10, 3);
+          const th = sh(24);
+          ctx.fillRect(x, tileH - th, 15, th);
+          ctx.fillRect(x + 2, tileH - th - 4, 11, 4);
+          ctx.fillStyle = pal.soft;
+          ctx.fillRect(x + 2, tileH - th - 4, 9, 1);
+          ctx.fillRect(x - 5, tileH - 8, 4, 8);
+          ctx.fillRect(x + 16, tileH - 6, 3, 6);
         } else if (variant === 1) {
-          const th = sh(28);
+          const th = sh(30);
           ctx.fillRect(x + 8, tileH - th, 4, th);
           ctx.fillRect(x + 2, tileH - th + 6, 16, 4);
-        } else {
-          ctx.fillRect(x, tileH - sh(14), 11, sh(14));
           ctx.fillStyle = pal.soft;
-          ctx.fillRect(x, tileH - sh(14), 11, 1);
+          ctx.fillRect(x + 8, tileH - th, 4, 1);
+          ctx.fillRect(x + 2, tileH - th + 6, 16, 1);
+        } else {
+          // Foreground wrought-iron fence spike & grass clump silhouette
+          ctx.fillRect(x, tileH - sh(14), 12, sh(14));
+          ctx.fillRect(x + 15, tileH - sh(20), 3, sh(20));
+          ctx.fillRect(x + 14, tileH - sh(23), 5, 3);
+          ctx.fillStyle = pal.soft;
+          ctx.fillRect(x, tileH - sh(14), 12, 1);
         }
       } else if (id === 2) {
         if (variant === 0) {
@@ -3598,7 +4667,140 @@ window.PixelBackgrounds = (() => {
     c2.fillRect(Math.round(px) - 6, Math.round(py) + 4, 7, 3);
   }
 
+  let TRAINING_LAYER_CACHE = null;
+
+  function getTrainingLayers() {
+    if (TRAINING_LAYER_CACHE) return TRAINING_LAYER_CACHE;
+    const base = GROUND_Y;
+
+    // 0.11x Cheviot Blackwood Trail Midground: pre-baked 16-bit pixel trees + ruined stone boundary peel tower
+    const { c: trailMid, ctx: mCtx } = makeCanvas(LAYER_W, H);
+    const peelPal = { mortar: '#141d2e', dark: '#172336', mid: '#1d2b42', light: '#253752', rim: '#375075', mossDark: '#164239' };
+    drawAshlarWall16(mCtx, 518, base - 134, 62, 134, peelPal, 23, 10);
+    drawAshlarWall16(mCtx, 514, base - 148, 20, 14, peelPal, 27, 8);
+    drawAshlarWall16(mCtx, 562, base - 144, 18, 10, peelPal, 29, 8);
+    // Warm narrow arrow-slit lantern glow inside ruined border watchtower
+    mCtx.fillStyle = '#03060c';
+    mCtx.fillRect(545, base - 98, 8, 22);
+    mCtx.fillStyle = '#78350f';
+    mCtx.fillRect(547, base - 94, 4, 12);
+    mCtx.fillStyle = '#d97706';
+    mCtx.fillRect(548, base - 92, 2, 7);
+
+    const drawTrailTrees = (ox) => {
+      draw16BitTree(mCtx, 74 + ox, base, { scale: 1.04, variant: 0, shade: 0, thick: true, leafAlpha: 1 });
+      draw16BitTree(mCtx, 188 + ox, base, { scale: 0.90, variant: 3, shade: 1, thick: false, leafAlpha: 1 });
+      draw16BitTree(mCtx, 312 + ox, base, { scale: 1.12, variant: 1, shade: 2, thick: true, leafAlpha: 1 });
+      draw16BitTree(mCtx, 434 + ox, base, { scale: 0.96, variant: 2, shade: 3, thick: false, leafAlpha: 1 });
+      draw16BitTree(mCtx, 650 + ox, base, { scale: 1.08, variant: 0, shade: 1, thick: true, leafAlpha: 1 });
+      draw16BitTree(mCtx, 760 + ox, base, { scale: 0.92, variant: 3, shade: 2, thick: false, leafAlpha: 1 });
+    };
+    drawTrailTrees(0);
+    drawTrailTrees(-LAYER_W);
+    drawTrailTrees(LAYER_W);
+
+    // 0.21x Low Mossy Borderland Ashlar Boundary Wall, Wayside Shrine Crosses & Boulders
+    const { c: trailNear, ctx: nCtx } = makeCanvas(LAYER_W, H);
+    const wallPal = { mortar: '#141d2e', dark: '#172336', mid: '#1d2b42', light: '#253752', rim: '#375075', mossDark: '#164239' };
+    drawAshlarWall16(nCtx, 0, base - 34, 240, 34, wallPal, 41, 9);
+    drawAshlarWall16(nCtx, 310, base - 30, 290, 30, wallPal, 53, 9);
+    drawAshlarWall16(nCtx, 660, base - 36, 140, 36, wallPal, 67, 9);
+    [236, 302, 594, 654].forEach((px) => {
+      drawAshlarWall16(nCtx, px, base - 52, 16, 52, wallPal, px, 8);
+      nCtx.fillStyle = '#334a6e';
+      nCtx.fillRect(px - 2, base - 55, 20, 3);
+    });
+    // Wayside weathered cross markers along the Blackwood Trail
+    [138, 456, 738].forEach((cx) => {
+      nCtx.fillStyle = '#070c17';
+      nCtx.fillRect(cx - 4, base - 64, 8, 30);
+      nCtx.fillRect(cx - 12, base - 56, 24, 6);
+      nCtx.fillStyle = '#2b1b12';
+      nCtx.fillRect(cx - 3, base - 63, 6, 29);
+      nCtx.fillRect(cx - 11, base - 55, 22, 4);
+      nCtx.fillStyle = '#4f3221';
+      nCtx.fillRect(cx - 3, base - 63, 2, 28);
+      nCtx.fillRect(cx - 11, base - 55, 22, 1);
+    });
+    // Trail brazier iron stands matching Stage I Part A
+    const brazierAnchors = [
+      { x: 102, seed: 3 },
+      { x: 386, seed: 7 },
+      { x: 696, seed: 11 }
+    ];
+    for (const b of brazierAnchors) {
+      drawStage1CressetStand(nCtx, b.x, base);
+    }
+
+    TRAINING_LAYER_CACHE = { trailMid, trailNear, brazierAnchors };
+    return TRAINING_LAYER_CACHE;
+  }
+
+  function drawTrainingBackground(ctx, w, h, camX, level, t, platformsOverride, pitsOverride) {
+    const S1 = getStage1Layers();
+    const TL = getTrainingLayers();
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+
+    blitTiledLayer(ctx, S1.sky, camX * 0.02);
+    blitTiledLayer(ctx, S1.cloudsFar, camX * 0.022 + t * 2.4);
+    blitTiledLayer(ctx, S1.cloudsNear, camX * 0.044 + t * 6.2);
+    blitTiledLayer(ctx, S1.hills, camX * 0.05);
+    if (S1.backForest) blitTiledLayer(ctx, S1.backForest, camX * 0.07);
+
+    // Subtle cool night horizon gradient mist matching Stage I Part A
+    ctx.fillStyle = getHorizonMistGrad(ctx, 'train_horizon', GROUND_Y - 130, GROUND_Y, [
+      [0, 'rgba(20, 50, 66, 0)'],
+      [0.55, 'rgba(20, 50, 66, 0.10)'],
+      [1, 'rgba(20, 50, 66, 0.24)']
+    ]);
+    ctx.fillRect(0, GROUND_Y - 130, w, 130);
+
+    blitTiledLayer(ctx, TL.trailMid, camX * 0.11);
+    blitTiledLayer(ctx, TL.trailNear, camX * 0.21);
+
+    // Live 16-bit flickering trail braziers aligned with trailNear pedestals
+    const scroll021 = Math.round(camX * 0.21);
+    const firstTile = Math.floor(scroll021 / LAYER_W);
+    const startX = -(scroll021 - firstTile * LAYER_W);
+    for (let tileIdx = firstTile; startX + (tileIdx - firstTile) * LAYER_W < w + 80; tileIdx++) {
+      const tsx = startX + (tileIdx - firstTile) * LAYER_W;
+      for (const anc of TL.brazierAnchors) {
+        const ax = tsx + anc.x;
+        if (ax < -28 || ax > w + 28) continue;
+        draw16BitBrazier(ctx, ax, GROUND_Y - 56, t, anc.seed + tileIdx * 13, 'warm');
+      }
+    }
+
+    // Subtle depth glaze separating background parallax from 1.0x gameplay plane
+    ctx.fillStyle = 'rgba(3, 7, 16, 0.24)';
+    ctx.fillRect(0, 0, w, GROUND_Y);
+
+    // Stage I 16-bit Flagstones & Mossy Ledge Platforms (preserving exact hitboxes)
+    blitTiledLayer(ctx, S1.ground, camX, GROUND_Y);
+    const pits = pitsOverride || level.pits || [];
+    drawStagePits(ctx, w, h, camX, pits, 1, level.bridges || []);
+    drawStageBridges(ctx, w, h, camX, { ...level, id: 1 }, t);
+
+    const platforms = platformsOverride || level.platforms || [];
+    for (const plat of platforms) {
+      const sx = Math.round(plat.x - camX);
+      if (sx + plat.w < -20 || sx > w + 20) continue;
+      if (!S1.platCache.has(plat.w)) {
+        S1.platCache.set(plat.w, buildPlatformTile(plat.w, 1));
+      }
+      ctx.drawImage(S1.platCache.get(plat.w), sx, Math.round(plat.y));
+    }
+
+    drawStageFlora(ctx, w, camX, level, platforms, pits);
+    ctx.restore();
+  }
+
   function drawStageBackground(ctx, w, h, camX, level, t, platformsOverride, pitsOverride) {
+    if (level.isTraining) {
+      drawTrainingBackground(ctx, w, h, camX, level, t, platformsOverride, pitsOverride);
+      return;
+    }
     if (level.id === 1) {
       drawStage1Background(ctx, w, h, camX, level, t, platformsOverride, pitsOverride);
       return;
@@ -3663,13 +4865,16 @@ window.PixelBackgrounds = (() => {
             if (alpha <= 0.03) continue;
             const pw = Math.round((8 + cycle * 20) * src.size);
             const ph = Math.round((6 + cycle * 11) * src.size);
-            ctx.fillStyle = `rgba(24, 15, 14, ${alpha.toFixed(3)})`;
+            ctx.globalAlpha = alpha;
+            ctx.fillStyle = '#180f0e';
             ctx.fillRect(px - (pw >> 1), py - (ph >> 1), pw, ph);
-            ctx.fillStyle = `rgba(68, 48, 44, ${(alpha * 0.72).toFixed(3)})`;
+            ctx.globalAlpha = alpha * 0.72;
+            ctx.fillStyle = '#44302c';
             ctx.fillRect(px - (pw >> 2), py - (ph >> 2) - 1, Math.max(4, pw >> 1), Math.max(3, ph >> 1));
           }
         }
       }
+      ctx.globalAlpha = 1;
     }
 
     blitTiledLayer(ctx, L.near, camX * 0.21);
@@ -3714,11 +4919,14 @@ window.PixelBackgrounds = (() => {
   }
 
   function drawStageForeground(ctx, w, h, camX, level, t) {
-    if (level.id === 1) {
+    if (level.id === 1 || level.isTraining) {
       drawStage1Foreground(ctx, w, h, camX, level, t);
       return;
     }
     ctx.save();
+    if (STAGE_FOG_CONFIGS[String(level.id)]) {
+      drawStageGroundFog(ctx, w, camX, t, String(level.id), 1);
+    }
     if (level.id === 2) {
       // Drifting 8-bit village smoke wisps + unsynchronized rising Crossmoor burning embers
       drawOrganicParticles(ctx, w, h, camX, t, {
@@ -3790,9 +4998,7 @@ window.PixelBackgrounds = (() => {
         alpha: 0.78
       });
     } else if (level.id === 5) {
-      // Warm-dark Old Town Edinburgh hearth haze + organic drifting chimney ash + sporadic sparks
-      ctx.fillStyle = 'rgba(153, 27, 27, 0.08)';
-      ctx.fillRect(0, GROUND_Y - 24, w, 24);
+      // Organic drifting chimney ash & sporadic embers (ground haze handled by seamless gradient fog)
       drawOrganicParticles(ctx, w, h, camX, t, {
         count: 20,
         seed: 523,

@@ -39,9 +39,108 @@ window.SpriteRenderer = (() => {
     ctx.fillRect(0, GROUND_Y, w, h - GROUND_Y);
   }
 
-  function drawChest(ctx, x, y, opened, t, trapped = false) {
+  const CHEST16_CACHE = {};
+  function getChest16Sprite(variant) {
+    if (CHEST16_CACHE[variant]) return CHEST16_CACHE[variant];
+    const c = document.createElement('canvas');
+    c.width = 40;
+    c.height = 40;
+    const g = c.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    const r = (x, y, w, h, col) => {
+      g.fillStyle = col;
+      g.fillRect(x, y, w, h);
+    };
+
+    if (variant === 'trapped') {
+      // Dark mimic chest with jagged bone fangs & glowing red eyes
+      r(3, 15, 34, 24, '#09040f');
+      r(4, 16, 32, 22, '#2e1065');
+      r(5, 17, 30, 19, '#4c0519');
+      r(2, 4, 36, 11, '#09040f');
+      r(3, 5, 34, 9, '#7f1d1d');
+      r(4, 5, 32, 3, '#ef4444');
+      // Maw & glowing eyes
+      r(6, 15, 28, 12, '#040208');
+      r(12, 18, 4, 4, '#ef4444');
+      r(24, 18, 4, 4, '#ef4444');
+      r(13, 19, 2, 2, '#fef08a');
+      r(25, 19, 2, 2, '#fef08a');
+      // Fangs
+      for (let fx = 7; fx <= 29; fx += 5) {
+        r(fx, 14, 3, 4, '#f8fafc');
+        r(fx + 1, 24, 3, 4, '#e2e8f0');
+      }
+      // Iron corner bands
+      r(4, 16, 3, 22, '#475569');
+      r(33, 16, 3, 22, '#475569');
+    } else if (variant === 'opened') {
+      // Opened oak & brass relic chest
+      r(3, 16, 34, 23, '#060911');
+      r(4, 17, 32, 21, '#451a03');
+      r(5, 18, 30, 18, '#78350f');
+      for (let px = 6; px <= 30; px += 6) r(px, 19, 1, 16, '#451a03');
+      // Open lid recessed behind
+      r(3, 9, 34, 8, '#060911');
+      r(4, 10, 32, 6, '#291003');
+      r(5, 11, 30, 3, '#92400e');
+      // Brass trim & iron straps
+      r(4, 17, 3, 21, '#b45309');
+      r(33, 17, 3, 21, '#b45309');
+      r(4, 17, 32, 2, '#fbbf24');
+      r(17, 17, 6, 6, '#d97706');
+    } else {
+      // Closed 16-bit iron-bound oak relic chest with gold cross clasp & beveled highlights
+      r(2, 11, 36, 28, '#060911');
+      // Domed oak lid
+      r(3, 12, 34, 9, '#78350f');
+      r(4, 12, 32, 4, '#b45309');
+      r(5, 12, 30, 2, '#d97706');
+      // Body planks
+      r(4, 21, 32, 17, '#5c280a');
+      r(5, 22, 30, 14, '#78350f');
+      for (let py = 25; py <= 33; py += 4) r(5, py, 30, 1, '#451a03');
+      // Wrought-iron/gold straps & rivets
+      r(6, 12, 4, 26, '#b45309');
+      r(7, 12, 2, 26, '#fbbf24');
+      r(30, 12, 4, 26, '#b45309');
+      r(31, 12, 2, 26, '#fbbf24');
+      r(4, 20, 32, 2, '#fbbf24');
+      r(4, 36, 32, 2, '#92400e');
+      // Central sanctified gold cross clasp
+      r(17, 14, 6, 14, '#b45309');
+      r(18, 15, 4, 12, '#fde047');
+      r(14, 18, 12, 5, '#b45309');
+      r(15, 19, 10, 3, '#fde047');
+      r(19, 16, 2, 4, '#ffffff');
+    }
+
+    CHEST16_CACHE[variant] = c;
+    return c;
+  }
+
+  function drawChest(ctx, x, y, opened, t, trapped = false, levelId = 0) {
     ctx.save();
     ctx.translate(x, y);
+    if (levelId === 1) {
+      ctx.imageSmoothingEnabled = false;
+      if (!opened) {
+        const chestGlow = getGlowSprite('chestGlow', 64, [
+          [0, 'rgba(254, 240, 138, 0.78)'],
+          [0.45, 'rgba(253, 224, 71, 0.50)'],
+          [0.72, 'rgba(250, 204, 21, 0.22)'],
+          [1, 'rgba(250, 204, 21, 0)']
+        ]);
+        const pulse = Math.sin(t * 5);
+        ctx.globalAlpha = 0.62 + 0.32 * pulse;
+        ctx.drawImage(chestGlow, -32, -46, 64, 64);
+        ctx.globalAlpha = 1;
+      }
+      const sprite = getChest16Sprite(trapped ? 'trapped' : opened ? 'opened' : 'closed');
+      ctx.drawImage(sprite, -20, -39, 40, 40);
+      ctx.restore();
+      return;
+    }
     if (!opened) {
       // Uniform golden halo around chest (balanced between soft gradient & clear visibility)
       const chestGlow = getGlowSprite('chestGlow', 64, [
@@ -122,9 +221,9 @@ window.SpriteRenderer = (() => {
     if (_northGateBack && _northGateRightFront) {
       return { back: _northGateBack, front: _northGateRightFront };
     }
-    // 48x64 minimalist 8-bit stone gatehouse (2x => 96x128 world px, matching background architecture)
-    const GW = 48;
-    const GH = 64;
+    // 96x128 native 16-bit ashlar stone gatehouse matching Stage I Borderland Kirk & Mausoleum stonework
+    const GW = 96;
+    const GH = 128;
     const mk = () => {
       const c = document.createElement('canvas');
       c.width = GW;
@@ -141,65 +240,99 @@ window.SpriteRenderer = (() => {
       };
     };
 
-    // Back layer: symmetrical mossy Blackwood gatehouse & pure black archway (rendered BEHIND hero)
+    const paintStoneWall = (h, x, y, w, hPx, seed = 1) => {
+      const rows = Math.ceil(hPx / 10);
+      h.rect(x, y, w, hPx, '#151f30');
+      for (let r = 0; r < rows; r++) {
+        const sy = y + r * 10;
+        const sh = Math.min(9, y + hPx - sy);
+        const off = (r % 2) * 9;
+        for (let lx = -off; lx < w; lx += 18) {
+          const sx = Math.max(x, x + lx);
+          const sw = Math.min(x + w, x + lx + 17) - sx;
+          if (sw <= 1 || sh <= 1) continue;
+          const t = ((r * 7 + lx + seed) & 7);
+          h.rect(sx, sy, sw, sh, t >= 6 ? '#273954' : t >= 2 ? '#1f2e45' : '#192538');
+          if (t >= 3) h.rect(sx, sy, Math.max(2, sw - 2), 1, '#375075');
+          h.rect(sx, sy + sh - 1, sw, 1, '#141d2e');
+        }
+      }
+    };
+
+    // Back layer: symmetrical 16-bit ashlar gatehouse & pointed gothic portal (rendered BEHIND hero)
     const b = mk();
-    // Symmetrical stepped outer silhouette around center x = 24
-    b.rect(4, 2, 8, 8, '#040a09');
-    b.rect(20, 2, 8, 8, '#040a09');
-    b.rect(36, 2, 8, 8, '#040a09');
-    b.rect(4, 8, 40, 52, '#040a09');
-    b.rect(2, 57, 44, 7, '#040a09');
+    // Stepped merlon silhouette outline
+    [8, 40, 72].forEach((mx) => b.rect(mx - 1, 4, 18, 16, '#121a29'));
+    b.rect(8, 16, 80, 102, '#121a29');
+    b.rect(4, 114, 88, 14, '#121a29');
 
-    // Symmetrical 8-bit battlements & mossy forest-slate coping
-    [5, 21, 37].forEach((mx) => {
-      b.rect(mx, 3, 6, 5, '#1d3630');
-      b.rect(mx, 3, 6, 1, '#31594f');
+    // Main stone gatehouse & battlements
+    paintStoneWall(b, 10, 18, 76, 98, 5);
+    [9, 41, 73].forEach((mx, idx) => {
+      paintStoneWall(b, mx, 6, 14, 13, 17 + idx);
+      b.rect(mx - 1, 5, 16, 3, '#2d4363');
+      b.rect(mx, 5, 14, 1, '#3e587d');
     });
-    b.rect(5, 8, 38, 4, '#24423b');
-    b.rect(5, 8, 38, 1, '#366358');
+    // Beveled stone cornice & plinth
+    b.rect(8, 16, 80, 5, '#253752');
+    b.rect(8, 16, 80, 2, '#3b557a');
+    b.rect(6, 114, 84, 11, '#1d2b42');
+    b.rect(6, 114, 84, 3, '#2a3f5e');
+    b.rect(6, 114, 84, 1, '#3b557a');
 
-    // Symmetrical Blackwood forest-slate stonework matching Stage 3 environment lighting
-    b.rect(6, 12, 36, 46, '#142622');
-    b.rect(6, 12, 2, 46, '#234039');
-    b.rect(40, 12, 2, 46, '#0d1a17');
-    [22, 34, 46].forEach((by) => b.rect(6, by, 36, 1, '#0b1614'));
-    // Subtle symmetrical moss tufts on battlements & lower plinth
-    b.rect(6, 11, 4, 2, '#15803d');
-    b.rect(38, 11, 4, 2, '#15803d');
-    b.rect(4, 57, 5, 2, '#14532d');
-    b.rect(39, 57, 5, 2, '#14532d');
+    // Hanging muted sage moss tufts matching Stage I softened brickwork
+    [12, 76].forEach((mx) => {
+      b.rect(mx, 21, 8, 3, '#164239');
+      b.rect(mx + 2, 24, 4, 2, '#28695a');
+    });
+    b.rect(8, 112, 10, 3, '#164239');
+    b.rect(78, 112, 10, 3, '#164239');
 
-    // Symmetrical ground plinth
-    b.rect(3, 58, 42, 5, '#101f1b');
-    b.rect(3, 58, 42, 1, '#294a42');
+    // Pointed Gothic portal arch centered at x = 48 (w = 36, rows from y = 38..124)
+    b.rect(30, 52, 36, 72, '#020408');
+    for (let ay = 0; ay < 16; ay++) {
+      const half = Math.max(2, Math.round(18 * Math.pow(ay / 16, 0.72)));
+      b.rect(48 - half, 36 + ay, half * 2, 2, '#020408');
+      b.rect(48 - half - 2, 36 + ay, 2, 2, '#2b4061');
+      b.rect(48 + half, 36 + ay, 2, 2, '#1d2b42');
+    }
+    b.rect(28, 52, 2, 64, '#2b4061');
+    b.rect(66, 52, 2, 64, '#1b283d');
+    // Raised wrought-iron portcullis spikes peeking beneath keystone
+    [34, 40, 46, 52, 58, 62].forEach((px) => {
+      b.rect(px, 46, 2, 10, '#1e293b');
+      b.rect(px, 55, 2, 2, '#64748b');
+    });
+    // Silver cross relief sigil set into keystone above arch
+    b.rect(46, 23, 4, 11, '#7a8ca3');
+    b.rect(47, 23, 2, 10, '#cbd5e1');
+    b.rect(42, 27, 12, 3, '#94a3b8');
+    b.rect(47, 27, 2, 2, '#e2e8f0');
+    // Iron brazier sconce brackets (left & right pier)
+    [18, 74].forEach((bx) => {
+      b.rect(bx, 68, 5, 8, '#0f172a');
+      b.rect(bx - 2, 66, 9, 3, '#334155');
+      b.rect(bx - 1, 66, 7, 1, '#4f627a');
+    });
 
-    // Pure black arched entrance (symmetrical x = 15..33, centered at 24)
-    b.rect(15, 25, 18, 36, '#020305');
-    b.rect(17, 21, 14, 4, '#020305');
-    b.rect(20, 19, 8, 2, '#020305');
-    b.rect(15, 25, 1, 35, '#25423b');
-    b.rect(32, 25, 1, 35, '#25423b');
-
-    // Symmetrical cross sigil above keystone
-    b.rect(23, 12, 2, 5, '#a3e635');
-    b.rect(21, 14, 6, 1, '#a3e635');
-
-    // Front layer: ONLY the right pier (x >= 33) so hero enters smoothly inside the black doorway
+    // Front layer: right stone pier (x >= 66) so hero passes behind the pier into the black arch
     const f = mk();
-    f.rect(36, 2, 8, 7, '#040a09');
-    f.rect(33, 8, 11, 52, '#040a09');
-    f.rect(33, 57, 13, 7, '#040a09');
-    f.rect(37, 3, 6, 5, '#1d3630');
-    f.rect(37, 3, 6, 1, '#31594f');
-    f.rect(34, 8, 9, 4, '#24423b');
-    f.rect(34, 8, 9, 1, '#366358');
-    f.rect(34, 12, 8, 46, '#142622');
-    f.rect(40, 12, 2, 46, '#0d1a17');
-    [22, 34, 46].forEach((by) => f.rect(34, by, 8, 1, '#0b1614'));
-    f.rect(33, 25, 1, 34, '#25423b');
-    f.rect(38, 11, 4, 2, '#15803d');
-    f.rect(33, 58, 12, 5, '#101f1b');
-    f.rect(33, 58, 12, 1, '#294a42');
+    f.rect(71, 4, 18, 16, '#121a29');
+    f.rect(66, 16, 22, 102, '#121a29');
+    f.rect(66, 114, 26, 14, '#121a29');
+    paintStoneWall(f, 67, 18, 19, 98, 11);
+    paintStoneWall(f, 73, 6, 14, 13, 19);
+    f.rect(72, 5, 16, 3, '#2d4363');
+    f.rect(73, 5, 14, 1, '#3e587d');
+    f.rect(66, 16, 22, 5, '#253752');
+    f.rect(66, 16, 22, 2, '#3b557a');
+    f.rect(66, 52, 2, 64, '#1b283d');
+    f.rect(76, 21, 8, 3, '#164239');
+    f.rect(66, 114, 24, 11, '#1d2b42');
+    f.rect(66, 114, 24, 3, '#2a3f5e');
+    f.rect(74, 68, 5, 8, '#0f172a');
+    f.rect(72, 66, 9, 3, '#334155');
+    f.rect(73, 66, 7, 1, '#4f627a');
 
     _northGateBack = b.c;
     _northGateRightFront = f.c;
@@ -245,7 +378,7 @@ window.SpriteRenderer = (() => {
 
   function drawNorthGate(ctx, x, t = 0, layer = 'full') {
     const { back, front } = getNorthGateSprites();
-    const scale = 2;
+    const scale = 1;
     const drawW = back.width * scale;   // 96px
     const drawH = back.height * scale;  // 128px
     const left = Math.round(x - drawW / 2);
@@ -275,16 +408,16 @@ window.SpriteRenderer = (() => {
 
   function drawHeldWeapon(ctx, player, t) {
     const wKey = player.weapon || 'fist';
-    if (wKey === 'fist' || (player.fireCooldown || 0) > 0) {
+    if (wKey === 'fist' || (player.fireCooldown || 0) > 0 || player.state === 'ascend' || player.invulnTimer > 1.38) {
       return;
     }
     const isCrouching = player.crouching || player.state === 'crouch';
     const dir = player.dir || 1;
     const aim = player.aim || 'right';
-    const bob = player.moving ? Math.sin(t * 14) * 1.5 : 0;
+    const bob = player.moving ? Math.sin(t * 14) * 1.5 : Math.sin(t * 3.8) * 0.5;
 
-    let handX = player.x + dir * 13;
-    let handY = player.y + (isCrouching ? 29 : 20) + bob;
+    let handX = player.x + dir * (isCrouching ? 12 : 11);
+    let handY = player.y + (isCrouching ? 29 : 19) + bob;
 
     if (aim === 'up') {
       handX = player.x + dir * 6;
@@ -326,8 +459,8 @@ window.SpriteRenderer = (() => {
 
   function drawJohnathan(ctx, player, t) {
     ctx.save();
-    if (player.invulnTimer > 0 && Math.floor(t * 20) % 2 === 0) {
-      ctx.globalAlpha *= 0.45;
+    if (player.state !== 'ascend' && player.invulnTimer > 0 && Math.floor(t * 14) % 2 === 0) {
+      ctx.globalAlpha *= 0.58;
     }
 
     // Sanctuary Bell Smite: smooth, delicate semi-transparent sound waves & subtle wash up to 200px left & right
@@ -398,18 +531,6 @@ window.SpriteRenderer = (() => {
     const armor = player.armor || 'iron'; // 'golden' | 'iron' | 'drawers'
     const isCrouching = player.crouching || player.state === 'crouch';
     const legSwing = Math.sin(t * 14) * (player.moving ? 6 : 0);
-
-    // Double Jump "Leap of Faith" luminous wings
-    if (player.doubleJumped || player.state === 'doublejump') {
-      ctx.save();
-      ctx.fillStyle = 'rgba(250, 204, 21, 0.72)';
-      ctx.beginPath();
-      ctx.moveTo(-6, 16);
-      ctx.quadraticCurveTo(-38, -8, -42, 18);
-      ctx.quadraticCurveTo(-22, 24, -6, 26);
-      ctx.fill();
-      ctx.restore();
-    }
 
     // Flowing clerical cloak/cassock cape
     if (armor !== 'drawers') {
@@ -801,9 +922,69 @@ window.SpriteRenderer = (() => {
     ctx.restore();
   }
 
-  function drawCheckpointMarker(ctx, x, lit, t, isSanctuary = false) {
+  function drawCheckpointMarker(ctx, x, lit, t, isSanctuary = false, levelId = 0) {
     ctx.save();
     ctx.imageSmoothingEnabled = false;
+    if (levelId === 1) {
+      // 16-bit carved gothic stone lantern waystone / shrine
+      const px = Math.round(x);
+      // Stepped ashlar plinth
+      ctx.fillStyle = '#141d2e';
+      ctx.fillRect(px - 10, GROUND_Y - 8, 20, 8);
+      ctx.fillStyle = '#1f2e45';
+      ctx.fillRect(px - 9, GROUND_Y - 7, 18, 6);
+      ctx.fillStyle = '#3b557a';
+      ctx.fillRect(px - 9, GROUND_Y - 7, 18, 2);
+
+      // Carved stone pillar shaft
+      ctx.fillStyle = '#141d2e';
+      ctx.fillRect(px - 7, GROUND_Y - 30, 14, 22);
+      ctx.fillStyle = '#192538';
+      ctx.fillRect(px - 6, GROUND_Y - 29, 12, 20);
+      ctx.fillStyle = '#293e5e';
+      ctx.fillRect(px - 5, GROUND_Y - 28, 3, 18);
+      // Cross relief on pillar
+      ctx.fillStyle = '#3b557a';
+      ctx.fillRect(px - 1, GROUND_Y - 25, 2, 10);
+      ctx.fillRect(px - 4, GROUND_Y - 22, 8, 2);
+
+      // Lantern hood & iron cage
+      ctx.fillStyle = '#141d2e';
+      ctx.fillRect(px - 8, GROUND_Y - 33, 16, 4);
+      ctx.fillRect(px - 6, GROUND_Y - 43, 12, 10);
+      ctx.fillRect(px - 8, GROUND_Y - 46, 16, 3);
+      ctx.fillRect(px - 4, GROUND_Y - 49, 8, 3);
+      ctx.fillStyle = '#314769';
+      ctx.fillRect(px - 8, GROUND_Y - 33, 16, 1);
+      ctx.fillRect(px - 7, GROUND_Y - 46, 14, 1);
+
+      if (lit) {
+        const pulse = 0.72 + 0.28 * Math.sin(t * 10);
+        const aura = getGlowSprite(
+          isSanctuary ? 'cpWarm16' : 'cpEmerald16',
+          40,
+          isSanctuary
+            ? [[0, 'rgba(254, 240, 138, 0.9)'], [0.45, 'rgba(251, 191, 36, 0.42)'], [1, 'rgba(251, 191, 36, 0)']]
+            : [[0, 'rgba(110, 231, 183, 0.9)'], [0.45, 'rgba(20, 184, 166, 0.42)'], [1, 'rgba(20, 184, 166, 0)']]
+        );
+        ctx.globalAlpha = 0.55 + 0.25 * pulse;
+        ctx.drawImage(aura, px - 20, GROUND_Y - 58, 40, 40);
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = isSanctuary ? '#f59e0b' : '#10b981';
+        ctx.fillRect(px - 4, GROUND_Y - 41, 8, 7);
+        ctx.fillStyle = isSanctuary ? '#fde047' : '#5eead4';
+        ctx.fillRect(px - 2, GROUND_Y - 40, 4, 5);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(px - 1, GROUND_Y - 39, 2, 3);
+      } else {
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(px - 4, GROUND_Y - 41, 8, 7);
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(px - 2, GROUND_Y - 39, 2, 4);
+      }
+      ctx.restore();
+      return;
+    }
     // Gothic stone waystone / brazier post at checkpoint
     ctx.fillStyle = '#0f172a';
     ctx.fillRect(x - 7, GROUND_Y - 28, 14, 28);

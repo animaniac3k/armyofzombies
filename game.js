@@ -24,15 +24,6 @@
     return c;
   }
 
-  function getSmiteWispGlow() {
-    return getCachedGlowSprite('smiteWisp', 40, [
-      [0, 'rgba(254, 249, 195, 0.52)'],
-      [0.4, 'rgba(253, 224, 71, 0.28)'],
-      [0.75, 'rgba(245, 158, 11, 0.10)'],
-      [1, 'rgba(245, 158, 11, 0)']
-    ]);
-  }
-
   /** Return the open chasm rect { x, w } beneath x, accounting for intact/broken bridges, or false if solid. */
   function isOverOpenChasm(lvl, x, pad = 0) {
     if (!lvl || !lvl.pits) return false;
@@ -56,15 +47,15 @@
   // --------------------------------------------------------------------------
   const DONATION_CONFIG = {
     tiers: [
-      { id: 'small', icon: '🕯️', name: 'TALLOW TAPER', price: '$2', desc: 'A humble flame in the dark.', url: 'https://ko-fi.com/animaniac3k' },
-      { id: 'medium', icon: '🕯️🕯️', name: 'KIRK VIGIL', price: '$5', desc: 'Wards off the Northumbrian chill.', badge: 'POPULAR', url: 'https://ko-fi.com/animaniac3k' }
+      { id: 'candle', icon: '🕯️', name: 'LIGHT A CANDLE', price: '$3', desc: 'Leave a warm flame on the parish altar.', url: 'https://ko-fi.com/animaniac3k' }
     ],
     custom: {
       id: 'custom',
       icon: '✨',
       name: 'PAY WHAT YOU WANT',
       price: 'ANY AMOUNT',
-      desc: 'Give whatever your purse can spare.',
+      badge: 'CHOOSE YOUR GIFT',
+      desc: 'Name your own blessing to support new chapters.',
       url: 'https://ko-fi.com/animaniac3k'
     }
   };
@@ -121,7 +112,8 @@
         armor: 'iron',
         weapon: 'fist',
         cutscenes: true,
-        quality: 'auto'
+        quality: 'auto',
+        musicStyle: 'hybrid'
       };
       this.renderScale = this.resolveRenderScale(this.options.quality);
       this.canvas.width = W * this.renderScale;
@@ -248,7 +240,7 @@
           (this.screenMode === 'title' || this.screenMode === 'options' || this.screenMode === 'credits') &&
           window.GameAudio
         ) {
-          window.GameAudio.startMusic('title');
+          window.GameAudio.startMusic('title', 'title');
         }
       };
       window.addEventListener('pointerdown', wakeTitleMusic);
@@ -265,10 +257,18 @@
           this.onKeyDown(code);
         }
         if (e.key && e.key.length === 1 && this.debugUnlocked) {
-          this.godSecretBuf = (this.godSecretBuf + e.key.toLowerCase()).slice(-6);
-          if (this.screenMode !== 'map' && !this.paused && this.godSecretBuf.endsWith('god')) {
-            this.godSecretBuf = '';
-            this.toggleDebugGodMode();
+          this.godSecretBuf = (this.godSecretBuf + e.key.toLowerCase()).slice(-8);
+          if (this.screenMode !== 'map' && !this.paused) {
+            if (this.godSecretBuf.endsWith('god')) {
+              this.godSecretBuf = '';
+              this.toggleDebugGodMode();
+            } else if (this.godSecretBuf.endsWith('killall')) {
+              this.godSecretBuf = '';
+              this.debugKillOnScreen(true);
+            } else if (this.godSecretBuf.endsWith('kill')) {
+              this.godSecretBuf = '';
+              this.debugKillOnScreen(false);
+            }
           }
         }
         if (this.screenMode === 'title' && e.key && e.key.length === 1) {
@@ -626,6 +626,11 @@
       if (code === 'KeyE') {
         this.triggerRosarySmite();
       }
+
+      if (code === 'KeyK' && this.debugUnlocked) {
+        const shiftHeld = Boolean(this.keys['ShiftLeft'] || this.keys['ShiftRight']);
+        this.debugKillOnScreen(shiftHeld);
+      }
     }
 
     cycleWeapon() {
@@ -929,6 +934,7 @@
       this.stageIntro = null;
       this.bossIntroSeen = Boolean(jumpToBoss);
       this.furthestCheckpointX = jumpToBoss ? (lvl.bossCheckpointX || lvl.checkpointX || 90) : 90;
+      this.furthestStageX = 0;
       this.projectiles = [];
       this.particles = [];
       this.floatingTexts = [];
@@ -951,13 +957,13 @@
         this.bossActive = true;
         this.bannerTitle = `Boss Encounter: ${lvl.boss.name}`;
         if (window.GameAudio) {
-          window.GameAudio.startMusic('boss');
+          window.GameAudio.startMusic('boss', 'combat_boss');
           SFX.bellToll();
         }
       } else {
         this.bannerTitle = `Stage ${lvl.roman}: ${lvl.title}`;
         if (window.GameAudio) {
-          window.GameAudio.startMusic(this.inTraining ? 'stage3' : `stage${lvl.id}`);
+          window.GameAudio.startMusic(this.inTraining ? 'stage3' : `stage${lvl.id}`, 'omen');
           SFX.bellToll();
         }
       }
@@ -978,7 +984,7 @@
           this.ui.syncTitleMenu(this.titleMenuIndex);
         }
         if (window.GameAudio) {
-          window.GameAudio.startMusic('title');
+          window.GameAudio.startMusic('title', 'title');
         }
         this.ensureLoop();
       }
@@ -1111,7 +1117,8 @@
       };
       if (window.GameAudio) {
         const track = type === 'prologue' ? 'prologue_heroic' : type === 'boss' ? 'boss' : `stage${lvl.id}`;
-        window.GameAudio.startMusic(track);
+        const scene = type === 'post' ? 'elegy' : type === 'boss' ? 'standoff' : 'omen';
+        window.GameAudio.startMusic(track, scene);
         SFX.bellToll();
       }
       this.ensureLoop();
@@ -1182,7 +1189,7 @@
         } else if (cs.type === 'prologue' && cs.beatIndex >= 6) {
           if (cs.beatIndex >= 7 && !cs.darkMusicStarted && window.GameAudio) {
             cs.darkMusicStarted = true;
-            window.GameAudio.startMusic('prologue_dark');
+            window.GameAudio.startMusic('prologue_dark', 'treachery');
             SFX.bellToll();
           }
         } else if (!(cs.type === 'prologue' && cs.beatIndex === 4)) {
@@ -1797,6 +1804,7 @@
       this.latestPad = this.pollGamepad();
       if (!this.paused) {
         this.update(dt);
+        this.syncDynamicMusicScene();
       }
       this.render();
       if (this.ui && this.ui.syncTouchUI) {
@@ -1828,13 +1836,30 @@
       }
     }
 
+    countFriendlyProjectiles(wKey) {
+      let count = 0;
+      const prs = this.projectiles;
+      for (let i = 0; i < prs.length; i++) {
+        if (prs[i].friendly && prs[i].weapon === wKey) count++;
+      }
+      return count;
+    }
+
+    countActiveEnemies(flagKey) {
+      let count = 0;
+      const ens = this.enemies;
+      for (let i = 0; i < ens.length; i++) {
+        if (ens[i][flagKey] && ens[i].hp > 0) count++;
+      }
+      return count;
+    }
+
     firePlayerWeapon() {
       const p = this.player;
       const wKey = p.weapon;
       const wSpec = window.GAME_WEAPONS[wKey];
       if (!wSpec || p.fireCooldown > 0) return;
-      const activeOwn = this.projectiles.filter((pr) => pr.friendly && pr.weapon === wKey).length;
-      if (activeOwn >= wSpec.maxOnScreen) return;
+      if (this.countFriendlyProjectiles(wKey) >= wSpec.maxOnScreen) return;
 
       p.fireCooldown = p.armor === 'golden' ? wSpec.cooldown * 0.8 : wSpec.cooldown;
       const dmgMult = p.armor === 'golden' ? 1.5 : 1;
@@ -1920,6 +1945,47 @@
       }
     }
 
+    debugKillOnScreen(includeBosses = false) {
+      if (this.screenMode !== 'playing' || this.paused || this.stageCleared || this.gameOver) return;
+      const left = this.cameraX - 40;
+      const right = this.cameraX + W + 40;
+      let killed = 0;
+
+      this.projectiles = this.projectiles.filter((pr) => pr.friendly || pr.x < left || pr.x > right);
+      for (const en of this.enemies) {
+        if (en.hp > 0 && en.x >= left && en.x <= right) {
+          en.hp = 0;
+          killed++;
+        }
+      }
+      if (this.player.grabbedBy && this.player.grabbedBy.hp <= 0) {
+        this.player.grabbedBy = null;
+      }
+
+      if (includeBosses) {
+        if (this.subBoss && this.subBossActive && !this.subBossDefeated) {
+          this.damageSubBoss(this.subBoss.hp);
+          killed++;
+        }
+        if (this.boss && this.bossActive && this.boss.hp > 0) {
+          this.damageBoss(this.boss.hp);
+          killed++;
+        }
+      }
+
+      SFX.smite();
+      if (this.player) {
+        this.spawnBurst(this.player.x, this.player.y + 16, '#fde047', 16);
+        this.floatingTexts.push({
+          x: this.player.x,
+          y: this.player.y - 26,
+          text: includeBosses ? 'ALL FOES PURGED' : `SCREEN PURGED (${killed})`,
+          color: '#fde047',
+          life: 1.5
+        });
+      }
+    }
+
     hurtPlayer() {
       const p = this.player;
       if (this.debugGodMode || p.invulnTimer > 0 || this.stageCleared || this.gameOver || this.dyingTimer > 0) return;
@@ -1980,6 +2046,11 @@
         p.vx = 0;
         p.vy = 0;
         p.invulnTimer = 0;
+        p.fireCooldown = 0;
+        p.doubleJumped = false;
+        p.crouching = false;
+        p.smiteTimer = 0;
+        p.grabbedBy = null;
         this.dyingTimer = 2.15;
         this.dyingFinal = this.lives <= 0;
         this.spawnBurst(p.x, p.y + 16, '#fef08a', 26);
@@ -2042,12 +2113,13 @@
     }
 
     updateGroundHazards(dt) {
-      if (!this.groundHazards || !this.groundHazards.length) return;
+      const hzs = this.groundHazards;
+      if (!hzs || !hzs.length) return;
       const p = this.player;
       const hb = this.getPlayerHurtbox();
-      const next = [];
-      for (let i = 0; i < this.groundHazards.length; i++) {
-        const hz = this.groundHazards[i];
+      let write = 0;
+      for (let i = 0; i < hzs.length; i++) {
+        const hz = hzs[i];
         hz.timer -= dt;
         if (hz.timer > 0) {
           if (
@@ -2058,10 +2130,10 @@
           ) {
             this.hurtPlayer();
           }
-          next.push(hz);
+          hzs[write++] = hz;
         }
       }
-      this.groundHazards = next;
+      hzs.length = write;
     }
 
     updateSubBoss(dt, lvl) {
@@ -2224,6 +2296,8 @@
         hitFlash: 0,
         shielded: false,
         shieldFlash: 0,
+        moving: false,
+        dripTimer: 0,
         hazards: []
       };
     }
@@ -2434,6 +2508,56 @@
       return res;
     }
 
+    resolveDynamicMusicScene() {
+      if (this.screenMode === 'title' || this.screenMode === 'options' || this.screenMode === 'credits' || this.screenMode === 'donate') {
+        return 'title';
+      }
+      if (this.screenMode === 'victory') {
+        return 'elegy';
+      }
+      if (this.screenMode === 'map' && this.worldMap) {
+        return this.worldMap.mode === 'end' ? 'elegy' : 'oath';
+      }
+      if (this.screenMode === 'cutscene' && this.cutscene) {
+        const cs = this.cutscene;
+        if (cs.type === 'prologue') {
+          if (cs.darkMusicStarted || cs.beatIndex >= 7) return 'treachery';
+          if (cs.beatIndex === 4) return 'tacet';
+          if (cs.beatIndex === 3) return 'oath';
+          return 'omen';
+        }
+        if (cs.type === 'post') return 'elegy';
+        if (cs.type === 'boss') return 'standoff';
+        return 'omen';
+      }
+      if (this.postCutsceneTimer > 0 || this.stageCleared) return 'elegy';
+      if (this.stageIntro) return 'omen';
+      if (this.bossCutsceneDelay > 0 || this.bossDialogue) return 'standoff';
+      if (this.bossActive && this.boss) {
+        return this.boss.phase >= 2 ? 'combat_boss_enraged' : 'combat_boss';
+      }
+      if (this.subBossActive && this.subBoss) return 'combat_subboss';
+      if (this.inTraining) {
+        if (this.trainingStepIdx <= 1) return 'omen';
+        if (this.trainingStepIdx <= 4) return 'explore_early';
+        return 'explore_mid';
+      }
+      const lvl = this.getActiveLevel();
+      if (!lvl || !this.player || !lvl.bossArenaX) return 'explore_early';
+      this.furthestStageX = Math.max(this.furthestStageX || 0, this.player.x);
+      const progress = Math.max(0, Math.min(1, this.furthestStageX / lvl.bossArenaX));
+      if (progress < 0.08) return 'omen';
+      if (progress < 0.28) return 'explore_early';
+      if (this.subBossDefeated && progress < 0.62) return 'aftermath';
+      if (progress < 0.62) return 'explore_mid';
+      return 'explore_late';
+    }
+
+    syncDynamicMusicScene() {
+      if (!window.GameAudio || !window.GameAudio.setMusicScene) return;
+      window.GameAudio.setMusicScene(this.resolveDynamicMusicScene());
+    }
+
     update(dt) {
       if (
         this.screenMode === 'title' ||
@@ -2505,7 +2629,7 @@
               cs.emeraldShift = Math.min(1, cs.emeraldShift + dt * 0.65);
               if (!cs.darkMusicStarted && window.GameAudio) {
                 cs.darkMusicStarted = true;
-                window.GameAudio.startMusic('prologue_dark');
+                window.GameAudio.startMusic('prologue_dark', 'treachery');
                 SFX.bellToll();
               }
             }
@@ -2549,6 +2673,9 @@
               this.start(clearedIdx + 1, false, false, true);
             } else {
               this.stageCleared = true;
+              if (window.GameAudio) {
+                window.GameAudio.startMusic('title', 'elegy');
+              }
               if (this.ui && this.ui.onVictory) this.ui.onVictory(this.score);
               this.showScreen('victory');
             }
@@ -2632,7 +2759,7 @@
               this.boss = this.createBossState(lvl);
             }
             if (window.GameAudio) {
-              window.GameAudio.startMusic(this.inTraining ? 'stage3' : `stage${lvl.id}`);
+              window.GameAudio.startMusic(this.inTraining ? 'stage3' : `stage${lvl.id}`, this.resolveDynamicMusicScene());
             }
           }
         }
@@ -3003,7 +3130,7 @@
         this.enemies = this.enemies.filter((en) => en.isBossMinion);
         this.projectiles = this.projectiles.filter((pr) => pr.friendly);
         if (window.GameAudio) {
-          window.GameAudio.startMusic('boss');
+          window.GameAudio.startMusic('boss', (this.options.cutscenes && !this.bossIntroSeen) ? 'standoff' : 'combat_boss');
           SFX.bellToll();
         }
         if (this.options.cutscenes && !this.bossIntroSeen) {
@@ -3465,7 +3592,7 @@
               en.lungeTimer = 0.45;
               en.vx = en.dir * Math.max(235, en.speed * 2.35);
             } else if (act === 'summon') {
-              const activeThralls = this.enemies.filter((o) => o.isSummoned && o.hp > 0).length + spawnedMinions.length;
+              const activeThralls = this.countActiveEnemies('isSummoned') + spawnedMinions.length;
               if (activeThralls < 2) {
                 let sx = Math.max(40, Math.min(lvl.bossArenaX - 60, en.x + en.dir * 48));
                 if (isOverOpenChasm(lvl, sx, -14)) sx = en.x;
@@ -3782,7 +3909,7 @@
     }
 
     spawnBossMinion(lvl, archIdx, x, y, hpOverride = 1) {
-      const activeMinions = this.enemies.filter((en) => en.isBossMinion && en.hp > 0).length;
+      const activeMinions = this.countActiveEnemies('isBossMinion');
       if (activeMinions >= 2 || !lvl.enemies || !lvl.enemies.length) return false;
       const arch = lvl.enemies[archIdx % lvl.enemies.length];
       const isAir = arch.behavior === 'swoop' || arch.behavior === 'homing_wisp' || arch.behavior === 'diagonal_ring';
@@ -3810,12 +3937,13 @@
     }
 
     updateBossHazards(dt, b, lvl) {
-      if (!b.hazards || !b.hazards.length) return;
+      const hzs = b.hazards;
+      if (!hzs || !hzs.length) return;
       const p = this.player;
       const hb = this.getPlayerHurtbox();
-      const next = [];
-      for (let i = 0; i < b.hazards.length; i++) {
-        const hz = b.hazards[i];
+      let write = 0;
+      for (let i = 0; i < hzs.length; i++) {
+        const hz = hzs[i];
         hz.timer -= dt;
         if (hz.kind === 'pillar_warn') {
           if (hz.timer <= 0) {
@@ -3826,7 +3954,7 @@
             const burstColor =
               hz.style === 'thorn' ? '#69f0ae' : hz.style === 'lightning' ? '#80d8ff' : '#00e676';
             this.spawnBurst(hz.x, GROUND_Y - 16, burstColor, 14);
-            next.push({
+            hzs[write++] = {
               kind: 'pillar_erupt',
               style: hz.style,
               x: hz.x,
@@ -3834,9 +3962,9 @@
               h: hz.h,
               timer: eruptDur,
               maxTimer: eruptDur
-            });
+            };
           } else {
-            next.push(hz);
+            hzs[write++] = hz;
           }
         } else if (hz.kind === 'pillar_erupt') {
           if (hz.timer > 0) {
@@ -3848,7 +3976,7 @@
             ) {
               this.hurtPlayer();
             }
-            next.push(hz);
+            hzs[write++] = hz;
           }
         } else if (hz.kind === 'fire_pool') {
           if (hz.timer > 0) {
@@ -3860,17 +3988,17 @@
             ) {
               this.hurtPlayer();
             }
-            next.push(hz);
+            hzs[write++] = hz;
           }
         }
       }
-      b.hazards = next;
+      hzs.length = write;
     }
 
     chooseBossAction(b, p, lvl) {
       const dist = Math.abs(p.x - b.x);
       const id = lvl.id;
-      const activeMinions = this.enemies.filter((en) => en.isBossMinion && en.hp > 0).length;
+      const activeMinions = this.countActiveEnemies('isBossMinion');
       let pool = [];
       if (id === 1) {
         pool = dist < 190
@@ -4465,7 +4593,9 @@
         b.shielded = lvl.id === 6;
         const dist = Math.abs(p.x - b.x);
         const moveSpd = lvl.id === 6 ? 78 : lvl.id === 4 ? 82 : lvl.id === 5 ? 64 : 66;
-        if (dist > (lvl.id === 5 ? 140 : 88)) {
+        const shouldMove = dist > (lvl.id === 5 ? 140 : 88);
+        b.moving = shouldMove;
+        if (shouldMove) {
           b.x = this.clampBossX(lvl, b.x + b.dir * moveSpd * dt);
         }
         if (isFlyer) {
@@ -4480,6 +4610,7 @@
           this.beginBossTelegraph(b, p, lvl, nextAction);
         }
       } else if (b.state === 'telegraph') {
+        b.moving = false;
         b.stateTimer -= dt;
         if (isFlyer && b.action !== 'seraph_barrage') {
           const hoverY = GROUND_Y - b.height - (lvl.id === 5 ? 66 : 44);
@@ -4490,10 +4621,12 @@
         }
       } else if (b.state === 'active') {
         this.updateBossActive(dt, b, p, lvl);
+        b.moving = Math.abs(b.vx || 0) > 12 || !b.onGround;
       } else if (b.state === 'recover') {
         b.shielded = false;
         b.vx *= Math.pow(0.05, dt);
         b.x = this.clampBossX(lvl, b.x + b.vx * dt);
+        b.moving = Math.abs(b.vx || 0) > 12;
         if (!isFlyer) {
           if (b.y < GROUND_Y - b.height) {
             b.vy += 1280 * dt;
@@ -4518,6 +4651,30 @@
         }
       }
 
+      // Level 1 Marrow-Maw drips live ectoplasmic slime onto the ground as it stalks
+      if (lvl.id === 1 && this.particles.length < 180) {
+        b.dripTimer = (b.dripTimer || 0) - dt;
+        if (b.dripTimer <= 0) {
+          b.dripTimer = b.moving ? 0.16 : 0.28;
+          const isBright = Math.random() > 0.45;
+          this.particles.push({
+            x: b.x + (Math.random() - 0.5) * 44,
+            y: b.y + 50 + Math.random() * 34,
+            vx: (b.vx || 0) * 0.15 + (Math.random() - 0.5) * 10,
+            vy: 32 + Math.random() * 24,
+            gravity: 340,
+            w: 2,
+            h: 4,
+            size: 2,
+            splatOnGround: true,
+            splatW: 5 + Math.floor(Math.random() * 4),
+            color: isBright ? '#2dd4bf' : '#14b8a6',
+            life: 0.9,
+            maxLife: 0.9
+          });
+        }
+      }
+
       // Boss body collision with Johnathan (2-tier torso/head hurtbox so single-jump stays unsafe while accurate double-jumps clear)
       const hb = this.getPlayerHurtbox();
       const dx = Math.abs(b.x - p.x);
@@ -4535,9 +4692,27 @@
         const pt = pts[i];
         pt.life -= dt;
         if (pt.life <= 0) continue;
-        pt.x += pt.vx * dt;
-        pt.y += pt.vy * dt;
-        pt.vy += 400 * dt;
+        if (pt.splatOnGround) {
+          if (!pt.splatted) {
+            pt.x += pt.vx * dt;
+            pt.y += pt.vy * dt;
+            pt.vy += (pt.gravity || 400) * dt;
+            if (pt.y >= GROUND_Y - 2) {
+              pt.y = GROUND_Y - 2;
+              pt.vx = 0;
+              pt.vy = 0;
+              pt.splatted = true;
+              pt.life = Math.min(pt.life, 0.72);
+              pt.maxLife = 0.72;
+              pt.w = pt.splatW || 6;
+              pt.h = 2;
+            }
+          }
+        } else {
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+          pt.vy += 400 * dt;
+        }
         pts[pWrite++] = pt;
       }
       pts.length = pWrite;
@@ -4580,20 +4755,42 @@
       const throwingSecond = p >= 0.70 && p <= 0.72;
       const isThrowing = !jumping && (throwingFirst || throwingSecond);
 
+      if (!this._titleMock) {
+        const z1Arch = lvl.enemies[0];
+        const z2Arch = lvl.enemies[1] || z1Arch;
+        const crowArch = lvl.enemies.find((e) => e.behavior === 'swoop') || lvl.enemies[lvl.enemies.length - 1];
+        this._titleMock = {
+          z1: { ...z1Arch, x: 0, y: GROUND_Y - z1Arch.height, dir: -1, frame: 0.1 },
+          z2: { ...z2Arch, x: 0, y: GROUND_Y - z2Arch.height, dir: -1, frame: 0.45 },
+          crow: crowArch ? { ...crowArch, x: 0, y: 148, dir: -1, frame: 0.25 } : null,
+          proj: { weapon: 'crucifix', x: 0, y: GROUND_Y - 28, vx: 240, vy: 0 },
+          hero: {
+            x: 0,
+            y: 0,
+            dir: 1,
+            vy: 0,
+            onGround: true,
+            doubleJumped: false,
+            hero: 'johnathan',
+            armor: 'iron',
+            weapon: 'crucifix',
+            fireCooldown: 0,
+            state: 'walk',
+            aim: 'right',
+            moving: true
+          }
+        };
+      }
+      const tm = this._titleMock;
+
       window.SpriteRenderer.drawParallaxBackground(ctx, W, H, camX, lvl, t, lvl.platforms, lvl.pits);
       ctx.save();
       ctx.translate(-camX, 0);
 
       // Encounter 1 & 2: zombies stay strictly on solid ground (left or right of the x=730..802 pit)
-      const z1Arch = lvl.enemies[0];
       if (p < 0.288) {
-        const z1X = 650 - p * 340;
-        window.SpriteRenderer.drawEnemy(
-          ctx,
-          { ...z1Arch, x: z1X, y: GROUND_Y - z1Arch.height, dir: -1, frame: 0.1 },
-          1,
-          t
-        );
+        tm.z1.x = 650 - p * 340;
+        window.SpriteRenderer.drawEnemy(ctx, tm.z1, 1, t);
       } else if (p < 0.34) {
         const sp = (p - 0.288) / 0.052;
         ctx.fillStyle = '#90e0ef';
@@ -4605,15 +4802,9 @@
         ctx.globalAlpha = 1;
       }
 
-      const z2Arch = lvl.enemies[1] || lvl.enemies[0];
       if (p >= 0.54 && p < 0.765) {
-        const z2X = 1120 - (p - 0.54) * cycle * 30;
-        window.SpriteRenderer.drawEnemy(
-          ctx,
-          { ...z2Arch, x: z2X, y: GROUND_Y - z2Arch.height, dir: -1, frame: 0.45 },
-          1,
-          t
-        );
+        tm.z2.x = 1120 - (p - 0.54) * cycle * 30;
+        window.SpriteRenderer.drawEnemy(ctx, tm.z2, 1, t);
       } else if (p >= 0.765 && p < 0.82) {
         const sp = (p - 0.765) / 0.055;
         ctx.fillStyle = '#90e0ef';
@@ -4626,56 +4817,36 @@
       }
 
       // Swooping night crow across the moonlit sky
-      const crowArch = lvl.enemies.find((e) => e.behavior === 'swoop') || lvl.enemies[lvl.enemies.length - 1];
-      if (crowArch) {
-        const crowX = camX + 840 - ((t * 78) % 980);
-        const crowY = 148 + Math.sin(t * 3.4) * 20;
-        window.SpriteRenderer.drawEnemy(
-          ctx,
-          { ...crowArch, x: crowX, y: crowY, dir: -1, frame: 0.25 },
-          1,
-          t
-        );
+      if (tm.crow) {
+        tm.crow.x = camX + 840 - ((t * 78) % 980);
+        tm.crow.y = 148 + Math.sin(t * 3.4) * 20;
+        window.SpriteRenderer.drawEnemy(ctx, tm.crow, 1, t);
       }
 
       // Spinning crucifix throws anchored to launch position so they cleanly intercept each zombie
       if (p >= 0.22 && p < 0.288) {
         const dtProj = (p - 0.22) * cycle;
         const launchX = 120 + 0.22 * 1040 + 16;
-        window.SpriteRenderer.drawProjectile(
-          ctx,
-          { weapon: 'crucifix', x: launchX + dtProj * 240, y: GROUND_Y - 28, vx: 240, vy: 0 },
-          t
-        );
+        tm.proj.x = launchX + dtProj * 240;
+        window.SpriteRenderer.drawProjectile(ctx, tm.proj, t);
       } else if (p >= 0.70 && p < 0.765) {
         const dtProj = (p - 0.70) * cycle;
         const launchX = 120 + 0.70 * 1040 + 16;
-        window.SpriteRenderer.drawProjectile(
-          ctx,
-          { weapon: 'crucifix', x: launchX + dtProj * 240, y: GROUND_Y - 28, vx: 240, vy: 0 },
-          t
-        );
+        tm.proj.x = launchX + dtProj * 240;
+        window.SpriteRenderer.drawProjectile(ctx, tm.proj, t);
       }
 
-      window.SpriteRenderer.drawJohnathan(
-        ctx,
-        {
-          x: heroX,
-          y: heroY,
-          dir: 1,
-          vy: heroVy,
-          onGround: !jumping,
-          doubleJumped,
-          hero: this.options.hero || 'johnathan',
-          armor: this.options.armor || 'iron',
-          weapon: 'crucifix',
-          fireCooldown: isThrowing ? 0.16 : 0,
-          state: doubleJumped ? 'doublejump' : jumping ? 'jump' : isThrowing ? 'attack' : 'walk',
-          aim: 'right',
-          moving: !jumping
-        },
-        t
-      );
+      tm.hero.x = heroX;
+      tm.hero.y = heroY;
+      tm.hero.vy = heroVy;
+      tm.hero.onGround = !jumping;
+      tm.hero.doubleJumped = doubleJumped;
+      tm.hero.hero = this.options.hero || 'johnathan';
+      tm.hero.armor = this.options.armor || 'iron';
+      tm.hero.fireCooldown = isThrowing ? 0.16 : 0;
+      tm.hero.state = doubleJumped ? 'doublejump' : jumping ? 'jump' : isThrowing ? 'attack' : 'walk';
+      tm.hero.moving = !jumping;
+      window.SpriteRenderer.drawJohnathan(ctx, tm.hero, t);
 
       ctx.restore();
       window.SpriteRenderer.drawForegroundWeather(ctx, W, H, camX, lvl, t);
@@ -4693,20 +4864,518 @@
     drawMurdochSprite(ctx, mx, my, alpha = 1) {
       if (alpha <= 0.01) return;
       ctx.save();
+      ctx.imageSmoothingEnabled = false;
       ctx.globalAlpha = Math.min(1, alpha);
-      ctx.fillStyle = '#3b0764';
+      // 16-bit Deacon Murdoch (draped violet clerical robe, cowl, glowing emerald eyes & silver collar)
+      // Outer dark silhouette
+      ctx.fillStyle = '#07040f';
+      ctx.fillRect(mx - 13, my - 39, 26, 39);
+      ctx.fillRect(mx - 11, my - 49, 22, 13);
+      ctx.fillRect(mx - 7, my - 55, 14, 7);
+      // Draped robe folds
+      ctx.fillStyle = '#2e1065';
       ctx.fillRect(mx - 12, my - 38, 24, 38);
-      ctx.fillStyle = '#581c87';
-      ctx.fillRect(mx - 10, my - 48, 20, 14);
+      ctx.fillStyle = '#4c1d95';
+      ctx.fillRect(mx - 10, my - 37, 16, 37);
+      ctx.fillStyle = '#7e22ce';
+      ctx.fillRect(mx - 8, my - 36, 5, 34);
+      ctx.fillRect(mx - 1, my - 34, 4, 32);
+      // Hooded cowl & dark visage
+      ctx.fillStyle = '#3b0764';
+      ctx.fillRect(mx - 10, my - 48, 20, 12);
+      ctx.fillStyle = '#6b21a8';
+      ctx.fillRect(mx - 9, my - 48, 13, 3);
       ctx.fillRect(mx - 6, my - 54, 12, 6);
+      ctx.fillStyle = '#9333ea';
+      ctx.fillRect(mx - 5, my - 54, 8, 2);
+      // Shadowed face & glowing emerald eyes
       ctx.fillStyle = '#050810';
       ctx.fillRect(mx - 5, my - 44, 11, 10);
-      ctx.fillStyle = '#34d399';
-      ctx.fillRect(mx, my - 40, 2, 2);
-      ctx.fillRect(mx + 5, my - 40, 2, 2);
-      ctx.fillStyle = '#e2e8f0';
-      ctx.fillRect(mx - 5, my - 32, 10, 3);
+      ctx.fillStyle = '#10b981';
+      ctx.fillRect(mx, my - 41, 3, 2);
+      ctx.fillRect(mx + 5, my - 41, 3, 2);
+      ctx.fillStyle = '#a7f3d0';
+      ctx.fillRect(mx, my - 41, 1, 1);
+      ctx.fillRect(mx + 5, my - 41, 1, 1);
+      // Silver clerical collar & gold cross pin
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(mx - 6, my - 33, 12, 3);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(mx - 5, my - 33, 10, 2);
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(mx, my - 29, 2, 6);
+      ctx.fillRect(mx - 2, my - 27, 6, 2);
       ctx.restore();
+    }
+
+    getThroneRoomAssets() {
+      if (this._throneAssets) return this._throneAssets;
+
+      const hash = (x, y) => {
+        const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+        return n - Math.floor(n);
+      };
+      const mk = (w, h) => {
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        const g = c.getContext('2d');
+        g.imageSmoothingEnabled = false;
+        return { c, g };
+      };
+      const paintAshlar = (g, x, y, w, h, cols, seed = 1, stoneH = 16, stoneW = 28) => {
+        g.fillStyle = cols.mortar;
+        g.fillRect(x, y, w, h);
+        const rows = Math.ceil(h / stoneH);
+        for (let r = 0; r < rows; r++) {
+          const sy = y + r * stoneH;
+          const sh = Math.min(stoneH - 1, y + h - sy);
+          const off = (r % 2) * Math.floor(stoneW / 2);
+          for (let lx = -off; lx < w; lx += stoneW) {
+            const sx = Math.max(x, x + lx);
+            const sw = Math.min(x + w, x + lx + stoneW - 1) - sx;
+            if (sw <= 1 || sh <= 1) continue;
+            const n = hash(r * 13 + seed, lx * 0.25);
+            g.fillStyle = n > 0.72 ? cols.light : n > 0.3 ? cols.mid : cols.dark;
+            g.fillRect(sx, sy, sw, sh);
+            g.fillStyle = cols.rim;
+            g.fillRect(sx, sy, sw, 1);
+            g.fillStyle = cols.mortar;
+            g.fillRect(sx, sy + sh - 1, sw, 1);
+          }
+        }
+      };
+
+      const buildSceneCanvas = (corrupt) => {
+        const { c, g } = mk(W, H);
+        const floorY = GROUND_Y;
+        const wallPal = corrupt
+          ? { mortar: '#020907', dark: '#051510', mid: '#092219', light: '#0f3024', rim: '#164534' }
+          : { mortar: '#06050d', dark: '#0f0c1a', mid: '#171329', light: '#211c3a', rim: '#2e274f' };
+        const trimDark = corrupt ? '#03100b' : '#0a0814';
+        const trimMid = corrupt ? '#103326' : '#262040';
+        const trimHi = corrupt ? '#1f5742' : '#43386b';
+        const goldD = corrupt ? '#064e3b' : '#78350f';
+        const goldM = corrupt ? '#10b981' : '#d97706';
+        const goldH = corrupt ? '#6ee7b7' : '#fde047';
+
+        // 1. 16-bit Multi-Tone Cathedral Sanctuary Ashlar Nave & Dado Wainscoting
+        paintAshlar(g, 0, 0, W, floorY, wallPal, 7, 16, 30);
+        // Sculpted stone dado rail & blind gothic arcading along lower nave
+        g.fillStyle = trimDark;
+        g.fillRect(0, floorY - 62, W, 62);
+        g.fillStyle = trimMid;
+        g.fillRect(0, floorY - 62, W, 4);
+        g.fillStyle = trimHi;
+        g.fillRect(0, floorY - 62, W, 1);
+        for (let dx = 10; dx < W; dx += 26) {
+          g.fillStyle = wallPal.dark;
+          g.fillRect(dx, floorY - 52, 18, 42);
+          g.fillStyle = trimMid;
+          g.fillRect(dx + 2, floorY - 48, 14, 38);
+          g.fillStyle = trimHi;
+          g.fillRect(dx + 4, floorY - 48, 10, 1);
+        }
+
+        // 2. Curved Ribbed Gothic Vaulted Ceiling & Keystones
+        g.fillStyle = trimDark;
+        g.fillRect(0, 0, W, 32);
+        g.fillStyle = trimMid;
+        g.fillRect(0, 30, W, 4);
+        g.fillStyle = trimHi;
+        g.fillRect(0, 30, W, 1);
+
+        const pillarXs = [36, 178, 380, 548, 744];
+        for (let i = 0; i < pillarXs.length - 1; i++) {
+          const xA = pillarXs[i] + 14;
+          const xB = pillarXs[i + 1] + 10;
+          const mid = Math.round((xA + xB) / 2);
+          const halfSpan = (xB - xA) / 2;
+          for (let px = xA; px <= xB; px++) {
+            const norm = Math.abs(px - mid) / Math.max(1, halfSpan);
+            const archTop = Math.round(28 + Math.pow(norm, 1.85) * 38);
+            g.fillStyle = trimDark;
+            g.fillRect(px, 28, 1, archTop - 28 + 6);
+            g.fillStyle = trimMid;
+            g.fillRect(px, 28, 1, archTop - 28 + 2);
+            if (norm > 0.25 && norm < 0.96) {
+              g.fillStyle = trimHi;
+              g.fillRect(px, archTop, 1, 2);
+            }
+          }
+          // Carved gilded vault boss / keystone
+          g.fillStyle = goldD;
+          g.fillRect(mid - 5, 24, 10, 12);
+          g.fillStyle = goldM;
+          g.fillRect(mid - 4, 25, 8, 10);
+          g.fillStyle = goldH;
+          g.fillRect(mid - 1, 26, 2, 8);
+          g.fillRect(mid - 3, 29, 6, 2);
+        }
+
+        // 3. Ornate 16-Bit Stained-Glass Lancet Windows + Floor Light Cones
+        const drawLancet16 = (wx, wy) => {
+          // Pointed stone jambs & splayed hood-mould
+          g.fillStyle = trimDark;
+          g.fillRect(wx - 8, wy - 8, 64, 152);
+          g.fillRect(wx - 2, wy - 20, 52, 16);
+          g.fillRect(wx + 8, wy - 30, 32, 14);
+          g.fillRect(wx + 16, wy - 36, 16, 8);
+          g.fillStyle = trimHi;
+          g.fillRect(wx - 8, wy - 8, 2, 152);
+          g.fillRect(wx + 54, wy - 8, 2, 152);
+          g.fillRect(wx + 8, wy - 30, 32, 2);
+
+          // Glowing leaded glass quarries (warm sapphire/crimson/amber vs emerald)
+          const panes = corrupt
+            ? ['#064e3b', '#047857', '#10b981', '#059669']
+            : ['#1e3a8a', '#991b1b', '#d97706', '#2563eb'];
+          const paneHi = corrupt ? '#6ee7b7' : '#fef08a';
+          g.fillStyle = '#04070d';
+          g.fillRect(wx - 2, wy, 52, 138);
+          g.fillRect(wx + 4, wy - 14, 40, 16);
+          g.fillRect(wx + 14, wy - 24, 20, 12);
+          for (let py = 0; py < 126; py += 14) {
+            for (let px = 0; px < 48; px += 12) {
+              const idx = ((px / 12 + py / 14) | 0) % panes.length;
+              g.fillStyle = panes[idx];
+              g.fillRect(wx + px + 1, wy + py + 1, 10, 12);
+              g.fillStyle = paneHi;
+              g.globalAlpha = 0.28;
+              g.fillRect(wx + px + 2, wy + py + 2, 4, 4);
+              g.globalAlpha = 1;
+            }
+          }
+          // Upper rose tracery medallion & lead mullions
+          g.fillStyle = goldM;
+          g.fillRect(wx + 16, wy - 16, 16, 12);
+          g.fillStyle = paneHi;
+          g.fillRect(wx + 20, wy - 14, 8, 8);
+          g.fillStyle = '#070a12';
+          g.fillRect(wx + 22, wy - 18, 4, 154);
+          g.fillRect(wx - 2, wy + 54, 52, 3);
+          g.fillRect(wx - 2, wy + 104, 52, 3);
+        };
+        drawLancet16(212, 74);
+        drawLancet16(302, 74);
+
+        // 4. Fluted Grand Gothic Columns with Carved Capitals & Plinths
+        pillarXs.forEach((px) => {
+          g.fillStyle = trimDark;
+          g.fillRect(px, 0, 26, floorY);
+          g.fillStyle = wallPal.mid;
+          g.fillRect(px + 2, 0, 22, floorY);
+          // 16-bit column fluting (vertical highlights & recessed grooves)
+          g.fillStyle = trimHi;
+          g.fillRect(px + 4, 0, 3, floorY);
+          g.fillRect(px + 11, 0, 2, floorY);
+          g.fillStyle = wallPal.dark;
+          g.fillRect(px + 8, 0, 2, floorY);
+          g.fillRect(px + 15, 0, 3, floorY);
+          g.fillRect(px + 20, 0, 4, floorY);
+          // Carved gothic capital & stepped plinth
+          g.fillStyle = trimDark;
+          g.fillRect(px - 5, 32, 36, 14);
+          g.fillRect(px - 6, floorY - 18, 38, 18);
+          g.fillStyle = trimMid;
+          g.fillRect(px - 4, 34, 34, 9);
+          g.fillRect(px - 5, floorY - 16, 36, 14);
+          g.fillStyle = trimHi;
+          g.fillRect(px - 4, 34, 34, 2);
+          g.fillRect(px - 5, floorY - 16, 36, 2);
+          g.fillStyle = goldM;
+          g.fillRect(px + 2, 43, 22, 2);
+        });
+
+        // 5. Folded Cloth Sanctuary Banners (Scottish Saltire & Cross Banners)
+        const drawBanner16 = (bx, by, bw, bh, kind) => {
+          const fD = kind === 'scottish' ? (corrupt ? '#052420' : '#172554') : (corrupt ? '#03291e' : '#581212');
+          const fM = kind === 'scottish' ? (corrupt ? '#0a3d35' : '#1d4ed8') : (corrupt ? '#064e3b' : '#991b1b');
+          const fL = kind === 'scottish' ? (corrupt ? '#115e52' : '#3b82f6') : (corrupt ? '#047857' : '#dc2626');
+          // Chains & gilded crossbar with acorn finials
+          g.fillStyle = '#334155';
+          g.fillRect(bx + 4, by - 14, 2, 14);
+          g.fillRect(bx + bw - 6, by - 14, 2, 14);
+          g.fillStyle = goldD;
+          g.fillRect(bx - 5, by - 3, bw + 10, 4);
+          g.fillStyle = goldH;
+          g.fillRect(bx - 5, by - 3, bw + 10, 1);
+          g.fillRect(bx - 7, by - 4, 4, 6);
+          g.fillRect(bx + bw + 3, by - 4, 4, 6);
+
+          // Vertical draped banner body with pleated cloth folds
+          for (let cx = 0; cx < bw; cx++) {
+            const col = (cx + 1) % 8 < 2 ? fD : (cx + 3) % 8 < 3 ? fL : fM;
+            const notch = Math.round(Math.abs(cx - bw / 2) < 6 ? 11 - Math.abs(cx - bw / 2) * 1.4 : 0);
+            const hCol = bh - Math.max(0, notch);
+            g.fillStyle = col;
+            g.fillRect(bx + cx, by + 1, 1, hCol);
+          }
+
+          if (kind === 'scottish') {
+            const saltCol = corrupt ? '#99f6e4' : '#f8fafc';
+            const saltSh = corrupt ? '#5eead4' : '#cbd5e1';
+            const pad = 5;
+            const xSpan = bw - pad * 2;
+            const ySpan = bh - 34;
+            for (let s = 0; s <= 28; s++) {
+              const p = s / 28;
+              const sx1 = Math.round(bx + pad + (xSpan - 4) * p);
+              const sx2 = Math.round(bx + bw - pad - 4 - (xSpan - 4) * p);
+              const sy = Math.round(by + 10 + ySpan * p);
+              g.fillStyle = saltSh;
+              g.fillRect(sx1 + 1, sy + 1, 4, 4);
+              g.fillRect(sx2 + 1, sy + 1, 4, 4);
+              g.fillStyle = saltCol;
+              g.fillRect(sx1, sy, 4, 4);
+              g.fillRect(sx2, sy, 4, 4);
+            }
+          } else {
+            const midX = Math.round(bx + bw / 2);
+            g.fillStyle = goldD;
+            g.fillRect(midX - 2, by + 17, 5, bh - 46);
+            g.fillRect(midX - Math.floor(bw * 0.32), by + 29, Math.floor(bw * 0.64), 5);
+            g.fillStyle = goldH;
+            g.fillRect(midX - 1, by + 17, 3, bh - 47);
+            g.fillRect(midX - Math.floor(bw * 0.32), by + 29, Math.floor(bw * 0.64) - 1, 3);
+          }
+
+          g.fillStyle = goldM;
+          g.fillRect(bx, by + 1, 2, bh - 2);
+          g.fillRect(bx + bw - 2, by + 1, 2, bh - 2);
+          g.fillRect(bx, by + 1, bw, 2);
+        };
+        drawBanner16(414, 48, 42, 114, 'scottish');
+        drawBanner16(580, 48, 32, 100, 'cross');
+        drawBanner16(700, 48, 32, 100, 'cross');
+
+        // 6. Left Sanctuary Oak Portal (Beveled Stone Archway + Moonlit Mist) & Secret Crypt Alcove
+        const doorX = 68;
+        const doorW = 88;
+        const doorTop = floorY - 168;
+        paintAshlar(g, doorX - 14, doorTop - 22, doorW + 28, 190, { mortar: trimDark, dark: trimMid, mid: trimMid, light: trimHi, rim: trimHi }, 21, 14, 22);
+        g.fillStyle = '#090d16';
+        g.fillRect(doorX, doorTop, doorW, 168);
+        // Moonlit mist outside doorway
+        g.fillStyle = '#1e293b';
+        g.fillRect(doorX + 6, doorTop + 6, doorW - 12, 162);
+        g.fillStyle = '#334155';
+        g.fillRect(doorX + 14, doorTop + 20, doorW - 28, 148);
+        g.fillStyle = '#475569';
+        g.fillRect(doorX + 14, doorTop + 132, doorW - 28, 36);
+        // Open inner oak door edges
+        g.fillStyle = '#361402';
+        g.fillRect(doorX, doorTop, 7, 168);
+        g.fillRect(doorX + doorW - 7, doorTop, 7, 168);
+        g.fillStyle = '#6b2e0a';
+        g.fillRect(doorX + 5, doorTop, 2, 168);
+        g.fillRect(doorX + doorW - 7, doorTop, 2, 168);
+
+        // Crypt alcove beside the altar dais
+        g.fillStyle = trimDark;
+        g.fillRect(462, floorY - 132, 80, 132);
+        g.fillStyle = '#030806';
+        g.fillRect(470, floorY - 122, 64, 122);
+        g.fillRect(480, floorY - 134, 44, 14);
+        g.fillStyle = trimHi;
+        g.fillRect(466, floorY - 124, 3, 124);
+        g.fillRect(535, floorY - 124, 3, 124);
+
+        // 7. 16-Bit Cathedral Flagstones & Ceremonial Runner Carpet
+        paintAshlar(g, 0, floorY, W, H - floorY, { mortar: '#05070e', dark: corrupt ? '#061711' : '#101524', mid: corrupt ? '#0b261c' : '#182036', light: corrupt ? '#12382b' : '#232e4a', rim: corrupt ? '#1f5744' : '#394970' }, 31, 14, 32);
+        g.fillStyle = corrupt ? '#0b3828' : '#7f1d1d';
+        g.fillRect(72, floorY + 2, 650, 15);
+        g.fillStyle = corrupt ? '#114f38' : '#991b1b';
+        g.fillRect(72, floorY + 4, 650, 11);
+        g.fillStyle = goldM;
+        g.fillRect(72, floorY + 2, 650, 2);
+        g.fillRect(72, floorY + 15, 650, 2);
+
+        // 8. 4-Step Beveled Stone Altar Dais & Ornate 16-Bit High Throne at tx = 656
+        const tx = 656;
+        for (let s = 0; s < 4; s++) {
+          const halfW = 76 - s * 11;
+          const sx = tx - halfW;
+          const sw = halfW * 2;
+          const sy = floorY - (s + 1) * 10;
+          g.fillStyle = wallPal.dark;
+          g.fillRect(sx, sy, sw, 10);
+          g.fillStyle = trimMid;
+          g.fillRect(sx + 1, sy + 1, sw - 2, 8);
+          g.fillStyle = trimHi;
+          g.fillRect(sx, sy, sw, 2);
+          g.fillStyle = corrupt ? '#0b3828' : '#991b1b';
+          g.fillRect(tx - 18, sy + 2, 36, 8);
+          g.fillStyle = goldM;
+          g.fillRect(tx - 18, sy + 2, 36, 1);
+        }
+
+        const ty = floorY - 40;
+        // High Carved Throne Frame, Velvet Tufted Back, Crockets & Pointed Finials
+        g.fillStyle = '#09070f';
+        g.fillRect(tx - 34, ty - 116, 68, 116);
+        g.fillStyle = trimMid;
+        g.fillRect(tx - 31, ty - 114, 62, 114);
+        g.fillStyle = corrupt ? '#053b2b' : '#7f1d1d';
+        g.fillRect(tx - 22, ty - 104, 44, 92);
+        g.fillStyle = corrupt ? '#096348' : '#991b1b';
+        g.fillRect(tx - 16, ty - 98, 32, 76);
+        // Subtle diamond tufting across throne cushion
+        g.fillStyle = goldD;
+        for (let qy = ty - 92; qy < ty - 34; qy += 12) {
+          for (let qx = tx - 10; qx <= tx + 10; qx += 10) {
+            g.fillRect(qx, qy, 2, 2);
+          }
+        }
+        // Flanking carved oak spires & gilded finials
+        g.fillStyle = trimMid;
+        g.fillRect(tx - 36, ty - 122, 12, 122);
+        g.fillRect(tx + 24, ty - 122, 12, 122);
+        g.fillStyle = trimHi;
+        g.fillRect(tx - 35, ty - 122, 3, 122);
+        g.fillRect(tx + 25, ty - 122, 3, 122);
+        g.fillRect(tx - 34, ty - 130, 8, 8);
+        g.fillRect(tx + 26, ty - 130, 8, 8);
+        g.fillStyle = goldH;
+        g.fillRect(tx - 31, ty - 136, 2, 7);
+        g.fillRect(tx + 29, ty - 136, 2, 7);
+        // Carved canopy arch crest & central cabochon
+        g.fillStyle = trimMid;
+        g.fillRect(tx - 24, ty - 120, 48, 12);
+        g.fillRect(tx - 16, ty - 129, 32, 10);
+        g.fillRect(tx - 6, ty - 136, 12, 8);
+        g.fillStyle = goldM;
+        g.fillRect(tx - 22, ty - 118, 44, 2);
+        g.fillStyle = goldH;
+        g.fillRect(tx - 1, ty - 134, 2, 12);
+        g.fillRect(tx - 6, ty - 129, 12, 3);
+        g.fillStyle = corrupt ? '#34d399' : '#38bdf8';
+        g.fillRect(tx - 2, ty - 123, 4, 4);
+        // Gilded armrests
+        g.fillStyle = goldD;
+        g.fillRect(tx - 35, ty - 34, 13, 9);
+        g.fillRect(tx + 22, ty - 34, 13, 9);
+        g.fillStyle = goldH;
+        g.fillRect(tx - 36, ty - 35, 14, 3);
+        g.fillRect(tx + 22, ty - 35, 14, 3);
+
+        return c;
+      };
+
+      const buildMalachiSprite = (corrupt, blink) => {
+        const { c, g } = mk(110, 140);
+        const mx = 55;
+        const my = 132;
+        const eyeCol = corrupt ? '#34d399' : '#0f172a';
+        const jewelCol = corrupt ? '#34d399' : '#ef4444';
+
+        // Crimson-and-Gold Layered Cope & White Pleated Alb
+        g.fillStyle = '#07040b';
+        g.fillRect(mx - 22, my - 58, 44, 58);
+        g.fillStyle = '#7f1d1d';
+        g.fillRect(mx - 21, my - 56, 42, 54);
+        g.fillStyle = '#b91c1c';
+        g.fillRect(mx - 17, my - 54, 34, 48);
+        g.fillStyle = '#dc2626';
+        g.fillRect(mx - 14, my - 52, 8, 42);
+        g.fillStyle = '#e2e8f0';
+        g.fillRect(mx - 8, my - 54, 16, 49);
+        g.fillStyle = '#ffffff';
+        g.fillRect(mx - 5, my - 53, 10, 47);
+
+        // Ermine-trimmed crimson mozzetta capelet + shoulder highlight
+        g.fillStyle = '#991b1b';
+        g.fillRect(mx - 20, my - 58, 40, 14);
+        g.fillStyle = '#dc2626';
+        g.fillRect(mx - 18, my - 57, 36, 4);
+        g.fillStyle = '#f8fafc';
+        g.fillRect(mx - 20, my - 45, 40, 3);
+        g.fillStyle = '#0f172a';
+        for (let ex = -16; ex <= 16; ex += 6) g.fillRect(mx + ex, my - 44, 2, 2);
+
+        // Embroidered golden orphreys + hem filigree
+        g.fillStyle = '#b45309';
+        g.fillRect(mx - 10, my - 54, 4, 48);
+        g.fillRect(mx + 6, my - 54, 4, 48);
+        g.fillStyle = '#fbbf24';
+        g.fillRect(mx - 9, my - 54, 2, 48);
+        g.fillRect(mx + 7, my - 54, 2, 48);
+        g.fillStyle = '#fde047';
+        g.fillRect(mx - 21, my - 6, 42, 4);
+
+        // Jewelled pectoral cross & collar morse
+        g.fillStyle = '#fbbf24';
+        g.fillRect(mx - 1, my - 44, 2, 11);
+        g.fillRect(mx - 4, my - 41, 8, 2);
+        g.fillStyle = jewelCol;
+        g.fillRect(mx - 1, my - 41, 2, 2);
+        g.fillStyle = '#fde047';
+        g.fillRect(mx - 4, my - 56, 8, 5);
+        g.fillStyle = jewelCol;
+        g.fillRect(mx - 1, my - 55, 2, 3);
+
+        // Shaded noble face, silver eyebrows & layered beard
+        g.fillStyle = '#f4a978';
+        g.fillRect(mx - 8, my - 73, 16, 15);
+        g.fillStyle = '#fed7aa';
+        g.fillRect(mx - 6, my - 72, 12, 13);
+        g.fillStyle = '#cbd5e1';
+        g.fillRect(mx - 8, my - 62, 16, 12);
+        g.fillStyle = '#f8fafc';
+        g.fillRect(mx - 6, my - 61, 12, 10);
+        g.fillStyle = '#e2e8f0';
+        g.fillRect(mx - 6, my - 71, 4, 2);
+        g.fillRect(mx + 2, my - 71, 4, 2);
+        if (blink) {
+          g.fillStyle = '#92400e';
+          g.fillRect(mx - 5, my - 66, 3, 1);
+          g.fillRect(mx + 2, my - 66, 3, 1);
+        } else {
+          g.fillStyle = eyeCol;
+          g.fillRect(mx - 5, my - 68, 3, 3);
+          g.fillRect(mx + 2, my - 68, 3, 3);
+          if (corrupt) {
+            g.fillStyle = '#ffffff';
+            g.fillRect(mx - 4, my - 67, 1, 1);
+            g.fillRect(mx + 3, my - 67, 1, 1);
+          }
+        }
+
+        // Tall Ornate Mitre with filigree & crimson lappets
+        g.fillStyle = '#450a0a';
+        g.fillRect(mx - 10, my - 88, 20, 15);
+        g.fillRect(mx - 7, my - 97, 14, 10);
+        g.fillRect(mx - 3, my - 103, 6, 6);
+        g.fillStyle = '#991b1b';
+        g.fillRect(mx - 9, my - 87, 18, 13);
+        g.fillRect(mx - 6, my - 96, 12, 9);
+        g.fillStyle = '#fbbf24';
+        g.fillRect(mx - 10, my - 77, 20, 3);
+        g.fillRect(mx - 1, my - 102, 2, 25);
+        g.fillRect(mx - 6, my - 88, 12, 3);
+        g.fillStyle = '#fef08a';
+        g.fillRect(mx - 9, my - 77, 18, 1);
+        g.fillStyle = jewelCol;
+        g.fillRect(mx - 1, my - 88, 2, 3);
+        g.fillStyle = '#b91c1c';
+        g.fillRect(mx - 11, my - 72, 3, 13);
+        g.fillRect(mx + 8, my - 72, 3, 13);
+        g.fillStyle = '#fbbf24';
+        g.fillRect(mx - 11, my - 60, 3, 2);
+        g.fillRect(mx + 8, my - 60, 3, 2);
+
+        return { c, mx, my };
+      };
+
+      this._throneAssets = {
+        baseBg: buildSceneCanvas(false),
+        corruptBg: buildSceneCanvas(true),
+        malachiBase: buildMalachiSprite(false, false),
+        malachiBlink: buildMalachiSprite(false, true),
+        malachiCorrupt: buildMalachiSprite(true, false),
+        malachiCorruptBlink: buildMalachiSprite(true, true)
+      };
+      return this._throneAssets;
     }
 
     renderThroneRoomScene(ctx, cs) {
@@ -4760,252 +5429,65 @@
         ctx.fillRect(tx - 2, ty, 4, 14);
         ctx.fillStyle = '#334155';
         ctx.fillRect(tx - 6, ty - 3, 12, 4);
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(tx - 5, ty - 3, 10, 1);
         ctx.fillStyle = mixHex('#dc2626', '#059669', emerald);
         ctx.fillRect(tx - 4, ty - 11 - (flicker & 1), 8, 8);
+        ctx.fillStyle = mixHex('#f97316', '#10b981', emerald);
+        ctx.fillRect(tx - 3, ty - 13 - (flicker & 1), 6, 7);
         ctx.fillStyle = mixHex('#fde047', '#6ee7b7', emerald);
-        ctx.fillRect(tx - 2 + fShift, ty - 14, 4, 7);
-      };
-
-      const drawLancetWindow = (wx, wy) => {
-        const frameCol = mixHex('#070a12', '#03120c', emerald);
-        const stoneCol = mixHex('#2b2547', '#123326', emerald);
-        ctx.fillStyle = stoneCol;
-        ctx.fillRect(wx - 7, wy - 14, 62, 152);
-        ctx.fillRect(wx + 2, wy - 24, 44, 14);
-        ctx.fillRect(wx + 12, wy - 32, 24, 10);
-        ctx.fillStyle = frameCol;
-        ctx.fillRect(wx - 4, wy - 8, 56, 142);
-        ctx.fillRect(wx + 6, wy - 18, 36, 12);
-        const warmPal = ['#1e3a8a', '#991b1b', '#d97706', '#2563eb'];
-        const darkPal = ['#064e3b', '#047857', '#10b981', '#022c22'];
-        for (let py = 0; py < 128; py += 16) {
-          for (let px = 0; px < 48; px += 12) {
-            const idx = ((px / 12 + py / 16) | 0) % warmPal.length;
-            ctx.fillStyle = mixHex(warmPal[idx], darkPal[idx], emerald);
-            ctx.fillRect(wx + px + 1, wy + py + 1, 10, 14);
-          }
-        }
-        // Top rose tracery & Gothic mullions
-        ctx.fillStyle = mixHex('#fbbf24', '#34d399', emerald);
-        ctx.fillRect(wx + 18, wy - 14, 12, 10);
-        ctx.fillStyle = '#111827';
-        ctx.fillRect(wx + 22, wy - 16, 4, 144);
-        ctx.fillRect(wx, wy + 52, 48, 3);
-      };
-
-      const drawBanner = (bx, by, bw, bh, kind) => {
-        const rodCol = mixHex('#b45309', '#065f46', emerald);
-        const finialCol = mixHex('#fbbf24', '#34d399', emerald);
-        const fieldCol =
-          kind === 'scottish'
-            ? mixHex('#1d4ed8', '#0a3330', emerald * 0.85)
-            : mixHex('#7f1d1d', '#064e3b', emerald * 0.85);
-        const shadeCol =
-          kind === 'scottish'
-            ? mixHex('#1e3a8a', '#062421', emerald * 0.85)
-            : mixHex('#581313', '#043629', emerald * 0.85);
-        // Suspension chain & gilded crossbar rod
-        ctx.fillStyle = '#334155';
-        ctx.fillRect(bx + 4, by - 14, 2, 14);
-        ctx.fillRect(bx + bw - 6, by - 14, 2, 14);
-        ctx.fillStyle = rodCol;
-        ctx.fillRect(bx - 5, by - 3, bw + 10, 4);
-        ctx.fillStyle = finialCol;
-        ctx.fillRect(bx - 7, by - 4, 4, 6);
-        ctx.fillRect(bx + bw + 3, by - 4, 4, 6);
-        // Banner field + shadowed side folds
-        ctx.fillStyle = fieldCol;
-        ctx.fillRect(bx, by + 1, bw, bh - 12);
-        ctx.fillStyle = shadeCol;
-        ctx.fillRect(bx, by + 1, 3, bh - 12);
-        ctx.fillRect(bx + bw - 3, by + 1, 3, bh - 12);
-        // Swallowtail notched bottom
-        const halfW = Math.floor(bw / 2);
-        ctx.fillStyle = fieldCol;
-        ctx.fillRect(bx, by + bh - 11, halfW - 2, 7);
-        ctx.fillRect(bx + bw - (halfW - 2), by + bh - 11, halfW - 2, 7);
-        ctx.fillRect(bx, by + bh - 4, Math.max(5, halfW - 7), 4);
-        ctx.fillRect(bx + bw - Math.max(5, halfW - 7), by + bh - 4, Math.max(5, halfW - 7), 4);
-
-        if (kind === 'scottish') {
-          // Crisp 8-bit stepped St. Andrew's Saltire (white X cross)
-          const whiteCol = mixHex('#f8fafc', '#99f6e4', emerald * 0.45);
-          const xPad = 5;
-          const yTop = by + 10;
-          const xSpan = bw - xPad * 2;
-          const ySpan = bh - 34;
-          const steps = 24;
-          ctx.fillStyle = whiteCol;
-          for (let s = 0; s <= steps; s++) {
-            const sx1 = Math.round(bx + xPad + (xSpan - 5) * (s / steps));
-            const sx2 = Math.round(bx + bw - xPad - 5 - (xSpan - 5) * (s / steps));
-            const sy = Math.round(yTop + ySpan * (s / steps));
-            ctx.fillRect(sx1, sy, 5, 5);
-            ctx.fillRect(sx2, sy, 5, 5);
-          }
-        } else {
-          // Sacred Gold Latin Cross emblem
-          const crossCol = mixHex('#fbbf24', '#34d399', emerald * 0.75);
-          const cx = Math.round(bx + bw / 2);
-          ctx.fillStyle = crossCol;
-          ctx.fillRect(cx - 2, by + 18, 4, bh - 48);
-          ctx.fillRect(cx - Math.floor(bw * 0.32), by + 30, Math.floor(bw * 0.64), 4);
-        }
-
-        // Gold border piping
-        ctx.fillStyle = finialCol;
-        ctx.fillRect(bx, by + 1, 2, bh - 3);
-        ctx.fillRect(bx + bw - 2, by + 1, 2, bh - 3);
-        ctx.fillRect(bx, by + 1, bw, 2);
+        ctx.fillRect(tx - 2 + fShift, ty - 15, 4, 6);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(tx - 1, ty - 11, 2, 3);
       };
 
       const drawChandelier = (cx, cy, seed) => {
         ctx.fillStyle = '#0f172a';
-        ctx.fillRect(cx - 1, 0, 2, cy);
-        ctx.fillStyle = mixHex('#b45309', '#065f46', emerald);
-        ctx.fillRect(cx - 22, cy, 44, 3);
-        ctx.fillRect(cx - 4, cy - 5, 8, 9);
-        [-18, 0, 18].forEach((ox, idx) => {
+        ctx.fillRect(cx - 1, 0, 2, cy - 4);
+        ctx.fillStyle = mixHex('#78350f', '#064e3b', emerald);
+        ctx.fillRect(cx - 24, cy, 48, 4);
+        ctx.fillStyle = mixHex('#d97706', '#10b981', emerald);
+        ctx.fillRect(cx - 24, cy, 48, 2);
+        ctx.fillRect(cx - 5, cy - 6, 10, 11);
+        [-19, 0, 19].forEach((ox, idx) => {
           const lx = cx + ox;
-          drawCircularGlow(lx, cy - 8, 13, seed + idx * 3, emerald, 0.72);
+          drawCircularGlow(lx, cy - 9, 14, seed + idx * 3, emerald, 0.78);
           ctx.fillStyle = '#f8fafc';
-          ctx.fillRect(lx - 1, cy - 5, 3, 5);
-          ctx.fillStyle = mixHex('#fde047', '#6ee7b7', emerald);
-          ctx.fillRect(lx - 1, cy - 9 - ((flicker + idx) & 1), 3, 4);
+          ctx.fillRect(lx - 1, cy - 6, 3, 6);
+          ctx.fillStyle = mixHex('#f59e0b', '#10b981', emerald);
+          ctx.fillRect(lx - 2, cy - 10 - ((flicker + idx) & 1), 4, 4);
+          ctx.fillStyle = mixHex('#fef08a', '#a7f3d0', emerald);
+          ctx.fillRect(lx - 1, cy - 11 - ((flicker + idx) & 1), 2, 4);
         });
       };
 
+      const assets = this.getThroneRoomAssets();
       ctx.save();
       ctx.imageSmoothingEnabled = false;
 
-      // Full-screen 8-bit Grand Gothic Sanctuary Nave walls
-      ctx.fillStyle = mixHex('#141122', '#06130e', emerald);
-      ctx.fillRect(0, 0, W, floorY);
-      ctx.fillStyle = mixHex('#1e1a33', '#0a2118', emerald);
-      for (let by = 42; by < floorY; by += 26) {
-        const shift = ((by / 26) | 0) % 2 === 0 ? 0 : 22;
-        for (let bx = shift; bx < W; bx += 48) {
-          ctx.fillRect(bx, by, 44, 22);
-        }
+      // Blit pre-baked 16-bit Cathedral Sanctuary + smooth emerald betrayal transition
+      ctx.drawImage(assets.baseBg, 0, 0);
+      if (emerald > 0.01) {
+        ctx.globalAlpha = emerald;
+        ctx.drawImage(assets.corruptBg, 0, 0);
+        ctx.globalAlpha = 1;
       }
 
-      // Grand Vaulted Ceiling Cornice & Ribbed Gothic Arches
-      ctx.fillStyle = mixHex('#0c0a16', '#030b08', emerald);
-      ctx.fillRect(0, 0, W, 34);
-      ctx.fillStyle = mixHex('#2b2547', '#123326', emerald);
-      ctx.fillRect(0, 32, W, 4);
-      const pillarXs = [36, 178, 380, 548, 744];
-      for (let i = 0; i < pillarXs.length - 1; i++) {
-        const xA = pillarXs[i] + 12;
-        const xB = pillarXs[i + 1] + 12;
-        const mid = Math.round((xA + xB) / 2);
-        const span = Math.floor((xB - xA) / 2);
-        ctx.fillStyle = mixHex('#1a1630', '#081b14', emerald);
-        for (let s = 0; s < 6; s++) {
-          const aw = span - s * Math.floor(span / 7);
-          const ay = 34 + (5 - s) * 4;
-          ctx.fillRect(xA, ay, Math.max(8, aw / 2), 4);
-          ctx.fillRect(xB - Math.max(8, aw / 2), ay, Math.max(8, aw / 2), 4);
-        }
-        ctx.fillStyle = mixHex('#fbbf24', '#34d399', emerald);
-        ctx.fillRect(mid - 3, 28, 6, 8);
-      }
-
-      // Stepped Grand Gothic Vault Pillars with Carved Capitals & Plinths
-      pillarXs.forEach((px) => {
-        ctx.fillStyle = mixHex('#0f0d1c', '#040e0a', emerald);
-        ctx.fillRect(px, 0, 24, floorY);
-        ctx.fillStyle = mixHex('#2b2547', '#123326', emerald);
-        ctx.fillRect(px + 2, 0, 5, floorY);
-        ctx.fillRect(px + 17, 0, 2, floorY);
-        // Carved capital & stepped floor plinth
-        ctx.fillRect(px - 4, 34, 32, 10);
-        ctx.fillRect(px - 4, floorY - 14, 32, 14);
-        ctx.fillStyle = mixHex('#3f3766', '#194735', emerald);
-        ctx.fillRect(px - 4, 34, 32, 3);
-        ctx.fillRect(px - 4, floorY - 14, 32, 3);
-      });
-
-      // Tall Pointed Stained-Glass Lancet Windows & Hanging Chandeliers
-      drawLancetWindow(212, 74);
-      drawLancetWindow(302, 74);
+      // Live flickering wall torches, wrought chandeliers & dais candelabra
       drawChandelier(281, 48, 11);
       drawChandelier(502, 48, 29);
-
-      // Scottish Saltire Banner in Nave & Twin Symmetrical Religious Cross Banners Flanking the Throne
-      drawBanner(414, 48, 42, 114, 'scottish');
-      drawBanner(580, 48, 32, 100, 'cross');
-      drawBanner(700, 48, 32, 100, 'cross');
-
-      // Left Sanctuary Oak Doorway (hero walks in/out; swings shut on Beat 5)
-      const doorX = 68;
-      const doorW = 88;
-      const doorTop = floorY - 168;
-      ctx.fillStyle = mixHex('#2b2547', '#0f291e', emerald);
-      ctx.fillRect(doorX - 10, doorTop - 12, doorW + 20, 180);
-      ctx.fillRect(doorX + 2, doorTop - 22, doorW - 4, 12);
-      // Moonlight mist outside open doorway & recessed open oak door leaves (behind hero)
-      ctx.fillStyle = '#334155';
-      ctx.fillRect(doorX, doorTop, doorW, 168);
-      ctx.fillStyle = '#475569';
-      ctx.fillRect(doorX + 12, doorTop + 18, doorW - 24, 150);
-      ctx.fillStyle = '#361402';
-      ctx.fillRect(doorX, doorTop, 6, 168);
-      ctx.fillRect(doorX + doorW - 6, doorTop, 6, 168);
-      ctx.fillStyle = '#5c2808';
-      ctx.fillRect(doorX + 6, doorTop, 2, 168);
-      ctx.fillRect(doorX + doorW - 8, doorTop, 2, 168);
-
-      // Floor & Ceremonial Crimson Carpet Runner
-      ctx.fillStyle = mixHex('#181b29', '#081712', emerald);
-      ctx.fillRect(0, floorY, W, H - floorY);
-      ctx.fillStyle = mixHex('#7f1d1d', '#0e3325', emerald);
-      ctx.fillRect(72, floorY + 2, 650, 14);
-      ctx.fillStyle = mixHex('#b45309', '#14532d', emerald);
-      ctx.fillRect(72, floorY + 2, 650, 2);
-      ctx.fillRect(72, floorY + 14, 650, 2);
-
-      // Wall Torches (circular, gently flickering)
       drawWallTorch(190, 206, 3);
       drawWallTorch(538, 206, 7);
 
-      // Secret Crypt Alcove beside the Dais (where Deacon Murdoch emerges smoothly on Beat 6+)
-      ctx.fillStyle = '#030806';
-      ctx.fillRect(468, floorY - 124, 68, 124);
-      ctx.fillRect(478, floorY - 136, 48, 14);
-      ctx.fillStyle = mixHex('#1e1b2e', '#14532d', emerald);
-      ctx.fillRect(464, floorY - 124, 6, 124);
-      ctx.fillRect(534, floorY - 124, 6, 124);
-
-      // Symmetrical 4-Step Cathedral Altar Dais & Tall Carved Throne centered at tx = 656
       const tx = 656;
-      const daisStepCol = mixHex('#2a2742', '#0f291f', emerald);
-      const daisRimCol = mixHex('#4c4673', '#1a4a38', emerald);
-      const carpetCol = mixHex('#991b1b', '#0e3325', emerald);
-      const goldTrim = mixHex('#d97706', '#14532d', emerald);
-      for (let s = 0; s < 4; s++) {
-        const halfW = 76 - s * 11;
-        const sx = tx - halfW;
-        const sw = halfW * 2;
-        const sy = floorY - (s + 1) * 10;
-        ctx.fillStyle = daisStepCol;
-        ctx.fillRect(sx, sy, sw, 10);
-        ctx.fillStyle = daisRimCol;
-        ctx.fillRect(sx, sy, sw, 2);
-        // Symmetrical ceremonial carpet runner centered beneath the throne
-        ctx.fillStyle = carpetCol;
-        ctx.fillRect(tx - 18, sy + 2, 36, 8);
-        ctx.fillStyle = goldTrim;
-        ctx.fillRect(tx - 18, sy + 2, 36, 1);
-      }
-
-      // Symmetrical Flanking Golden Altar Candelabra on Dais Step
+      const ty = floorY - 40;
       [tx - 70, tx + 70].forEach((cx, idx) => {
         const cy = floorY - 10;
-        drawCircularGlow(cx, cy - 36, 14, 19 + idx * 5, emerald, 0.78);
-        ctx.fillStyle = mixHex('#b45309', '#065f46', emerald);
-        ctx.fillRect(cx - 4, cy - 3, 9, 3);
+        drawCircularGlow(cx, cy - 36, 15, 19 + idx * 5, emerald, 0.82);
+        ctx.fillStyle = mixHex('#78350f', '#064e3b', emerald);
+        ctx.fillRect(cx - 5, cy - 3, 11, 3);
         ctx.fillRect(cx - 1, cy - 26, 3, 24);
+        ctx.fillStyle = mixHex('#fbbf24', '#34d399', emerald);
         ctx.fillRect(cx - 5, cy - 26, 11, 2);
         ctx.fillStyle = '#f8fafc';
         ctx.fillRect(cx - 1, cy - 33, 3, 7);
@@ -5013,146 +5495,53 @@
         ctx.fillRect(cx - 1, cy - 37 - ((flicker + idx) & 1), 3, 4);
       });
 
-      const ty = floorY - 40;
-      // Symmetrical Tall Carved Gothic High Throne (spires up to ty - 135)
-      ctx.fillStyle = mixHex('#1e1b2e', '#081c14', emerald);
-      ctx.fillRect(tx - 32, ty - 112, 64, 112);
-      ctx.fillStyle = mixHex('#7f1d1d', '#064e3b', emerald * 0.85);
-      ctx.fillRect(tx - 22, ty - 104, 44, 92);
-      ctx.fillStyle = mixHex('#991b1b', '#047857', emerald * 0.85);
-      ctx.fillRect(tx - 16, ty - 98, 32, 76);
-      // Symmetrical outer carved oak spires & gilded finials
-      ctx.fillStyle = mixHex('#333b4f', '#143d2d', emerald);
-      ctx.fillRect(tx - 36, ty - 122, 12, 122);
-      ctx.fillRect(tx + 24, ty - 122, 12, 122);
-      ctx.fillRect(tx - 34, ty - 130, 8, 8);
-      ctx.fillRect(tx + 26, ty - 130, 8, 8);
-      ctx.fillStyle = mixHex('#fbbf24', '#34d399', emerald);
-      ctx.fillRect(tx - 31, ty - 135, 2, 6);
-      ctx.fillRect(tx + 29, ty - 135, 2, 6);
-      // Symmetrical pointed central Gothic Canopy Crest with Cross & Gem
-      ctx.fillStyle = mixHex('#333b4f', '#143d2d', emerald);
-      ctx.fillRect(tx - 24, ty - 120, 48, 12);
-      ctx.fillRect(tx - 16, ty - 129, 32, 10);
-      ctx.fillRect(tx - 6, ty - 136, 12, 8);
-      ctx.fillStyle = mixHex('#fbbf24', '#34d399', emerald);
-      ctx.fillRect(tx - 22, ty - 118, 44, 2);
-      ctx.fillRect(tx - 1, ty - 134, 2, 12);
-      ctx.fillRect(tx - 6, ty - 129, 12, 3);
-      ctx.fillStyle = mixHex('#38bdf8', '#34d399', emerald);
-      ctx.fillRect(tx - 2, ty - 123, 4, 4);
-      // Symmetrical Gilded Throne Armrests
-      ctx.fillStyle = mixHex('#b45309', '#065f46', emerald);
-      ctx.fillRect(tx - 34, ty - 34, 12, 8);
-      ctx.fillRect(tx + 22, ty - 34, 12, 8);
-      ctx.fillStyle = mixHex('#fbbf24', '#34d399', emerald);
-      ctx.fillRect(tx - 35, ty - 35, 13, 3);
-      ctx.fillRect(tx + 22, ty - 35, 13, 3);
-
-      // Decorated Archbishop Malachi seated on the High Throne (smooth emerald shift, zero silhouette cut)
-      {
-        const eyeCol = mixHex('#0f172a', '#34d399', emerald);
-        const jewelCol = mixHex('#ef4444', '#34d399', emerald);
-        const staffGemCol = mixHex('#38bdf8', '#34d399', emerald);
-        // Layered crimson & gold-brocade cope + pleated white alb
-        ctx.fillStyle = '#7f1d1d';
-        ctx.fillRect(tx - 21, ty - 56, 42, 54);
-        ctx.fillStyle = '#b91c1c';
-        ctx.fillRect(tx - 17, ty - 54, 34, 46);
-        ctx.fillStyle = '#f8fafc';
-        ctx.fillRect(tx - 7, ty - 54, 14, 48);
-        // Ermine-trimmed crimson mozzetta shoulder capelet
-        ctx.fillStyle = '#991b1b';
-        ctx.fillRect(tx - 20, ty - 58, 40, 14);
-        ctx.fillStyle = '#f8fafc';
-        ctx.fillRect(tx - 20, ty - 45, 40, 3);
-        ctx.fillStyle = '#0f172a';
-        for (let ex = -16; ex <= 16; ex += 6) ctx.fillRect(tx + ex, ty - 44, 2, 2);
-        // Wide golden embroidered orphreys
-        ctx.fillStyle = '#d97706';
-        ctx.fillRect(tx - 10, ty - 54, 4, 48);
-        ctx.fillRect(tx + 6, ty - 54, 4, 48);
-        ctx.fillStyle = '#fbbf24';
-        ctx.fillRect(tx - 9, ty - 54, 2, 48);
-        ctx.fillRect(tx + 7, ty - 54, 2, 48);
-        ctx.fillRect(tx - 21, ty - 6, 42, 4);
-        // Golden pectoral cross with gem
-        ctx.fillStyle = '#fbbf24';
-        ctx.fillRect(tx - 1, ty - 44, 2, 11);
-        ctx.fillRect(tx - 4, ty - 41, 8, 2);
-        ctx.fillStyle = jewelCol;
-        ctx.fillRect(tx - 1, ty - 41, 2, 2);
-        // Jewelled morse clasp at collar
-        ctx.fillStyle = '#fde047';
-        ctx.fillRect(tx - 4, ty - 56, 8, 5);
-        ctx.fillStyle = jewelCol;
-        ctx.fillRect(tx - 1, ty - 55, 2, 3);
-
-        // Face, silver brows, blinking eyes, noble white beard & tall ornate Archbishop Mitre
-        ctx.fillStyle = '#fde68a';
-        ctx.fillRect(tx - 8, ty - 73, 16, 15);
-        ctx.fillStyle = '#e2e8f0';
-        ctx.fillRect(tx - 7, ty - 61, 14, 11);
-        ctx.fillStyle = '#cbd5e1';
-        ctx.fillRect(tx - 6, ty - 71, 4, 2);
-        ctx.fillRect(tx + 2, ty - 71, 4, 2);
-        if ((t % 3.4) > 3.24) {
-          ctx.fillStyle = '#92400e';
-          ctx.fillRect(tx - 5, ty - 66, 3, 1);
-          ctx.fillRect(tx + 2, ty - 66, 3, 1);
-        } else {
-          ctx.fillStyle = eyeCol;
-          ctx.fillRect(tx - 5, ty - 68, 3, 3);
-          ctx.fillRect(tx + 2, ty - 68, 3, 3);
-        }
-        // Ornate Tall Mitre + Gold Crown Band + Jewels + Hanging Lappets
-        ctx.fillStyle = '#7f1d1d';
-        ctx.fillRect(tx - 10, ty - 88, 20, 15);
-        ctx.fillRect(tx - 7, ty - 97, 14, 10);
-        ctx.fillRect(tx - 3, ty - 102, 6, 5);
-        ctx.fillStyle = '#fbbf24';
-        ctx.fillRect(tx - 10, ty - 77, 20, 3);
-        ctx.fillRect(tx - 1, ty - 101, 2, 24);
-        ctx.fillRect(tx - 6, ty - 88, 12, 3);
-        ctx.fillStyle = jewelCol;
-        ctx.fillRect(tx - 1, ty - 88, 2, 3);
-        // Crimson & gold lappets hanging beside neck
-        ctx.fillStyle = '#b91c1c';
-        ctx.fillRect(tx - 11, ty - 72, 3, 12);
-        ctx.fillRect(tx + 8, ty - 72, 3, 12);
-
-        // Gilded Archbishop Crozier Staff (eases smoothly upward in betrayal beats)
-        const staffLift = cs.beatIndex >= 6 ? Math.round(-8 * Math.min(1, cs.timer * 2.5)) : 0;
-        const sx = tx + 24;
-        ctx.fillStyle = '#b45309';
-        ctx.fillRect(sx, ty - 84 + staffLift, 3, 82 - staffLift);
-        ctx.fillStyle = '#fbbf24';
-        ctx.fillRect(sx + 1, ty - 84 + staffLift, 2, 82 - staffLift);
-        ctx.fillRect(sx - 5, ty - 96 + staffLift, 11, 3);
-        ctx.fillRect(sx - 7, ty - 93 + staffLift, 3, 9);
-        ctx.fillRect(sx + 4, ty - 93 + staffLift, 3, 9);
-        ctx.fillRect(sx - 4, ty - 85 + staffLift, 6, 3);
-        ctx.fillStyle = staffGemCol;
-        ctx.fillRect(sx - 2, ty - 91 + staffLift, 4, 4);
-
-        // Extended crimson-sealed parchment scroll on Beats 0-2
-        if (cs.beatIndex <= 2) {
-          ctx.fillStyle = '#fef3c7';
-          ctx.fillRect(tx - 34, ty - 48, 17, 12);
-          ctx.fillStyle = '#d97706';
-          ctx.fillRect(tx - 34, ty - 48, 17, 2);
-          ctx.fillStyle = '#dc2626';
-          ctx.fillRect(tx - 28, ty - 43, 5, 5);
-        }
+      // Pre-baked 16-bit Archbishop Malachi (crossfades smoothly into corrupted emerald gaze)
+      const blink = (t % 3.4) > 3.24;
+      const mBase = blink ? assets.malachiBlink : assets.malachiBase;
+      const mCorr = blink ? assets.malachiCorruptBlink : assets.malachiCorrupt;
+      ctx.drawImage(mBase.c, tx - mBase.mx, ty - mBase.my);
+      if (emerald > 0.01) {
+        ctx.globalAlpha = emerald;
+        ctx.drawImage(mCorr.c, tx - mCorr.mx, ty - mCorr.my);
+        ctx.globalAlpha = 1;
       }
 
-      // Hooded Corrupt Deacon Murdoch emerging slowly out of the crypt alcove on Beat 6+
+      // Animated Gilded Archbishop Crozier Staff & Crimson-Sealed Scroll
+      const staffLift = cs.beatIndex >= 6 ? Math.round(-8 * Math.min(1, cs.timer * 2.5)) : 0;
+      const sx = tx + 24;
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(sx, ty - 84 + staffLift, 3, 82 - staffLift);
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(sx + 1, ty - 84 + staffLift, 2, 82 - staffLift);
+      ctx.fillRect(sx - 5, ty - 96 + staffLift, 11, 3);
+      ctx.fillRect(sx - 7, ty - 93 + staffLift, 3, 9);
+      ctx.fillRect(sx + 4, ty - 93 + staffLift, 3, 9);
+      ctx.fillRect(sx - 4, ty - 85 + staffLift, 6, 3);
+      ctx.fillStyle = mixHex('#38bdf8', '#34d399', emerald);
+      ctx.fillRect(sx - 2, ty - 91 + staffLift, 4, 4);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(sx - 1, ty - 90 + staffLift, 1, 1);
+
+      if (cs.beatIndex <= 2) {
+        ctx.fillStyle = '#fef3c7';
+        ctx.fillRect(tx - 35, ty - 48, 18, 12);
+        ctx.fillStyle = '#d97706';
+        ctx.fillRect(tx - 35, ty - 48, 18, 2);
+        ctx.fillStyle = '#b45309';
+        ctx.fillRect(tx - 35, ty - 38, 18, 2);
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(tx - 29, ty - 44, 6, 5);
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillRect(tx - 27, ty - 43, 2, 3);
+      }
+
+      // 16-bit Hooded Deacon Murdoch emerging out of crypt alcove
       if (cs.beatIndex >= 6 && (cs.murdochReveal || 0) > 0.01) {
         const rev = Math.max(0, Math.min(1, cs.murdochReveal || 0));
         this.drawMurdochSprite(ctx, Math.round(cs.murdochX || 458), floorY, rev * 1.25);
       }
 
-      // Hero walking in through the open doorway (Beat 0) and fading out cleanly through the exit (Beat 4)
+      // Hero entering / exiting cathedral portal
       const showHero = cs.beatIndex < 4 || (cs.beatIndex === 4 && cs.heroX > 106);
       if (showHero) {
         let heroAlpha = 1;
@@ -5181,17 +5570,31 @@
         }
       }
 
-      // Heavy Studded Oak Doors swinging closed from both sides once hero has stepped out
+      // 16-bit Studded Oak Doors swinging closed
+      const doorX = 68;
+      const doorW = 88;
+      const doorTop = floorY - 168;
       if ((cs.doorClose || 0) > 0.01) {
         const panelW = Math.round((doorW / 2) * Math.min(1, cs.doorClose || 0));
-        ctx.fillStyle = '#451a03';
+        ctx.fillStyle = '#361402';
         ctx.fillRect(doorX, doorTop, panelW, 168);
         ctx.fillRect(doorX + doorW - panelW, doorTop, panelW, 168);
+        ctx.fillStyle = '#5c2808';
+        ctx.fillRect(doorX + 2, doorTop + 4, Math.max(0, panelW - 5), 160);
+        ctx.fillRect(doorX + doorW - panelW + 3, doorTop + 4, Math.max(0, panelW - 5), 160);
+        // Wrought iron door straps
+        if (panelW > 12) {
+          ctx.fillStyle = '#0f172a';
+          [doorTop + 34, doorTop + 126].forEach((sy) => {
+            ctx.fillRect(doorX, sy, panelW, 5);
+            ctx.fillRect(doorX + doorW - panelW, sy, panelW, 5);
+          });
+        }
         ctx.fillStyle = '#78350f';
         ctx.fillRect(doorX + Math.max(0, panelW - 3), doorTop, Math.min(3, panelW), 168);
         ctx.fillRect(doorX + doorW - panelW, doorTop, Math.min(3, panelW), 168);
         if (cs.doorClose > 0.7) {
-          ctx.fillStyle = '#94a3b8';
+          ctx.fillStyle = '#cbd5e1';
           ctx.fillRect(doorX + doorW / 2 - 7, doorTop + 80, 4, 8);
           ctx.fillRect(doorX + doorW / 2 + 3, doorTop + 80, 4, 8);
         }
@@ -5305,20 +5708,29 @@
           const sx = Math.round(heroDrawX + 54);
           const sy = GROUND_Y - 12 + Math.round(Math.sin(this.elapsed * 4) * 2);
           ctx.fillStyle = '#060911';
-          ctx.fillRect(sx - 9, sy - 9, 18, 18);
-          ctx.fillStyle = '#991b1b';
-          ctx.fillRect(sx - 7, sy - 7, 14, 14);
-          ctx.fillStyle = '#dc2626';
-          ctx.fillRect(sx - 5, sy - 5, 10, 10);
+          ctx.fillRect(sx - 10, sy - 9, 20, 18);
+          ctx.fillStyle = '#7f1d1d';
+          ctx.fillRect(sx - 8, sy - 7, 16, 14);
+          ctx.fillStyle = '#b91c1c';
+          ctx.fillRect(sx - 6, sy - 6, 12, 11);
+          ctx.fillStyle = '#ef4444';
+          ctx.fillRect(sx - 5, sy - 5, 5, 5);
+          ctx.fillStyle = '#b45309';
+          ctx.fillRect(sx - 8, sy + 7, 16, 2);
           ctx.fillStyle = '#fde047';
           ctx.fillRect(sx - 1, sy - 4, 2, 8);
           ctx.fillRect(sx - 4, sy - 1, 8, 2);
+          ctx.fillStyle = '#fef9c3';
+          ctx.fillRect(sx - 1, sy - 3, 1, 2);
         } else if (b.sealShattered) {
           const sx = Math.round(heroDrawX + 54);
-          ctx.fillStyle = '#991b1b';
-          ctx.fillRect(sx - 10, GROUND_Y - 4, 5, 4);
+          ctx.fillStyle = '#7f1d1d';
+          ctx.fillRect(sx - 11, GROUND_Y - 4, 6, 4);
+          ctx.fillRect(sx + 5, GROUND_Y - 5, 6, 5);
+          ctx.fillStyle = '#dc2626';
+          ctx.fillRect(sx - 10, GROUND_Y - 4, 4, 2);
           ctx.fillRect(sx - 2, GROUND_Y - 3, 4, 3);
-          ctx.fillRect(sx + 6, GROUND_Y - 5, 5, 5);
+          ctx.fillRect(sx + 6, GROUND_Y - 5, 4, 3);
           ctx.fillStyle = '#fde047';
           ctx.fillRect(sx - 7, GROUND_Y - 7, 2, 2);
           ctx.fillRect(sx + 4, GROUND_Y - 8, 2, 2);
@@ -5938,17 +6350,16 @@
         ctx.font = isSea
           ? 'italic 10px "IM Fell English", "Crimson Pro", Georgia, serif'
           : 'bold 9.5px "IM Fell English SC", "Cinzel", Georgia, serif';
-        const displayTxt = isSea ? txt : txt.split('').join(' ');
         ctx.fillStyle = '#020617';
-        ctx.fillText(displayTxt, gx + 1, gy + 1);
+        ctx.fillText(txt, gx + 1, gy + 1);
         ctx.fillStyle = col;
-        ctx.fillText(displayTxt, gx, gy);
+        ctx.fillText(txt, gx, gy);
       };
-      drawGeoLabel('NORTHUMBERLAND', 558, 304, 'rgba(203, 213, 225, 0.78)');
-      drawGeoLabel('CUMBRIA', 360, 354, 'rgba(203, 213, 225, 0.78)');
-      drawGeoLabel('BORDERS', 442, 248, 'rgba(203, 213, 225, 0.78)');
-      drawGeoLabel('FIFE', 524, 146, 'rgba(203, 213, 225, 0.78)');
-      drawGeoLabel('HIGHLANDS', 318, 104, 'rgba(203, 213, 225, 0.78)');
+      drawGeoLabel('N O R T H U M B E R L A N D', 558, 304, 'rgba(203, 213, 225, 0.78)');
+      drawGeoLabel('C U M B R I A', 360, 354, 'rgba(203, 213, 225, 0.78)');
+      drawGeoLabel('B O R D E R S', 442, 248, 'rgba(203, 213, 225, 0.78)');
+      drawGeoLabel('F I F E', 524, 146, 'rgba(203, 213, 225, 0.78)');
+      drawGeoLabel('H I G H L A N D S', 318, 104, 'rgba(203, 213, 225, 0.78)');
       drawGeoLabel('Solway Firth', 256, 326, 'rgba(125, 211, 252, 0.84)', true);
       drawGeoLabel('Firth of Forth', 642, 152, 'rgba(125, 211, 252, 0.84)', true);
       drawGeoLabel('North Sea', 706, 238, 'rgba(125, 211, 252, 0.84)', true);
@@ -6381,32 +6792,40 @@
       ctx.save();
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
-      const rawStory = this.adaptHeroText((focusLvl.story || '').trim());
-      const maskedStory = rawStory.replace(/\b(St|Mr|Mrs|Dr|Rev|Fr)\.\s/g, '$1.\u00A0');
-      const firstSentence = maskedStory.split('. ')[0].replace(/\u00A0/g, ' ').trim();
-      const loreLine = firstSentence.endsWith('.') ? firstSentence : `${firstSentence}.`;
       ctx.font = 'italic 14px "IM Fell English", "Crimson Pro", Georgia, serif';
-      const maxLoreW = W - 56;
-      if (ctx.measureText(loreLine).width <= maxLoreW) {
-        ctx.fillStyle = '#020617';
-        ctx.fillText(loreLine, 29, 419);
-        ctx.fillStyle = '#cbd5e1';
-        ctx.fillText(loreLine, 28, 418);
-      } else {
-        const words = loreLine.split(' ');
-        let line1 = '';
+      const loreKey = `${focusLvl.id}|${this.options.hero || 'johnathan'}`;
+      if (!this._mapLoreCache || this._mapLoreCache.key !== loreKey) {
+        const rawStory = this.adaptHeroText((focusLvl.story || '').trim());
+        const maskedStory = rawStory.replace(/\b(St|Mr|Mrs|Dr|Rev|Fr)\.\s/g, '$1.\u00A0');
+        const firstSentence = maskedStory.split('. ')[0].replace(/\u00A0/g, ' ').trim();
+        const loreLine = firstSentence.endsWith('.') ? firstSentence : `${firstSentence}.`;
+        const maxLoreW = W - 56;
+        let line1 = loreLine;
         let line2 = '';
-        for (const w of words) {
-          const cand = line1 ? `${line1} ${w}` : w;
-          if (!line2 && ctx.measureText(cand).width <= maxLoreW) line1 = cand;
-          else line2 = line2 ? `${line2} ${w}` : w;
+        if (ctx.measureText(loreLine).width > maxLoreW) {
+          const words = loreLine.split(' ');
+          line1 = '';
+          for (const w of words) {
+            const cand = line1 ? `${line1} ${w}` : w;
+            if (!line2 && ctx.measureText(cand).width <= maxLoreW) line1 = cand;
+            else line2 = line2 ? `${line2} ${w}` : w;
+          }
         }
+        this._mapLoreCache = { key: loreKey, line1, line2 };
+      }
+      const { line1, line2 } = this._mapLoreCache;
+      if (!line2) {
+        ctx.fillStyle = '#020617';
+        ctx.fillText(line1, 29, 419);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillText(line1, 28, 418);
+      } else {
         ctx.fillStyle = '#020617';
         ctx.fillText(line1, 29, 409);
-        if (line2) ctx.fillText(line2, 29, 427);
+        ctx.fillText(line2, 29, 427);
         ctx.fillStyle = '#cbd5e1';
         ctx.fillText(line1, 28, 408);
-        if (line2) ctx.fillText(line2, 28, 426);
+        ctx.fillText(line2, 28, 426);
       }
       ctx.restore();
     }
@@ -6452,7 +6871,8 @@
             lvl.checkpointX,
             (this.furthestCheckpointX || 90) >= lvl.checkpointX,
             this.elapsed,
-            false
+            false,
+            lvl.id
           );
         }
         if (lvl.bossCheckpointX && lvl.bossCheckpointX > camX - 50 && lvl.bossCheckpointX < camX + W + 50) {
@@ -6461,14 +6881,15 @@
             lvl.bossCheckpointX,
             (this.furthestCheckpointX || 90) >= lvl.bossCheckpointX,
             this.elapsed,
-            true
+            true,
+            lvl.id
           );
         }
       }
 
       for (const ch of this.chests) {
         if (ch.x < camX - 60 || ch.x > camX + W + 60) continue;
-        window.SpriteRenderer.drawChest(ctx, ch.x, ch.y, ch.opened, this.elapsed, ch.trapped);
+        window.SpriteRenderer.drawChest(ctx, ch.x, ch.y, ch.opened, this.elapsed, ch.trapped, lvl.isTraining ? 1 : lvl.id);
       }
 
       for (const pk of this.pickups) {
@@ -6477,60 +6898,55 @@
         ctx.save();
         ctx.translate(pk.x, pk.y + bob);
         if (pk.kind === 'health') {
+          ctx.imageSmoothingEnabled = false;
           ctx.fillStyle = 'rgba(52, 211, 153, 0.28)';
-          ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(0, 0, 13, 0, Math.PI * 2); ctx.fill();
+          // 16-bit gilded chalice with emerald elixir
+          ctx.fillStyle = '#060911';
+          ctx.fillRect(-7, -8, 14, 8);
+          ctx.fillRect(-3, 0, 6, 6);
+          ctx.fillRect(-6, 5, 12, 4);
+          ctx.fillStyle = '#b45309';
+          ctx.fillRect(-6, -7, 12, 6);
+          ctx.fillRect(-2, -1, 4, 6);
+          ctx.fillRect(-5, 6, 10, 2);
           ctx.fillStyle = '#fbbf24';
-          ctx.fillRect(-5, -6, 10, 6);
-          ctx.fillRect(-2, 0, 4, 5);
-          ctx.fillRect(-5, 5, 10, 3);
-          ctx.fillStyle = '#34d399';
-          ctx.fillRect(-3, -4, 6, 3);
+          ctx.fillRect(-5, -7, 8, 5);
+          ctx.fillRect(-1, -1, 2, 6);
+          ctx.fillRect(-4, 6, 6, 1);
+          ctx.fillStyle = '#fef08a';
+          ctx.fillRect(-5, -7, 3, 3);
+          ctx.fillStyle = '#10b981';
+          ctx.fillRect(-4, -6, 8, 3);
+          ctx.fillStyle = '#6ee7b7';
+          ctx.fillRect(-3, -6, 4, 2);
         } else if (pk.kind === 'smite') {
           const ph = pk.windPhase || pk.x * 0.1;
           const t = this.elapsed;
           const flicker = 0.65 + 0.35 * Math.sin(t * 17 + ph) * Math.cos(t * 8.5 - ph);
-          const stepFrame = Math.floor(t * 9 + ph) % 4;
-          const expand = (stepFrame === 0 || stepFrame === 2) ? 1 : 0;
-
-          // Soft atmospheric gradient wisp behind the blocky pixel soul (pre-baked sprite)
-          const haloR = 12 + flicker * 5;
-          ctx.globalAlpha = flicker;
-          ctx.drawImage(getSmiteWispGlow(), -haloR, -haloR, haloR * 2, haloR * 2);
-
-          // Stepped blocky pixel cross-wisp core & trailing wind sparks
-          ctx.imageSmoothingEnabled = false;
-          ctx.globalAlpha = 0.75 * flicker;
-          ctx.fillStyle = '#f59e0b';
-          ctx.fillRect(-1, -7 - expand, 2, 2);
-          ctx.fillRect(-1, 5 + expand, 2, 2);
-          ctx.fillRect(-7 - expand, -1, 2, 2);
-          ctx.fillRect(5 + expand, -1, 2, 2);
-
-          ctx.globalAlpha = 1;
-          ctx.fillStyle = '#f59e0b';
-          ctx.fillRect(-3, -5, 6, 10);
-          ctx.fillRect(-5, -3, 10, 6);
-          ctx.fillStyle = '#fde047';
-          ctx.fillRect(-3, -3, 6, 6);
-          ctx.fillStyle = '#fef08a';
-          ctx.fillRect(-2, -4, 4, 8);
-          ctx.fillRect(-4, -2, 8, 4);
-
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(-2, -2, 4, 4);
-          if (stepFrame % 2 === 0) {
-            ctx.fillRect(-1, -3, 2, 6);
-          }
-
-          const sx1 = Math.round(Math.sin(t * 8 + ph) * 3) - 1;
-          const sx2 = Math.round(Math.cos(t * 10 - ph) * 4) - 1;
-          const sy2 = 7 + Math.round(Math.sin(t * 6 + ph) * 2);
-          ctx.globalAlpha = 0.85 * flicker;
-          ctx.fillStyle = '#fef08a';
-          ctx.fillRect(sx1, 5, 2, 2);
-          ctx.globalAlpha = 0.75 * flicker;
-          ctx.fillStyle = '#f59e0b';
-          ctx.fillRect(sx2, sy2, 2, 2);
+          const haloR = 13 + flicker * 6;
+          ctx.imageSmoothingEnabled = true;
+          const g = ctx.createRadialGradient(0, 0, 1, 0, 0, haloR);
+          g.addColorStop(0, `rgba(254, 249, 195, ${(0.88 * flicker).toFixed(3)})`);
+          g.addColorStop(0.35, `rgba(253, 224, 71, ${(0.48 * flicker).toFixed(3)})`);
+          g.addColorStop(0.72, `rgba(245, 158, 11, ${(0.18 * flicker).toFixed(3)})`);
+          g.addColorStop(1, 'rgba(245, 158, 11, 0)');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(0, 0, haloR, 0, Math.PI * 2);
+          ctx.fill();
+          // Smooth bright flickering wisp core & trailing wind sparks
+          ctx.fillStyle = `rgba(255, 255, 255, ${(0.88 * flicker).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(0, 0, 2.2 + flicker * 1.4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = `rgba(254, 240, 138, ${(0.76 * flicker).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(Math.sin(t * 9 + ph) * 3, 5.5, 1.15, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(Math.cos(t * 11 - ph) * 4, 8.5 + Math.sin(t * 7) * 2, 0.9, 0, Math.PI * 2);
+          ctx.fill();
         } else {
           ctx.fillStyle = pk.kind === 'daggers' ? 'rgba(244, 114, 182, 0.32)' : pk.kind === 'goldcross' ? 'rgba(226, 232, 240, 0.32)' : 'rgba(251, 191, 36, 0.28)';
           ctx.beginPath(); ctx.arc(0, 0, 13, 0, Math.PI * 2); ctx.fill();
@@ -6541,17 +6957,19 @@
         ctx.restore();
       }
 
-      for (const ft of this.floatingTexts) {
-        if (ft.x < camX - 140 || ft.x > camX + W + 140) continue;
-        ctx.save();
-        ctx.globalAlpha = Math.max(0, Math.min(1, ft.life));
+      if (this.floatingTexts.length) {
         ctx.font = 'bold 12px "Crimson Pro", Georgia, serif';
         ctx.textAlign = 'center';
-        ctx.fillStyle = '#020617';
-        ctx.fillText(ft.text, ft.x + 1, ft.y + 1);
-        ctx.fillStyle = ft.color;
-        ctx.fillText(ft.text, ft.x, ft.y);
-        ctx.restore();
+        for (const ft of this.floatingTexts) {
+          if (ft.x < camX - 140 || ft.x > camX + W + 140) continue;
+          ctx.globalAlpha = Math.max(0, Math.min(1, ft.life));
+          ctx.fillStyle = '#020617';
+          ctx.fillText(ft.text, ft.x + 1, ft.y + 1);
+          ctx.fillStyle = ft.color;
+          ctx.fillText(ft.text, ft.x, ft.y);
+        }
+        ctx.globalAlpha = 1;
+        ctx.textAlign = 'left';
       }
 
       if (this.groundHazards && this.groundHazards.length && window.SpriteRenderer.drawBossHazards) {
@@ -6646,11 +7064,26 @@
 
         // Comically waving & leaning Johnathan centered on shoulder pivot
         const wavePose = Math.floor(this.elapsed * 7) % 2 === 0 ? 'jump' : 'throw';
-        window.SpriteRenderer.drawJohnathan(
-          ctx,
-          { ...this.player, x: 0, y: -26, state: wavePose, onGround: false },
-          this.elapsed
-        );
+        const p = this.player;
+        const origX = p.x;
+        const origY = p.y;
+        const origState = p.state;
+        const origOnGround = p.onGround;
+        const origCd = p.fireCooldown;
+        const origInvuln = p.invulnTimer;
+        p.x = 0;
+        p.y = -26;
+        p.state = wavePose;
+        p.onGround = false;
+        p.fireCooldown = 0;
+        p.invulnTimer = 0;
+        window.SpriteRenderer.drawJohnathan(ctx, p, this.elapsed);
+        p.x = origX;
+        p.y = origY;
+        p.state = origState;
+        p.onGround = origOnGround;
+        p.fireCooldown = origCd;
+        p.invulnTimer = origInvuln;
 
         // Floating Golden Halo above tilted head
         const haloBob = Math.sin(this.elapsed * 10) * 1.5;
@@ -6697,7 +7130,7 @@
         if (pt.x < camX - 30 || pt.x > camX + W + 30) continue;
         ctx.fillStyle = pt.color;
         ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
-        ctx.fillRect(pt.x, pt.y, pt.size, pt.size);
+        ctx.fillRect(pt.x, pt.y, pt.w || pt.size, pt.h || pt.size);
       }
       ctx.globalAlpha = 1;
 
@@ -6823,7 +7256,7 @@
         if (this.debugUnlocked) {
           ctx.font = 'bold 12.5px "Crimson Pro", Georgia, serif';
           ctx.fillStyle = this.debugGodMode ? '#34d399' : '#94a3b8';
-          ctx.fillText(`[G] DEBUG GOD MODE: ${this.debugGodMode ? 'ON' : 'OFF'}`, W / 2, 248);
+          ctx.fillText(`[G] GOD MODE: ${this.debugGodMode ? 'ON' : 'OFF'}   •   [K / SHIFT+K] KILL SCREEN / BOSS`, W / 2, 248);
         }
         ctx.textAlign = 'left';
       }
@@ -7222,11 +7655,13 @@
         btn.className = `donate-tier-btn${tier.badge ? ' popular' : ''}`;
         btn.innerHTML = `
           ${tier.badge ? `<span class="donate-badge">${tier.badge}</span>` : ''}
-          <div class="donate-tier-head">
-            <span>${tier.icon} ${tier.name}</span>
-            <span class="donate-tier-price">${tier.price}</span>
+          <div class="donate-tier-info">
+            <div class="donate-tier-head">
+              <span><span class="candle-flicker candle-glow">${tier.icon}</span> ${tier.name}</span>
+            </div>
+            <span class="donate-tier-desc">${tier.desc}</span>
           </div>
-          <span class="donate-tier-desc">${tier.desc}</span>
+          <span class="donate-tier-price">${tier.price}</span>
         `;
         btn.addEventListener('click', () => openDonationLink(tier));
         donateTiersGrid.appendChild(btn);
@@ -7235,11 +7670,13 @@
     if (btnDonateCustom) {
       const c = DONATION_CONFIG.custom;
       btnDonateCustom.innerHTML = `
-        <div>
-          <div class="donate-tier-head"><span>${c.icon} ${c.name}</span></div>
+        <span class="donate-shine" aria-hidden="true"></span>
+        ${c.badge ? `<span class="donate-badge">${c.badge}</span>` : ''}
+        <div class="donate-tier-info">
+          <div class="donate-tier-head"><span><span class="sparkle-twinkle">${c.icon}</span> ${c.name}</span></div>
           <span class="donate-tier-desc">${c.desc}</span>
         </div>
-        <span class="donate-tier-price">${c.price} →</span>
+        <span class="donate-tier-price">${c.price} <span class="donate-arrow">→</span></span>
       `;
       btnDonateCustom.addEventListener('click', () => openDonationLink(c));
     }
@@ -7284,6 +7721,7 @@
 
     // Options Screen Controls
     const optMusic = document.getElementById('opt-music');
+    const optMusicStyle = document.getElementById('opt-music-style');
     const optSfx = document.getElementById('opt-sfx');
     const optHero = document.getElementById('opt-hero');
     const optArmor = document.getElementById('opt-armor');
@@ -7308,6 +7746,27 @@
         const on = window.GameAudio.toggleMusic();
         optMusic.textContent = on ? 'ON' : 'OFF';
         optMusic.classList.toggle('active', on);
+      });
+    }
+    if (optMusicStyle) {
+      const styleLabels = {
+        hybrid: 'Cinematic Mix',
+        flute: 'Medieval Flute',
+        '8bit': '8-Bit Organ'
+      };
+      const syncMusicStyleBtn = (style) => {
+        const key = styleLabels[style] ? style : 'hybrid';
+        optMusicStyle.textContent = styleLabels[key];
+        optMusicStyle.classList.toggle('active', key !== '8bit');
+      };
+      if (window.GameAudio && window.GameAudio.getMusicStyle) {
+        syncMusicStyleBtn(window.GameAudio.getMusicStyle());
+      }
+      optMusicStyle.addEventListener('click', () => {
+        if (!window.GameAudio || !window.GameAudio.toggleMusicStyle) return;
+        const nextStyle = window.GameAudio.toggleMusicStyle();
+        game.options.musicStyle = nextStyle;
+        syncMusicStyleBtn(nextStyle);
       });
     }
     if (optSfx) {
