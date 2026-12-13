@@ -481,98 +481,210 @@ window.PixelBackgrounds = (() => {
   }
 
   const TREE_16BIT_PALS = [
-    { barkDark: '#04080f', barkMid: '#0a1421', barkHi: '#16273d', leafDeep: '#040c14', leafDark: '#061520', leafMid: '#0c232e', leafLight: '#133540', leafRim: '#255259' },
-    { barkDark: '#03080c', barkMid: '#09161e', barkHi: '#132a33', leafDeep: '#040d12', leafDark: '#06171d', leafMid: '#0b292c', leafLight: '#113c3a', leafRim: '#245e54' },
-    { barkDark: '#040810', barkMid: '#0b1424', barkHi: '#172642', leafDeep: '#040a17', leafDark: '#081326', leafMid: '#10203b', leafLight: '#172e52', leafRim: '#2c4d78' },
-    { barkDark: '#03070b', barkMid: '#08111a', barkHi: '#11202c', leafDeep: '#030910', leafDark: '#051118', leafMid: '#0a1e26', leafLight: '#0f2d33', leafRim: '#1e4a4d' }
+    { barkDark: '#04080f', barkMid: '#0a1421', barkHi: '#16273d', leafDeep: '#030910', leafDark: '#06141f', leafMid: '#0b222d', leafLight: '#12333e', leafRim: '#1f4950' },
+    { barkDark: '#03080c', barkMid: '#09161e', barkHi: '#132a33', leafDeep: '#03090d', leafDark: '#06161c', leafMid: '#0b272a', leafLight: '#103937', leafRim: '#1e524a' },
+    { barkDark: '#040810', barkMid: '#0b1424', barkHi: '#172642', leafDeep: '#030812', leafDark: '#071224', leafMid: '#0f1f38', leafLight: '#162d4f', leafRim: '#274670' },
+    { barkDark: '#03070b', barkMid: '#08111a', barkHi: '#11202c', leafDeep: '#02070c', leafDark: '#051017', leafMid: '#091d24', leafLight: '#0e2b31', leafRim: '#1b4346' }
   ];
 
-  /** Draw a sculpted 16-bit SNES/Genesis layered-canopy tree with gnarled roots, bark & bumpy leaf clusters. */
-  function draw16BitTree(ctx, tx, base, { scale = 1, variant = 0, shade = 0, thick = false, leafAlpha = 0.94 } = {}) {
-    const pal = TREE_16BIT_PALS[shade % TREE_16BIT_PALS.length];
-    const trunkH = [110, 130, 106, 94][variant % 4];
+  const _treeSpriteCache = new Map();
+
+  function getBaked16BitTree(variant, shade, thick) {
+    const v = ((variant % 4) + 4) % 4;
+    const s = ((shade % TREE_16BIT_PALS.length) + TREE_16BIT_PALS.length) % TREE_16BIT_PALS.length;
+    const key = `${v}_${s}_${thick ? 1 : 0}`;
+    if (_treeSpriteCache.has(key)) return _treeSpriteCache.get(key);
+
+    const pal = TREE_16BIT_PALS[s];
+    const W = 200;
+    const H = 236;
+    const ax = 100;
+    const ay = 228;
+    const { c, ctx } = makeCanvas(W, H);
+    const trunkH = [108, 128, 104, 92][v];
     const tw = thick ? 22 : 16;
 
-    ctx.save();
-    ctx.translate(Math.round(tx), Math.round(base));
-    ctx.scale(scale, scale);
-
-    // Flared roots & gnarled trunk
-    ctx.fillStyle = pal.barkDark;
-    ctx.beginPath();
-    ctx.moveTo(-tw * 0.95, 2);
-    ctx.lineTo(-tw * 0.55, -14);
-    ctx.lineTo(-tw * 0.45, -trunkH);
-    ctx.lineTo(tw * 0.45, -trunkH);
-    ctx.lineTo(tw * 0.55, -14);
-    ctx.lineTo(tw * 0.95, 2);
-    ctx.closePath();
-    ctx.fill();
-
-    // Furrowed bark midtone & moonlight highlight strips
-    ctx.fillStyle = pal.barkMid;
-    ctx.fillRect(-Math.round(tw * 0.28), -trunkH + 6, Math.round(tw * 0.55), trunkH - 12);
-    ctx.fillStyle = pal.barkHi;
-    ctx.fillRect(-Math.round(tw * 0.34), -trunkH + 10, 3, trunkH - 22);
-    ctx.fillRect(1, -trunkH + 22, 2, trunkH - 34);
-    // Knot & root shadow crevices
-    ctx.fillStyle = pal.barkDark;
-    ctx.fillRect(-2, -Math.round(trunkH * 0.52), 4, 8);
-    ctx.fillRect(-Math.round(tw * 0.4), -4, 4, 5);
-    ctx.fillRect(Math.round(tw * 0.2), -5, 4, 6);
-
-    // Spreading gnarled boughs into canopy
-    ctx.strokeStyle = pal.barkDark;
-    ctx.lineWidth = thick ? 6 : 5;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(0, -trunkH + 18);
-    ctx.lineTo(-26, -trunkH - 8);
-    ctx.moveTo(0, -trunkH + 14);
-    ctx.lineTo(28, -trunkH - 10);
-    ctx.stroke();
-
-    // Multi-cluster sculpted foliage puffs (bumpy leaf clusters instead of flat circles)
-    const canopySpecs = [
-      [[0, -128, 38], [-32, -106, 28], [32, -104, 28], [-18, -146, 24], [20, -142, 24]],
-      [[0, -154, 30], [-26, -132, 24], [26, -130, 24], [-30, -98, 28], [30, -96, 28], [0, -114, 34]],
-      [[0, -118, 40], [-40, -100, 30], [40, -98, 30], [-22, -134, 26], [24, -130, 26]],
-      [[0, -106, 28], [-24, -90, 22], [24, -88, 22], [0, -124, 20]]
-    ];
-    const puffs = canopySpecs[variant % canopySpecs.length];
-
-    const drawScallopedCluster = (cx, cy, r, col, bumpSeed) => {
+    // 1. Pixel-art gnarled trunk, spreading roots & bough forks
+    const fillBarkCol = (bx, by, bw, bh, col) => {
       ctx.fillStyle = col;
-      ctx.beginPath();
-      ctx.arc(cx, cy, r, 0, Math.PI * 2);
-      ctx.fill();
-      // Scalloped pixel leaf-tuft bumps around perimeter
-      const bumps = 9;
-      for (let b = 0; b < bumps; b++) {
-        const ang = (b / bumps) * Math.PI * 2 + bumpSeed * 0.4;
-        const br = r * (0.34 + ((b + bumpSeed) % 3) * 0.06);
-        const bx = cx + Math.cos(ang) * (r * 0.74);
-        const by = cy + Math.sin(ang) * (r * 0.68);
-        ctx.beginPath();
-        ctx.arc(bx, by, br, 0, Math.PI * 2);
-        ctx.fill();
+      ctx.fillRect(Math.round(bx), Math.round(by), Math.round(bw), Math.round(bh));
+    };
+    const rootSpread = thick ? 1.15 : 0.95;
+    for (let ry = 0; ry <= trunkH; ry++) {
+      const t = ry / trunkH;
+      const flare = ry < 22 ? Math.pow(1 - ry / 22, 1.8) * (tw * 0.72 * rootSpread) : 0;
+      const crownFlare = ry > trunkH - 18 ? ((ry - (trunkH - 18)) / 18) * 5 : 0;
+      const sway = Math.round(Math.sin(t * Math.PI * 1.4 + v * 1.3) * (v === 2 ? 3.5 : 2));
+      const halfW = Math.max(4, Math.round(tw * (0.48 - t * 0.14) + flare + crownFlare));
+      const yPos = ay - ry;
+      fillBarkCol(ax + sway - halfW, yPos, halfW * 2, 1, pal.barkDark);
+      // Interior midtone & right/left furrowed ridges (moonlit toward upper-right)
+      const midW = Math.max(2, Math.round(halfW * 1.1));
+      fillBarkCol(ax + sway - Math.round(halfW * 0.35), yPos, midW, 1, pal.barkMid);
+      if ((ry + v * 3) % 7 < 5 && halfW >= 6) {
+        fillBarkCol(ax + sway + Math.max(1, halfW - 4), yPos, 2, 1, pal.barkHi);
+      }
+      if ((ry + v * 5) % 9 < 3 && halfW >= 7) {
+        fillBarkCol(ax + sway - Math.round(halfW * 0.65), yPos, 2, 1, pal.barkDark);
+      }
+    }
+    // Root tendrils gripping soil
+    fillBarkCol(ax - Math.round(tw * 0.95), ay - 3, 6, 4, pal.barkDark);
+    fillBarkCol(ax + Math.round(tw * 0.55), ay - 4, 7, 5, pal.barkDark);
+    fillBarkCol(ax - Math.round(tw * 0.5), ay - 6, 3, 4, pal.barkHi);
+    fillBarkCol(ax + Math.round(tw * 0.35), ay - 5, 3, 3, pal.barkMid);
+    // Knot hollow on trunk
+    fillBarkCol(ax - 2, ay - Math.round(trunkH * 0.52), 4, 7, pal.barkDark);
+    fillBarkCol(ax + 1, ay - Math.round(trunkH * 0.52) + 1, 1, 5, pal.barkHi);
+
+    // Gnarled primary boughs branching into sub-crowns
+    const drawBarkLimb = (x0, y0, x1, y1, w0, w1) => {
+      const steps = Math.max(8, Math.ceil(Math.hypot(x1 - x0, y1 - y0)));
+      for (let i = 0; i <= steps; i++) {
+        const p = i / steps;
+        const lx = Math.round(x0 + (x1 - x0) * p);
+        const ly = Math.round(y0 + (y1 - y0) * p + Math.sin(p * Math.PI) * -4);
+        const lw = Math.max(2, Math.round(w0 + (w1 - w0) * p));
+        fillBarkCol(lx - Math.floor(lw / 2), ly - Math.floor(lw / 2), lw, lw, pal.barkDark);
+        if (lw >= 4 && i % 2 === 0) {
+          fillBarkCol(lx, ly - Math.floor(lw / 2), Math.max(1, lw - 2), 1, pal.barkHi);
+        }
       }
     };
+    drawBarkLimb(ax - 2, ay - trunkH + 16, ax - 30, ay - trunkH - 10, thick ? 7 : 5, 2);
+    drawBarkLimb(ax + 2, ay - trunkH + 14, ax + 32, ay - trunkH - 12, thick ? 7 : 5, 2);
+    drawBarkLimb(ax, ay - trunkH + 10, ax + (v % 2 === 0 ? -6 : 6), ay - trunkH - 26, thick ? 6 : 4, 2);
 
-    ctx.globalAlpha = leafAlpha;
-    // Pass 1: Deep underside shadow
-    puffs.forEach(([dx, dy, r], idx) => drawScallopedCluster(dx + 2, dy + 4, r, pal.leafDeep, idx + 1));
-    // Pass 2: Dark foliage body
-    puffs.forEach(([dx, dy, r], idx) => drawScallopedCluster(dx, dy, r * 0.92, pal.leafDark, idx + 1));
-    // Pass 3: Soft moonlit rim halo along upper crown edges
-    ctx.globalAlpha = leafAlpha * 0.42;
-    puffs.forEach(([dx, dy, r], idx) => drawScallopedCluster(dx - 2, dy - 3, r * 0.88, pal.leafRim, idx + 1));
-    // Pass 4: Mid foliage clusters shifted toward moonlight
-    ctx.globalAlpha = leafAlpha;
-    puffs.forEach(([dx, dy, r], idx) => drawScallopedCluster(dx - 1, dy - 2, r * 0.78, pal.leafMid, idx + 1));
-    // Pass 5: Upper leaf bunches (soft organic 16-bit volume, no floating dots)
-    puffs.forEach(([dx, dy, r], idx) => drawScallopedCluster(dx - 3, dy - 6, r * 0.50, pal.leafLight, idx + 1));
+    // 2. Authentic 16-bit Pixel-Cluster Foliage (clustered boughs + serrated leaf edge + 2x2 Bayer dithering, ZERO emboss rim)
+    // Coordinates relative to (ax, ay); sub-crowns carry depth layer (0 = back/deep pocket, 1 = mid mass, 2 = upper moonlit tuft)
+    const crownBoughs = [
+      // v=0 Broad gnarled oak
+      [
+        [-34, -104, 24, 20, 0], [34, -102, 24, 20, 0], [0, -110, 30, 24, 0],
+        [-22, -132, 24, 21, 1], [24, -128, 25, 21, 1], [0, -146, 26, 20, 2],
+        [-36, -118, 17, 15, 1], [38, -115, 18, 16, 2], [-10, -126, 22, 18, 1]
+      ],
+      // v=1 Tall layered graveyard elm
+      [
+        [-32, -98, 22, 18, 0], [32, -96, 22, 18, 0], [0, -114, 28, 22, 0],
+        [-24, -130, 22, 19, 1], [24, -128, 22, 19, 1],
+        [-14, -152, 21, 18, 1], [16, -150, 20, 18, 2], [0, -166, 22, 18, 2]
+      ],
+      // v=2 Wide spreading kirk yew
+      [
+        [-42, -98, 24, 19, 0], [42, -96, 24, 19, 0], [0, -108, 32, 24, 0],
+        [-24, -128, 23, 19, 1], [26, -126, 24, 20, 2], [0, -140, 26, 20, 2],
+        [-44, -112, 16, 14, 1], [44, -110, 16, 14, 2]
+      ],
+      // v=3 Slender churchyard thorn/cypress
+      [
+        [-22, -90, 18, 16, 0], [22, -88, 18, 16, 0], [0, -106, 24, 22, 0],
+        [-14, -124, 18, 17, 1], [16, -122, 18, 17, 2], [0, -140, 18, 16, 2]
+      ]
+    ][v];
 
+    // Precompute bounding box in canvas coords & draw pixel-by-pixel organic foliage
+    let minX = W, minY = H, maxX = 0, maxY = 0;
+    for (const [bx, by, rx, ry] of crownBoughs) {
+      minX = Math.min(minX, Math.floor(ax + bx - rx - 8));
+      maxX = Math.max(maxX, Math.ceil(ax + bx + rx + 8));
+      minY = Math.min(minY, Math.floor(ay + by - ry - 8));
+      maxY = Math.max(maxY, Math.ceil(ay + by + ry + 8));
+    }
+    minX = Math.max(0, minX); maxX = Math.min(W - 1, maxX);
+    minY = Math.max(0, minY); maxY = Math.min(H - 1, maxY);
+
+    const BAYER2 = [[0, 2], [3, 1]];
+    const leafColors = [pal.leafDeep, pal.leafDark, pal.leafMid, pal.leafLight, pal.leafRim];
+
+    // Quantize to crisp 2x2px pixel-art clusters + 1px leaf-edge breakup for true 16-bit SNES foliage texture
+    for (let py = minY; py <= maxY; py++) {
+      for (let px = minX; px <= maxX; px++) {
+        const lx = px - ax;
+        const ly = py - ay;
+
+        // Quantized leaf cluster grid coordinate creates distinct leafy pixel tufts
+        const gx = Math.floor((px + v * 3) / 3);
+        const gy = Math.floor((py + v * 5) / 3);
+        const clumpNoise = hash2(gx + s * 17, gy + v * 29);
+        const fineNoise = hash2(px * 0.7 + v * 11, py * 0.7 + s * 13);
+
+        let inside = false;
+        let bestDepth = -1;
+        let bestLocalLit = -1;
+        let edgeDist = 0;
+
+        for (let i = 0; i < crownBoughs.length; i++) {
+          const [bx, by, rx, ry, tier] = crownBoughs[i];
+          const dx = lx - bx;
+          const dy = ly - by;
+          // Serrated organic leaf-tuft edge perturbation instead of smooth vector arc!
+          const ang = Math.atan2(dy, dx);
+          const notch = (Math.sin(ang * 7 + i * 2.1) * 0.08 + Math.cos(ang * 11 - i * 1.4) * 0.06 + (clumpNoise - 0.5) * 0.19);
+          const normDist = Math.hypot(dx / (rx * (1 + notch)), dy / (ry * (1 + notch * 0.85)));
+
+          if (normDist <= 1.0) {
+            inside = true;
+            // Upper-right directional moonlight within each sub-bough clump (never concentric rings!)
+            const directional = (dx / rx) * 0.24 - (dy / ry) * 0.56;
+            const clumpLift = (clumpNoise - 0.35) * 0.42;
+            const creviceDrop = normDist > 0.78 ? -0.34 : 0;
+            const localLit = tier * 0.26 + directional + clumpLift + creviceDrop + (1 - normDist) * 0.22;
+            if (tier > bestDepth || (tier === bestDepth && localLit > bestLocalLit)) {
+              bestDepth = tier;
+              bestLocalLit = localLit;
+            }
+            edgeDist = Math.max(edgeDist, 1.0 - normDist);
+          }
+        }
+
+        if (!inside) continue;
+
+        // Break outer 1-2px margin into irregular pixel leaves (eliminates smooth paper cutout edge)
+        if (edgeDist < 0.09 && fineNoise < 0.46) continue;
+
+        // Global canopy lighting + interior bough-crevice pockets
+        const bayer = (BAYER2[py & 1][px & 1] - 1.5) * 0.09;
+        const val = bestLocalLit + bayer;
+
+        let toneIdx = 0;
+        if (edgeDist < 0.14 && bestDepth < 2) {
+          // Dark underside/edge leaf shadow (never bright emboss rim!)
+          toneIdx = fineNoise > 0.72 && val > 0.25 ? 1 : 0;
+        } else if (val > 0.96 && bestDepth === 2 && clumpNoise > 0.58) {
+          // Sparse moonlit leaf-tip pixels ONLY on upper-right top boughs
+          toneIdx = 4;
+        } else if (val > 0.68) {
+          toneIdx = 3;
+        } else if (val > 0.36) {
+          toneIdx = 2;
+        } else if (val > 0.10) {
+          toneIdx = 1;
+        } else {
+          toneIdx = 0;
+        }
+
+        ctx.fillStyle = leafColors[toneIdx];
+        ctx.fillRect(px, py, 1, 1);
+      }
+    }
+
+    const baked = { canvas: c, ax, ay };
+    _treeSpriteCache.set(key, baked);
+    return baked;
+  }
+
+  /** Draw a pre-baked 16-bit SNES pixel-art tree with gnarled roots, dithered leaf tufts & natural depth. */
+  function draw16BitTree(ctx, tx, base, { scale = 1, variant = 0, shade = 0, thick = false, leafAlpha = 1 } = {}) {
+    const baked = getBaked16BitTree(variant, shade, thick);
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.globalAlpha *= leafAlpha;
+    const dw = Math.round(baked.canvas.width * scale);
+    const dh = Math.round(baked.canvas.height * scale);
+    const dx = Math.round(tx - baked.ax * scale);
+    const dy = Math.round(base - baked.ay * scale);
+    ctx.drawImage(baked.canvas, dx, dy, dw, dh);
     ctx.restore();
   }
 
@@ -1851,7 +1963,7 @@ window.PixelBackgrounds = (() => {
 
   /** World-anchored 16-bit Grand Mausoleum & Wrought-Iron Boss Courtyard for Design 1 Part C. */
   function buildStage1BossMausoleum() {
-    const PAD_X = 72;
+    const PAD_X = 96;
     const mw = 920 + PAD_X * 2;
     const { c, ctx: mc } = makeCanvas(mw, LAYER_H);
     c._padX = PAD_X;

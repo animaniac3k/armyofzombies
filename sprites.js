@@ -374,16 +374,16 @@ window.SpriteRenderer = (() => {
 
   function drawHeldWeapon(ctx, player, t) {
     const wKey = player.weapon || 'fist';
-    if (wKey === 'fist' || (player.fireCooldown || 0) > 0) {
+    if (wKey === 'fist' || (player.fireCooldown || 0) > 0 || player.state === 'ascend' || player.invulnTimer > 1.38) {
       return;
     }
     const isCrouching = player.crouching || player.state === 'crouch';
     const dir = player.dir || 1;
     const aim = player.aim || 'right';
-    const bob = player.moving ? Math.sin(t * 14) * 1.5 : 0;
+    const bob = player.moving ? Math.sin(t * 14) * 1.5 : Math.sin(t * 3.8) * 0.5;
 
-    let handX = player.x + dir * 13;
-    let handY = player.y + (isCrouching ? 29 : 20) + bob;
+    let handX = player.x + dir * (isCrouching ? 12 : 11);
+    let handY = player.y + (isCrouching ? 29 : 19) + bob;
 
     if (aim === 'up') {
       handX = player.x + dir * 6;
@@ -425,8 +425,8 @@ window.SpriteRenderer = (() => {
 
   function drawJohnathan(ctx, player, t) {
     ctx.save();
-    if (player.invulnTimer > 0 && Math.floor(t * 20) % 2 === 0) {
-      ctx.globalAlpha *= 0.45;
+    if (player.state !== 'ascend' && player.invulnTimer > 0 && Math.floor(t * 14) % 2 === 0) {
+      ctx.globalAlpha *= 0.58;
     }
 
     // Sanctuary Bell Smite: smooth, delicate semi-transparent sound waves & subtle wash up to 200px left & right
