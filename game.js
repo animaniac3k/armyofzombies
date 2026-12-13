@@ -4708,19 +4708,47 @@
     drawMurdochSprite(ctx, mx, my, alpha = 1) {
       if (alpha <= 0.01) return;
       ctx.save();
+      ctx.imageSmoothingEnabled = false;
       ctx.globalAlpha = Math.min(1, alpha);
-      ctx.fillStyle = '#3b0764';
+      // 16-bit Deacon Murdoch (draped violet clerical robe, cowl, glowing emerald eyes & silver collar)
+      // Outer dark silhouette
+      ctx.fillStyle = '#07040f';
+      ctx.fillRect(mx - 13, my - 39, 26, 39);
+      ctx.fillRect(mx - 11, my - 49, 22, 13);
+      ctx.fillRect(mx - 7, my - 55, 14, 7);
+      // Draped robe folds
+      ctx.fillStyle = '#2e1065';
       ctx.fillRect(mx - 12, my - 38, 24, 38);
-      ctx.fillStyle = '#581c87';
-      ctx.fillRect(mx - 10, my - 48, 20, 14);
+      ctx.fillStyle = '#4c1d95';
+      ctx.fillRect(mx - 10, my - 37, 16, 37);
+      ctx.fillStyle = '#7e22ce';
+      ctx.fillRect(mx - 8, my - 36, 5, 34);
+      ctx.fillRect(mx - 1, my - 34, 4, 32);
+      // Hooded cowl & dark visage
+      ctx.fillStyle = '#3b0764';
+      ctx.fillRect(mx - 10, my - 48, 20, 12);
+      ctx.fillStyle = '#6b21a8';
+      ctx.fillRect(mx - 9, my - 48, 13, 3);
       ctx.fillRect(mx - 6, my - 54, 12, 6);
+      ctx.fillStyle = '#9333ea';
+      ctx.fillRect(mx - 5, my - 54, 8, 2);
+      // Shadowed face & glowing emerald eyes
       ctx.fillStyle = '#050810';
       ctx.fillRect(mx - 5, my - 44, 11, 10);
-      ctx.fillStyle = '#34d399';
-      ctx.fillRect(mx, my - 40, 2, 2);
-      ctx.fillRect(mx + 5, my - 40, 2, 2);
-      ctx.fillStyle = '#e2e8f0';
-      ctx.fillRect(mx - 5, my - 32, 10, 3);
+      ctx.fillStyle = '#10b981';
+      ctx.fillRect(mx, my - 41, 3, 2);
+      ctx.fillRect(mx + 5, my - 41, 3, 2);
+      ctx.fillStyle = '#a7f3d0';
+      ctx.fillRect(mx, my - 41, 1, 1);
+      ctx.fillRect(mx + 5, my - 41, 1, 1);
+      // Silver clerical collar & gold cross pin
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(mx - 6, my - 33, 12, 3);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(mx - 5, my - 33, 10, 2);
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(mx, my - 29, 2, 6);
+      ctx.fillRect(mx - 2, my - 27, 6, 2);
       ctx.restore();
     }
 
@@ -6501,14 +6529,28 @@
         ctx.save();
         ctx.translate(pk.x, pk.y + bob);
         if (pk.kind === 'health') {
+          ctx.imageSmoothingEnabled = false;
           ctx.fillStyle = 'rgba(52, 211, 153, 0.28)';
-          ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(0, 0, 13, 0, Math.PI * 2); ctx.fill();
+          // 16-bit gilded chalice with emerald elixir
+          ctx.fillStyle = '#060911';
+          ctx.fillRect(-7, -8, 14, 8);
+          ctx.fillRect(-3, 0, 6, 6);
+          ctx.fillRect(-6, 5, 12, 4);
+          ctx.fillStyle = '#b45309';
+          ctx.fillRect(-6, -7, 12, 6);
+          ctx.fillRect(-2, -1, 4, 6);
+          ctx.fillRect(-5, 6, 10, 2);
           ctx.fillStyle = '#fbbf24';
-          ctx.fillRect(-5, -6, 10, 6);
-          ctx.fillRect(-2, 0, 4, 5);
-          ctx.fillRect(-5, 5, 10, 3);
-          ctx.fillStyle = '#34d399';
-          ctx.fillRect(-3, -4, 6, 3);
+          ctx.fillRect(-5, -7, 8, 5);
+          ctx.fillRect(-1, -1, 2, 6);
+          ctx.fillRect(-4, 6, 6, 1);
+          ctx.fillStyle = '#fef08a';
+          ctx.fillRect(-5, -7, 3, 3);
+          ctx.fillStyle = '#10b981';
+          ctx.fillRect(-4, -6, 8, 3);
+          ctx.fillStyle = '#6ee7b7';
+          ctx.fillRect(-3, -6, 4, 2);
         } else if (pk.kind === 'smite') {
           const ph = pk.windPhase || pk.x * 0.1;
           const t = this.elapsed;

@@ -131,64 +131,76 @@ window.PixelSprites = (() => {
     const ox = 22 + pose.lean;
     const oy = 9 + pose.dy;
 
-    // Legs & Mud Boots
+    // 1. Articulated Legs, Torn Trousers & Mud-Caked Boots (4-tone shading)
     if (!pose.rise) {
       // Back leg
       linePx(ctx, ox - 4, oy + 37, ox - 6 + pose.rLeg, oy + 46, P.coatShadow, 4);
       linePx(ctx, ox - 6 + pose.rLeg, oy + 46, ox - 5 + pose.rLeg, oy + 53, P.coatMid, 4);
-      rect(ctx, ox - 6 + pose.rLeg, oy + 53, 8, 4, P.mudDark);
-      // Front leg + torn trouser exposing shin bone
+      rect(ctx, ox - 7 + pose.rLeg, oy + 53, 8, 4, P.mudDark);
+      rect(ctx, ox - 6 + pose.rLeg, oy + 53, 5, 2, P.mudLight);
+      // Front leg + exposed shin bone & torn cuff
       linePx(ctx, ox + 1, oy + 37, ox + 2 + pose.lLeg, oy + 46, P.coatMid, 5);
       linePx(ctx, ox + 2 + pose.lLeg, oy + 46, ox + 1 + pose.lLeg, oy + 53, P.coatLight, 4);
-      rect(ctx, ox + 2 + pose.lLeg, oy + 45, 2, 5, P.bone);
-      rect(ctx, ox + 1 + pose.lLeg, oy + 53, 9, 4, P.mudLight);
-      rect(ctx, ox + 1 + pose.lLeg, oy + 55, 9, 2, P.mudDark);
+      rect(ctx, ox + 2 + pose.lLeg, oy + 44, 2, 6, P.bone);
+      px(ctx, ox + 2 + pose.lLeg, oy + 45, '#ffffff');
+      rect(ctx, ox + 1 + pose.lLeg, oy + 53, 9, 4, P.mudDark);
+      rect(ctx, ox + 2 + pose.lLeg, oy + 53, 7, 2, P.mudLight);
+      px(ctx, ox + 7 + pose.lLeg, oy + 53, '#a16207');
     }
 
-    // Back Outstretched Arm
-    linePx(ctx, ox + 4, oy + 20, ox + 10 + pose.reach, oy + pose.armY - 4, P.skinDark, 3);
-    linePx(ctx, ox + 4, oy + 21, ox + 10 + pose.reach, oy + pose.armY - 3, P.skinMid, 2);
+    // 2. Back Outstretched Sinewy Arm & Claws
+    linePx(ctx, ox + 4, oy + 19, ox + 10 + pose.reach, oy + pose.armY - 4, P.skinDark, 3);
+    linePx(ctx, ox + 4, oy + 20, ox + 10 + pose.reach, oy + pose.armY - 3, P.skinMid, 2);
     px(ctx, ox + 12 + pose.reach, oy + pose.armY - 4, P.bone);
+    px(ctx, ox + 13 + pose.reach, oy + pose.armY - 2, P.skinLight);
 
-    // Tattered Coat Torso with Cloth Folds
-    rect(ctx, ox - 9, oy + 17, 17, 22, P.coatMid);
-    rect(ctx, ox - 9, oy + 17, 5, 22, P.coatShadow);
-    rect(ctx, ox + 4, oy + 17, 4, 18, P.coatLight);
-    rect(ctx, ox + 7, oy + 17, 1, 14, P.coatRim);
-    // Coat lapels & brass button
-    linePx(ctx, ox - 2, oy + 17, ox + 2, oy + 24, P.coatRim, 1);
-    px(ctx, ox + 2, oy + 28, '#ca8a04');
-    // Jagged torn hem
-    for (let hx = -9; hx < 8; hx += 3) {
-      rect(ctx, ox + hx, oy + 39, 2, 2 + ((hx + 9) % 2), hx < -2 ? P.coatShadow : P.coatMid);
+    // 3. Hunched Sculpted Burial Coat with Draped Cloth Folds (no boxy torso)
+    ellipsePx(ctx, ox - 1, oy + 24, 9, 10, P.coatMid);
+    ellipsePx(ctx, ox - 4, oy + 24, 6, 9, P.coatShadow);
+    ellipsePx(ctx, ox + 2, oy + 23, 6, 8, P.coatLight);
+    rect(ctx, ox - 8, oy + 27, 16, 12, P.coatMid);
+    rect(ctx, ox - 8, oy + 27, 5, 12, P.coatShadow);
+    rect(ctx, ox + 4, oy + 25, 4, 12, P.coatLight);
+    rect(ctx, ox + 6, oy + 20, 2, 12, P.coatRim);
+    // Draped coat pleats & tarnished brass buttons
+    linePx(ctx, ox - 5, oy + 20, ox - 7, oy + 38, P.coatShadow, 1);
+    linePx(ctx, ox - 2, oy + 18, ox + 2, oy + 25, P.coatRim, 1);
+    px(ctx, ox + 2, oy + 29, '#ca8a04');
+    px(ctx, ox + 2, oy + 33, '#854d0e');
+    // Jagged tattered coattail hem
+    for (let hx = -8; hx < 8; hx += 3) {
+      rect(ctx, ox + hx, oy + 38, 2, 2 + ((hx + 8) % 3), hx < -2 ? P.coatShadow : P.coatMid);
     }
 
-    // Exposed Ribcage & Visceral Chest Cavity
-    rect(ctx, ox - 1, oy + 21, 8, 11, P.bloodDark);
-    rect(ctx, ox, oy + 22, 6, 9, P.blood);
+    // 4. Visceral Torn Chest & Curved Ribcage
+    ellipsePx(ctx, ox + 2, oy + 26, 4, 5, P.bloodDark);
+    ellipsePx(ctx, ox + 2, oy + 26, 3, 4, P.blood);
     for (let r = 0; r < 4; r++) {
       rect(ctx, ox - 1, oy + 22 + r * 2, 6, 1, P.bone);
       px(ctx, ox + 4, oy + 22 + r * 2, '#ffffff');
     }
 
-    // Mud Clumps on Shoulder
-    ellipsePx(ctx, ox - 5, oy + 17, 4, 2, P.mudLight);
-    rect(ctx, ox - 7, oy + 18, 4, 2, P.mudDark);
+    // Grave-earth clumps on hunched shoulder
+    ellipsePx(ctx, ox - 5, oy + 16, 4, 2, P.mudLight);
+    rect(ctx, ox - 7, oy + 17, 4, 2, P.mudDark);
 
-    // Sculpted Decaying Skull/Head
+    // 5. Sculpted 16-Bit Decaying Cranium & Gaping Jaw
     const hx = ox + (pose.hit ? -3 : pose.lunge ? 3 : 1);
     const hy = oy + 1;
     ellipsePx(ctx, hx, hy + 7, 7, 7, P.skinMid);
-    rect(ctx, hx - 7, hy + 3, 4, 8, P.skinDark);
-    rect(ctx, hx - 4, hy, 8, 3, P.skinLight);
-    px(ctx, hx - 2, hy, P.skinRim);
-    // Exposed temporal skull patch
-    rect(ctx, hx + 2, hy + 2, 4, 5, P.bone);
-    // Deep dark eye socket + glowing crimson eye
+    ellipsePx(ctx, hx - 3, hy + 7, 4, 6, P.skinDark);
+    ellipsePx(ctx, hx + 1, hy + 4, 5, 4, P.skinLight);
+    rect(ctx, hx - 2, hy, 5, 2, P.skinRim);
+    // Wispy rotting hair tufts & exposed parietal skull bone
+    px(ctx, hx - 6, hy + 3, P.coatShadow);
+    px(ctx, hx - 7, hy + 5, P.coatShadow);
+    ellipsePx(ctx, hx + 3, hy + 4, 2, 2, P.bone);
+    px(ctx, hx + 3, hy + 3, '#ffffff');
+    // Recessed orbital eye socket + glowing crimson iris
     rect(ctx, hx + 1, hy + 6, 5, 3, '#060911');
     rect(ctx, hx + 2, hy + 7, 2, 2, P.eye);
-    px(ctx, hx + 2, hy + 7, '#fca5a5');
-    // Gaping decaying mandible & teeth
+    px(ctx, hx + 2, hy + 7, '#fecaca');
+    // Hollow cheek & decaying mandible with jagged teeth
     rect(ctx, hx + 1, hy + 10, 6, 5, '#190507');
     px(ctx, hx + 1, hy + 10, P.bone);
     px(ctx, hx + 3, hy + 10, P.bone);
@@ -197,12 +209,12 @@ window.PixelSprites = (() => {
     px(ctx, hx + 2, hy + 13, P.bone);
     px(ctx, hx + 4, hy + 13, P.bone);
 
-    // Front Sinewy Arm & Clawed Hand
-    linePx(ctx, ox - 3, oy + 20, ox + 4, oy + pose.armY + 1, P.skinMid, 3);
-    linePx(ctx, ox + 4, oy + pose.armY + 1, ox + 10 + pose.reach, oy + pose.armY, P.skinLight, 3);
-    linePx(ctx, ox + 4, oy + pose.armY, ox + 10 + pose.reach, oy + pose.armY - 1, P.skinRim, 1);
-    // Mud & bone-tipped claws
+    // 6. Front Sinewy Arm, Tattered Sleeve & Bone Claws
+    linePx(ctx, ox - 4, oy + 19, ox + 2, oy + pose.armY, P.coatMid, 4);
+    linePx(ctx, ox + 2, oy + pose.armY, ox + 10 + pose.reach, oy + pose.armY, P.skinLight, 3);
+    linePx(ctx, ox + 3, oy + pose.armY - 1, ox + 10 + pose.reach, oy + pose.armY - 1, P.skinRim, 1);
     px(ctx, ox + 12 + pose.reach, oy + pose.armY - 1, P.bone);
+    px(ctx, ox + 13 + pose.reach, oy + pose.armY, '#ffffff');
     px(ctx, ox + 12 + pose.reach, oy + pose.armY + 1, P.bone);
     px(ctx, ox + 11 + pose.reach, oy + pose.armY + 2, P.mudLight);
     if (pose.lunge) {
@@ -229,15 +241,15 @@ window.PixelSprites = (() => {
   // 2. HD CRYPT BONE-THROWER SKELETON (48x68 native px, 6 frames)
   // ==========================================================================
   const SKEL_PAL = {
-    boneShadow: '#78716c',
-    boneMid: '#d6d3d1',
-    boneLight: '#f5f5f4',
-    boneHi: '#ffffff',
-    cavity: '#0b1120',
+    boneShadow: '#57534e',
+    boneMid: '#a8a29e',
+    boneLight: '#e7e5e4',
+    boneHi: '#fefce8',
+    cavity: '#090e1a',
     eye: '#22d3ee',
-    ironDark: '#334155',
-    ironMid: '#64748b',
-    ironLight: '#cbd5e1',
+    ironDark: '#1e293b',
+    ironMid: '#475569',
+    ironLight: '#94a3b8',
     shroudDark: '#4c0519',
     shroudMid: '#881337',
     shroudLight: '#e11d48'
@@ -259,66 +271,69 @@ window.PixelSprites = (() => {
     const ox = 22 + pose.lean;
     const oy = 9 + pose.dy;
 
-    // Flowing Tattered Crimson Burial Shroud
-    for (let sy = 0; sy < 24; sy++) {
-      const flare = Math.round(sy * 0.25);
-      rect(ctx, ox - 11 - flare, oy + 16 + sy, 6, 1, P.shroudDark);
-      rect(ctx, ox - 9 - flare, oy + 17 + sy, 3, 1, sy < 12 ? P.shroudLight : P.shroudMid);
+    // 1. Flowing Tattered Crimson Burial Shroud with 3-Tone Folds
+    for (let sy = 0; sy < 26; sy++) {
+      const wave = Math.round(Math.sin(sy * 0.35 + frameIdx) * 1.3);
+      const flare = Math.round(sy * 0.28) + wave;
+      rect(ctx, ox - 11 - flare, oy + 15 + sy, 7, 1, P.shroudDark);
+      rect(ctx, ox - 10 - flare, oy + 16 + sy, 4, 1, sy % 5 === 0 ? P.shroudLight : P.shroudMid);
     }
 
-    // Articulated Femur / Patella / Tibia Legs
-    // Back leg
+    // 2. Articulated Femur / Patella / Tibia Legs
     linePx(ctx, ox - 3, oy + 36, ox - 5 + pose.rLeg, oy + 44, P.boneShadow, 2);
     rect(ctx, ox - 6 + pose.rLeg, oy + 44, 3, 3, P.boneMid);
     linePx(ctx, ox - 5 + pose.rLeg, oy + 47, ox - 3 + pose.rLeg, oy + 55, P.boneShadow, 2);
     rect(ctx, ox - 4 + pose.rLeg, oy + 55, 6, 2, P.boneMid);
-    // Front leg
+
     linePx(ctx, ox + 2, oy + 36, ox + 3 + pose.lLeg, oy + 44, P.boneMid, 2);
     rect(ctx, ox + 2 + pose.lLeg, oy + 44, 3, 3, P.boneHi);
-    linePx(ctx, ox + 3 + pose.lLeg, oy + 47, ox + 2 + pose.lLeg, oy + 55, P.boneMid, 2);
+    linePx(ctx, ox + 3 + pose.lLeg, oy + 47, ox + 2 + pose.lLeg, oy + 55, P.boneLight, 2);
     rect(ctx, ox + 1 + pose.lLeg, oy + 55, 7, 2, P.boneHi);
 
-    // Iliac Pelvis
+    // 3. Iliac Pelvis & Sacrum
     ellipsePx(ctx, ox, oy + 34, 6, 3, P.boneShadow);
     rect(ctx, ox - 4, oy + 32, 8, 3, P.boneMid);
+    px(ctx, ox - 2, oy + 33, P.boneLight);
     px(ctx, ox, oy + 34, P.cavity);
 
-    // Thoracic Cavity + Spine + 5 Curved Rib Pairs
+    // 4. Curved Thoracic Ribcage & Spine
     rect(ctx, ox - 6, oy + 17, 12, 14, P.cavity);
     rect(ctx, ox - 2, oy + 16, 3, 16, P.boneShadow);
     for (let r = 0; r < 5; r++) {
       const ry = oy + 18 + r * 3;
       const wRib = r === 4 ? 4 : 5;
-      rect(ctx, ox - wRib - 1, ry, wRib, 2, P.boneMid);
+      rect(ctx, ox - wRib - 1, ry, wRib, 2, P.boneShadow);
+      rect(ctx, ox - wRib, ry, wRib - 1, 1, P.boneMid);
       rect(ctx, ox + 1, ry, wRib, 2, r < 3 ? P.boneLight : P.boneMid);
       px(ctx, ox + wRib, ry, P.boneHi);
     }
 
-    // Riveted Rusted Iron Shoulder Pauldron
+    // 5. Riveted Rusted Iron Shoulder Pauldron
     ellipsePx(ctx, ox - 4, oy + 16, 6, 4, P.ironDark);
     rect(ctx, ox - 8, oy + 13, 8, 4, P.ironMid);
     rect(ctx, ox - 6, oy + 13, 5, 2, P.ironLight);
-    px(ctx, ox - 7, oy + 16, P.ironLight); // rivet
+    px(ctx, ox - 7, oy + 16, P.ironLight);
 
-    // Sculpted Cranium with Zygomatic Arch & Teeth
+    // 6. Sculpted Cranium with Brow Ridge, Cheekbone & Teeth
     const hx = ox + (pose.arm === 'hit' ? -3 : 1);
     const hy = oy;
     ellipsePx(ctx, hx, hy + 6, 6, 6, P.boneMid);
     rect(ctx, hx - 5, hy + 1, 8, 3, P.boneLight);
     px(ctx, hx - 2, hy, P.boneHi);
     rect(ctx, hx - 5, hy + 5, 3, 5, P.boneShadow);
-    // Deep Orbital Eye Socket + Cyan Soul-Fire
+    // Brow ridge & deep orbital eye socket + cyan soul-fire
+    rect(ctx, hx + 1, hy + 3, 5, 1, P.boneHi);
     rect(ctx, hx + 1, hy + 4, 4, 4, P.cavity);
     rect(ctx, hx + 2, hy + 5, 2, 2, P.eye);
     px(ctx, hx + 2, hy + 5, '#ffffff');
-    // Jaw & Individual Teeth
+    // Jaw & teeth
     rect(ctx, hx, hy + 10, 6, 4, P.boneMid);
     rect(ctx, hx + 1, hy + 11, 5, 2, P.cavity);
     px(ctx, hx + 1, hy + 11, P.boneHi);
     px(ctx, hx + 3, hy + 11, P.boneHi);
     px(ctx, hx + 5, hy + 11, P.boneHi);
 
-    // Skeletal Throwing Arm + Femur Projectile
+    // 7. Skeletal Throwing Arm + Femur Projectile
     if (pose.arm === 'guard') {
       linePx(ctx, ox + 2, oy + 18, ox + 9, oy + 25, P.boneLight, 2);
       rect(ctx, ox + 9, oy + 14, 2, 13, P.boneHi);
@@ -367,27 +382,21 @@ window.PixelSprites = (() => {
     const { c, ctx } = makeCanvas(52, 44);
 
     if (frameIdx === 0) {
-      // 01 PERCH
       ellipsePx(ctx, 25, 24, 7, 8, P.featherMid);
       rect(ctx, 20, 18, 5, 11, P.featherDark);
-      // Necrotic purple ribbed breast
       ellipsePx(ctx, 29, 24, 3, 4, P.rotPurple);
       rect(ctx, 28, 22, 3, 1, P.bone);
       rect(ctx, 28, 25, 3, 1, P.bone);
-      // Folded wing + moonlight rim
       linePx(ctx, 18, 20, 30, 31, P.featherLight, 3);
       linePx(ctx, 18, 19, 27, 27, P.moonRim, 1);
-      // Tail feathers
       linePx(ctx, 20, 29, 10, 37, P.featherDark, 2);
       linePx(ctx, 21, 30, 13, 38, P.featherMid, 2);
-      // Head & hooked beak
       ellipsePx(ctx, 28, 14, 5, 5, P.featherMid);
       rect(ctx, 26, 9, 5, 2, P.moonRim);
       px(ctx, 30, 13, P.eye);
       rect(ctx, 33, 12, 7, 3, P.beakMid);
       rect(ctx, 33, 12, 6, 1, P.beakLight);
       rect(ctx, 38, 14, 2, 2, P.beakDark);
-      // Talons
       linePx(ctx, 23, 32, 23, 38, P.beakDark, 1);
       linePx(ctx, 27, 32, 28, 38, P.beakDark, 1);
     } else {
@@ -395,7 +404,6 @@ window.PixelSprites = (() => {
       const bx = 25;
       const by = mode === 'up' ? 24 : mode === 'down' ? 16 : 21;
 
-      // Aerodynamic Body & Fan Tail
       ellipsePx(ctx, bx, by + 2, 9, 5, P.featherMid);
       ellipsePx(ctx, bx + 2, by + 4, 4, 3, P.rotPurple);
       rect(ctx, bx, by + 3, 4, 1, P.bone);
@@ -403,7 +411,6 @@ window.PixelSprites = (() => {
       linePx(ctx, bx - 8, by + 2, bx - 18, by + 4, P.featherDark, 2);
       linePx(ctx, bx - 8, by + 4, bx - 16, by + 8, P.featherLight, 2);
 
-      // Head & Hooked Carrion Beak
       ellipsePx(ctx, bx + 9, by - 3, 5, 4, P.featherMid);
       rect(ctx, bx + 7, by - 7, 5, 1, P.moonRim);
       rect(ctx, bx + 10, by - 4, 2, 2, P.eye);
@@ -411,7 +418,6 @@ window.PixelSprites = (() => {
       rect(ctx, bx + 14, by - 4, 5, 1, P.beakLight);
       rect(ctx, bx + 19, by - 2, 2, 2, P.beakDark);
 
-      // Layered Wing Coverts & Primary Wingtips
       if (mode === 'up') {
         for (let i = 0; i < 5; i++) {
           linePx(ctx, bx - 3 + i * 2, by, bx - 14 + i * 3, by - 16 + i, P.featherLight, 2);
@@ -457,15 +463,12 @@ window.PixelSprites = (() => {
   // ==========================================================================
   function drawBossSkull(g, cx, cy, P, jawDrop = 0, facingLeft = true) {
     const dir = facingLeft ? -1 : 1;
-    // Cranium base + layered 4-stop shading
     ellipsePx(g, cx, cy, 10, 9, P.dark);
     ellipsePx(g, cx + dir, cy - 1, 8, 7, P.mid);
     rect(g, cx - 5, cy - 8, 9, 4, P.light);
     px(g, cx + dir * 2, cy - 8, P.hi);
-    // Zygomatic cheek ridge & suture crack
     rect(g, cx - dir * 5, cy - 2, 3, 6, P.dark);
     linePx(g, cx - dir * 2, cy - 7, cx + dir, cy - 4, P.dark, 1);
-    // Deep orbital sockets + glowing eyes
     const ex1 = cx + dir * 4 - 2;
     const ex2 = cx - dir * 2 - 2;
     rect(g, ex1, cy - 2, 4, 4, P.cavity || '#060911');
@@ -474,9 +477,7 @@ window.PixelSprites = (() => {
     rect(g, ex2 + 1, cy - 1, 2, 2, P.eye);
     px(g, ex1 + (facingLeft ? 1 : 2), cy - 1, '#ffffff');
     px(g, ex2 + (facingLeft ? 1 : 2), cy - 1, '#ffffff');
-    // Nasal cleft
     rect(g, cx + dir * 1 - 1, cy + 2, 2, 3, P.cavity || '#060911');
-    // Articulated jaw & individual teeth
     rect(g, cx - 6 + dir, cy + 5 + jawDrop, 12, 6, P.mid);
     rect(g, cx - 5 + dir, cy + 6 + jawDrop, 10, 3, P.cavity || '#060911');
     for (let tx = -4; tx <= 4; tx += 3) {
@@ -486,21 +487,22 @@ window.PixelSprites = (() => {
   }
 
   function drawBossRibs(g, cx, topY, rows, halfW, P, coreCol = null) {
-    rect(g, cx - halfW - 2, topY, halfW * 2 + 4, rows * 5 + 2, P.cavity || '#0b1120');
+    ellipsePx(g, cx, topY + Math.floor(rows * 2.5), halfW + 2, Math.floor(rows * 2.8), P.cavity || '#0b1120');
     rect(g, cx - 2, topY - 1, 4, rows * 5 + 4, P.dark);
     rect(g, cx - 1, topY - 1, 2, rows * 5 + 4, P.mid);
     for (let i = 0; i < rows; i++) {
       const y = topY + 2 + i * 5;
       const w = Math.max(4, halfW - Math.floor(i * 0.9));
-      rect(g, cx - w - 2, y, w, 2, P.light);
-      px(g, cx - w - 2, y, P.hi);
-      rect(g, cx + 2, y, w, 2, P.mid);
-      px(g, cx + w + 1, y, P.light);
+      // Curved 3D-shaded rib arches
+      linePx(g, cx - 2, y, cx - w - 1, y + 2, P.light, 2);
+      px(g, cx - w - 1, y + 1, P.hi);
+      linePx(g, cx + 2, y, cx + w + 1, y + 2, P.mid, 2);
+      px(g, cx + w, y + 1, P.light);
     }
     if (coreCol) {
-      ellipsePx(g, cx, topY + Math.floor(rows * 2.4), 5, 6, coreCol.dark);
-      ellipsePx(g, cx, topY + Math.floor(rows * 2.4), 3, 4, coreCol.bright);
-      px(g, cx - 1, topY + Math.floor(rows * 2.4) - 1, '#ffffff');
+      ellipsePx(g, cx, topY + Math.floor(rows * 2.4), 6, 7, coreCol.dark);
+      ellipsePx(g, cx, topY + Math.floor(rows * 2.4), 4, 5, coreCol.bright);
+      ellipsePx(g, cx - 1, topY + Math.floor(rows * 2.4) - 1, 2, 2, '#ffffff');
     }
   }
 
@@ -514,64 +516,72 @@ window.PixelSprites = (() => {
   }
 
   function buildAngusBossFrame(frameIdx) {
-    // Stage I Boss: Marrow-Maw, The Grave-Ooze (96x116 native px, 4 frames)
+    // 16-Bit Stage I Boss: Marrow-Maw, The Grave-Ooze (96x116 native px, 4 frames)
     const { c, ctx: g } = makeCanvas(96, 116);
     const bob = [0, -2, -1, 1][frameIdx];
     const drip = [0, 2, 4, 1][frameIdx];
     const jaw = frameIdx === 2 ? 2 : frameIdx === 1 ? 1 : 0;
 
-    // Bubbling Ectoplasmic Crypt-Mire Pool at Base
-    ellipsePx(g, 48, 105, 36, 9, '#042f2e');
-    ellipsePx(g, 47, 103, 31, 7, '#0f766e');
-    ellipsePx(g, 44, 101, 22, 4, '#14b8a6');
-    rect(g, 24, 100, 18, 2, '#5eead4');
-    ellipsePx(g, 21, 101 - (frameIdx % 2) * 2, 3, 2, '#2dd4bf');
+    // 1. Churning 16-Bit Ectoplasmic Crypt-Mire Pool with Floating Bubbles & Skull Shards
+    ellipsePx(g, 48, 106, 37, 9, '#022c22');
+    ellipsePx(g, 47, 104, 32, 7, '#064e3b');
+    ellipsePx(g, 46, 102, 25, 5, '#0d9488');
+    ellipsePx(g, 44, 100, 17, 3, '#2dd4bf');
+    rect(g, 24, 100, 14, 2, '#99f6e4');
+    // Rising toxic bubbles & bone shards in mire
+    ellipsePx(g, 20, 101 - (frameIdx % 2) * 2, 3, 2, '#2dd4bf');
     ellipsePx(g, 74, 100 - ((frameIdx + 1) % 2) * 2, 3, 2, '#5eead4');
-    px(g, 20, 100 - (frameIdx % 2) * 2, '#ecfeff');
+    px(g, 19, 100 - (frameIdx % 2) * 2, '#ecfeff');
+    px(g, 61, 103, '#d6d3d1');
+    px(g, 63, 102, '#ffffff');
 
-    // Hunched Corpse-Mountain Torso & Overlapping Slime Lobes
-    ellipsePx(g, 52, 69 + bob, 26, 30, '#042f2e');
-    ellipsePx(g, 50, 67 + bob, 23, 27, '#0f3d3e');
-    ellipsePx(g, 48, 63 + bob, 19, 23, '#0d9488');
-    ellipsePx(g, 44, 56 + bob, 13, 15, '#14b8a6');
-    rect(g, 38, 44 + bob, 8, 2, '#99f6e4'); // glossy slime sheen
+    // 2. Hunched Corpse-Mountain Torso & Overlapping Shaded Ooze Lobes
+    ellipsePx(g, 52, 70 + bob, 27, 30, '#022c22');
+    ellipsePx(g, 50, 68 + bob, 24, 27, '#064e3b');
+    ellipsePx(g, 48, 64 + bob, 20, 23, '#0f766e');
+    ellipsePx(g, 45, 57 + bob, 14, 15, '#14b8a6');
+    ellipsePx(g, 41, 49 + bob, 9, 8, '#2dd4bf');
+    rect(g, 37, 43 + bob, 7, 2, '#99f6e4');
+    // Necrotic dark slime creases
+    ellipsePx(g, 58, 78 + bob, 8, 9, '#042f2e');
+    ellipsePx(g, 36, 75 + bob, 7, 8, '#042f2e');
 
-    // Exposed Curved Ribcage & Pulsing Cyan Soul-Core
+    // 3. Exposed Curved 3D Ribcage & Pulsing Soul-Core
     drawBossRibs(
       g,
       46,
       50 + bob,
       5,
       11,
-      { dark: '#57534e', mid: '#a8a29e', light: '#e7e5e4', hi: '#ffffff', cavity: '#042f2e' },
+      { dark: '#57534e', mid: '#a8a29e', light: '#e7e5e4', hi: '#ffffff', cavity: '#022c22' },
       { dark: '#0d9488', bright: '#5eead4' }
     );
 
-    // Absorbed Villager Skull & Skeletal Hand Jutting From Rear Flank
+    // 4. Absorbed Villager Skull & Skeletal Arm Jutting from Rear Flank
     drawBossSkull(
       g,
       67,
       48 + bob,
-      { dark: '#475569', mid: '#94a3b8', light: '#cbd5e1', hi: '#f8fafc', eye: '#22d3ee' },
+      { dark: '#44403c', mid: '#a8a29e', light: '#e7e5e4', hi: '#ffffff', eye: '#22d3ee', cavity: '#042f2e' },
       1,
       true
     );
     linePx(g, 66, 68 + bob, 78, 60 + bob, '#a8a29e', 2);
-    rect(g, 77, 57 + bob, 4, 3, '#e7e5e4');
+    rect(g, 77, 57 + bob, 4, 3, '#f5f5f4');
 
-    // Hanging Ectoplasm Tendrils Dripping into Mire
+    // 5. Hanging Ectoplasm Tendrils Dripping into Mire
     for (const [dx, len] of [[-20, 16], [-9, 18], [5, 15], [16, 17]]) {
       const l = len + ((drip + Math.abs(dx)) % 5);
       rect(g, 48 + dx, 80 + bob, 3, l, '#0d9488');
       rect(g, 48 + dx, 81 + bob, 1, l - 2, '#5eead4');
     }
 
-    // Main Screaming Iron-Maiden Cranium Half-Melted in Slime (facing LEFT)
+    // 6. Main Screaming Cranium Half-Melted in Slime (facing LEFT)
     drawBossSkull(
       g,
       40,
       29 + bob,
-      { dark: '#57534e', mid: '#d6d3d1', light: '#f5f5f4', hi: '#ffffff', eye: '#22d3ee' },
+      { dark: '#57534e', mid: '#d6d3d1', light: '#f5f5f4', hi: '#ffffff', eye: '#22d3ee', cavity: '#042f2e' },
       jaw,
       true
     );
@@ -579,40 +589,41 @@ window.PixelSprites = (() => {
     rect(g, 35, 22 + bob, 4, 8 + drip, '#2dd4bf');
     px(g, 36, 28 + bob + drip, '#ecfeff');
 
-    // Rear Arm Dragging Heavy Cracked Bronze Kirk-Bell on Forged Links
+    // 7. Rear Arm Dragging Heavy Cracked Bronze Kirk-Bell on Forged Iron Links
     const bellSwing = [0, 3, -5, 6][frameIdx];
     const bellX = 69 + Math.round(bellSwing * 0.6);
     const bellY = 79 + bob + Math.abs(bellSwing);
     linePx(g, 64, 58 + bob, 72, 72 + bob, '#0f766e', 5);
-    drawBossChain(g, 72, 72 + bob, bellX + 6, bellY, '#334155', '#cbd5e1');
+    drawBossChain(g, 72, 72 + bob, bellX + 6, bellY, '#1e293b', '#cbd5e1');
     rect(g, bellX + 2, bellY, 10, 4, '#78350f');
-    rect(g, bellX, bellY + 4, 14, 10, '#b45309');
-    rect(g, bellX + 2, bellY + 4, 5, 10, '#d97706');
-    rect(g, bellX - 2, bellY + 14, 18, 4, '#fbbf24');
-    rect(g, bellX - 1, bellY + 14, 12, 1, '#fef08a');
-    rect(g, bellX + 3, bellY + 7, 3, 5, '#14b8a6'); // verdigris
-    linePx(g, bellX + 10, bellY + 4, bellX + 13, bellY + 15, '#060911', 1); // crack
+    rect(g, bellX, bellY + 4, 14, 10, '#92400e');
+    rect(g, bellX + 2, bellY + 4, 6, 10, '#d97706');
+    rect(g, bellX + 3, bellY + 5, 2, 8, '#fbbf24');
+    rect(g, bellX - 2, bellY + 14, 18, 4, '#b45309');
+    rect(g, bellX - 1, bellY + 14, 12, 2, '#fde047');
+    rect(g, bellX + 8, bellY + 7, 3, 5, '#14b8a6'); // verdigris patina
+    linePx(g, bellX + 10, bellY + 4, bellX + 13, bellY + 15, '#060911', 1);
 
-    // Forward Reaching Slime-Tendril Arm + Bone Talons (lunges LEFT)
+    // 8. Forward Reaching Slime-Tendril Arm + Bone Talons (lunges LEFT)
     const reach = [0, -4, -9, -3][frameIdx];
-    linePx(g, 30, 50 + bob, 12 + reach, 62 + bob, '#0f766e', 7);
-    linePx(g, 30, 50 + bob, 13 + reach, 61 + bob, '#2dd4bf', 3);
+    linePx(g, 30, 50 + bob, 12 + reach, 62 + bob, '#064e3b', 7);
+    linePx(g, 30, 50 + bob, 13 + reach, 61 + bob, '#14b8a6', 4);
+    linePx(g, 28, 49 + bob, 14 + reach, 60 + bob, '#5eead4', 1);
     rect(g, 6 + reach, 59 + bob, 7, 3, '#e7e5e4');
     rect(g, 5 + reach, 63 + bob, 8, 2, '#ffffff');
-    rect(g, 8 + reach, 66 + bob, 6, 3, '#cbd5e1');
+    rect(g, 8 + reach, 66 + bob, 6, 3, '#a8a29e');
 
     return addOutline(c);
   }
 
   // ==========================================================================
-  // 5. HD FATHER JOHNATHAN BLACKWOOD (48x68 native px, 3 Vestment Tiers)
+  // 5. 16-BIT FATHER JOHNATHAN BLACKWOOD (48x68 native px, 3 Vestment Tiers)
   // ==========================================================================
   function buildJohnathanFrame(armor, poseName) {
     const { c, ctx } = makeCanvas(48, 68);
     const ox = 22;
     const isRun = poseName.startsWith('run');
     const runIdx = isRun ? (parseInt(poseName.slice(3), 10) || 0) % 3 : 0;
-    // Match the green zombie's smooth [strideA, passing, strideB] vertical bob & lean
     const runBob = [0, 2, 0][runIdx];
     const lean = isRun ? 2 : 0;
     const tx = ox + lean;
@@ -622,106 +633,116 @@ window.PixelSprites = (() => {
     if (armor === 'golden') {
       for (let a = 0; a < 20; a++) {
         const ang = (a * Math.PI * 2) / 20;
-        px(ctx, tx + Math.cos(ang) * 10, oy + 2 + Math.sin(ang) * 10, '#fde047');
+        px(ctx, tx + Math.cos(ang) * 10, oy + 2 + Math.sin(ang) * 10, a % 2 === 0 ? '#fef08a' : '#f59e0b');
       }
     }
 
-    // Shortened Clerical Shoulder-Cape / Mantle
+    // Draped 16-bit Clerical Shoulder-Cape / Mantle with Shadow Folds
     if (armor !== 'drawers') {
-      const capeDark = armor === 'golden' ? '#92400e' : '#060911';
-      const capeMid = armor === 'golden' ? '#b45309' : '#0f172a';
-      const capeLight = armor === 'golden' ? '#d97706' : '#1e293b';
+      const capeDark = armor === 'golden' ? '#78350f' : '#060911';
+      const capeMid = armor === 'golden' ? '#b45309' : '#111c33';
+      const capeLight = armor === 'golden' ? '#f59e0b' : '#263b61';
       const flare = isRun ? [4, 3, 4][runIdx] : poseName === 'jump' ? 4 : poseName === 'idle2' ? 2 : 1;
       const wavePhase = isRun ? runIdx * 1.6 : poseName === 'idle2' ? 1.8 : 0.2;
-      for (let cy = 0; cy < 19; cy++) {
+      for (let cy = 0; cy < 20; cy++) {
         const wave = Math.round(Math.sin(cy * 0.34 + wavePhase) * (1.2 + flare * 0.14));
-        const w = 4 + Math.round((cy / 19) * (3 + flare)) + wave;
+        const w = 4 + Math.round((cy / 20) * (3 + flare)) + wave;
         const col = cy % 5 === 0 ? capeLight : cy % 2 === 0 ? capeMid : capeDark;
         rect(ctx, tx - 5 - Math.max(3, w), oy + 16 + cy, Math.max(3, w), 1, col);
+        px(ctx, tx - 5 - Math.max(3, w), oy + 16 + cy, capeLight);
       }
     }
 
-    // Green Zombie Walk-Cycle Style: continuous angled linePx hip -> knee -> ankle
     const lLegT = [-5, 0, 5];
     const rLegT = [5, 0, -5];
     const lLeg = isRun ? lLegT[runIdx] : poseName === 'jump' ? 4 : 0;
     const rLeg = isRun ? rLegT[runIdx] : poseName === 'jump' ? -4 : 0;
 
     if (poseName === 'crouch') {
-      // Kneeling stance (one knee forward, back knee/boot resting on ground)
       if (armor === 'drawers') {
         rect(ctx, ox - 6, oy + 26, 13, 8, '#f8fafc');
+        rect(ctx, ox - 6, oy + 26, 3, 8, '#cbd5e1');
         rect(ctx, ox - 1, oy + 28, 5, 2, '#ef4444');
         rect(ctx, ox + 1, oy + 26, 2, 6, '#ef4444');
-        rect(ctx, ox + 2, oy + 31, 6, 9, '#fed7aa'); // front shin
-        rect(ctx, ox - 10, oy + 36, 10, 4, '#fed7aa'); // back leg kneeling
+        rect(ctx, ox + 2, oy + 31, 6, 9, '#fed7aa');
+        rect(ctx, ox - 10, oy + 36, 10, 4, '#fdba74');
         rect(ctx, ox + 2, oy + 40, 8, 5, '#78350f');
+        rect(ctx, ox + 3, oy + 40, 5, 2, '#b45309');
         rect(ctx, ox - 12, oy + 40, 7, 5, '#451a03');
       } else {
-        const robe = armor === 'golden' ? '#b45309' : '#0b0f19';
-        rect(ctx, ox + 1, oy + 30, 7, 10, robe); // front knee
-        rect(ctx, ox - 10, oy + 35, 11, 5, robe); // back kneeling shin
+        const robe = armor === 'golden' ? '#b45309' : '#0f172a';
+        const robeHi = armor === 'golden' ? '#f59e0b' : '#1e293b';
+        rect(ctx, ox + 1, oy + 30, 7, 10, robe);
+        rect(ctx, ox + 2, oy + 30, 3, 9, robeHi);
+        rect(ctx, ox - 10, oy + 35, 11, 5, robe);
         rect(ctx, ox + 1, oy + 40, 9, 5, '#1e293b');
+        rect(ctx, ox + 2, oy + 40, 6, 2, '#334155');
         rect(ctx, ox - 12, oy + 40, 8, 5, '#090d16');
-        px(ctx, ox + 5, oy + 41, '#94a3b8');
+        px(ctx, ox + 5, oy + 41, '#cbd5e1');
       }
     } else if (armor === 'drawers') {
-      // Classic White Linen Drawers with Red Cross Embroidery
       rect(ctx, tx - 6, oy + 33, 12, 10, '#f8fafc');
       rect(ctx, tx - 6, oy + 33, 3, 10, '#cbd5e1');
       rect(ctx, tx - 1, oy + 36, 5, 2, '#ef4444');
       rect(ctx, tx + 1, oy + 34, 2, 6, '#ef4444');
-      // Continuous angled legs (zombie style)
       linePx(ctx, tx - 4, oy + 41, tx - 5 + rLeg, oy + 47, '#fdba74', 4);
       linePx(ctx, tx - 5 + rLeg, oy + 47, tx - 4 + rLeg, oy + 53, '#fed7aa', 4);
       rect(ctx, tx - 5 + rLeg, oy + 53, 7, 4, '#451a03');
-
       linePx(ctx, tx + 2, oy + 41, tx + 2 + lLeg, oy + 47, '#fed7aa', 4);
-      linePx(ctx, tx + 2 + lLeg, oy + 47, tx + 1 + lLeg, oy + 53, '#fed7aa', 4);
+      linePx(ctx, tx + 2 + lLeg, oy + 47, tx + 1 + lLeg, oy + 53, '#ffedd5', 4);
       rect(ctx, tx + 1 + lLeg, oy + 53, 8, 4, '#78350f');
+      rect(ctx, tx + 2 + lLeg, oy + 53, 5, 2, '#b45309');
     } else {
-      const robe = armor === 'golden' ? '#b45309' : '#0b0f19';
-      const robeShade = armor === 'golden' ? '#92400e' : '#060911';
-      // Back leg (hip -> knee -> ankle -> boot, zombie linePx style)
+      const robe = armor === 'golden' ? '#b45309' : '#0f172a';
+      const robeShade = armor === 'golden' ? '#78350f' : '#070b14';
+      const robeHi = armor === 'golden' ? '#d97706' : '#1e293b';
+      // Back leg & boot
       linePx(ctx, tx - 3, oy + 37, tx - 5 + rLeg, oy + 46, robeShade, 4);
       linePx(ctx, tx - 5 + rLeg, oy + 46, tx - 4 + rLeg, oy + 52, robe, 4);
       rect(ctx, tx - 6 + rLeg, oy + 52, 7, 5, '#090d16');
-      // Front leg (hip -> knee -> ankle -> boot, zombie linePx style)
+      rect(ctx, tx - 5 + rLeg, oy + 52, 4, 2, '#1e293b');
+      // Front leg & cuffed buckled boot
       linePx(ctx, tx + 2, oy + 37, tx + 2 + lLeg, oy + 46, robe, 5);
-      linePx(ctx, tx + 2 + lLeg, oy + 46, tx + 1 + lLeg, oy + 52, robe, 4);
+      linePx(ctx, tx + 2 + lLeg, oy + 46, tx + 1 + lLeg, oy + 52, robeHi, 4);
       rect(ctx, tx + 1 + lLeg, oy + 52, 8, 5, '#1e293b');
-      px(ctx, tx + 4 + lLeg, oy + 53, '#94a3b8'); // boot buckle
+      rect(ctx, tx + 2 + lLeg, oy + 52, 6, 2, '#334155');
+      px(ctx, tx + 4 + lLeg, oy + 53, '#e2e8f0');
     }
 
-    // Sculpted Torso, Priest Cassock, Liturgical Stole & Vestment Plate (leaning forward on run)
+    // Sculpted 16-Bit Cassock / Vestment Plate with Draped Vertical Folds
     if (armor === 'golden') {
-      // Ivory-and-Gold Archangel Priest Cassock + Gilded Breastplate
-      rect(ctx, tx - 7, oy + 16, 15, 24, '#f59e0b');
+      rect(ctx, tx - 7, oy + 16, 15, 24, '#d97706');
       rect(ctx, tx - 5, oy + 17, 11, 22, '#fef08a');
-      rect(ctx, tx - 7, oy + 16, 4, 24, '#b45309');
-      // Gold-embroidered liturgical stole & pectoral cross
-      rect(ctx, tx - 2, oy + 17, 5, 22, '#d97706');
+      rect(ctx, tx - 7, oy + 16, 4, 24, '#92400e');
+      rect(ctx, tx - 2, oy + 17, 5, 22, '#b45309');
       rect(ctx, tx - 1, oy + 18, 3, 20, '#fbbf24');
       rect(ctx, tx, oy + 20, 2, 9, '#ffffff');
       rect(ctx, tx - 3, oy + 23, 8, 2, '#ffffff');
-      rect(ctx, tx - 9, oy + 14, 19, 5, '#fbbf24'); // filigree pauldrons
-      rect(ctx, tx - 8, oy + 14, 17, 2, '#fef9c3');
+      ellipsePx(ctx, tx - 5, oy + 16, 5, 3, '#fbbf24');
+      ellipsePx(ctx, tx + 5, oy + 16, 5, 3, '#fde047');
+      rect(ctx, tx - 7, oy + 14, 15, 2, '#fef9c3');
       rect(ctx, tx - 7, oy + 33, 15, 3, '#78350f');
       rect(ctx, tx, oy + 33, 3, 3, '#fef08a');
     } else if (armor === 'iron') {
-      // Clean Black Clerical Cassock with Crisp White Chest Cross
-      rect(ctx, tx - 7, oy + 16, 15, 23, '#090d16');
-      rect(ctx, tx - 5, oy + 17, 12, 21, '#111827');
-      rect(ctx, tx - 9, oy + 15, 18, 4, '#111827'); // clean shoulders
-      rect(ctx, tx - 8, oy + 15, 16, 2, '#1f2937');
-      // Black sash/belt with clean silver buckle
+      rect(ctx, tx - 7, oy + 16, 15, 23, '#0b1120');
+      rect(ctx, tx - 5, oy + 17, 12, 21, '#141e33');
+      rect(ctx, tx - 2, oy + 18, 6, 19, '#1e2d4a');
+      // Draped vertical cassock fold shadows
+      rect(ctx, tx - 6, oy + 20, 2, 18, '#060911');
+      rect(ctx, tx + 5, oy + 22, 2, 16, '#0b1120');
+      // Sculpted shoulder mantle
+      ellipsePx(ctx, tx - 4, oy + 16, 5, 3, '#141e33');
+      ellipsePx(ctx, tx + 5, oy + 16, 5, 3, '#1e2d4a');
+      rect(ctx, tx - 7, oy + 15, 15, 1, '#334155');
+      // Belt & beveled silver buckle
       rect(ctx, tx - 7, oy + 33, 15, 3, '#060911');
-      rect(ctx, tx, oy + 33, 3, 3, '#94a3b8');
-      // Crisp Unobstructed White Cross on Chest
+      rect(ctx, tx, oy + 33, 3, 3, '#cbd5e1');
+      px(ctx, tx + 1, oy + 33, '#ffffff');
+      // Beveled White/Silver Pectoral Cross on Chest
+      rect(ctx, tx + 1, oy + 19, 3, 11, '#94a3b8');
       rect(ctx, tx + 2, oy + 19, 2, 11, '#ffffff');
       rect(ctx, tx - 1, oy + 22, 8, 2, '#ffffff');
     } else {
-      // Bare chest + silver rosary beads
       rect(ctx, tx - 6, oy + 17, 13, 16, '#fed7aa');
       rect(ctx, tx - 6, oy + 17, 3, 16, '#fdba74');
       rect(ctx, tx - 1, oy + 20, 6, 4, '#ffedd5');
@@ -729,46 +750,54 @@ window.PixelSprites = (() => {
       rect(ctx, tx + 2, oy + 25, 2, 4, '#fbbf24');
     }
 
-    // Crisp White Clerical Collar
+    // Crisp White Clerical Collar with Shadow Rim
     rect(ctx, tx - 4, oy + 14, 10, 3, '#ffffff');
-    rect(ctx, tx - 4, oy + 16, 10, 1, '#cbd5e1');
+    rect(ctx, tx - 4, oy + 16, 10, 1, '#94a3b8');
 
-    // Young Blond Priest Head (Steady Golden Hair, Blinking Eye)
-    rect(ctx, tx - 4, oy + 3, 10, 11, '#fed7aa');
-    rect(ctx, tx - 4, oy + 10, 4, 4, '#fdba74'); // jaw shadow
-    px(ctx, tx + 6, oy + 9, '#fed7aa'); // nose contour
-    // Golden-blond hair crown, swept bangs & layered back locks (static)
-    rect(ctx, tx - 5, oy + 0, 12, 4, '#eab308');
-    rect(ctx, tx - 4, oy + 0, 9, 2, '#fde047'); // sunlit top highlight
-    rect(ctx, tx + 3, oy + 2, 4, 3, '#facc15'); // swept bangs
-    rect(ctx, tx - 6, oy + 2, 4, 9, '#ca8a04'); // back hair shadow
-    rect(ctx, tx - 5, oy + 3, 2, 7, '#eab308');
-    px(ctx, tx - 2, oy + 5, '#eab308'); // temple lock
-    px(ctx, tx + 5, oy + 1, '#fef08a');
-    // Brow & Eye (with Blink support)
-    rect(ctx, tx + 1, oy + 5, 4, 1, '#a16207');
+    // Sculpted 16-Bit Priest Head (Rounded Chin, Cheek Shading & Layered Golden Locks)
+    ellipsePx(ctx, tx + 1, oy + 9, 5, 5, '#fed7aa');
+    rect(ctx, tx - 4, oy + 4, 10, 7, '#fed7aa');
+    rect(ctx, tx - 4, oy + 9, 4, 5, '#fdba74'); // jaw/neck shadow
+    px(ctx, tx + 6, oy + 9, '#ffedd5'); // nose highlight
+    px(ctx, tx + 4, oy + 12, '#ea9e68'); // subtle chin contour
+
+    // Multi-tone 16-bit Golden-Blond Hair
+    ellipsePx(ctx, tx + 1, oy + 2, 6, 3, '#eab308');
+    rect(ctx, tx - 4, oy + 0, 9, 2, '#fde047');
+    px(ctx, tx + 2, oy + 0, '#fef9c3');
+    rect(ctx, tx + 3, oy + 2, 4, 3, '#facc15'); // swept front bangs
+    rect(ctx, tx - 6, oy + 2, 4, 9, '#a16207'); // back hair shadow
+    rect(ctx, tx - 5, oy + 3, 2, 7, '#ca8a04');
+    px(ctx, tx - 2, oy + 5, '#eab308');
+    px(ctx, tx - 1, oy + 4, '#fde047');
+    // Expressive Brow & Eye
+    rect(ctx, tx + 1, oy + 5, 4, 1, '#92400e');
     if (poseName === 'idle_blink') {
-      rect(ctx, tx + 2, oy + 8, 3, 1, '#a16207');
+      rect(ctx, tx + 2, oy + 8, 3, 1, '#92400e');
     } else {
       rect(ctx, tx + 2, oy + 7, 3, 2, '#ffffff');
       px(ctx, tx + 4, oy + 7, '#1d4ed8');
     }
 
-    // Articulated Throwing / Guard Arm & Sleeve
-    const armClr = armor === 'golden' ? '#fbbf24' : armor === 'iron' ? '#111827' : '#fed7aa';
-    const armShade = armor === 'golden' ? '#d97706' : armor === 'iron' ? '#090d16' : '#fdba74';
+    // Articulated Throwing / Guard Arm with Sleeve Cuff
+    const armClr = armor === 'golden' ? '#fbbf24' : armor === 'iron' ? '#141e33' : '#fed7aa';
+    const armHi = armor === 'golden' ? '#fef08a' : armor === 'iron' ? '#263859' : '#ffedd5';
+    const armShade = armor === 'golden' ? '#b45309' : armor === 'iron' ? '#070b14' : '#fdba74';
     if (poseName === 'punch') {
       rect(ctx, tx + 3, oy + 17, 16, 4, armClr);
+      rect(ctx, tx + 3, oy + 17, 15, 1, armHi);
       rect(ctx, tx + 3, oy + 20, 16, 1, armShade);
       rect(ctx, tx + 17, oy + 16, 5, 5, '#fed7aa');
       rect(ctx, tx + 20, oy + 17, 2, 3, '#fdba74');
     } else if (poseName === 'throw') {
       rect(ctx, tx + 3, oy + 18, 13, 4, armClr);
+      rect(ctx, tx + 3, oy + 18, 12, 1, armHi);
       rect(ctx, tx + 3, oy + 21, 13, 1, armShade);
       rect(ctx, tx + 14, oy + 18, 4, 4, '#fed7aa');
     } else {
       const armSw = isRun ? [-3, 1, 3, -1][runIdx] : 0;
       rect(ctx, tx - 5 + armSw, oy + 20, 6, 8, armClr);
+      rect(ctx, tx - 4 + armSw, oy + 20, 3, 6, armHi);
       rect(ctx, tx - 5 + armSw, oy + 26, 6, 2, armShade);
       rect(ctx, tx - 4 + armSw, oy + 28, 4, 3, '#fed7aa');
     }
@@ -777,7 +806,7 @@ window.PixelSprites = (() => {
   }
 
   // ==========================================================================
-  // 5B. HD SISTER AGNES (48x68 native px, 3 Habit/Vestment Tiers)
+  // 5B. 16-BIT SISTER AGNES (48x68 native px, 3 Habit/Vestment Tiers)
   // ==========================================================================
   function buildAgnesFrame(armor, poseName) {
     const { c, ctx } = makeCanvas(48, 68);
@@ -789,19 +818,17 @@ window.PixelSprites = (() => {
     const tx = ox + lean;
     const oy = isRun ? 9 + runBob : poseName === 'jump' ? 6 : poseName === 'crouch' ? 21 : 9;
 
-    // Golden Archangel Halo
     if (armor === 'golden') {
       for (let a = 0; a < 20; a++) {
         const ang = (a * Math.PI * 2) / 20;
-        px(ctx, tx + Math.cos(ang) * 10, oy + 2 + Math.sin(ang) * 10, '#fde047');
+        px(ctx, tx + Math.cos(ang) * 10, oy + 2 + Math.sin(ang) * 10, a % 2 === 0 ? '#fef08a' : '#f59e0b');
       }
     }
 
-    // Flowing Nun's Rear Veil (for armored forms)
     if (armor !== 'drawers') {
-      const veilDark = armor === 'golden' ? '#92400e' : '#2b3038';
-      const veilMid = armor === 'golden' ? '#b45309' : '#3f4551';
-      const veilHi = armor === 'golden' ? '#fbbf24' : '#58606f';
+      const veilDark = armor === 'golden' ? '#78350f' : '#1e2430';
+      const veilMid = armor === 'golden' ? '#b45309' : '#353c4a';
+      const veilHi = armor === 'golden' ? '#fbbf24' : '#5e687d';
       const flare = isRun ? [4, 3, 4][runIdx] : poseName === 'jump' ? 4 : poseName === 'idle2' ? 2 : 1;
       const wavePhase = isRun ? runIdx * 1.6 : poseName === 'idle2' ? 1.8 : 0.2;
       for (let cy = 0; cy < 24; cy++) {
@@ -809,6 +836,7 @@ window.PixelSprites = (() => {
         const w = 4 + Math.round((cy / 24) * (4 + flare)) + wave;
         const col = cy % 6 === 0 ? veilHi : cy % 2 === 0 ? veilMid : veilDark;
         rect(ctx, tx - 5 - Math.max(3, w), oy + 4 + cy, Math.max(3, w), 1, col);
+        px(ctx, tx - 5 - Math.max(3, w), oy + 4 + cy, veilHi);
       }
     }
 
@@ -820,15 +848,16 @@ window.PixelSprites = (() => {
     if (poseName === 'crouch') {
       if (armor === 'drawers') {
         rect(ctx, ox - 6, oy + 25, 13, 9, '#f8fafc');
+        rect(ctx, ox - 6, oy + 25, 3, 9, '#cbd5e1');
         rect(ctx, ox - 1, oy + 28, 5, 2, '#ef4444');
         rect(ctx, ox + 1, oy + 26, 2, 6, '#ef4444');
         rect(ctx, ox + 2, oy + 31, 6, 9, '#fed7aa');
-        rect(ctx, ox - 10, oy + 36, 10, 4, '#fed7aa');
+        rect(ctx, ox - 10, oy + 36, 10, 4, '#fdba74');
         rect(ctx, ox + 2, oy + 40, 8, 5, '#78350f');
         rect(ctx, ox - 12, oy + 40, 7, 5, '#451a03');
       } else {
-        const robe = armor === 'golden' ? '#b45309' : '#3f4551';
-        const robeFold = armor === 'golden' ? '#d97706' : '#525967';
+        const robe = armor === 'golden' ? '#b45309' : '#353c4a';
+        const robeFold = armor === 'golden' ? '#f59e0b' : '#50596c';
         rect(ctx, ox - 8, oy + 25, 16, 12, robe);
         rect(ctx, ox + 1, oy + 30, 7, 10, robeFold);
         rect(ctx, ox - 10, oy + 35, 11, 5, robe);
@@ -836,7 +865,6 @@ window.PixelSprites = (() => {
         rect(ctx, ox - 12, oy + 40, 8, 5, '#1d2026');
       }
     } else if (armor === 'drawers') {
-      // Classic Ghosts 'n Goblins White Linen Shift with Red Cross Embroidery
       rect(ctx, tx - 6, oy + 16, 13, 27, '#f8fafc');
       rect(ctx, tx - 6, oy + 16, 3, 27, '#cbd5e1');
       rect(ctx, tx - 1, oy + 35, 5, 2, '#ef4444');
@@ -844,53 +872,52 @@ window.PixelSprites = (() => {
       linePx(ctx, tx - 4, oy + 42, tx - 5 + rLeg, oy + 48, '#fdba74', 4);
       linePx(ctx, tx - 5 + rLeg, oy + 48, tx - 4 + rLeg, oy + 53, '#fed7aa', 4);
       rect(ctx, tx - 5 + rLeg, oy + 53, 7, 4, '#451a03');
-
       linePx(ctx, tx + 2, oy + 42, tx + 2 + lLeg, oy + 48, '#fed7aa', 4);
-      linePx(ctx, tx + 2 + lLeg, oy + 48, tx + 1 + lLeg, oy + 53, '#fed7aa', 4);
+      linePx(ctx, tx + 2 + lLeg, oy + 48, tx + 1 + lLeg, oy + 53, '#ffedd5', 4);
       rect(ctx, tx + 1 + lLeg, oy + 53, 8, 4, '#78350f');
     } else {
-      const robe = armor === 'golden' ? '#b45309' : '#3f4551';
-      const robeShade = armor === 'golden' ? '#92400e' : '#2b3038';
+      const robe = armor === 'golden' ? '#b45309' : '#353c4a';
+      const robeShade = armor === 'golden' ? '#78350f' : '#1e2430';
       linePx(ctx, tx - 3, oy + 38, tx - 5 + rLeg, oy + 46, robeShade, 4);
       linePx(ctx, tx - 5 + rLeg, oy + 46, tx - 4 + rLeg, oy + 52, robe, 4);
       rect(ctx, tx - 6 + rLeg, oy + 52, 7, 5, '#1d2026');
       linePx(ctx, tx + 2, oy + 38, tx + 2 + lLeg, oy + 46, robe, 5);
       linePx(ctx, tx + 2 + lLeg, oy + 46, tx + 1 + lLeg, oy + 52, robe, 4);
       rect(ctx, tx + 1 + lLeg, oy + 52, 8, 5, '#2b3038');
-      px(ctx, tx + 4 + lLeg, oy + 53, '#94a3b8');
+      px(ctx, tx + 4 + lLeg, oy + 53, '#cbd5e1');
     }
 
-    // Habit Bodice / Scapular
+    // Habit Bodice / Scapular with Draped Pleats
     if (armor === 'golden') {
-      rect(ctx, tx - 7, oy + 16, 15, 28, '#f59e0b');
+      rect(ctx, tx - 7, oy + 16, 15, 28, '#d97706');
       rect(ctx, tx - 5, oy + 17, 11, 26, '#fef08a');
-      rect(ctx, tx - 7, oy + 16, 4, 28, '#b45309');
-      rect(ctx, tx - 2, oy + 17, 5, 25, '#d97706');
+      rect(ctx, tx - 7, oy + 16, 4, 28, '#92400e');
+      rect(ctx, tx - 2, oy + 17, 5, 25, '#b45309');
       rect(ctx, tx - 1, oy + 18, 3, 23, '#fbbf24');
       rect(ctx, tx, oy + 20, 2, 9, '#ffffff');
       rect(ctx, tx - 3, oy + 23, 8, 2, '#ffffff');
       rect(ctx, tx - 7, oy + 33, 15, 3, '#78350f');
       rect(ctx, tx, oy + 33, 3, 3, '#fef08a');
     } else if (armor === 'iron') {
-      rect(ctx, tx - 7, oy + 16, 15, 28, '#2b3038');
-      rect(ctx, tx - 5, oy + 17, 12, 26, '#3f4551');
-      rect(ctx, tx - 3, oy + 18, 9, 24, '#4c5361');
-      rect(ctx, tx - 9, oy + 15, 18, 4, '#3f4551');
-      rect(ctx, tx - 8, oy + 15, 16, 2, '#58606f');
-      rect(ctx, tx - 7, oy + 33, 15, 3, '#1d2026');
-      rect(ctx, tx, oy + 33, 3, 3, '#cbd5e1');
+      rect(ctx, tx - 7, oy + 16, 15, 28, '#1e2430');
+      rect(ctx, tx - 5, oy + 17, 12, 26, '#353c4a');
+      rect(ctx, tx - 2, oy + 18, 7, 24, '#4c5569');
+      rect(ctx, tx - 6, oy + 20, 2, 20, '#171b24');
+      ellipsePx(ctx, tx - 4, oy + 16, 5, 3, '#353c4a');
+      ellipsePx(ctx, tx + 5, oy + 16, 5, 3, '#4c5569');
+      rect(ctx, tx - 7, oy + 15, 15, 1, '#68738a');
+      rect(ctx, tx - 7, oy + 33, 15, 3, '#171b24');
+      rect(ctx, tx, oy + 33, 3, 3, '#e2e8f0');
+      rect(ctx, tx + 1, oy + 19, 3, 11, '#94a3b8');
       rect(ctx, tx + 2, oy + 19, 2, 11, '#ffffff');
       rect(ctx, tx - 1, oy + 22, 8, 2, '#ffffff');
     } else {
-      // Red ribbon sash & rosary on linen shift
       rect(ctx, tx - 6, oy + 16, 13, 3, '#cbd5e1');
       linePx(ctx, tx - 2, oy + 17, tx + 2, oy + 25, '#94a3b8', 1);
       rect(ctx, tx + 2, oy + 25, 2, 4, '#fbbf24');
     }
 
-    // Head: Crisp White Wimple & Veil (or Nape Bun & Shoulder Waves in drawers)
     if (armor === 'drawers') {
-      // Shoulder-skimming layered chestnut waves flowing behind back
       const hairDrift = isRun ? 2 : poseName === 'jump' ? 3 : 0;
       const hairPhase = isRun ? runIdx * 1.1 + 0.4 : poseName === 'idle2' ? 0.9 : 0;
       for (let hy = 0; hy < 12; hy++) {
@@ -902,34 +929,30 @@ window.PixelSprites = (() => {
       }
       rect(ctx, tx - 10 - hairDrift, oy + 21, 5, 2, '#451a03');
 
-      rect(ctx, tx - 4, oy + 3, 10, 11, '#fed7aa');
+      ellipsePx(ctx, tx + 1, oy + 9, 5, 5, '#fed7aa');
+      rect(ctx, tx - 4, oy + 4, 10, 7, '#fed7aa');
       rect(ctx, tx - 4, oy + 10, 4, 4, '#fdba74');
-      px(ctx, tx + 6, oy + 9, '#fed7aa');
-      // Sleek parted crown & subtle bangs
+      px(ctx, tx + 6, oy + 9, '#ffedd5');
       rect(ctx, tx - 5, oy + 0, 12, 4, '#78350f');
-      rect(ctx, tx - 4, oy + 0, 9, 2, '#92400e');
+      rect(ctx, tx - 4, oy + 0, 9, 2, '#b45309');
       rect(ctx, tx + 2, oy + 2, 4, 2, '#78350f');
-      // Fuller low chignon bun at nape + silver pin + framing side lock
       rect(ctx, tx - 11, oy + 2, 6, 7, '#451a03');
       rect(ctx, tx - 10, oy + 3, 5, 5, '#78350f');
       rect(ctx, tx - 9, oy + 3, 3, 2, '#b45309');
       rect(ctx, tx - 6, oy + 3, 1, 5, '#cbd5e1');
       rect(ctx, tx - 5, oy + 3, 3, 11, '#78350f');
     } else {
-      const capCol = armor === 'golden' ? '#b45309' : '#2b3038';
+      const capCol = armor === 'golden' ? '#b45309' : '#1e2430';
       const capRim = armor === 'golden' ? '#fde047' : '#f8fafc';
-      // White wimple framing face & neck
-      rect(ctx, tx - 6, oy + 2, 13, 15, '#f8fafc');
-      rect(ctx, tx - 5, oy + 14, 11, 3, '#e2e8f0');
-      // Veil crown
+      ellipsePx(ctx, tx + 1, oy + 9, 6, 7, '#f8fafc');
+      rect(ctx, tx - 5, oy + 13, 11, 4, '#cbd5e1');
       rect(ctx, tx - 7, oy + 0, 14, 4, capCol);
       rect(ctx, tx - 5, oy + 3, 11, 1, capRim);
-      // Face inside wimple
-      rect(ctx, tx - 1, oy + 4, 7, 10, '#fed7aa');
-      px(ctx, tx + 6, oy + 9, '#fed7aa');
+      ellipsePx(ctx, tx + 2, oy + 9, 4, 4, '#fed7aa');
+      rect(ctx, tx - 1, oy + 5, 7, 7, '#fed7aa');
+      px(ctx, tx + 6, oy + 9, '#ffedd5');
     }
 
-    // Eye (with Blink support)
     rect(ctx, tx + 1, oy + 5, 4, 1, '#57361a');
     if (poseName === 'idle_blink') {
       rect(ctx, tx + 2, oy + 8, 3, 1, '#57361a');
@@ -938,20 +961,23 @@ window.PixelSprites = (() => {
       px(ctx, tx + 4, oy + 7, '#1d4ed8');
     }
 
-    // Articulated Arm
-    const armClr = armor === 'golden' ? '#fbbf24' : armor === 'iron' ? '#4c5361' : '#f8fafc';
-    const armShade = armor === 'golden' ? '#d97706' : armor === 'iron' ? '#2b3038' : '#cbd5e1';
+    const armClr = armor === 'golden' ? '#fbbf24' : armor === 'iron' ? '#353c4a' : '#f8fafc';
+    const armHi = armor === 'golden' ? '#fef08a' : armor === 'iron' ? '#5e687d' : '#ffffff';
+    const armShade = armor === 'golden' ? '#b45309' : armor === 'iron' ? '#1e2430' : '#cbd5e1';
     if (poseName === 'punch') {
       rect(ctx, tx + 3, oy + 17, 16, 4, armClr);
+      rect(ctx, tx + 3, oy + 17, 15, 1, armHi);
       rect(ctx, tx + 3, oy + 20, 16, 1, armShade);
       rect(ctx, tx + 17, oy + 16, 5, 5, '#fed7aa');
     } else if (poseName === 'throw') {
       rect(ctx, tx + 3, oy + 18, 13, 4, armClr);
+      rect(ctx, tx + 3, oy + 18, 12, 1, armHi);
       rect(ctx, tx + 3, oy + 21, 13, 1, armShade);
       rect(ctx, tx + 14, oy + 18, 4, 4, '#fed7aa');
     } else {
       const armSw = isRun ? [-3, 1, 3, -1][runIdx] : 0;
       rect(ctx, tx - 5 + armSw, oy + 20, 6, 8, armClr);
+      rect(ctx, tx - 4 + armSw, oy + 20, 3, 6, armHi);
       rect(ctx, tx - 5 + armSw, oy + 26, 6, 2, armShade);
       rect(ctx, tx - 4 + armSw, oy + 28, 4, 3, '#fed7aa');
     }
@@ -960,51 +986,63 @@ window.PixelSprites = (() => {
   }
 
   // ==========================================================================
-  // 6. HD RELIC WEAPON & PROJECTILE ICONS (24x24 native px)
+  // 6. 16-BIT RELIC WEAPON & PROJECTILE ICONS (24x24 native px)
   // ==========================================================================
   function buildWeaponIcon(type) {
     const { c, ctx } = makeCanvas(24, 24);
     if (type === 'crucifix') {
-      rect(ctx, 10, 3, 4, 18, '#0ea5e9');
-      rect(ctx, 11, 4, 2, 16, '#67e8f9');
-      rect(ctx, 5, 7, 14, 4, '#0284c7');
-      rect(ctx, 6, 8, 12, 2, '#a5f3fc');
+      rect(ctx, 10, 3, 4, 18, '#0369a1');
+      rect(ctx, 10, 3, 3, 17, '#0ea5e9');
+      rect(ctx, 11, 4, 2, 15, '#67e8f9');
+      rect(ctx, 5, 7, 14, 4, '#0369a1');
+      rect(ctx, 5, 7, 13, 3, '#38bdf8');
+      rect(ctx, 6, 8, 11, 1, '#bae6fd');
       rect(ctx, 11, 8, 2, 2, '#ffffff');
     } else if (type === 'goldcross') {
-      // Sanctified Silver Cross: exact Blue Crucifix silhouette recolored silver
-      rect(ctx, 10, 3, 4, 18, '#94a3b8');
-      rect(ctx, 11, 4, 2, 16, '#e2e8f0');
-      rect(ctx, 5, 7, 14, 4, '#64748b');
-      rect(ctx, 6, 8, 12, 2, '#f1f5f9');
+      rect(ctx, 10, 3, 4, 18, '#475569');
+      rect(ctx, 10, 3, 3, 17, '#94a3b8');
+      rect(ctx, 11, 4, 2, 15, '#e2e8f0');
+      rect(ctx, 5, 7, 14, 4, '#475569');
+      rect(ctx, 5, 7, 13, 3, '#cbd5e1');
+      rect(ctx, 6, 8, 11, 1, '#f8fafc');
       rect(ctx, 11, 8, 2, 2, '#ffffff');
     } else if (type === 'holywater') {
-      rect(ctx, 9, 3, 6, 3, '#d97706');
-      rect(ctx, 9, 6, 6, 3, '#bae6fd');
-      ellipsePx(ctx, 12, 15, 6, 6, '#0284c7');
-      ellipsePx(ctx, 12, 15, 4, 4, '#38bdf8');
-      rect(ctx, 9, 12, 2, 3, '#ffffff');
+      rect(ctx, 9, 3, 6, 3, '#b45309');
+      rect(ctx, 10, 3, 4, 2, '#f59e0b');
+      rect(ctx, 9, 6, 6, 3, '#7dd3fc');
+      rect(ctx, 10, 6, 4, 2, '#e0f2fe');
+      ellipsePx(ctx, 12, 15, 6, 6, '#0369a1');
+      ellipsePx(ctx, 12, 14, 5, 5, '#0284c7');
+      ellipsePx(ctx, 11, 14, 4, 4, '#38bdf8');
+      rect(ctx, 9, 11, 2, 4, '#e0f2fe');
+      px(ctx, 9, 11, '#ffffff');
     } else if (type === 'sword') {
-      // Consecrated Broadsword (silver blade, gold crossguard, crimson grip)
-      linePx(ctx, 5, 19, 19, 5, '#e2e8f0', 3);
-      linePx(ctx, 6, 18, 19, 5, '#ffffff', 1);
-      linePx(ctx, 5, 13, 11, 19, '#fbbf24', 2); // gold crossguard
-      linePx(ctx, 3, 21, 7, 17, '#991b1b', 2); // hilt
-      px(ctx, 3, 21, '#fde047'); // pommel
+      linePx(ctx, 5, 19, 19, 5, '#94a3b8', 3);
+      linePx(ctx, 6, 18, 19, 5, '#e2e8f0', 2);
+      linePx(ctx, 7, 17, 19, 5, '#ffffff', 1);
+      linePx(ctx, 5, 13, 11, 19, '#b45309', 3);
+      linePx(ctx, 5, 13, 11, 19, '#fbbf24', 2);
+      linePx(ctx, 3, 21, 7, 17, '#7f1d1d', 2);
+      px(ctx, 3, 21, '#fde047');
     } else if (type === 'daggers') {
-      linePx(ctx, 5, 18, 19, 4, '#cbd5e1', 2);
-      linePx(ctx, 6, 18, 19, 5, '#ffffff', 1);
-      rect(ctx, 4, 15, 5, 5, '#f472b6');
+      linePx(ctx, 5, 18, 19, 4, '#94a3b8', 2);
+      linePx(ctx, 6, 18, 19, 5, '#f8fafc', 1);
+      rect(ctx, 4, 15, 5, 5, '#be185d');
+      rect(ctx, 5, 16, 3, 3, '#f472b6');
+      px(ctx, 4, 19, '#fde047');
     } else if (type === 'fist') {
-      rect(ctx, 7, 10, 10, 8, '#fed7aa');
-      rect(ctx, 7, 9, 10, 3, '#fde047');
-      rect(ctx, 9, 18, 6, 3, '#b45309');
+      rect(ctx, 7, 10, 10, 8, '#fdba74');
+      rect(ctx, 8, 11, 8, 5, '#fed7aa');
+      rect(ctx, 7, 9, 10, 3, '#f59e0b');
+      rect(ctx, 8, 9, 8, 2, '#fef08a');
+      rect(ctx, 9, 18, 6, 3, '#78350f');
     } else if (type === 'enemy_bone') {
-      rect(ctx, 6, 11, 12, 3, '#d6d3d1');
-      rect(ctx, 7, 11, 10, 1, '#ffffff');
+      rect(ctx, 6, 11, 12, 3, '#a8a29e');
+      rect(ctx, 7, 11, 10, 1, '#fefce8');
       ellipsePx(ctx, 5, 10, 2, 2, '#f5f5f4');
-      ellipsePx(ctx, 5, 14, 2, 2, '#d6d3d1');
+      ellipsePx(ctx, 5, 14, 2, 2, '#a8a29e');
       ellipsePx(ctx, 19, 10, 2, 2, '#f5f5f4');
-      ellipsePx(ctx, 19, 14, 2, 2, '#d6d3d1');
+      ellipsePx(ctx, 19, 14, 2, 2, '#a8a29e');
     }
     return addOutline(c);
   }
@@ -1950,34 +1988,32 @@ window.PixelSprites = (() => {
     // Frames 3-5: Single natural articulated skeletal/root hand reaching up & clenching
     const clench = frameIdx === 4 ? -1 : frameIdx === 5 ? 1 : 0;
     const tilt = frameIdx === 5 ? 1 : 0;
-    // Forearm & wrist emerging cleanly through the floor seam (y = 20..33)
+    // Forearm & wrist emerging cleanly through mossy soil mound (y = 20..33)
     rect(g, 14, 21, 6, 13, boneDark);
     rect(g, 15, 21, 3, 13, boneLight);
+    px(g, 16, 21, '#ffffff');
     px(g, 16, 26, glow);
-    // Broadened palm & thumb on left
-    rect(g, 12 + tilt, 14, 10, 8, boneDark);
-    rect(g, 13 + tilt, 15, 7, 6, boneLight);
-    // Articulated thumb reaching left/up
+    // Broadened palm & thumb on left with knuckle shading
+    ellipsePx(g, 17 + tilt, 18, 5, 4, boneDark);
+    rect(g, 13 + tilt, 15, 7, 5, boneLight);
+    px(g, 14 + tilt, 15, '#ffffff');
     rect(g, 9 + tilt + clench, 15, 4, 3, boneDark);
     rect(g, 8 + tilt + clench, 12, 3, 4, boneLight);
     // Four natural curved fingers (varied lengths + clenched curl)
-    // Index
     rect(g, 12 + tilt, 7 - clench, 2, 8, boneLight);
     px(g, 11 + tilt, 6 - clench, boneLight);
-    // Middle (tallest)
     rect(g, 15 + tilt, 5 - clench, 2, 10, boneLight);
     px(g, 15 + tilt, 4 - clench, '#ffffff');
-    // Ring
     rect(g, 18 + tilt, 7 - clench, 2, 8, boneLight);
     px(g, 19 + tilt, 6 - clench, boneDark);
-    // Little finger
     rect(g, 21 + tilt, 10 - clench, 2, 6, boneDark);
     px(g, 22 + tilt, 9 - clench, boneLight);
-    // Tiny scattered soil flecks right around the wrist seam
-    px(g, 11, 32, soilLight);
-    px(g, 12, 33, soilDark);
-    px(g, 21, 33, soilDark);
-    px(g, 22, 32, soilLight);
+    // Mossy grave earth mound around wrist seam
+    ellipsePx(g, 17, 32, 7, 2, soilDark);
+    px(g, 11, 31, soilLight);
+    px(g, 13, 30, '#059669');
+    px(g, 21, 31, soilLight);
+    px(g, 22, 30, '#10b981');
     return addOutline(c);
   }
 
