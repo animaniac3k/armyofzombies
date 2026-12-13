@@ -524,15 +524,15 @@ window.PixelBackgrounds = (() => {
   }
 
   const TREE_16BIT_PALS = [
-    { barkDark: '#03070d', barkMid: '#0c1829', barkHi: '#203859', leafDeep: '#02070d', leafDark: '#071826', leafMid: '#0f2f40', leafLight: '#194959', leafRim: '#296b78' },
-    { barkDark: '#03070b', barkMid: '#0b1b24', barkHi: '#1c3b47', leafDeep: '#02080b', leafDark: '#071b24', leafMid: '#0e3338', leafLight: '#174d4c', leafRim: '#277068' },
-    { barkDark: '#03070e', barkMid: '#0e192e', barkHi: '#223861', leafDeep: '#02060e', leafDark: '#08162b', leafMid: '#132a4d', leafLight: '#1f4170', leafRim: '#325f99' },
-    { barkDark: '#02060a', barkMid: '#0a1521', barkHi: '#192e40', leafDeep: '#02060a', leafDark: '#06151f', leafMid: '#0c2933', leafLight: '#143f47', leafRim: '#226166' }
+    { barkDark: '#07101c', barkMid: '#0e1d30', barkHi: '#203859', leafDeep: '#061621', leafDark: '#092130', leafMid: '#0f2f40', leafLight: '#194959', leafRim: '#296b78' },
+    { barkDark: '#061218', barkMid: '#0c1f29', barkHi: '#1c3b47', leafDeep: '#06181c', leafDark: '#092429', leafMid: '#0e3338', leafLight: '#174d4c', leafRim: '#277068' },
+    { barkDark: '#081020', barkMid: '#101e36', barkHi: '#223861', leafDeep: '#081429', leafDark: '#0c1d38', leafMid: '#132a4d', leafLight: '#1f4170', leafRim: '#325f99' },
+    { barkDark: '#060f17', barkMid: '#0c1a26', barkHi: '#192e40', leafDeep: '#051319', leafDark: '#081d26', leafMid: '#0c2933', leafLight: '#143f47', leafRim: '#226166' }
   ];
 
   const _treeSpriteCache = new Map();
 
-  /** Draw a bold, crisp faceted low-poly foliage polygon with sharp crease edges and moonlit highlight plane. */
+  /** Draw a crisp faceted low-poly foliage polygon with a slim leaf-tinted shadow rim (zero black border). */
   function drawPolyCanopyCluster(ctx, cx, cy, rx, ry, tier, pal, seed) {
     const pts = [];
     const sides = 6;
@@ -552,17 +552,17 @@ window.PixelBackgrounds = (() => {
       ctx.closePath();
     };
 
-    // 1. Dark polygon silhouette & crisp edge
+    // 1. Slim slightly darker leaf-colored shadow rim
     ctx.fillStyle = tier === 0 ? pal.leafDeep : pal.leafDark;
-    tracePoly(0, 2, 1.05);
+    tracePoly(0, 1.4, 1.012);
     ctx.fill();
 
     // 2. Main flat-shaded midtone facet
     ctx.fillStyle = tier === 0 ? pal.leafDark : tier === 1 ? pal.leafMid : pal.leafLight;
-    tracePoly(-1, -1, 0.96);
+    tracePoly(0, 0, 0.992);
     ctx.fill();
 
-    // 3. Crisp upper moonlit highlight facet plane (Stage III polygonal look)
+    // 3. Crisp upper moonlit highlight facet plane
     ctx.fillStyle = tier === 2 ? pal.leafRim : tier === 1 ? pal.leafLight : pal.leafMid;
     ctx.beginPath();
     ctx.moveTo(cx - 2, cy - 2);
@@ -572,18 +572,12 @@ window.PixelBackgrounds = (() => {
     ctx.lineTo(pts[2][0], pts[2][1]);
     ctx.closePath();
     ctx.fill();
-
-    // 4. Crisp dark polygon outline for unmistakable low-poly silhouette separation
-    ctx.strokeStyle = '#02050a';
-    ctx.lineWidth = 1.5;
-    tracePoly(0, 0, 1.0);
-    ctx.stroke();
   }
 
   function getBaked16BitTree(variant, shade, thick) {
     const v = ((variant % 4) + 4) % 4;
     const s = ((shade % TREE_16BIT_PALS.length) + TREE_16BIT_PALS.length) % TREE_16BIT_PALS.length;
-    const key = `poly2_${v}_${s}_${thick ? 1 : 0}`;
+    const key = `poly3_${v}_${s}_${thick ? 1 : 0}`;
     if (_treeSpriteCache.has(key)) return _treeSpriteCache.get(key);
 
     const pal = TREE_16BIT_PALS[s];
@@ -596,33 +590,33 @@ window.PixelBackgrounds = (() => {
     const trunkH = [108, 128, 104, 92][v];
     const tw = thick ? 22 : 16;
 
-    // 1. Clean polygonal trunk, spreading roots & angular bough forks
+    // 1. Clean polygonal trunk, spreading roots & angular bough forks with slim bark-tinted shadow rim
     const swayTop = v === 2 ? 4 : v === 1 ? -3 : 2;
     const baseHalf = Math.round(tw * (thick ? 0.92 : 0.78));
     const topHalf = Math.max(4, Math.round(tw * 0.34));
     const topY = ay - trunkH;
 
-    // Outer dark bark silhouette polygon
+    // Slim slightly darker bark-colored shadow rim (1-1.5px, matching leaves)
     ctx.fillStyle = pal.barkDark;
     ctx.beginPath();
-    ctx.moveTo(ax - baseHalf - 5, ay);
-    ctx.lineTo(ax - Math.round(tw * 0.48), ay - 18);
-    ctx.lineTo(ax + swayTop - topHalf - 3, topY);
-    ctx.lineTo(ax + swayTop + topHalf + 3, topY);
-    ctx.lineTo(ax + Math.round(tw * 0.48), ay - 18);
-    ctx.lineTo(ax + baseHalf + 5, ay);
+    ctx.moveTo(ax - baseHalf - 1.5, ay);
+    ctx.lineTo(ax - Math.round(tw * 0.40) - 1, ay - 18);
+    ctx.lineTo(ax + swayTop - topHalf - 1, topY);
+    ctx.lineTo(ax + swayTop + topHalf + 1, topY);
+    ctx.lineTo(ax + Math.round(tw * 0.40) + 1, ay - 18);
+    ctx.lineTo(ax + baseHalf + 1.5, ay);
     ctx.closePath();
     ctx.fill();
 
     // Main midtone bark polygon
     ctx.fillStyle = pal.barkMid;
     ctx.beginPath();
-    ctx.moveTo(ax - baseHalf + 2, ay);
-    ctx.lineTo(ax - Math.round(tw * 0.35), ay - 18);
+    ctx.moveTo(ax - baseHalf, ay);
+    ctx.lineTo(ax - Math.round(tw * 0.36), ay - 18);
     ctx.lineTo(ax + swayTop - topHalf, topY);
     ctx.lineTo(ax + swayTop + topHalf, topY);
     ctx.lineTo(ax + Math.round(tw * 0.38), ay - 18);
-    ctx.lineTo(ax + baseHalf - 1, ay);
+    ctx.lineTo(ax + baseHalf, ay);
     ctx.closePath();
     ctx.fill();
 
@@ -632,19 +626,28 @@ window.PixelBackgrounds = (() => {
     ctx.moveTo(ax + swayTop + 1, topY + 4);
     ctx.lineTo(ax + swayTop + topHalf, topY + 2);
     ctx.lineTo(ax + Math.round(tw * 0.36), ay - 18);
-    ctx.lineTo(ax + baseHalf - 2, ay);
+    ctx.lineTo(ax + baseHalf - 1, ay);
     ctx.lineTo(ax + Math.round(tw * 0.14), ay);
     ctx.closePath();
     ctx.fill();
 
-    // Polygonal primary boughs branching into canopy
+    // Polygonal primary boughs branching into canopy (barkMid with slim barkDark underside rim)
     const drawPolyLimb = (x0, y0, x1, y1, w0, w1) => {
       ctx.fillStyle = pal.barkDark;
       ctx.beginPath();
-      ctx.moveTo(x0 - w0 * 0.5, y0);
-      ctx.lineTo(x1 - w1 * 0.5, y1);
-      ctx.lineTo(x1 + w1 * 0.5, y1);
-      ctx.lineTo(x0 + w0 * 0.5, y0 + w0 * 0.35);
+      ctx.moveTo(x0 - w0 * 0.5, y0 + 1);
+      ctx.lineTo(x1 - w1 * 0.5, y1 + 1);
+      ctx.lineTo(x1 + w1 * 0.5, y1 + 1);
+      ctx.lineTo(x0 + w0 * 0.5, y0 + w0 * 0.35 + 1);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = pal.barkMid;
+      ctx.beginPath();
+      ctx.moveTo(x0 - w0 * 0.45, y0);
+      ctx.lineTo(x1 - w1 * 0.45, y1);
+      ctx.lineTo(x1 + w1 * 0.45, y1);
+      ctx.lineTo(x0 + w0 * 0.45, y0 + w0 * 0.3);
       ctx.closePath();
       ctx.fill();
     };
