@@ -1261,17 +1261,25 @@ window.GAME_CUTSCENES = {
         mood: 'omen',
         cameraX: 5150,
         showBoss: true,
-        text: "What fouled these stones, abomination? Back to the earth!"
+        text: "Back to the earth, abomination!"
       },
       {
         speaker: 'MARROW-MAW',
         mood: 'confrontation',
         cameraX: 5150,
         showBoss: true,
-        text: "THE GATE CRACKS OPEN, MORTAL... YOUR BONES WILL FEED MY MIRE!"
+        text: "GRRAAARGKH!"
       }
     ],
-    post: []
+    post: [
+      {
+        speaker: 'FATHER JOHNATHAN',
+        mood: 'victory',
+        cameraX: 6920,
+        showBoss: false,
+        text: "St. Cuthbert's rests quiet again. Now north to Crossmoor."
+      }
+    ]
   },
   2: {
     pre: [
@@ -1289,17 +1297,25 @@ window.GAME_CUTSCENES = {
         mood: 'omen',
         cameraX: 5400,
         showBoss: true,
-        text: "A bloated plague-fiend wearing a parish cassock! Answer for these dead!"
+        text: "Answer for these dead, plague-fiend!"
       },
       {
         speaker: 'THE PUSTULE-ABBOT',
         mood: 'confrontation',
         cameraX: 5400,
         showBoss: true,
-        text: "BEHOLD OUR MASTER'S CAULDRON! CROSSMOOR BOILS FOR THE RISING LEGION!"
+        text: "BWRAAARGKH!"
       }
     ],
-    post: []
+    post: [
+      {
+        speaker: 'FATHER JOHNATHAN',
+        mood: 'victory',
+        cameraX: 7160,
+        showBoss: false,
+        text: "Crossmoor's cauldron is broken. The trail leads into the Blackwood."
+      }
+    ]
   },
   3: {
     pre: [
@@ -1317,17 +1333,25 @@ window.GAME_CUTSCENES = {
         mood: 'omen',
         cameraX: 5650,
         showBoss: true,
-        text: "Hell-forged wraith of the moors! Stand clear of the northern road!"
+        text: "Stand clear of the northern road, wraith!"
       },
       {
         speaker: 'THE ANTLERED WAR-WRAITH',
         mood: 'confrontation',
         cameraX: 5650,
         showBoss: true,
-        text: "NO CROSS SAVES YOU HERE, PREACHER! THESE WOODS BELONG TO THE PIT!"
+        text: "SKREEEAGKH!"
       }
     ],
-    post: []
+    post: [
+      {
+        speaker: 'FATHER JOHNATHAN',
+        mood: 'victory',
+        cameraX: 7500,
+        showBoss: false,
+        text: "The Blackwood clears. Nothing bars the Firth Viaduct now."
+      }
+    ]
   },
   4: {
     pre: [
@@ -1345,17 +1369,25 @@ window.GAME_CUTSCENES = {
         mood: 'omen',
         cameraX: 5900,
         showBoss: true,
-        text: "Out of the deep and onto the bridge?! Nothing keeps me from Edinburgh!"
+        text: "Back to the deep! Nothing keeps me from Edinburgh!"
       },
       {
         speaker: 'KRAKEN-MAW',
         mood: 'confrontation',
         cameraX: 5900,
         showBoss: true,
-        text: "THE ABYSS WIDENS BENEATH ST. GILES... I WILL DRAG YOU INTO THE BLACK!"
+        text: "GLRAAARGKH!"
       }
     ],
-    post: []
+    post: [
+      {
+        speaker: 'FATHER JOHNATHAN',
+        mood: 'victory',
+        cameraX: 7860,
+        showBoss: false,
+        text: "Back into the black sea with you. Edinburgh lies ahead."
+      }
+    ]
   },
   5: {
     pre: [
@@ -1373,17 +1405,25 @@ window.GAME_CUTSCENES = {
         mood: 'omen',
         cameraX: 6170,
         showBoss: true,
-        text: "Winged fiend of the spires! Clear the Royal Mile!"
+        text: "Winged fiend! Clear the Royal Mile!"
       },
       {
         speaker: 'VAELGOR',
         mood: 'confrontation',
         cameraX: 6170,
         showBoss: true,
-        text: "FLY OR FALL, ZEALOT—HELL'S LEGION ALREADY RINGS YOUR CATHEDRAL!"
+        text: "KRRRAAAKH!"
       }
     ],
-    post: []
+    post: [
+      {
+        speaker: 'FATHER JOHNATHAN',
+        mood: 'victory',
+        cameraX: 8200,
+        showBoss: false,
+        text: "The Royal Mile is won. St. Giles's gates stand just ahead."
+      }
+    ]
   },
   6: {
     pre: [
@@ -1401,17 +1441,25 @@ window.GAME_CUTSCENES = {
         mood: 'omen',
         cameraX: 6150,
         showBoss: true,
-        text: "Hell's own warlord at the altar gates! Step aside—I will shut the Pit!"
+        text: "Step aside, hell-spawn—I will shut the Pit!"
       },
       {
         speaker: 'LORD-GENERAL ABADDON',
         mood: 'confrontation',
         cameraX: 6150,
         showBoss: true,
-        text: "YOUR FAITH PASSED EVERY TRIAL—NOW STEP DOWN TO THE ARCHBISHOP'S GATE!"
+        text: "RAAAARGKH!"
       }
     ],
-    post: []
+    post: [
+      {
+        speaker: 'FATHER JOHNATHAN',
+        mood: 'victory',
+        cameraX: 8020,
+        showBoss: false,
+        text: "The gate falls—and a stair opens beneath the high altar..."
+      }
+    ]
   },
   7: {
     pre: [
@@ -1420,7 +1468,7 @@ window.GAME_CUTSCENES = {
         mood: 'omen',
         cameraX: 0,
         showBoss: false,
-        text: "A stair yawns beneath the high altar... Why did that demon name the Archbishop?!"
+        text: "A stair yawns beneath the high altar... Who commands the dead from below?"
       }
     ],
     boss: [

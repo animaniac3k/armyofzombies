@@ -24,15 +24,6 @@
     return c;
   }
 
-  function getSmiteWispGlow() {
-    return getCachedGlowSprite('smiteWisp', 40, [
-      [0, 'rgba(254, 249, 195, 0.52)'],
-      [0.4, 'rgba(253, 224, 71, 0.28)'],
-      [0.75, 'rgba(245, 158, 11, 0.10)'],
-      [1, 'rgba(245, 158, 11, 0)']
-    ]);
-  }
-
   /** Return the open chasm rect { x, w } beneath x, accounting for intact/broken bridges, or false if solid. */
   function isOverOpenChasm(lvl, x, pad = 0) {
     if (!lvl || !lvl.pits) return false;
@@ -56,15 +47,15 @@
   // --------------------------------------------------------------------------
   const DONATION_CONFIG = {
     tiers: [
-      { id: 'small', icon: '🕯️', name: 'TALLOW TAPER', price: '$2', desc: 'A humble flame in the dark.', url: 'https://ko-fi.com/animaniac3k' },
-      { id: 'medium', icon: '🕯️🕯️', name: 'KIRK VIGIL', price: '$5', desc: 'Wards off the Northumbrian chill.', badge: 'POPULAR', url: 'https://ko-fi.com/animaniac3k' }
+      { id: 'candle', icon: '🕯️', name: 'LIGHT A CANDLE', price: '$3', desc: 'Leave a warm flame on the parish altar.', url: 'https://ko-fi.com/animaniac3k' }
     ],
     custom: {
       id: 'custom',
       icon: '✨',
       name: 'PAY WHAT YOU WANT',
       price: 'ANY AMOUNT',
-      desc: 'Give whatever your purse can spare.',
+      badge: 'CHOOSE YOUR GIFT',
+      desc: 'Name your own blessing to support new chapters.',
       url: 'https://ko-fi.com/animaniac3k'
     }
   };
@@ -122,7 +113,7 @@
         weapon: 'fist',
         cutscenes: true,
         quality: 'auto',
-        musicStyle: 'flute'
+        musicStyle: 'hybrid'
       };
       this.renderScale = this.resolveRenderScale(this.options.quality);
       this.canvas.width = W * this.renderScale;
@@ -249,7 +240,7 @@
           (this.screenMode === 'title' || this.screenMode === 'options' || this.screenMode === 'credits') &&
           window.GameAudio
         ) {
-          window.GameAudio.startMusic('title');
+          window.GameAudio.startMusic('title', 'title');
         }
       };
       window.addEventListener('pointerdown', wakeTitleMusic);
@@ -930,6 +921,7 @@
       this.stageIntro = null;
       this.bossIntroSeen = Boolean(jumpToBoss);
       this.furthestCheckpointX = jumpToBoss ? (lvl.bossCheckpointX || lvl.checkpointX || 90) : 90;
+      this.furthestStageX = 0;
       this.projectiles = [];
       this.particles = [];
       this.floatingTexts = [];
@@ -952,13 +944,13 @@
         this.bossActive = true;
         this.bannerTitle = `Boss Encounter: ${lvl.boss.name}`;
         if (window.GameAudio) {
-          window.GameAudio.startMusic('boss');
+          window.GameAudio.startMusic('boss', 'combat_boss');
           SFX.bellToll();
         }
       } else {
         this.bannerTitle = `Stage ${lvl.roman}: ${lvl.title}`;
         if (window.GameAudio) {
-          window.GameAudio.startMusic(this.inTraining ? 'stage3' : `stage${lvl.id}`);
+          window.GameAudio.startMusic(this.inTraining ? 'stage3' : `stage${lvl.id}`, 'omen');
           SFX.bellToll();
         }
       }
@@ -979,7 +971,7 @@
           this.ui.syncTitleMenu(this.titleMenuIndex);
         }
         if (window.GameAudio) {
-          window.GameAudio.startMusic('title');
+          window.GameAudio.startMusic('title', 'title');
         }
         this.ensureLoop();
       }
@@ -1112,7 +1104,8 @@
       };
       if (window.GameAudio) {
         const track = type === 'prologue' ? 'prologue_heroic' : type === 'boss' ? 'boss' : `stage${lvl.id}`;
-        window.GameAudio.startMusic(track);
+        const scene = type === 'post' ? 'elegy' : type === 'boss' ? 'standoff' : 'omen';
+        window.GameAudio.startMusic(track, scene);
         SFX.bellToll();
       }
       this.ensureLoop();
@@ -1183,7 +1176,7 @@
         } else if (cs.type === 'prologue' && cs.beatIndex >= 6) {
           if (cs.beatIndex >= 7 && !cs.darkMusicStarted && window.GameAudio) {
             cs.darkMusicStarted = true;
-            window.GameAudio.startMusic('prologue_dark');
+            window.GameAudio.startMusic('prologue_dark', 'treachery');
             SFX.bellToll();
           }
         } else if (!(cs.type === 'prologue' && cs.beatIndex === 4)) {
@@ -1798,6 +1791,7 @@
       this.latestPad = this.pollGamepad();
       if (!this.paused) {
         this.update(dt);
+        this.syncDynamicMusicScene();
       }
       this.render();
       if (this.ui && this.ui.syncTouchUI) {
@@ -2458,6 +2452,56 @@
       return res;
     }
 
+    resolveDynamicMusicScene() {
+      if (this.screenMode === 'title' || this.screenMode === 'options' || this.screenMode === 'credits' || this.screenMode === 'donate') {
+        return 'title';
+      }
+      if (this.screenMode === 'victory') {
+        return 'elegy';
+      }
+      if (this.screenMode === 'map' && this.worldMap) {
+        return this.worldMap.mode === 'end' ? 'elegy' : 'oath';
+      }
+      if (this.screenMode === 'cutscene' && this.cutscene) {
+        const cs = this.cutscene;
+        if (cs.type === 'prologue') {
+          if (cs.darkMusicStarted || cs.beatIndex >= 7) return 'treachery';
+          if (cs.beatIndex === 4) return 'tacet';
+          if (cs.beatIndex === 3) return 'oath';
+          return 'omen';
+        }
+        if (cs.type === 'post') return 'elegy';
+        if (cs.type === 'boss') return 'standoff';
+        return 'omen';
+      }
+      if (this.postCutsceneTimer > 0 || this.stageCleared) return 'elegy';
+      if (this.stageIntro) return 'omen';
+      if (this.bossCutsceneDelay > 0 || this.bossDialogue) return 'standoff';
+      if (this.bossActive && this.boss) {
+        return this.boss.phase >= 2 ? 'combat_boss_enraged' : 'combat_boss';
+      }
+      if (this.subBossActive && this.subBoss) return 'combat_subboss';
+      if (this.inTraining) {
+        if (this.trainingStepIdx <= 1) return 'omen';
+        if (this.trainingStepIdx <= 4) return 'explore_early';
+        return 'explore_mid';
+      }
+      const lvl = this.getActiveLevel();
+      if (!lvl || !this.player || !lvl.bossArenaX) return 'explore_early';
+      this.furthestStageX = Math.max(this.furthestStageX || 0, this.player.x);
+      const progress = Math.max(0, Math.min(1, this.furthestStageX / lvl.bossArenaX));
+      if (progress < 0.08) return 'omen';
+      if (progress < 0.28) return 'explore_early';
+      if (this.subBossDefeated && progress < 0.62) return 'aftermath';
+      if (progress < 0.62) return 'explore_mid';
+      return 'explore_late';
+    }
+
+    syncDynamicMusicScene() {
+      if (!window.GameAudio || !window.GameAudio.setMusicScene) return;
+      window.GameAudio.setMusicScene(this.resolveDynamicMusicScene());
+    }
+
     update(dt) {
       if (
         this.screenMode === 'title' ||
@@ -2529,7 +2573,7 @@
               cs.emeraldShift = Math.min(1, cs.emeraldShift + dt * 0.65);
               if (!cs.darkMusicStarted && window.GameAudio) {
                 cs.darkMusicStarted = true;
-                window.GameAudio.startMusic('prologue_dark');
+                window.GameAudio.startMusic('prologue_dark', 'treachery');
                 SFX.bellToll();
               }
             }
@@ -2573,6 +2617,9 @@
               this.start(clearedIdx + 1, false, false, true);
             } else {
               this.stageCleared = true;
+              if (window.GameAudio) {
+                window.GameAudio.startMusic('title', 'elegy');
+              }
               if (this.ui && this.ui.onVictory) this.ui.onVictory(this.score);
               this.showScreen('victory');
             }
@@ -2656,7 +2703,7 @@
               this.boss = this.createBossState(lvl);
             }
             if (window.GameAudio) {
-              window.GameAudio.startMusic(this.inTraining ? 'stage3' : `stage${lvl.id}`);
+              window.GameAudio.startMusic(this.inTraining ? 'stage3' : `stage${lvl.id}`, this.resolveDynamicMusicScene());
             }
           }
         }
@@ -3027,7 +3074,7 @@
         this.enemies = this.enemies.filter((en) => en.isBossMinion);
         this.projectiles = this.projectiles.filter((pr) => pr.friendly);
         if (window.GameAudio) {
-          window.GameAudio.startMusic('boss');
+          window.GameAudio.startMusic('boss', (this.options.cutscenes && !this.bossIntroSeen) ? 'standoff' : 'combat_boss');
           SFX.bellToll();
         }
         if (this.options.cutscenes && !this.bossIntroSeen) {
@@ -6774,48 +6821,29 @@
           const ph = pk.windPhase || pk.x * 0.1;
           const t = this.elapsed;
           const flicker = 0.65 + 0.35 * Math.sin(t * 17 + ph) * Math.cos(t * 8.5 - ph);
-          const stepFrame = Math.floor(t * 9 + ph) % 4;
-          const expand = (stepFrame === 0 || stepFrame === 2) ? 1 : 0;
-
-          // Soft atmospheric gradient wisp behind the blocky pixel soul (pre-baked sprite)
-          const haloR = 12 + flicker * 5;
-          ctx.globalAlpha = flicker;
-          ctx.drawImage(getSmiteWispGlow(), -haloR, -haloR, haloR * 2, haloR * 2);
-
-          // Stepped blocky pixel cross-wisp core & trailing wind sparks
-          ctx.imageSmoothingEnabled = false;
-          ctx.globalAlpha = 0.75 * flicker;
-          ctx.fillStyle = '#f59e0b';
-          ctx.fillRect(-1, -7 - expand, 2, 2);
-          ctx.fillRect(-1, 5 + expand, 2, 2);
-          ctx.fillRect(-7 - expand, -1, 2, 2);
-          ctx.fillRect(5 + expand, -1, 2, 2);
-
-          ctx.globalAlpha = 1;
-          ctx.fillStyle = '#f59e0b';
-          ctx.fillRect(-3, -5, 6, 10);
-          ctx.fillRect(-5, -3, 10, 6);
-          ctx.fillStyle = '#fde047';
-          ctx.fillRect(-3, -3, 6, 6);
-          ctx.fillStyle = '#fef08a';
-          ctx.fillRect(-2, -4, 4, 8);
-          ctx.fillRect(-4, -2, 8, 4);
-
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(-2, -2, 4, 4);
-          if (stepFrame % 2 === 0) {
-            ctx.fillRect(-1, -3, 2, 6);
-          }
-
-          const sx1 = Math.round(Math.sin(t * 8 + ph) * 3) - 1;
-          const sx2 = Math.round(Math.cos(t * 10 - ph) * 4) - 1;
-          const sy2 = 7 + Math.round(Math.sin(t * 6 + ph) * 2);
-          ctx.globalAlpha = 0.85 * flicker;
-          ctx.fillStyle = '#fef08a';
-          ctx.fillRect(sx1, 5, 2, 2);
-          ctx.globalAlpha = 0.75 * flicker;
-          ctx.fillStyle = '#f59e0b';
-          ctx.fillRect(sx2, sy2, 2, 2);
+          const haloR = 13 + flicker * 6;
+          ctx.imageSmoothingEnabled = true;
+          const g = ctx.createRadialGradient(0, 0, 1, 0, 0, haloR);
+          g.addColorStop(0, `rgba(254, 249, 195, ${(0.88 * flicker).toFixed(3)})`);
+          g.addColorStop(0.35, `rgba(253, 224, 71, ${(0.48 * flicker).toFixed(3)})`);
+          g.addColorStop(0.72, `rgba(245, 158, 11, ${(0.18 * flicker).toFixed(3)})`);
+          g.addColorStop(1, 'rgba(245, 158, 11, 0)');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(0, 0, haloR, 0, Math.PI * 2);
+          ctx.fill();
+          // Smooth bright flickering wisp core & trailing wind sparks
+          ctx.fillStyle = `rgba(255, 255, 255, ${(0.88 * flicker).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(0, 0, 2.2 + flicker * 1.4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = `rgba(254, 240, 138, ${(0.76 * flicker).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(Math.sin(t * 9 + ph) * 3, 5.5, 1.15, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(Math.cos(t * 11 - ph) * 4, 8.5 + Math.sin(t * 7) * 2, 0.9, 0, Math.PI * 2);
+          ctx.fill();
         } else {
           ctx.fillStyle = pk.kind === 'daggers' ? 'rgba(244, 114, 182, 0.32)' : pk.kind === 'goldcross' ? 'rgba(226, 232, 240, 0.32)' : 'rgba(251, 191, 36, 0.28)';
           ctx.beginPath(); ctx.arc(0, 0, 13, 0, Math.PI * 2); ctx.fill();
@@ -7524,11 +7552,13 @@
         btn.className = `donate-tier-btn${tier.badge ? ' popular' : ''}`;
         btn.innerHTML = `
           ${tier.badge ? `<span class="donate-badge">${tier.badge}</span>` : ''}
-          <div class="donate-tier-head">
-            <span>${tier.icon} ${tier.name}</span>
-            <span class="donate-tier-price">${tier.price}</span>
+          <div class="donate-tier-info">
+            <div class="donate-tier-head">
+              <span><span class="candle-flicker candle-glow">${tier.icon}</span> ${tier.name}</span>
+            </div>
+            <span class="donate-tier-desc">${tier.desc}</span>
           </div>
-          <span class="donate-tier-desc">${tier.desc}</span>
+          <span class="donate-tier-price">${tier.price}</span>
         `;
         btn.addEventListener('click', () => openDonationLink(tier));
         donateTiersGrid.appendChild(btn);
@@ -7537,11 +7567,13 @@
     if (btnDonateCustom) {
       const c = DONATION_CONFIG.custom;
       btnDonateCustom.innerHTML = `
-        <div>
-          <div class="donate-tier-head"><span>${c.icon} ${c.name}</span></div>
+        <span class="donate-shine" aria-hidden="true"></span>
+        ${c.badge ? `<span class="donate-badge">${c.badge}</span>` : ''}
+        <div class="donate-tier-info">
+          <div class="donate-tier-head"><span><span class="sparkle-twinkle">${c.icon}</span> ${c.name}</span></div>
           <span class="donate-tier-desc">${c.desc}</span>
         </div>
-        <span class="donate-tier-price">${c.price} →</span>
+        <span class="donate-tier-price">${c.price} <span class="donate-arrow">→</span></span>
       `;
       btnDonateCustom.addEventListener('click', () => openDonationLink(c));
     }
@@ -7614,10 +7646,15 @@
       });
     }
     if (optMusicStyle) {
+      const styleLabels = {
+        hybrid: 'Cinematic Mix',
+        flute: 'Medieval Flute',
+        '8bit': '8-Bit Organ'
+      };
       const syncMusicStyleBtn = (style) => {
-        const isFlute = style !== '8bit';
-        optMusicStyle.textContent = isFlute ? 'Medieval Flute' : '8-Bit Organ';
-        optMusicStyle.classList.toggle('active', isFlute);
+        const key = styleLabels[style] ? style : 'hybrid';
+        optMusicStyle.textContent = styleLabels[key];
+        optMusicStyle.classList.toggle('active', key !== '8bit');
       };
       if (window.GameAudio && window.GameAudio.getMusicStyle) {
         syncMusicStyleBtn(window.GameAudio.getMusicStyle());

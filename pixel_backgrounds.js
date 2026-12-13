@@ -1144,8 +1144,19 @@ window.PixelBackgrounds = (() => {
       ctx.fillRect(lx + 1, base - 62, 12, 2);
     });
 
-    // Dithered mist hugging kirk base
-    fillDitherBand16(ctx, 0, base - 48, kw, 48, ['rgba(20, 44, 66, 0)', 'rgba(24, 56, 78, 0.45)', 'rgba(28, 66, 88, 0.65)'], 2);
+    // Soft horizontally-feathered gradient mist hugging kirk base (no edge seams)
+    for (let x = 0; x < kw; x += 2) {
+      const edge = Math.sin((x / kw) * Math.PI);
+      const aTop = 0;
+      const aMid = 0.24 * edge;
+      const aBot = 0.46 * edge;
+      const g = ctx.createLinearGradient(0, base - 52, 0, base);
+      g.addColorStop(0, `rgba(20, 44, 66, ${aTop})`);
+      g.addColorStop(0.55, `rgba(24, 56, 78, ${aMid.toFixed(3)})`);
+      g.addColorStop(1, `rgba(28, 66, 88, ${aBot.toFixed(3)})`);
+      ctx.fillStyle = g;
+      ctx.fillRect(x, base - 52, 2, 52);
+    }
 
     return c;
   }
@@ -2142,7 +2153,19 @@ window.PixelBackgrounds = (() => {
 
     drawMossTufts(mc, mx + 12, base - 134, mWidth - 24, 88);
 
-    fillDitherBand16(mc, -PAD_X, base - 42, mw, 42, ['rgba(8, 36, 40, 0)', 'rgba(10, 42, 46, 0.48)'], 2);
+    // Soft horizontally-feathered gradient mist hugging mausoleum base (no edge seams)
+    for (let lx = -PAD_X; lx < 920 + PAD_X; lx += 4) {
+      const edgeL = Math.max(0, Math.min(1, (lx + PAD_X) / (PAD_X + 24)));
+      const edgeR = Math.max(0, Math.min(1, (920 + PAD_X - lx) / (PAD_X + 24)));
+      const edge = Math.min(edgeL, edgeR);
+      if (edge <= 0.01) continue;
+      const g = mc.createLinearGradient(0, base - 46, 0, base);
+      g.addColorStop(0, 'rgba(10, 42, 46, 0)');
+      g.addColorStop(0.55, `rgba(10, 42, 46, ${(0.18 * edge).toFixed(3)})`);
+      g.addColorStop(1, `rgba(10, 42, 46, ${(0.38 * edge).toFixed(3)})`);
+      mc.fillStyle = g;
+      mc.fillRect(lx, base - 46, 4, 46);
+    }
     mc.restore();
     return c;
   }
@@ -2391,14 +2414,20 @@ window.PixelBackgrounds = (() => {
 
     ctx.drawImage(bossCanvas, sx - padX, 0);
 
-    // Pulsing emerald crypt mist spilling out of the arched mausoleum gate
+    // Pulsing emerald crypt mist spilling out of the arched mausoleum gate (smooth radial gradient)
     const gateCx = sx + 210;
-    const gatePulse = 0.18 + 0.10 * Math.sin(t * 2.4);
+    const gateCy = GROUND_Y - 28;
+    const gatePulse = 0.22 + 0.12 * Math.sin(t * 2.4);
     ctx.save();
-    ctx.globalAlpha = gatePulse;
-    ctx.fillStyle = '#2dd4bf';
+    ctx.translate(gateCx, gateCy);
+    ctx.scale(1, 0.48);
+    const gateMist = ctx.createRadialGradient(0, 0, 2, 0, 0, 38);
+    gateMist.addColorStop(0, `rgba(45, 212, 191, ${gatePulse.toFixed(3)})`);
+    gateMist.addColorStop(0.55, `rgba(20, 184, 166, ${(gatePulse * 0.45).toFixed(3)})`);
+    gateMist.addColorStop(1, 'rgba(20, 184, 166, 0)');
+    ctx.fillStyle = gateMist;
     ctx.beginPath();
-    ctx.ellipse(gateCx, GROUND_Y - 30, 32, 14, 0, 0, Math.PI * 2);
+    ctx.arc(0, 0, 38, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
 
@@ -2498,19 +2527,26 @@ window.PixelBackgrounds = (() => {
       }
     }
 
-    // Horizon atmosphere shift: Part A cool slate fog -> Part B/C cold teal-emerald nocturnal glaze
+    // Horizon atmosphere shift: smooth vertical gradient fog (lighter away from the floor)
     if (zoneBlend < 0.99) {
-      ctx.globalAlpha = (1 - zoneBlend) * 0.24;
-      ctx.fillStyle = '#1e4254';
-      ctx.fillRect(0, GROUND_Y - 120, w, 120);
+      ctx.globalAlpha = 1 - zoneBlend;
+      ctx.fillStyle = getHorizonMistGrad(ctx, '1a_horizon', GROUND_Y - 135, GROUND_Y, [
+        [0, 'rgba(30, 66, 84, 0)'],
+        [0.55, 'rgba(30, 66, 84, 0.12)'],
+        [1, 'rgba(30, 66, 84, 0.28)']
+      ]);
+      ctx.fillRect(0, GROUND_Y - 135, w, 135);
     }
     if (zoneBlend > 0.01) {
       ctx.globalAlpha = zoneBlend;
       ctx.fillStyle = ACT2_SKY_GLAZE[1];
       ctx.fillRect(0, 0, w, GROUND_Y);
-      ctx.globalAlpha = zoneBlend * 0.28;
-      ctx.fillStyle = '#0f4c49';
-      ctx.fillRect(0, GROUND_Y - 110, w, 110);
+      ctx.fillStyle = getHorizonMistGrad(ctx, '1b_horizon', GROUND_Y - 125, GROUND_Y, [
+        [0, 'rgba(15, 76, 73, 0)'],
+        [0.55, 'rgba(15, 76, 73, 0.14)'],
+        [1, 'rgba(15, 76, 73, 0.32)']
+      ]);
+      ctx.fillRect(0, GROUND_Y - 125, w, 125);
     }
     ctx.globalAlpha = 1;
 
@@ -2755,43 +2791,226 @@ window.PixelBackgrounds = (() => {
     }
   }
 
-  const MIST_GRAD_CACHE = new WeakMap();
+  const HORIZON_MIST_CACHE = new WeakMap();
+  function getHorizonMistGrad(ctx, key, y0, y1, stops) {
+    let map = HORIZON_MIST_CACHE.get(ctx);
+    if (!map) {
+      map = new Map();
+      HORIZON_MIST_CACHE.set(ctx, map);
+    }
+    let g = map.get(key);
+    if (!g) {
+      g = ctx.createLinearGradient(0, y0, 0, y1);
+      for (const [off, col] of stops) g.addColorStop(off, col);
+      map.set(key, g);
+    }
+    return g;
+  }
+
+  const SEAMLESS_FOG_CACHE = new Map();
+  const STAGE_FOG_CONFIGS = {
+    '1a': {
+      floorTop: 58,
+      floorStops: [
+        [0, 'rgba(56, 189, 248, 0)'],
+        [0.48, 'rgba(56, 189, 248, 0.055)'],
+        [0.86, 'rgba(34, 211, 238, 0.16)'],
+        [1, 'rgba(34, 211, 238, 0)']
+      ],
+      back: { rgb: [96, 194, 232], h: 78, minH: 22, maxH: 58, alpha: 0.15, p: 0.40, v: -14, var: 0 },
+      front: { rgb: [186, 230, 253], h: 62, minH: 14, maxH: 42, alpha: 0.11, p: 0.62, v: -26, var: 1 }
+    },
+    '1b': {
+      floorTop: 62,
+      floorStops: [
+        [0, 'rgba(20, 184, 166, 0)'],
+        [0.48, 'rgba(20, 184, 166, 0.08)'],
+        [0.86, 'rgba(15, 118, 110, 0.20)'],
+        [1, 'rgba(15, 118, 110, 0)']
+      ],
+      back: { rgb: [20, 184, 166], h: 82, minH: 26, maxH: 64, alpha: 0.17, p: 0.40, v: -14, var: 2 },
+      front: { rgb: [110, 231, 183], h: 64, minH: 16, maxH: 44, alpha: 0.12, p: 0.62, v: -26, var: 3 }
+    },
+    2: {
+      floorTop: 54,
+      floorStops: [
+        [0, 'rgba(120, 72, 48, 0)'],
+        [0.50, 'rgba(104, 62, 42, 0.06)'],
+        [0.86, 'rgba(92, 54, 38, 0.14)'],
+        [1, 'rgba(92, 54, 38, 0)']
+      ],
+      back: { rgb: [130, 86, 64], h: 74, minH: 20, maxH: 54, alpha: 0.15, p: 0.42, v: -18, var: 4 },
+      front: { rgb: [214, 158, 108], h: 54, minH: 12, maxH: 36, alpha: 0.09, p: 0.64, v: -30, var: 5 }
+    },
+    3: {
+      floorTop: 64,
+      floorStops: [
+        [0, 'rgba(16, 120, 92, 0)'],
+        [0.48, 'rgba(16, 120, 92, 0.07)'],
+        [0.86, 'rgba(16, 110, 84, 0.17)'],
+        [1, 'rgba(16, 110, 84, 0)']
+      ],
+      back: { rgb: [22, 132, 100], h: 84, minH: 26, maxH: 66, alpha: 0.17, p: 0.40, v: -12, var: 6 },
+      front: { rgb: [110, 231, 183], h: 64, minH: 16, maxH: 44, alpha: 0.11, p: 0.60, v: -22, var: 7 }
+    },
+    4: {
+      floorTop: 46,
+      floorStops: [
+        [0, 'rgba(56, 139, 194, 0)'],
+        [0.52, 'rgba(56, 139, 194, 0.045)'],
+        [0.86, 'rgba(56, 139, 194, 0.10)'],
+        [1, 'rgba(56, 139, 194, 0)']
+      ],
+      back: { rgb: [125, 185, 224], h: 66, minH: 18, maxH: 48, alpha: 0.11, p: 0.45, v: -28, var: 8 },
+      front: { rgb: [186, 230, 253], h: 48, minH: 10, maxH: 30, alpha: 0.07, p: 0.68, v: -44, var: 9 }
+    },
+    5: {
+      floorTop: 52,
+      floorStops: [
+        [0, 'rgba(136, 32, 46, 0)'],
+        [0.50, 'rgba(128, 30, 42, 0.055)'],
+        [0.86, 'rgba(120, 28, 40, 0.13)'],
+        [1, 'rgba(120, 28, 40, 0)']
+      ],
+      back: { rgb: [118, 48, 60], h: 72, minH: 20, maxH: 52, alpha: 0.14, p: 0.42, v: -16, var: 10 },
+      front: { rgb: [176, 134, 138], h: 54, minH: 12, maxH: 34, alpha: 0.085, p: 0.62, v: -26, var: 11 }
+    },
+    6: {
+      floorTop: 54,
+      floorStops: [
+        [0, 'rgba(59, 110, 184, 0)'],
+        [0.50, 'rgba(59, 110, 184, 0.055)'],
+        [0.86, 'rgba(59, 110, 184, 0.13)'],
+        [1, 'rgba(59, 110, 184, 0)']
+      ],
+      back: { rgb: [96, 145, 212], h: 74, minH: 20, maxH: 54, alpha: 0.13, p: 0.38, v: -10, var: 12 },
+      front: { rgb: [191, 219, 254], h: 56, minH: 12, maxH: 36, alpha: 0.085, p: 0.58, v: -18, var: 13 }
+    },
+    7: {
+      floorTop: 60,
+      floorStops: [
+        [0, 'rgba(6, 95, 70, 0)'],
+        [0.48, 'rgba(6, 120, 86, 0.07)'],
+        [0.86, 'rgba(6, 95, 70, 0.16)'],
+        [1, 'rgba(6, 95, 70, 0)']
+      ],
+      back: { rgb: [16, 138, 92], h: 80, minH: 24, maxH: 60, alpha: 0.16, p: 0.40, v: -11, var: 14 },
+      front: { rgb: [52, 211, 153], h: 60, minH: 14, maxH: 40, alpha: 0.095, p: 0.60, v: -20, var: 15 }
+    }
+  };
+
+  /**
+   * Build a mathematically periodic (zero-seam) vertical-gradient fog ribbon of width LAYER_W.
+   * Fog is densest hugging the floor and fades smoothly upward away from the floor.
+   */
+  function buildSeamlessFogRibbon(spec) {
+    const { rgb, h: height, minH, maxH, alpha, var: variant } = spec;
+    const { c, ctx } = makeCanvas(LAYER_W, height);
+    const img = ctx.createImageData(LAYER_W, height);
+    const data = img.data;
+    const [r, g, b] = rgb;
+    const floorY = height - 10;
+    const p1 = variant * 2.17 + 0.4;
+    const p2 = variant * 3.41 + 1.1;
+    const p3 = variant * 1.63 + 2.3;
+    const p4 = variant * 2.85 + 0.8;
+
+    for (let x = 0; x < LAYER_W; x++) {
+      const th = (x / LAYER_W) * Math.PI * 2;
+      const wave = Math.max(
+        0,
+        Math.min(
+          1,
+          0.5 +
+            0.24 * Math.sin(th * 2 + p1) +
+            0.16 * Math.cos(th * 3 + p2) +
+            0.10 * Math.sin(th * 5 + p3)
+        )
+      );
+      const densityMod = 0.72 + 0.28 * Math.sin(th * 2 + p4) * Math.cos(th + p2);
+      const colH = minH + (maxH - minH) * wave;
+
+      for (let y = 0; y < height; y++) {
+        let falloff = 0;
+        if (y <= floorY) {
+          const dist = floorY - y;
+          if (dist < colH) {
+            const u = 1 - dist / colH; // 0 at top crest, 1 at floor
+            falloff = u * u * (0.45 + 0.55 * u);
+          }
+        } else {
+          const below = (y - floorY) / 10;
+          if (below < 1) {
+            const bt = 1 - below;
+            falloff = bt * bt * (3 - 2 * bt);
+          }
+        }
+        if (falloff <= 0) continue;
+        const idx = (y * LAYER_W + x) * 4;
+        data[idx] = r;
+        data[idx + 1] = g;
+        data[idx + 2] = b;
+        data[idx + 3] = Math.round(255 * alpha * densityMod * falloff);
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    return c;
+  }
+
+  function getStageFogAssets(fogKey) {
+    if (!SEAMLESS_FOG_CACHE.has(fogKey)) {
+      const cfg = STAGE_FOG_CONFIGS[fogKey] || STAGE_FOG_CONFIGS['1a'];
+      SEAMLESS_FOG_CACHE.set(fogKey, {
+        cfg,
+        back: buildSeamlessFogRibbon(cfg.back),
+        front: buildSeamlessFogRibbon(cfg.front)
+      });
+    }
+    return SEAMLESS_FOG_CACHE.get(fogKey);
+  }
+
+  const FOG_PAT_CACHE = new WeakMap();
+  function blitSeamlessFogRibbon(ctx, ribbon, w, scrollX, yDest) {
+    let map = FOG_PAT_CACHE.get(ctx);
+    if (!map) {
+      map = new Map();
+      FOG_PAT_CACHE.set(ctx, map);
+    }
+    let pat = map.get(ribbon);
+    if (!pat) {
+      pat = ctx.createPattern(ribbon, 'repeat-x');
+      map.set(ribbon, pat);
+    }
+    const offset = mod(scrollX, ribbon.width);
+    ctx.save();
+    ctx.translate(-offset, yDest);
+    ctx.fillStyle = pat;
+    ctx.fillRect(offset, 0, w, ribbon.height);
+    ctx.restore();
+  }
+
+  /** Draw smooth vertical-gradient floor fog with invisible seams between periodic fog ribbons. */
+  function drawStageGroundFog(ctx, w, camX, t, fogKey, alphaScale = 1) {
+    if (alphaScale <= 0.01) return;
+    const { cfg, back, front } = getStageFogAssets(fogKey);
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    ctx.globalAlpha = alphaScale;
+    ctx.fillStyle = getHorizonMistGrad(ctx, `floor_${fogKey}`, GROUND_Y - cfg.floorTop, GROUND_Y + 8, cfg.floorStops);
+    ctx.fillRect(0, GROUND_Y - cfg.floorTop, w, cfg.floorTop + 8);
+    blitSeamlessFogRibbon(ctx, back, w, camX * cfg.back.p + t * cfg.back.v, GROUND_Y - (cfg.back.h - 10));
+    blitSeamlessFogRibbon(ctx, front, w, camX * cfg.front.p + t * cfg.front.v, GROUND_Y - (cfg.front.h - 10));
+    ctx.restore();
+  }
 
   function drawStage1Foreground(ctx, w, h, camX, level, t) {
     ctx.save();
-    const zb = getZoneBlend(camX, w, level);
-    // 16-bit curling layered ground mist ribbons drifting across the flagstones
-    const drift = camX * 0.59 - t * 24;
-    let mistGrad = MIST_GRAD_CACHE.get(ctx);
-    if (!mistGrad) {
-      mistGrad = ctx.createLinearGradient(0, GROUND_Y - 38, 0, GROUND_Y + 6);
-      mistGrad.addColorStop(0, 'rgba(56, 189, 248, 0)');
-      mistGrad.addColorStop(0.65, 'rgba(56, 189, 248, 0.12)');
-      mistGrad.addColorStop(1, 'rgba(34, 211, 238, 0.20)');
-      MIST_GRAD_CACHE.set(ctx, mistGrad);
+    const zb = level && level.isTraining ? 0 : getZoneBlend(camX, w, level);
+    if (zb < 0.99) {
+      drawStageGroundFog(ctx, w, camX, t, '1a', 1 - zb);
     }
-    ctx.globalAlpha = 1 - zb * 0.42;
-    ctx.fillStyle = mistGrad;
-    ctx.fillRect(0, GROUND_Y - 38, w, 44);
-
-    if (zb > 0.05) {
-      ctx.globalAlpha = zb * 0.28;
-      ctx.fillStyle = '#14b8a6';
-      ctx.fillRect(0, GROUND_Y - 26, w, 30);
-    }
-    ctx.globalAlpha = 1;
-
-    for (let i = 0; i < 6; i++) {
-      const mx = mod(i * 195 - drift, w + 260) - 130;
-      const wispY = GROUND_Y - 5 - (i % 2) * 5;
-      ctx.fillStyle = zb > 0.5 ? 'rgba(45, 212, 191, 0.12)' : 'rgba(103, 232, 249, 0.10)';
-      ctx.beginPath();
-      ctx.ellipse(mx, wispY, 128, 13, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = zb > 0.5 ? 'rgba(167, 243, 208, 0.08)' : 'rgba(186, 230, 253, 0.07)';
-      ctx.beginPath();
-      ctx.ellipse(mx + 18, wispY - 3, 74, 7, 0, 0, Math.PI * 2);
-      ctx.fill();
+    if (zb > 0.01) {
+      drawStageGroundFog(ctx, w, camX, t, '1b', zb);
     }
 
     // Unsynchronized drifting bog firefly/spore motes & warm church ember wisps
@@ -4081,8 +4300,11 @@ window.PixelBackgrounds = (() => {
 
       ctx.fillStyle = '#02040a';
       ctx.fillRect(pxX, GROUND_Y, pit.w, h - GROUND_Y);
-      ctx.fillStyle = pal.mist;
-      ctx.fillRect(pxX, h - 18, pit.w, 18);
+      ctx.fillStyle = getHorizonMistGrad(ctx, `pit_${levelId}`, h - 28, h, [
+        [0, 'rgba(0, 0, 0, 0)'],
+        [1, pal.mist]
+      ]);
+      ctx.fillRect(pxX, h - 28, pit.w, 28);
 
       const hasBridge = bridges.some((br) => br.x < pit.x + pit.w && br.x + br.w > pit.x);
 
@@ -4526,11 +4748,13 @@ window.PixelBackgrounds = (() => {
     blitTiledLayer(ctx, S1.hills, camX * 0.05);
     if (S1.backForest) blitTiledLayer(ctx, S1.backForest, camX * 0.07);
 
-    // Subtle cool night horizon mist matching Stage I Part A
-    ctx.globalAlpha = 0.22;
-    ctx.fillStyle = '#143242';
-    ctx.fillRect(0, GROUND_Y - 120, w, 120);
-    ctx.globalAlpha = 1;
+    // Subtle cool night horizon gradient mist matching Stage I Part A
+    ctx.fillStyle = getHorizonMistGrad(ctx, 'train_horizon', GROUND_Y - 130, GROUND_Y, [
+      [0, 'rgba(20, 50, 66, 0)'],
+      [0.55, 'rgba(20, 50, 66, 0.10)'],
+      [1, 'rgba(20, 50, 66, 0.24)']
+    ]);
+    ctx.fillRect(0, GROUND_Y - 130, w, 130);
 
     blitTiledLayer(ctx, TL.trailMid, camX * 0.11);
     blitTiledLayer(ctx, TL.trailNear, camX * 0.21);
@@ -4700,6 +4924,9 @@ window.PixelBackgrounds = (() => {
       return;
     }
     ctx.save();
+    if (STAGE_FOG_CONFIGS[String(level.id)]) {
+      drawStageGroundFog(ctx, w, camX, t, String(level.id), 1);
+    }
     if (level.id === 2) {
       // Drifting 8-bit village smoke wisps + unsynchronized rising Crossmoor burning embers
       drawOrganicParticles(ctx, w, h, camX, t, {
@@ -4771,9 +4998,7 @@ window.PixelBackgrounds = (() => {
         alpha: 0.78
       });
     } else if (level.id === 5) {
-      // Warm-dark Old Town Edinburgh hearth haze + organic drifting chimney ash + sporadic sparks
-      ctx.fillStyle = 'rgba(153, 27, 27, 0.08)';
-      ctx.fillRect(0, GROUND_Y - 24, w, 24);
+      // Organic drifting chimney ash & sporadic embers (ground haze handled by seamless gradient fog)
       drawOrganicParticles(ctx, w, h, camX, t, {
         count: 20,
         seed: 523,
