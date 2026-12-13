@@ -2039,6 +2039,178 @@ window.PixelSprites = (() => {
     return addOutline(c);
   }
 
+  function buildCryptHoundFrame(frameIdx) {
+    // 16-bit Stage I Barrow Blight-Hound (48x36 native px, 6 frames)
+    const { c, ctx: g } = makeCanvas(48, 36);
+    const pose = [
+      { stride: 0, dy: 0, jaw: 0, tail: 0 },
+      { stride: 3, dy: -1, jaw: 1, tail: -1 },
+      { stride: 5, dy: -2, jaw: 1, tail: -2 },
+      { stride: 0, dy: 0, jaw: 0, tail: 0 },
+      { stride: -4, dy: 1, jaw: 2, tail: 1 },
+      { stride: -2, dy: -2, jaw: 3, tail: -1 }
+    ][frameIdx];
+
+    const furDark = '#0f172a';
+    const furMid = '#1e293b';
+    const furLight = '#334155';
+    const furRim = '#64748b';
+    const rotTeal = '#0d9488';
+    const rotGlow = '#2dd4bf';
+    const bone = '#e2e8f0';
+    const boneShade = '#94a3b8';
+
+    // Back legs
+    linePx(g, 14, 21 + pose.dy, 11 - pose.stride, 28, furDark, 3);
+    linePx(g, 11 - pose.stride, 28, 12 - pose.stride, 33, furMid, 2);
+    rect(g, 11 - pose.stride, 33, 4, 2, boneShade);
+    linePx(g, 28, 20 + pose.dy, 26 + pose.stride, 28, furDark, 3);
+    linePx(g, 26 + pose.stride, 28, 28 + pose.stride, 33, furMid, 2);
+    rect(g, 27 + pose.stride, 33, 4, 2, boneShade);
+
+    // Whip-like skeletal tail
+    linePx(g, 11, 15 + pose.dy, 5, 11 + pose.tail, furDark, 2);
+    px(g, 4, 10 + pose.tail, bone);
+
+    // Muscular hunched rib-torn torso
+    ellipsePx(g, 21, 17 + pose.dy, 11, 6, furMid);
+    ellipsePx(g, 22, 16 + pose.dy, 9, 4, furLight);
+    rect(g, 15, 11 + pose.dy, 12, 2, furRim); // dorsal spine ridge
+    // Exposed necrotic ribs & blight core
+    rect(g, 16, 15 + pose.dy, 10, 6, rotTeal);
+    for (let rx = 17; rx <= 24; rx += 3) {
+      rect(g, rx, 14 + pose.dy, 2, 6, bone);
+      px(g, rx, 14 + pose.dy, '#ffffff');
+    }
+    px(g, 20, 17 + pose.dy, rotGlow);
+
+    // Front legs
+    linePx(g, 15, 22 + pose.dy, 14 + pose.stride, 29, furMid, 3);
+    linePx(g, 14 + pose.stride, 29, 15 + pose.stride, 33, furLight, 2);
+    rect(g, 14 + pose.stride, 33, 5, 2, bone);
+    linePx(g, 29, 21 + pose.dy, 32 - pose.stride, 28, furMid, 3);
+    linePx(g, 32 - pose.stride, 28, 31 - pose.stride, 33, furLight, 2);
+    rect(g, 30 - pose.stride, 33, 5, 2, bone);
+
+    // Snarling Skull-Faced Hound Head (facing RIGHT)
+    const hx = 33;
+    const hy = 12 + pose.dy;
+    ellipsePx(g, hx, hy, 6, 5, furMid);
+    rect(g, hx - 3, hy - 5, 6, 3, furLight);
+    rect(g, hx - 2, hy - 8, 3, 4, furDark); // tattered ear
+    rect(g, hx + 1, hy - 7, 2, 3, furRim);
+    // Exposed skull snout & snarling jaws
+    rect(g, hx + 4, hy - 2, 7, 4, bone);
+    rect(g, hx + 5, hy - 2, 5, 2, '#ffffff');
+    rect(g, hx + 4, hy + 2 + Math.min(2, pose.jaw), 6, 2, boneShade);
+    px(g, hx + 6, hy + 2, '#ffffff'); // fang
+    px(g, hx + 9, hy + 2, '#ffffff');
+    // Glowing cyan-red blight eye
+    rect(g, hx + 2, hy - 2, 3, 2, '#060911');
+    rect(g, hx + 3, hy - 2, 2, 2, frameIdx === 5 ? '#fde047' : '#22d3ee');
+    px(g, hx + 3, hy - 2, '#ffffff');
+
+    return addOutline(c);
+  }
+
+  function buildStage1MalgrathFrame(frameIdx, colorPrimary, colorSecondary) {
+    // 16-bit Stage I Sub-Boss: Malgrath, Crypt Wing-Fiend (68x76 native px, 4 frames)
+    const { c, ctx: g } = makeCanvas(68, 76);
+    const bob = [0, -2, 0, 2][frameIdx % 4];
+    const flap = [-4, -11, -3, 5][frameIdx % 4];
+    const bodyDark = '#0f172a';
+    const bodyMid = colorPrimary || '#1e3a8a';
+    const bodyLight = '#3b82f6';
+    const bodyRim = '#93c5fd';
+    const glow = colorSecondary || '#4dd0e1';
+    const bone = '#e2e8f0';
+    const boneShade = '#94a3b8';
+
+    // 1. Broad Membranous Bat Wings with Bone Spars & Wing Hooks
+    [-1, 1].forEach((side) => {
+      const cx = side < 0 ? 22 : 46;
+      const tipX = side < 0 ? 3 : 65;
+      const tipY = 12 + flap;
+      // Wing membrane silhouette
+      g.fillStyle = '#172554';
+      g.beginPath();
+      g.moveTo(cx, 24 + bob);
+      g.lineTo(tipX, tipY);
+      g.lineTo(side < 0 ? 6 : 62, 34 + flap);
+      g.lineTo(side < 0 ? 13 : 55, 31 + flap);
+      g.lineTo(cx, 38 + bob);
+      g.closePath();
+      g.fill();
+      // Inner veined membrane highlight
+      g.fillStyle = '#1e3a8a';
+      g.beginPath();
+      g.moveTo(cx, 26 + bob);
+      g.lineTo(side < 0 ? 9 : 59, 17 + flap);
+      g.lineTo(side < 0 ? 12 : 56, 30 + flap);
+      g.closePath();
+      g.fill();
+      // Wing bone spar & sharp claw hook
+      linePx(g, cx, 23 + bob, tipX + (side < 0 ? 2 : -2), tipY + 1, boneShade, 2);
+      linePx(g, cx, 22 + bob, tipX + (side < 0 ? 3 : -3), tipY, bone, 1);
+      px(g, tipX, tipY - 1, '#ffffff');
+      // Secondary wing ribs
+      linePx(g, side < 0 ? 13 : 55, 18 + flap, side < 0 ? 8 : 60, 32 + flap, '#0f172a', 1);
+      linePx(g, side < 0 ? 17 : 51, 21 + flap, side < 0 ? 14 : 54, 31 + flap, '#0f172a', 1);
+    });
+
+    // 2. Muscular Armored Gargoyle Torso & Glowing Crypt Soul-Core
+    ellipsePx(g, 34, 34 + bob, 12, 16, bodyDark);
+    ellipsePx(g, 34, 33 + bob, 10, 14, bodyMid);
+    rect(g, 27, 22 + bob, 14, 5, bodyLight);
+    // Pectoral plating & exposed rib ridges
+    rect(g, 26, 25 + bob, 7, 6, bodyLight);
+    rect(g, 35, 25 + bob, 7, 6, bodyLight);
+    rect(g, 27, 25 + bob, 5, 2, bodyRim);
+    rect(g, 36, 25 + bob, 5, 2, bodyRim);
+    // Pulsing cyan chest core
+    ellipsePx(g, 34, 33 + bob, 4, 5, '#0e7490');
+    ellipsePx(g, 34, 33 + bob, 3, 3, glow);
+    px(g, 33, 32 + bob, '#ffffff');
+    // Armored abdominal plates
+    for (let ay = 39; ay <= 45; ay += 3) {
+      rect(g, 28, ay + bob, 12, 2, bodyLight);
+    }
+
+    // 3. Horned Gargoyle Skull-Helm (facing RIGHT)
+    ellipsePx(g, 34, 14 + bob, 8, 8, bodyDark);
+    ellipsePx(g, 34, 13 + bob, 7, 7, bodyMid);
+    rect(g, 30, 7 + bob, 8, 3, bodyLight);
+    // Curved ivory demon horns
+    linePx(g, 28, 10 + bob, 22, 2 + bob, boneShade, 3);
+    px(g, 21, 1 + bob, '#ffffff');
+    linePx(g, 40, 10 + bob, 46, 2 + bob, bone, 3);
+    px(g, 47, 1 + bob, '#ffffff');
+    // Glowing cyan eyes & fanged jaw
+    rect(g, 30, 12 + bob, 3, 2, glow);
+    rect(g, 37, 12 + bob, 3, 2, glow);
+    px(g, 31, 12 + bob, '#ffffff');
+    px(g, 38, 12 + bob, '#ffffff');
+    rect(g, 30, 17 + bob, 8, 3, '#060911');
+    px(g, 31, 17 + bob, bone);
+    px(g, 34, 17 + bob, bone);
+    px(g, 37, 17 + bob, bone);
+
+    // 4. Clawed Arms & Taloned Legs
+    linePx(g, 24, 24 + bob, 18, 36 + bob, bodyMid, 4);
+    rect(g, 16, 36 + bob, 4, 4, bone);
+    linePx(g, 44, 24 + bob, 50, 36 + bob, bodyLight, 4);
+    rect(g, 49, 36 + bob, 4, 4, bone);
+
+    linePx(g, 29, 49 + bob, 26, 62 + bob, bodyDark, 4);
+    linePx(g, 26, 62 + bob, 25, 68 + bob, bodyMid, 3);
+    rect(g, 22, 68 + bob, 8, 3, bone);
+    linePx(g, 39, 49 + bob, 42, 62 + bob, bodyMid, 4);
+    linePx(g, 42, 62 + bob, 43, 68 + bob, bodyLight, 3);
+    rect(g, 38, 68 + bob, 8, 3, bone);
+
+    return addOutline(c);
+  }
+
   function buildSubBossFrame(kind, frameIdx, colorPrimary, colorSecondary) {
     const isWinged = kind === 'winged_fiend';
     const { c, ctx: g } = makeCanvas(68, isWinged ? 74 : 84);
@@ -2229,7 +2401,7 @@ window.PixelSprites = (() => {
     plague_censer: () => [0, 1, 2, 3, 4, 5].map((i) => buildCenserMonkFrame(i, { robeDark: '#450a0a', robeMid: '#7f1d1d', ember: '#f59e0b' })),
     moor_imp: () => [0, 1, 2, 3, 4, 5].map((i) => buildHoverFiendFrame(i, { bodyDark: '#064e3b', bodyMid: '#047857', wingCol: '#14532d', eyeCol: '#69f0ae' })),
     spire_fiend: () => [0, 1, 2, 3, 4, 5].map((i) => buildHoverFiendFrame(i, { bodyDark: '#4c0519', bodyMid: '#9f1239', wingCol: '#581c87', eyeCol: '#ff4081' })),
-    crypt_hound: () => [0, 1, 2, 3, 4, 5].map((i) => buildHoundFrame(i)),
+    crypt_hound: () => [0, 1, 2, 3, 4, 5].map((i) => buildCryptHoundFrame(i)),
     bastion_halberdier: () => [0, 1, 2, 3, 4, 5].map((i) =>
       buildRisenKnightFrame(i, {
         surcoatDark: '#0c4a6e',
@@ -2330,7 +2502,9 @@ window.PixelSprites = (() => {
     const key = `subboss_${levelId}_${subBoss.kind || 'winged_fiend'}`;
     if (!BANKS[key]) {
       BANKS[key] = [0, 1, 2, 3].map((i) =>
-        buildSubBossFrame(subBoss.kind || 'winged_fiend', i, subBoss.colorPrimary, subBoss.colorSecondary)
+        levelId === 1
+          ? buildStage1MalgrathFrame(i, subBoss.colorPrimary, subBoss.colorSecondary)
+          : buildSubBossFrame(subBoss.kind || 'winged_fiend', i, subBoss.colorPrimary, subBoss.colorSecondary)
       );
     }
     return BANKS[key];

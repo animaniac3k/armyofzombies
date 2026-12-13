@@ -6474,7 +6474,8 @@
             lvl.checkpointX,
             (this.furthestCheckpointX || 90) >= lvl.checkpointX,
             this.elapsed,
-            false
+            false,
+            lvl.id
           );
         }
         if (lvl.bossCheckpointX && lvl.bossCheckpointX > camX - 50 && lvl.bossCheckpointX < camX + W + 50) {
@@ -6483,14 +6484,15 @@
             lvl.bossCheckpointX,
             (this.furthestCheckpointX || 90) >= lvl.bossCheckpointX,
             this.elapsed,
-            true
+            true,
+            lvl.id
           );
         }
       }
 
       for (const ch of this.chests) {
         if (ch.x < camX - 60 || ch.x > camX + W + 60) continue;
-        window.SpriteRenderer.drawChest(ctx, ch.x, ch.y, ch.opened, this.elapsed, ch.trapped);
+        window.SpriteRenderer.drawChest(ctx, ch.x, ch.y, ch.opened, this.elapsed, ch.trapped, lvl.id);
       }
 
       for (const pk of this.pickups) {
