@@ -257,10 +257,18 @@
           this.onKeyDown(code);
         }
         if (e.key && e.key.length === 1 && this.debugUnlocked) {
-          this.godSecretBuf = (this.godSecretBuf + e.key.toLowerCase()).slice(-6);
-          if (this.screenMode !== 'map' && !this.paused && this.godSecretBuf.endsWith('god')) {
-            this.godSecretBuf = '';
-            this.toggleDebugGodMode();
+          this.godSecretBuf = (this.godSecretBuf + e.key.toLowerCase()).slice(-8);
+          if (this.screenMode !== 'map' && !this.paused) {
+            if (this.godSecretBuf.endsWith('god')) {
+              this.godSecretBuf = '';
+              this.toggleDebugGodMode();
+            } else if (this.godSecretBuf.endsWith('killall')) {
+              this.godSecretBuf = '';
+              this.debugKillOnScreen(true);
+            } else if (this.godSecretBuf.endsWith('kill')) {
+              this.godSecretBuf = '';
+              this.debugKillOnScreen(false);
+            }
           }
         }
         if (this.screenMode === 'title' && e.key && e.key.length === 1) {
@@ -617,6 +625,11 @@
 
       if (code === 'KeyE') {
         this.triggerRosarySmite();
+      }
+
+      if (code === 'KeyK' && this.debugUnlocked) {
+        const shiftHeld = Boolean(this.keys['ShiftLeft'] || this.keys['ShiftRight']);
+        this.debugKillOnScreen(shiftHeld);
       }
     }
 
@@ -1932,6 +1945,47 @@
       }
     }
 
+    debugKillOnScreen(includeBosses = false) {
+      if (this.screenMode !== 'playing' || this.paused || this.stageCleared || this.gameOver) return;
+      const left = this.cameraX - 40;
+      const right = this.cameraX + W + 40;
+      let killed = 0;
+
+      this.projectiles = this.projectiles.filter((pr) => pr.friendly || pr.x < left || pr.x > right);
+      for (const en of this.enemies) {
+        if (en.hp > 0 && en.x >= left && en.x <= right) {
+          en.hp = 0;
+          killed++;
+        }
+      }
+      if (this.player.grabbedBy && this.player.grabbedBy.hp <= 0) {
+        this.player.grabbedBy = null;
+      }
+
+      if (includeBosses) {
+        if (this.subBoss && this.subBossActive && !this.subBossDefeated) {
+          this.damageSubBoss(this.subBoss.hp);
+          killed++;
+        }
+        if (this.boss && this.bossActive && this.boss.hp > 0) {
+          this.damageBoss(this.boss.hp);
+          killed++;
+        }
+      }
+
+      SFX.smite();
+      if (this.player) {
+        this.spawnBurst(this.player.x, this.player.y + 16, '#fde047', 16);
+        this.floatingTexts.push({
+          x: this.player.x,
+          y: this.player.y - 26,
+          text: includeBosses ? 'ALL FOES PURGED' : `SCREEN PURGED (${killed})`,
+          color: '#fde047',
+          life: 1.5
+        });
+      }
+    }
+
     hurtPlayer() {
       const p = this.player;
       if (this.debugGodMode || p.invulnTimer > 0 || this.stageCleared || this.gameOver || this.dyingTimer > 0) return;
@@ -2242,6 +2296,8 @@
         hitFlash: 0,
         shielded: false,
         shieldFlash: 0,
+        moving: false,
+        dripTimer: 0,
         hazards: []
       };
     }
@@ -4537,7 +4593,9 @@
         b.shielded = lvl.id === 6;
         const dist = Math.abs(p.x - b.x);
         const moveSpd = lvl.id === 6 ? 78 : lvl.id === 4 ? 82 : lvl.id === 5 ? 64 : 66;
-        if (dist > (lvl.id === 5 ? 140 : 88)) {
+        const shouldMove = dist > (lvl.id === 5 ? 140 : 88);
+        b.moving = shouldMove;
+        if (shouldMove) {
           b.x = this.clampBossX(lvl, b.x + b.dir * moveSpd * dt);
         }
         if (isFlyer) {
@@ -4552,6 +4610,7 @@
           this.beginBossTelegraph(b, p, lvl, nextAction);
         }
       } else if (b.state === 'telegraph') {
+        b.moving = false;
         b.stateTimer -= dt;
         if (isFlyer && b.action !== 'seraph_barrage') {
           const hoverY = GROUND_Y - b.height - (lvl.id === 5 ? 66 : 44);
@@ -4562,10 +4621,12 @@
         }
       } else if (b.state === 'active') {
         this.updateBossActive(dt, b, p, lvl);
+        b.moving = Math.abs(b.vx || 0) > 12 || !b.onGround;
       } else if (b.state === 'recover') {
         b.shielded = false;
         b.vx *= Math.pow(0.05, dt);
         b.x = this.clampBossX(lvl, b.x + b.vx * dt);
+        b.moving = Math.abs(b.vx || 0) > 12;
         if (!isFlyer) {
           if (b.y < GROUND_Y - b.height) {
             b.vy += 1280 * dt;
@@ -4590,6 +4651,30 @@
         }
       }
 
+      // Level 1 Marrow-Maw drips live ectoplasmic slime onto the ground as it stalks
+      if (lvl.id === 1 && this.particles.length < 180) {
+        b.dripTimer = (b.dripTimer || 0) - dt;
+        if (b.dripTimer <= 0) {
+          b.dripTimer = b.moving ? 0.16 : 0.28;
+          const isBright = Math.random() > 0.45;
+          this.particles.push({
+            x: b.x + (Math.random() - 0.5) * 44,
+            y: b.y + 50 + Math.random() * 34,
+            vx: (b.vx || 0) * 0.15 + (Math.random() - 0.5) * 10,
+            vy: 32 + Math.random() * 24,
+            gravity: 340,
+            w: 2,
+            h: 4,
+            size: 2,
+            splatOnGround: true,
+            splatW: 5 + Math.floor(Math.random() * 4),
+            color: isBright ? '#2dd4bf' : '#14b8a6',
+            life: 0.9,
+            maxLife: 0.9
+          });
+        }
+      }
+
       // Boss body collision with Johnathan (2-tier torso/head hurtbox so single-jump stays unsafe while accurate double-jumps clear)
       const hb = this.getPlayerHurtbox();
       const dx = Math.abs(b.x - p.x);
@@ -4607,9 +4692,27 @@
         const pt = pts[i];
         pt.life -= dt;
         if (pt.life <= 0) continue;
-        pt.x += pt.vx * dt;
-        pt.y += pt.vy * dt;
-        pt.vy += 400 * dt;
+        if (pt.splatOnGround) {
+          if (!pt.splatted) {
+            pt.x += pt.vx * dt;
+            pt.y += pt.vy * dt;
+            pt.vy += (pt.gravity || 400) * dt;
+            if (pt.y >= GROUND_Y - 2) {
+              pt.y = GROUND_Y - 2;
+              pt.vx = 0;
+              pt.vy = 0;
+              pt.splatted = true;
+              pt.life = Math.min(pt.life, 0.72);
+              pt.maxLife = 0.72;
+              pt.w = pt.splatW || 6;
+              pt.h = 2;
+            }
+          }
+        } else {
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+          pt.vy += 400 * dt;
+        }
         pts[pWrite++] = pt;
       }
       pts.length = pWrite;
@@ -7027,7 +7130,7 @@
         if (pt.x < camX - 30 || pt.x > camX + W + 30) continue;
         ctx.fillStyle = pt.color;
         ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
-        ctx.fillRect(pt.x, pt.y, pt.size, pt.size);
+        ctx.fillRect(pt.x, pt.y, pt.w || pt.size, pt.h || pt.size);
       }
       ctx.globalAlpha = 1;
 
@@ -7153,7 +7256,7 @@
         if (this.debugUnlocked) {
           ctx.font = 'bold 12.5px "Crimson Pro", Georgia, serif';
           ctx.fillStyle = this.debugGodMode ? '#34d399' : '#94a3b8';
-          ctx.fillText(`[G] DEBUG GOD MODE: ${this.debugGodMode ? 'ON' : 'OFF'}`, W / 2, 248);
+          ctx.fillText(`[G] GOD MODE: ${this.debugGodMode ? 'ON' : 'OFF'}   •   [K / SHIFT+K] KILL SCREEN / BOSS`, W / 2, 248);
         }
         ctx.textAlign = 'left';
       }

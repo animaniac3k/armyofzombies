@@ -515,103 +515,270 @@ window.PixelSprites = (() => {
     }
   }
 
-  function buildAngusBossFrame(frameIdx) {
-    // 16-Bit Stage I Boss: Marrow-Maw, The Grave-Ooze (96x116 native px, 4 frames)
-    const { c, ctx: g } = makeCanvas(96, 116);
-    const bob = [0, -2, -1, 1][frameIdx];
-    const drip = [0, 2, 4, 1][frameIdx];
-    const jaw = frameIdx === 2 ? 2 : frameIdx === 1 ? 1 : 0;
+  function drawBossThickLine(ctx, x0, y0, x1, y1, color, thick = 1) {
+    x0 = Math.round(x0);
+    y0 = Math.round(y0);
+    x1 = Math.round(x1);
+    y1 = Math.round(y1);
+    ctx.fillStyle = color;
+    const dx = Math.abs(x1 - x0);
+    const dy = Math.abs(y1 - y0);
+    const sx = x0 < x1 ? 1 : -1;
+    const sy = y0 < y1 ? 1 : -1;
+    let err = dx - dy;
+    const off = Math.floor(thick / 2);
+    while (true) {
+      ctx.fillRect(x0 - off, y0 - off, thick, thick);
+      if (x0 === x1 && y0 === y1) break;
+      const e2 = 2 * err;
+      if (e2 > -dy) {
+        err -= dy;
+        x0 += sx;
+      }
+      if (e2 < dx) {
+        err += dx;
+        y0 += sy;
+      }
+    }
+  }
 
-    // 1. Churning 16-Bit Ectoplasmic Crypt-Mire Pool with Floating Bubbles & Skull Shards
-    ellipsePx(g, 48, 106, 37, 9, '#022c22');
-    ellipsePx(g, 47, 104, 32, 7, '#064e3b');
-    ellipsePx(g, 46, 102, 25, 5, '#0d9488');
-    ellipsePx(g, 44, 100, 17, 3, '#2dd4bf');
-    rect(g, 24, 100, 14, 2, '#99f6e4');
-    // Rising toxic bubbles & bone shards in mire
-    ellipsePx(g, 20, 101 - (frameIdx % 2) * 2, 3, 2, '#2dd4bf');
-    ellipsePx(g, 74, 100 - ((frameIdx + 1) % 2) * 2, 3, 2, '#5eead4');
-    px(g, 19, 100 - (frameIdx % 2) * 2, '#ecfeff');
-    px(g, 61, 103, '#d6d3d1');
-    px(g, 63, 102, '#ffffff');
+  function buildAngusBossFrame(frameIdx, mode = 'walk') {
+    // 16-Bit Stage I Boss: Marrow-Maw, Sinew-Slime Stalker (112x124 native px, 6 frames)
+    const f = ((frameIdx % 6) + 6) % 6;
+    const { c, ctx: g } = makeCanvas(112, 124);
+    const SLIME = {
+      deep: '#022c22',
+      dark: '#064e3b',
+      mid: '#0f766e',
+      bright: '#14b8a6',
+      hi: '#2dd4bf',
+      spec: '#99f6e4',
+      glint: '#ecfeff'
+    };
+    const FLESH = {
+      deep: '#09221d',
+      dark: '#133a30',
+      mid: '#1f5c4b',
+      light: '#35856c',
+      rim: '#5eead4',
+      sinew: '#881337',
+      sinewHi: '#fb7185'
+    };
+    const BONE = {
+      dark: '#57534e',
+      mid: '#a8a29e',
+      light: '#e7e5e4',
+      hi: '#ffffff',
+      cavity: '#022c22',
+      eye: '#22d3ee'
+    };
 
-    // 2. Hunched Corpse-Mountain Torso & Overlapping Shaded Ooze Lobes
-    ellipsePx(g, 52, 70 + bob, 27, 30, '#022c22');
-    ellipsePx(g, 50, 68 + bob, 24, 27, '#064e3b');
-    ellipsePx(g, 48, 64 + bob, 20, 23, '#0f766e');
-    ellipsePx(g, 45, 57 + bob, 14, 15, '#14b8a6');
-    ellipsePx(g, 41, 49 + bob, 9, 8, '#2dd4bf');
-    rect(g, 37, 43 + bob, 7, 2, '#99f6e4');
-    // Necrotic dark slime creases
-    ellipsePx(g, 58, 78 + bob, 8, 9, '#042f2e');
-    ellipsePx(g, 36, 75 + bob, 7, 8, '#042f2e');
+    const getGait = () => {
+      if (mode === 'idle') {
+        const breath = [0, 0, -1, -1, 0, 1][f];
+        return {
+          bob: breath,
+          lHip: [-6, 0], lKnee: [-10, 14], lFoot: [-8, 32],
+          rHip: [8, 0], rKnee: [7, 14], rFoot: [10, 32],
+          armSwing: [0, 1, 2, 1, 0, -1][f],
+          bellSwing: [0, 2, 3, 2, 0, -2][f]
+        };
+      }
+      const bob = [1, -2, -1, 1, -2, -1][f];
+      const lFootArr = [[-13, 32], [-4, 32], [11, 29], [13, 26], [1, 23], [-10, 27]];
+      const lKneeArr = [[-11, 15], [-5, 16], [5, 16], [7, 15], [-5, 11], [-11, 13]];
+      const rFootArr = [[13, 26], [1, 23], [-10, 27], [-13, 32], [-4, 32], [11, 29]];
+      const rKneeArr = [[7, 15], [-5, 11], [-11, 13], [-11, 15], [-5, 16], [5, 16]];
+      return {
+        bob,
+        lHip: [-6, 0], lKnee: lKneeArr[f], lFoot: lFootArr[f],
+        rHip: [7, 0], rKnee: rKneeArr[f], rFoot: rFootArr[f],
+        armSwing: [-4, -1, 4, 5, 1, -3][f],
+        bellSwing: [5, 2, -4, -6, -2, 3][f]
+      };
+    };
 
-    // 3. Exposed Curved 3D Ribcage & Pulsing Soul-Core
-    drawBossRibs(
-      g,
-      46,
-      50 + bob,
-      5,
-      11,
-      { dark: '#57534e', mid: '#a8a29e', light: '#e7e5e4', hi: '#ffffff', cavity: '#022c22' },
-      { dark: '#0d9488', bright: '#5eead4' }
-    );
+    const drawLeg = (hipX, hipY, kneeX, kneeY, footX, footY, isBack) => {
+      const cDark = isBack ? SLIME.deep : FLESH.dark;
+      const cMid = isBack ? FLESH.dark : FLESH.mid;
+      const cHi = isBack ? FLESH.mid : FLESH.light;
+      const cRim = isBack ? SLIME.mid : SLIME.hi;
 
-    // 4. Absorbed Villager Skull & Skeletal Arm Jutting from Rear Flank
-    drawBossSkull(
-      g,
-      67,
-      48 + bob,
-      { dark: '#44403c', mid: '#a8a29e', light: '#e7e5e4', hi: '#ffffff', eye: '#22d3ee', cavity: '#042f2e' },
-      1,
-      true
-    );
-    linePx(g, 66, 68 + bob, 78, 60 + bob, '#a8a29e', 2);
-    rect(g, 77, 57 + bob, 4, 3, '#f5f5f4');
+      // Muscular quadriceps
+      drawBossThickLine(g, hipX, hipY, kneeX, kneeY, cDark, 9);
+      drawBossThickLine(g, hipX - 1, hipY, kneeX - 1, kneeY, cMid, 6);
+      drawBossThickLine(g, hipX - 2, hipY + 2, kneeX - 2, kneeY - 2, cHi, 3);
+      if (!isBack) px(g, Math.round((hipX + kneeX) / 2) - 3, Math.round((hipY + kneeY) / 2), SLIME.spec);
 
-    // 5. Hanging Ectoplasm Tendrils Dripping into Mire
-    for (const [dx, len] of [[-20, 16], [-9, 18], [5, 15], [16, 17]]) {
-      const l = len + ((drip + Math.abs(dx)) % 5);
-      rect(g, 48 + dx, 80 + bob, 3, l, '#0d9488');
-      rect(g, 48 + dx, 81 + bob, 1, l - 2, '#5eead4');
+      // Slime-bridged knee joint
+      ellipsePx(g, kneeX, kneeY, 4, 4, isBack ? SLIME.dark : SLIME.mid);
+      ellipsePx(g, kneeX - 1, kneeY - 1, 2, 2, isBack ? SLIME.mid : SLIME.hi);
+
+      // Sculpted calf tapering to ankle
+      const midX = Math.round((kneeX + footX) / 2) + 1;
+      const midY = Math.round((kneeY + footY) / 2) - 2;
+      drawBossThickLine(g, kneeX, kneeY, midX, midY, cDark, 7);
+      drawBossThickLine(g, kneeX - 1, kneeY, midX - 1, midY, cMid, 5);
+      drawBossThickLine(g, midX, midY, footX, footY, cDark, 5);
+      drawBossThickLine(g, midX - 1, midY, footX - 1, footY, cMid, 3);
+      if (!isBack) drawBossThickLine(g, kneeX - 2, kneeY + 2, midX - 2, midY, cHi, 2);
+
+      // Clawed foot
+      ellipsePx(g, footX - 2, footY + 1, 6, 3, cDark);
+      rect(g, footX - 8, footY, 4, 3, isBack ? BONE.dark : BONE.light);
+      px(g, footX - 8, footY, BONE.hi);
+      px(g, midX, midY + 2, cRim);
+    };
+
+    const drawSlimeStrand = (x0, y0, x1, y1, dripLen = 0) => {
+      drawBossThickLine(g, x0, y0, x1, y1, SLIME.mid, 2);
+      drawBossThickLine(g, x0, y0, Math.round((x0 + x1) / 2), Math.round((y0 + y1) / 2), SLIME.hi, 1);
+      if (dripLen > 0) {
+        const mx = Math.round((x0 + x1) / 2);
+        const my = Math.round((y0 + y1) / 2);
+        rect(g, mx, my, 2, dripLen, SLIME.bright);
+        px(g, mx, my + dripLen, SLIME.spec);
+      }
+    };
+
+    const k = getGait();
+    const cx = 56;
+    const hipY = 82 + k.bob;
+    const drip = [2, 4, 1, 3, 5, 2][f];
+    // Rhythmic lub-DUB heartbeat cadence synced to the 6-frame cycle (0=rest, 1=swell, 2=lub, 3=DUB peak)
+    const beat = [0, 2, 1, 3, 2, 0][f];
+
+    const drawBulgingVein = (pts, pulsePhase = 0) => {
+      const baseCol = beat === 0 ? '#881337' : beat === 1 ? '#be123c' : beat === 2 ? '#e11d48' : '#fb7185';
+      const thick = beat >= 3 ? 2 : 1;
+      for (let i = 0; i < pts.length - 1; i++) {
+        drawBossThickLine(g, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], baseCol, thick);
+      }
+      if (beat >= 1) {
+        // Traveling rhythmic pressure bulge node along the vein
+        const segIdx = Math.min(pts.length - 2, (beat + pulsePhase) % Math.max(1, pts.length - 1));
+        const a = pts[segIdx];
+        const b = pts[segIdx + 1];
+        const nx = Math.round((a[0] + b[0]) * 0.5);
+        const ny = Math.round((a[1] + b[1]) * 0.5);
+        const nodeCol = beat === 3 ? '#fda4af' : '#fb7185';
+        ellipsePx(g, nx, ny, beat === 3 ? 2 : 1, beat === 3 ? 2 : 1, nodeCol);
+        px(g, nx, ny, beat >= 2 ? SLIME.spec : '#fecdd3');
+      }
+    };
+
+    // 1. Back leg
+    drawLeg(cx + k.rHip[0], hipY + k.rHip[1], cx + k.rKnee[0], hipY + k.rKnee[1], cx + k.rFoot[0], hipY + k.rFoot[1], true);
+
+    // 2. Rear arm swinging cracked bronze Kirk-Bell like a flail
+    const rElbX = cx + 19;
+    const rElbY = 47 + k.bob;
+    const rHandX = rElbX + 7 + Math.round(k.bellSwing * 0.7);
+    const rHandY = 63 + k.bob;
+    drawBossThickLine(g, cx + 11, 39 + k.bob, rElbX, rElbY, FLESH.sinew, 5);
+    drawBossThickLine(g, rElbX, rElbY, rHandX, rHandY, SLIME.mid, 5);
+    const bellX = rHandX + Math.round(k.bellSwing * 0.8);
+    const bellY = rHandY + 16;
+    drawBossChain(g, rHandX, rHandY, bellX, bellY, '#1e293b', '#cbd5e1');
+    rect(g, bellX - 5, bellY, 10, 4, '#78350f');
+    rect(g, bellX - 7, bellY + 4, 14, 10, '#92400e');
+    rect(g, bellX - 5, bellY + 4, 6, 10, '#d97706');
+    rect(g, bellX - 4, bellY + 5, 2, 8, '#fbbf24');
+    rect(g, bellX - 9, bellY + 14, 18, 4, '#b45309');
+    rect(g, bellX - 8, bellY + 14, 12, 2, '#fde047');
+    rect(g, bellX + 1, bellY + 7, 3, 5, '#14b8a6');
+    linePx(g, bellX + 3, bellY + 4, bellX + 6, bellY + 15, OUTLINE, 1);
+
+    // 3. Lean, Predatory Hunched Spine & Flayed Muscular Torso
+    rect(g, cx - 5, 65 + k.bob, 12, 16, SLIME.deep);
+    drawBossThickLine(g, cx - 4, 64 + k.bob, cx - 6, 80 + k.bob, SLIME.bright, 2);
+    drawBossThickLine(g, cx + 4, 64 + k.bob, cx + 6, 80 + k.bob, SLIME.mid, 2);
+    drawBossThickLine(g, cx, 62 + k.bob, cx + 2, 81 + k.bob, BONE.mid, 3);
+
+    ellipsePx(g, cx + 4, 46 + k.bob, 18, 17, FLESH.sinew);
+    ellipsePx(g, cx, 44 + k.bob, 15, 14, FLESH.dark);
+    // Striated muscle cords
+    drawBossThickLine(g, cx - 12, 38 + k.bob, cx + 2, 48 + k.bob, FLESH.sinewHi, 2);
+    drawBossThickLine(g, cx - 10, 44 + k.bob, cx + 4, 53 + k.bob, FLESH.light, 2);
+    drawBossThickLine(g, cx - 8, 50 + k.bob, cx + 3, 58 + k.bob, FLESH.sinewHi, 2);
+
+    // 4. Split Rib-Cavity & Rhythmic Pumping Heart Organ
+    const hx = cx - 4;
+    const hy = 48 + k.bob;
+    const spread = beat >= 2 ? 1 : 0;
+    ellipsePx(g, hx, hy, 7 + spread, 8 + spread, SLIME.deep);
+    // Curved rib slats flexing with the heartbeat
+    for (let r = 0; r < 3; r++) {
+      const ry = 43 + r * 5 + k.bob;
+      drawBossThickLine(g, hx - 4 - spread, ry, hx - 9 - spread, ry + 2, BONE.light, 2);
+      drawBossThickLine(g, hx + 4 + spread, ry, hx + 9 + spread, ry + 2, BONE.mid, 2);
+    }
+    // Pumping heart chambers + aortic root
+    const hRx = [4, 5, 6, 7][beat];
+    const hRy = [5, 6, 7, 8][beat];
+    ellipsePx(g, hx, hy, hRx, hRy, beat >= 2 ? '#e11d48' : '#881337');
+    ellipsePx(g, hx, hy + 1, Math.max(3, hRx - 1), Math.max(4, hRy - 1), beat >= 2 ? SLIME.hi : SLIME.bright);
+    ellipsePx(g, hx - 1, hy, Math.max(1, hRx - 3), Math.max(2, hRy - 3), beat >= 2 ? SLIME.spec : SLIME.hi);
+    if (beat >= 2) {
+      px(g, hx - 1, hy - 1, SLIME.glint);
+      rect(g, hx - 2, hy - hRy, 4, 2, '#fda4af');
     }
 
-    // 6. Main Screaming Cranium Half-Melted in Slime (facing LEFT)
+    // 5. Front leg
+    drawLeg(cx + k.lHip[0], hipY + k.lHip[1], cx + k.lKnee[0], hipY + k.lKnee[1], cx + k.lFoot[0], hipY + k.lFoot[1], false);
+
+    // 6. Slime-webbing stretching from hip to front thigh & chest
+    drawSlimeStrand(cx - 8, 63 + k.bob, cx + k.lKnee[0], hipY + k.lKnee[1] - 4, drip);
+    drawSlimeStrand(cx + 5, 66 + k.bob, cx + k.rHip[0] + 2, hipY + 8, (drip + 2) % 5);
+
+    // 7. Protruding Spine-Skull + Forward Screaming Long-Jaw Skull
     drawBossSkull(
       g,
-      40,
-      29 + bob,
-      { dark: '#57534e', mid: '#d6d3d1', light: '#f5f5f4', hi: '#ffffff', eye: '#22d3ee', cavity: '#042f2e' },
-      jaw,
+      cx + 14,
+      34 + k.bob,
+      { dark: BONE.dark, mid: BONE.mid, light: BONE.light, hi: BONE.hi, eye: BONE.eye, cavity: BONE.cavity },
+      0,
       true
     );
-    rect(g, 33, 20 + bob, 15, 4, '#0d9488');
-    rect(g, 35, 22 + bob, 4, 8 + drip, '#2dd4bf');
-    px(g, 36, 28 + bob + drip, '#ecfeff');
+    drawBossThickLine(g, cx - 2, 34 + k.bob, cx - 14, 28 + k.bob, SLIME.mid, 7);
+    drawBossThickLine(g, cx - 3, 33 + k.bob, cx - 14, 27 + k.bob, SLIME.hi, 3);
+    drawBossSkull(
+      g,
+      cx - 16,
+      26 + k.bob,
+      { dark: BONE.dark, mid: BONE.mid, light: BONE.light, hi: BONE.hi, eye: BONE.eye, cavity: BONE.cavity },
+      f % 2 === 0 ? 2 : 1,
+      true
+    );
+    // Curved horns on screaming skull
+    drawBossThickLine(g, cx - 20, 19 + k.bob, cx - 25, 12 + k.bob, BONE.mid, 2);
+    px(g, cx - 25, 12 + k.bob, BONE.hi);
+    drawBossThickLine(g, cx - 12, 19 + k.bob, cx - 7, 13 + k.bob, BONE.dark, 2);
+    px(g, cx - 7, 13 + k.bob, BONE.light);
+    // Dripping jaw ooze-beard
+    rect(g, cx - 21, 34 + k.bob, 2, 8 + drip, SLIME.hi);
+    rect(g, cx - 16, 35 + k.bob, 2, 6 + (drip % 4), SLIME.bright);
 
-    // 7. Rear Arm Dragging Heavy Cracked Bronze Kirk-Bell on Forged Iron Links
-    const bellSwing = [0, 3, -5, 6][frameIdx];
-    const bellX = 69 + Math.round(bellSwing * 0.6);
-    const bellY = 79 + bob + Math.abs(bellSwing);
-    linePx(g, 64, 58 + bob, 72, 72 + bob, '#0f766e', 5);
-    drawBossChain(g, 72, 72 + bob, bellX + 6, bellY, '#1e293b', '#cbd5e1');
-    rect(g, bellX + 2, bellY, 10, 4, '#78350f');
-    rect(g, bellX, bellY + 4, 14, 10, '#92400e');
-    rect(g, bellX + 2, bellY + 4, 6, 10, '#d97706');
-    rect(g, bellX + 3, bellY + 5, 2, 8, '#fbbf24');
-    rect(g, bellX - 2, bellY + 14, 18, 4, '#b45309');
-    rect(g, bellX - 1, bellY + 14, 12, 2, '#fde047');
-    rect(g, bellX + 8, bellY + 7, 3, 5, '#14b8a6'); // verdigris patina
-    linePx(g, bellX + 10, bellY + 4, bellX + 13, bellY + 15, '#060911', 1);
+    // 8. Forward Predator Arm (elongated forearm, slime-bridged elbow, scythe-claws)
+    const fElbX = cx - 22 + Math.round(k.armSwing * 0.5);
+    const fElbY = 51 + k.bob;
+    const fHandX = fElbX - 13 + k.armSwing;
+    const fHandY = 66 + k.bob;
+    ellipsePx(g, cx - 12, 37 + k.bob, 7, 6, FLESH.light);
+    drawBossThickLine(g, cx - 13, 39 + k.bob, fElbX, fElbY, FLESH.sinew, 6);
+    drawBossThickLine(g, cx - 14, 38 + k.bob, fElbX - 1, fElbY - 1, FLESH.light, 3);
+    ellipsePx(g, fElbX, fElbY, 4, 4, SLIME.hi);
+    drawBossThickLine(g, fElbX, fElbY, fHandX, fHandY, FLESH.dark, 6);
+    drawBossThickLine(g, fElbX - 1, fElbY, fHandX - 1, fHandY, SLIME.hi, 2);
+    drawBossThickLine(g, fHandX, fHandY, fHandX - 9, fHandY + 5, BONE.hi, 2);
+    drawBossThickLine(g, fHandX + 2, fHandY + 2, fHandX - 6, fHandY + 8, BONE.light, 2);
+    rect(g, fHandX - 1, fHandY + 3, 2, 7 + drip, SLIME.bright);
 
-    // 8. Forward Reaching Slime-Tendril Arm + Bone Talons (lunges LEFT)
-    const reach = [0, -4, -9, -3][frameIdx];
-    linePx(g, 30, 50 + bob, 12 + reach, 62 + bob, '#064e3b', 7);
-    linePx(g, 30, 50 + bob, 13 + reach, 61 + bob, '#14b8a6', 4);
-    linePx(g, 28, 49 + bob, 14 + reach, 60 + bob, '#5eead4', 1);
-    rect(g, 6 + reach, 59 + bob, 7, 3, '#e7e5e4');
-    rect(g, 5 + reach, 63 + bob, 8, 2, '#ffffff');
-    rect(g, 8 + reach, 66 + bob, 6, 3, '#a8a29e');
+    // 9. Rhythmically Bulging Arterial Veins radiating from the Heart across Muscle & Limbs
+    drawBulgingVein([[hx - 2, hy - 4], [cx - 11, 38 + k.bob], [fElbX, fElbY - 1], [fHandX + 1, fHandY - 1]], 0);
+    drawBulgingVein([[hx - 1, hy - 5], [cx - 7, 33 + k.bob], [cx - 14, 29 + k.bob]], 1);
+    drawBulgingVein([[hx + 1, hy + 5], [cx - 3, 66 + k.bob], [cx + k.lHip[0], hipY + 3], [cx + k.lKnee[0] - 1, hipY + k.lKnee[1] - 3]], 2);
+    drawBulgingVein([[hx + 4, hy - 2], [cx + 8, 40 + k.bob], [cx + 15, 36 + k.bob]], 1);
 
     return addOutline(c);
   }
@@ -2572,7 +2739,8 @@ window.PixelSprites = (() => {
   };
 
   const BOSS_FACTORIES = {
-    angus_boss: () => [0, 1, 2, 3].map((i) => buildAngusBossFrame(i)),
+    angus_boss: () => [0, 1, 2, 3, 4, 5].map((i) => buildAngusBossFrame(i, 'walk')),
+    angus_boss_idle: () => [0, 1, 2, 3, 4, 5].map((i) => buildAngusBossFrame(i, 'idle')),
     boss_2: () => [0, 1, 2, 3].map((i) => buildStageBossFrame(2, i, 1)),
     boss_3: () => [0, 1, 2, 3].map((i) => buildStageBossFrame(3, i, 1)),
     boss_4: () => [0, 1, 2, 3].map((i) => buildStageBossFrame(4, i, 1)),
@@ -2639,8 +2807,8 @@ window.PixelSprites = (() => {
     return BANKS[type] || null;
   }
 
-  function getBossBank(levelId, phase = 1) {
-    let key = 'angus_boss';
+  function getBossBank(levelId, phase = 1, isMoving = true) {
+    let key = isMoving ? 'angus_boss' : 'angus_boss_idle';
     if (levelId === 2) key = 'boss_2';
     else if (levelId === 3) key = 'boss_3';
     else if (levelId === 4) key = 'boss_4';
@@ -2679,6 +2847,9 @@ window.PixelSprites = (() => {
       getEnemyBank('grave_zombie'); // summoned thralls
       getBossBank(7, 1);
       getBossBank(7, 2);
+    } else if (level.id === 1) {
+      getBossBank(1, 1, true);
+      getBossBank(1, 1, false);
     } else if (level.id) {
       getBossBank(level.id, 1);
     }
@@ -2777,15 +2948,18 @@ window.PixelSprites = (() => {
   }
 
   function drawAnimatedBoss(ctx, boss, levelId, t = 0) {
-    const bank = getBossBank(levelId, boss.phase || 1);
+    const isMoving = Boolean(boss.moving) || Math.abs(boss.vx || 0) > 8 || boss.onGround === false;
+    const bank = getBossBank(levelId, boss.phase || 1, isMoving);
     if (!bank) return false;
     const tt = Number.isFinite(t) ? t : 0;
-    const idx = Math.abs(Math.floor(tt * 2.2)) % bank.length;
+    const fps = levelId === 1 ? (isMoving ? 7.2 : 5.0) : 2.2;
+    const idx = Math.abs(Math.floor(tt * fps)) % bank.length;
+    const yOff = levelId === 1 ? 6 : 4;
     drawSpriteWithHitHalo(
       ctx,
       bank[idx] || bank[0],
       boss.x,
-      boss.y + (boss.height || 108) + 4,
+      boss.y + (boss.height || 108) + yOff,
       1.05,
       (boss.dir || -1) > 0,
       boss.hitFlash || 0
