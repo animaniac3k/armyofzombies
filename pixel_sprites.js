@@ -679,10 +679,8 @@ window.PixelSprites = (() => {
     const tx = ox + lean;
     const oy = isRun ? 13 + runBob : isJump ? 10 : isCrouch ? 25 : 13;
 
-    // 16-bit Pixel Angel Wings behind Johnathan (Double Jump & Smooth Heavenly Ascent)
-    if (poseName === 'doublejump') {
-      draw16BitPixelWings(ctx, tx - 3, oy + 20, 'burst', 'gold', false);
-    } else if (isAscend) {
+    // 16-bit Pixel Angel Wings behind Johnathan (Smooth Heavenly Ascent)
+    if (isAscend) {
       const wingState = poseName === 'ascend0' ? 'up' : poseName === 'ascend2' ? 'down' : 'mid';
       draw16BitPixelWings(ctx, tx, oy + 19, wingState, 'white', true);
     }
@@ -926,9 +924,7 @@ window.PixelSprites = (() => {
     const tx = ox + lean;
     const oy = isRun ? 13 + runBob : poseName === 'jump' ? 10 : poseName === 'crouch' ? 25 : 13;
 
-    if (isDouble) {
-      draw16BitPixelWings(ctx, tx - 3, oy + 20, 'burst', 'gold', false);
-    } else if (isAscend) {
+    if (isAscend) {
       const wingState = rawPose === 'ascend0' ? 'up' : rawPose === 'ascend2' ? 'down' : 'mid';
       draw16BitPixelWings(ctx, tx, oy + 19, wingState, 'white', true);
     }
@@ -2810,7 +2806,7 @@ window.PixelSprites = (() => {
     } else if (player.invulnTimer > 1.38) {
       pose = 'hurt';
     } else if (!player.onGround && player.state !== 'idle' && (player.state === 'jump' || player.state === 'doublejump' || player.vy < 0 || player.vy > 40)) {
-      pose = (player.doubleJumped || player.state === 'doublejump') ? 'doublejump' : 'jump_rise';
+      pose = 'jump_rise';
     } else if (player.crouching && player.onGround) {
       pose = (player.fireCooldown || 0) > 0.08 ? 'crouch_throw' : 'crouch';
     } else if (player.weapon === 'fist' && (player.fireCooldown || 0) > 0.04) {

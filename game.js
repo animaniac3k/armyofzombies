@@ -121,7 +121,8 @@
         armor: 'iron',
         weapon: 'fist',
         cutscenes: true,
-        quality: 'auto'
+        quality: 'auto',
+        musicStyle: 'flute'
       };
       this.renderScale = this.resolveRenderScale(this.options.quality);
       this.canvas.width = W * this.renderScale;
@@ -6884,22 +6885,54 @@
       const inGateThreshold = trainingGateX !== null && this.player.x >= trainingGateX - 18;
 
       if (this.dyingTimer > 0) {
-        // Heavenly Light Beam & Smooth 16-Bit Winged Ascension (zero flashing / pose snapping)
+        // Heavenly Light Beam & Comical Swaying Ascent with Shoulder-Attached Angel Wings
         ctx.save();
         if (!this._deathBeamGrad) {
           const g = ctx.createLinearGradient(0, 0, 0, H);
-          g.addColorStop(0, 'rgba(254, 249, 195, 0.30)');
-          g.addColorStop(1, 'rgba(253, 224, 71, 0.03)');
+          g.addColorStop(0, 'rgba(254, 249, 195, 0.34)');
+          g.addColorStop(1, 'rgba(253, 224, 71, 0.04)');
           this._deathBeamGrad = g;
         }
         ctx.fillStyle = this._deathBeamGrad;
         ctx.fillRect(this.player.x - 36, 0, 72, H);
 
-        const lean = Math.sin(this.elapsed * 3.8) * 0.10;
+        const lean = Math.sin(this.elapsed * 6.5) * 0.26;
+        const flap = Math.sin(this.elapsed * 18) * 0.48;
         ctx.save();
         ctx.translate(this.player.x, this.player.y + 26);
         ctx.rotate(lean);
 
+        // Attached shoulder wings (drawn behind Johnathan)
+        for (const side of [-1, 1]) {
+          ctx.save();
+          ctx.translate(side * 4, -5);
+          ctx.scale(side, 1);
+          ctx.rotate(-0.28 + flap);
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.moveTo(-2, 2);
+          ctx.quadraticCurveTo(18, -22, 42, -10);
+          ctx.quadraticCurveTo(35, -2, 30, 1);
+          ctx.quadraticCurveTo(33, 6, 23, 8);
+          ctx.quadraticCurveTo(22, 13, 12, 12);
+          ctx.quadraticCurveTo(5, 13, -2, 8);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#fef9c3';
+          ctx.beginPath();
+          ctx.moveTo(0, 3);
+          ctx.quadraticCurveTo(14, -10, 28, -4);
+          ctx.quadraticCurveTo(16, 4, 0, 6);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = '#fde047';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Comically waving & leaning Johnathan centered on shoulder pivot
+        const wavePose = Math.floor(this.elapsed * 7) % 2 === 0 ? 'jump' : 'throw';
         const p = this.player;
         const origX = p.x;
         const origY = p.y;
@@ -6909,7 +6942,7 @@
         const origInvuln = p.invulnTimer;
         p.x = 0;
         p.y = -26;
-        p.state = 'ascend';
+        p.state = wavePose;
         p.onGround = false;
         p.fireCooldown = 0;
         p.invulnTimer = 0;
@@ -6921,6 +6954,13 @@
         p.fireCooldown = origCd;
         p.invulnTimer = origInvuln;
 
+        // Floating Golden Halo above tilted head
+        const haloBob = Math.sin(this.elapsed * 10) * 1.5;
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(0, -33 + haloBob, 11, 3.5, 0, 0, Math.PI * 2);
+        ctx.stroke();
         ctx.restore();
         ctx.restore();
       } else {
@@ -7546,6 +7586,7 @@
 
     // Options Screen Controls
     const optMusic = document.getElementById('opt-music');
+    const optMusicStyle = document.getElementById('opt-music-style');
     const optSfx = document.getElementById('opt-sfx');
     const optHero = document.getElementById('opt-hero');
     const optArmor = document.getElementById('opt-armor');
@@ -7570,6 +7611,22 @@
         const on = window.GameAudio.toggleMusic();
         optMusic.textContent = on ? 'ON' : 'OFF';
         optMusic.classList.toggle('active', on);
+      });
+    }
+    if (optMusicStyle) {
+      const syncMusicStyleBtn = (style) => {
+        const isFlute = style !== '8bit';
+        optMusicStyle.textContent = isFlute ? 'Medieval Flute' : '8-Bit Organ';
+        optMusicStyle.classList.toggle('active', isFlute);
+      };
+      if (window.GameAudio && window.GameAudio.getMusicStyle) {
+        syncMusicStyleBtn(window.GameAudio.getMusicStyle());
+      }
+      optMusicStyle.addEventListener('click', () => {
+        if (!window.GameAudio || !window.GameAudio.toggleMusicStyle) return;
+        const nextStyle = window.GameAudio.toggleMusicStyle();
+        game.options.musicStyle = nextStyle;
+        syncMusicStyleBtn(nextStyle);
       });
     }
     if (optSfx) {

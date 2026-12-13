@@ -13,6 +13,7 @@ window.GameAudio = (() => {
 
   let musicMuted = false;
   let sfxMuted = false;
+  let musicStyle = 'flute'; // 'flute' (mild wooden flute + medieval harmonies) | '8bit' (original organ/chiptune)
   const cueCooldowns = {};
 
   function canPlayCue(key, minMs = 300) {
@@ -198,6 +199,120 @@ window.GameAudio = (() => {
     g.connect(dest);
     src.start(now);
     src.stop(now + dur + 0.02);
+  }
+
+  // Mild wooden flute / alto recorder synthesis (warm sine + triangle, breath swell, gentle vibrato)
+  function playMildFlute(dest, freq, dur, gainVal = 0.14, isHarmony = false) {
+    if (gamePaused) return;
+    const c = ensureContext();
+    if (!c || !dest) return;
+    const now = c.currentTime;
+    const safeDur = Math.max(0.08, dur);
+
+    const osc1 = c.createOscillator();
+    osc1.type = 'sine';
+    osc1.frequency.setValueAtTime(Math.max(40, freq), now);
+
+    const osc2 = c.createOscillator();
+    osc2.type = 'triangle';
+    osc2.frequency.setValueAtTime(Math.max(40, freq), now);
+
+    const osc3 = c.createOscillator();
+    osc3.type = 'sine';
+    osc3.frequency.setValueAtTime(Math.max(80, freq * 2), now);
+
+    if (safeDur > 0.16) {
+      const lfo = c.createOscillator();
+      const lfoGain = c.createGain();
+      lfo.frequency.value = isHarmony ? 4.6 : 5.1;
+      lfoGain.gain.setValueAtTime(0, now);
+      lfoGain.gain.linearRampToValueAtTime(freq * 0.0042, now + Math.min(0.22, safeDur * 0.6));
+      lfo.connect(lfoGain);
+      lfoGain.connect(osc1.frequency);
+      lfoGain.connect(osc2.frequency);
+      lfo.start(now);
+      lfo.stop(now + safeDur + 0.05);
+    }
+
+    const g1 = c.createGain();
+    g1.gain.value = 0.72;
+    const g2 = c.createGain();
+    g2.gain.value = 0.24;
+    const g3 = c.createGain();
+    g3.gain.value = isHarmony ? 0.035 : 0.07;
+
+    const lp = c.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(isHarmony ? 1450 : 1850, now);
+
+    const env = c.createGain();
+    const atk = isHarmony ? 0.044 : 0.036;
+    env.gain.setValueAtTime(0.0001, now);
+    env.gain.linearRampToValueAtTime(gainVal, now + atk);
+    env.gain.setValueAtTime(gainVal * 0.88, now + Math.max(atk + 0.02, safeDur * 0.72));
+    env.gain.exponentialRampToValueAtTime(0.0001, now + safeDur + 0.04);
+
+    osc1.connect(g1);
+    g1.connect(lp);
+    osc2.connect(g2);
+    g2.connect(lp);
+    osc3.connect(g3);
+    g3.connect(lp);
+    lp.connect(env);
+    env.connect(dest);
+
+    osc1.start(now);
+    osc2.start(now);
+    osc3.start(now);
+    osc1.stop(now + safeDur + 0.06);
+    osc2.stop(now + safeDur + 0.06);
+    osc3.stop(now + safeDur + 0.06);
+
+    if (noiseBuf) {
+      const src = c.createBufferSource();
+      src.buffer = noiseBuf;
+      const bp = c.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(Math.min(2600, Math.max(400, freq * 2.8)), now);
+      bp.Q.value = 2.4;
+      const ng = c.createGain();
+      ng.gain.setValueAtTime(0.0001, now);
+      ng.gain.linearRampToValueAtTime(isHarmony ? 0.008 : 0.017, now + 0.018);
+      ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.085);
+      src.connect(bp);
+      bp.connect(ng);
+      ng.connect(dest);
+      src.start(now);
+      src.stop(now + 0.1);
+    }
+  }
+
+  // Soft plucked medieval lute / gut-string harp
+  function playLutePluck(dest, freq, dur, gainVal = 0.068) {
+    if (gamePaused) return;
+    const c = ensureContext();
+    if (!c || !dest) return;
+    const now = c.currentTime;
+    const safeDur = Math.max(0.08, dur);
+    const osc = c.createOscillator();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(Math.max(40, freq), now);
+
+    const lp = c.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(Math.min(2200, Math.max(500, freq * 4.2)), now);
+    lp.frequency.exponentialRampToValueAtTime(Math.max(360, freq * 1.35), now + safeDur * 0.8);
+
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(gainVal, now + 0.007);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + safeDur);
+
+    osc.connect(lp);
+    lp.connect(g);
+    g.connect(dest);
+    osc.start(now);
+    osc.stop(now + safeDur + 0.03);
   }
 
   // ==========================================================================
@@ -578,7 +693,8 @@ window.GameAudio = (() => {
   // 6-STAGE STORY-MATCHED PROCEDURAL SOUNDTRACK + BOSS THEME
   // ==========================================================================
   const STAGE1_TRACK = {
-    stepMs: 114, // Stage I: St. Cuthbert's Kirk — D minor midnight pipe organ
+    stepMs: 114, // Stage I: St. Cuthbert's Kirk — D minor midnight pipe organ / mild flute
+    fluteStepMs: 128,
     leadWave: 'sawtooth',
     arpWave: 'square',
     bellPitch: 146.83,
@@ -587,6 +703,12 @@ window.GameAudio = (() => {
       62, 0, 69, 0, 74, 0, 72, 70, 69, 0, 67, 65, 64, 0, 61, 0,
       65, 0, 72, 0, 74, 0, 72, 70, 69, 0, 65, 0, 64, 0, 67, 0,
       69, 0, 70, 69, 67, 0, 65, 64, 62, 0, 61, 0, 62, 0, 0, 0
+    ],
+    harmony: [
+      57, 0, 65, 0, 65, 0, 64, 62, 61, 0, 57, 0, 57, 0, 61, 0,
+      57, 0, 65, 0, 69, 0, 67, 65, 65, 0, 64, 62, 61, 0, 57, 0,
+      60, 0, 69, 0, 70, 0, 69, 67, 65, 0, 62, 0, 60, 0, 64, 0,
+      65, 0, 67, 65, 64, 0, 61, 61, 57, 0, 57, 0, 57, 0, 0, 0
     ],
     bass: [
       38, 0, 50, 0, 38, 0, 50, 0, 37, 0, 49, 0, 37, 0, 49, 0,
@@ -684,14 +806,19 @@ window.GameAudio = (() => {
       ]
     },
     title: {
-      // Main Screen Theme: Medieval D-Dorian Lute & Cathedral Harp Ballad
+      // Main Screen Theme: Medieval D-Dorian Lute & Cathedral Flute/Harp Ballad
       stepMs: 148,
+      fluteStepMs: 156,
       leadWave: 'triangle',
       arpWave: 'sine',
       bellPitch: 146.83,
       lead: [
         62, 0, 69, 0, 67, 65, 64, 0, 62, 0, 65, 67, 69, 0, 0, 0,
         72, 0, 71, 69, 67, 0, 65, 64, 62, 0, 64, 62, 60, 0, 62, 0
+      ],
+      harmony: [
+        57, 0, 65, 0, 64, 62, 60, 0, 57, 0, 62, 64, 65, 0, 0, 0,
+        67, 0, 67, 65, 64, 0, 62, 60, 57, 0, 60, 57, 55, 0, 57, 0
       ],
       bass: [
         38, 0, 45, 0, 38, 0, 45, 0, 38, 0, 45, 0, 38, 0, 45, 0,
@@ -704,6 +831,10 @@ window.GameAudio = (() => {
       leadB: [
         69, 0, 72, 0, 74, 0, 72, 71, 69, 0, 67, 65, 64, 0, 62, 0,
         65, 0, 67, 69, 71, 0, 69, 67, 65, 64, 62, 60, 62, 0, 0, 0
+      ],
+      harmonyB: [
+        65, 0, 69, 0, 71, 0, 69, 67, 65, 0, 64, 62, 60, 0, 57, 0,
+        60, 0, 64, 65, 67, 0, 65, 64, 62, 60, 57, 55, 57, 0, 0, 0
       ],
       bassB: [
         41, 0, 48, 0, 43, 0, 50, 0, 38, 0, 45, 0, 36, 0, 43, 0,
@@ -750,12 +881,17 @@ window.GameAudio = (() => {
     stage3: {
       // Stage III: Caledonian Blackwood — Haunting B minor Celtic moorland lament
       stepMs: 144,
+      fluteStepMs: 150,
       leadWave: 'triangle',
       arpWave: 'sine',
       bellPitch: 123.47,
       lead: [
         59, 0, 62, 64, 66, 0, 64, 62, 61, 0, 59, 0, 57, 0, 59, 0,
         66, 0, 69, 0, 71, 0, 69, 66, 64, 0, 62, 61, 59, 0, 0, 0
+      ],
+      harmony: [
+        54, 0, 59, 61, 62, 0, 61, 59, 57, 0, 54, 0, 54, 0, 54, 0,
+        62, 0, 66, 0, 66, 0, 64, 62, 61, 0, 59, 57, 54, 0, 0, 0
       ],
       bass: [
         35, 0, 42, 0, 35, 0, 42, 0, 33, 0, 40, 0, 35, 0, 42, 0,
@@ -768,6 +904,10 @@ window.GameAudio = (() => {
       leadB: [
         66, 0, 71, 73, 74, 0, 73, 71, 69, 0, 66, 0, 64, 0, 66, 0,
         67, 0, 69, 71, 74, 0, 73, 71, 69, 67, 66, 64, 59, 0, 0, 0
+      ],
+      harmonyB: [
+        62, 0, 66, 69, 71, 0, 69, 66, 66, 0, 62, 0, 61, 0, 62, 0,
+        62, 0, 66, 67, 71, 0, 69, 66, 64, 62, 61, 59, 54, 0, 0, 0
       ],
       bassB: [
         38, 0, 45, 0, 38, 0, 45, 0, 36, 0, 43, 0, 35, 0, 42, 0,
@@ -952,6 +1092,35 @@ window.GameAudio = (() => {
     }
   };
 
+  function holdSteps(arr, idx) {
+    let span = 1;
+    for (let k = idx + 1; k < arr.length && arr[k] === 0 && span < 4; k++) {
+      span++;
+    }
+    return span;
+  }
+
+  // Pick a consonant medieval 3rd or 6th harmony note from the active chord/arp window
+  function deriveMedievalHarmony(leadNote, arpArr, idx) {
+    if (!leadNote) return 0;
+    const winStart = Math.floor(idx / 4) * 4;
+    const pitchClasses = new Set();
+    for (let k = winStart; k < Math.min(arpArr.length, winStart + 4); k++) {
+      if (arpArr[k] > 0) pitchClasses.add(arpArr[k] % 12);
+    }
+    // Prefer lower 3rd/4th/6th (3, 4, 8, 9, 5, 7 semitones below lead) matching chord tones
+    for (const diff of [3, 4, 8, 9, 5, 7]) {
+      const cand = leadNote - diff;
+      if (pitchClasses.has(((cand % 12) + 12) % 12)) return cand;
+    }
+    return leadNote - 5; // safe open-4th medieval organum fallback
+  }
+
+  function getTrackStepMs(tr) {
+    if (!tr) return 128;
+    return musicStyle === 'flute' && tr.fluteStepMs ? tr.fluteStepMs : tr.stepMs;
+  }
+
   function tickSequencer() {
     if (!currentTrack || musicMuted || gamePaused) return;
     if (!ctx || ctx.state !== 'running') {
@@ -969,52 +1138,104 @@ window.GameAudio = (() => {
     const leadArr = useB ? tr.leadB : tr.lead;
     const bassArr = useB && tr.bassB ? tr.bassB : tr.bass;
     const arpArr = useB && tr.arpB ? tr.arpB : tr.arp;
+    const harmArr = useB ? tr.harmonyB : tr.harmony;
 
     const leadNote = leadArr[idx];
     const bassNote = bassArr[idx];
     const arpNote = arpArr[idx];
-    const stepSec = tr.stepMs / 1000;
+    const stepSec = getTrackStepMs(tr) / 1000;
 
-    if (leadNote > 0) {
-      // Section 3 drops lead an octave on first half for moody bridge contrast
-      const noteVal = section === 3 && idx < len / 2 ? leadNote - 12 : leadNote;
-      const f = midiToFreq(noteVal);
-      const cutoff = section === 1 ? 2600 : section === 3 ? 1500 : 2100;
-      playTone(musicGain, f, stepSec * 1.6, tr.leadWave || 'sawtooth', section === 3 ? 0.11 : 0.14, null, cutoff);
-      playTone(musicGain, f * 2, stepSec * 1.3, 'triangle', section === 2 ? 0.075 : 0.055, null, cutoff + 500);
-      // Section 2 adds a gothic fifth/octave choir harmony
-      if (section === 2 && idx % 2 === 0) {
-        playTone(musicGain, midiToFreq(noteVal + 7), stepSec * 1.4, 'triangle', 0.055, null, 1800);
+    if (musicStyle === '8bit') {
+      if (leadNote > 0) {
+        // Section 3 drops lead an octave on first half for moody bridge contrast
+        const noteVal = section === 3 && idx < len / 2 ? leadNote - 12 : leadNote;
+        const f = midiToFreq(noteVal);
+        const cutoff = section === 1 ? 2600 : section === 3 ? 1500 : 2100;
+        playTone(musicGain, f, stepSec * 1.6, tr.leadWave || 'sawtooth', section === 3 ? 0.11 : 0.14, null, cutoff);
+        playTone(musicGain, f * 2, stepSec * 1.3, 'triangle', section === 2 ? 0.075 : 0.055, null, cutoff + 500);
+        // Section 2 adds a gothic fifth/octave choir harmony
+        if (section === 2 && idx % 2 === 0) {
+          playTone(musicGain, midiToFreq(noteVal + 7), stepSec * 1.4, 'triangle', 0.055, null, 1800);
+        }
       }
-    }
-    if (bassNote > 0) {
-      playTone(musicGain, midiToFreq(bassNote), stepSec * 1.1, 'triangle', section === 3 ? 0.18 : 0.22, null, 600);
-    }
-    if (arpNote > 0) {
-      // Section 3 plays a lighter, half-time shimmer arp on even steps
-      if (section !== 3 || idx % 2 === 0) {
-        playTone(musicGain, midiToFreq(arpNote), stepSec * 0.85, tr.arpWave || 'square', section === 1 ? 0.065 : 0.05, null, 1750);
+      if (bassNote > 0) {
+        playTone(musicGain, midiToFreq(bassNote), stepSec * 1.1, 'triangle', section === 3 ? 0.18 : 0.22, null, 600);
       }
-    }
+      if (arpNote > 0) {
+        // Section 3 plays a lighter, half-time shimmer arp on even steps
+        if (section !== 3 || idx % 2 === 0) {
+          playTone(musicGain, midiToFreq(arpNote), stepSec * 0.85, tr.arpWave || 'square', section === 1 ? 0.065 : 0.05, null, 1750);
+        }
+      }
 
-    // Percussion with bar-end fills on sections 1 & 2
-    const isFill = (section === 1 || section === 2) && idx >= len - 4;
-    if (isFill) {
-      playTone(musicGain, 150 - (idx % 4) * 22, 0.07, 'sine', 0.14, 52);
-      playNoise(musicGain, 0.045, 'highpass', 2200, 0.06);
-    } else if (idx % 4 === 0) {
-      playTone(musicGain, 110, 0.08, 'sine', section === 3 ? 0.11 : 0.16, 42);
-    } else if (idx % 4 === 2 && section !== 3) {
-      playNoise(musicGain, 0.055, 'highpass', 2400, 0.07);
-    } else if (section === 1 && idx % 2 === 1) {
-      playNoise(musicGain, 0.025, 'highpass', 4200, 0.032);
-    }
+      // Percussion with bar-end fills on sections 1 & 2
+      const isFill = (section === 1 || section === 2) && idx >= len - 4;
+      if (isFill) {
+        playTone(musicGain, 150 - (idx % 4) * 22, 0.07, 'sine', 0.14, 52);
+        playNoise(musicGain, 0.045, 'highpass', 2200, 0.06);
+      } else if (idx % 4 === 0) {
+        playTone(musicGain, 110, 0.08, 'sine', section === 3 ? 0.11 : 0.16, 42);
+      } else if (idx % 4 === 2 && section !== 3) {
+        playNoise(musicGain, 0.055, 'highpass', 2400, 0.07);
+      } else if (section === 1 && idx % 2 === 1) {
+        playNoise(musicGain, 0.025, 'highpass', 4200, 0.032);
+      }
 
-    // Deep Bell Accent at loop start (and fifth chime on bridge)
-    if (idx === 0) {
-      const bp = (tr.bellPitch || 146.83) * (section === 1 ? 1.5 : 1);
-      playTone(musicGain, bp, 1.1, 'sine', 0.11);
-      playTone(musicGain, bp * 2, 0.8, 'triangle', 0.06);
+      // Deep Bell Accent at loop start (and fifth chime on bridge)
+      if (idx === 0) {
+        const bp = (tr.bellPitch || 146.83) * (section === 1 ? 1.5 : 1);
+        playTone(musicGain, bp, 1.1, 'sine', 0.11);
+        playTone(musicGain, bp * 2, 0.8, 'triangle', 0.06);
+      }
+    } else {
+      // Proposed Medieval Arrangement: Mild Wooden Flute + Greensleeves-style 3rds/6ths + Lute + Open-Fifth Drone
+      if (leadNote > 0) {
+        const span = holdSteps(leadArr, idx);
+        const noteVal = section === 3 && idx < len / 2 ? leadNote - 12 : leadNote;
+        playMildFlute(musicGain, midiToFreq(noteVal), stepSec * (span * 0.92 + 0.35), section === 3 ? 0.13 : 0.155, false);
+
+        // Greensleeves-style 3rd/6th counterpoint voice
+        const explicitHarm = harmArr ? harmArr[idx] : 0;
+        const harmVal = explicitHarm > 0
+          ? (section === 3 && idx < len / 2 ? explicitHarm - 12 : explicitHarm)
+          : deriveMedievalHarmony(noteVal, arpArr, idx);
+        if (harmVal > 0 && (section !== 3 || idx % 2 === 0)) {
+          const hSpan = harmArr ? holdSteps(harmArr, idx) : span;
+          const hGain = section === 2 ? 0.105 : section === 3 ? 0.07 : 0.09;
+          playMildFlute(musicGain, midiToFreq(harmVal), stepSec * (hSpan * 0.9 + 0.3), hGain, true);
+        }
+      }
+      if (bassNote > 0) {
+        const bSpan = holdSteps(bassArr, idx);
+        const bf = midiToFreq(bassNote);
+        playTone(musicGain, bf, stepSec * (bSpan * 0.88 + 0.35), 'sine', section === 3 ? 0.14 : 0.18, null, 420);
+        // Subtle open-fifth medieval bourdon drone on bar downbeats
+        if (idx % 8 === 0) {
+          playTone(musicGain, bf * 1.5, stepSec * 2.1, 'triangle', 0.042, null, 520);
+        }
+      }
+      if (arpNote > 0) {
+        if (section !== 3 || idx % 2 === 0) {
+          playLutePluck(musicGain, midiToFreq(arpNote), stepSec * 1.55, section === 1 ? 0.072 : 0.06);
+        }
+      }
+
+      // Softer medieval frame-drum / bodhrán pulse
+      const isFill = (section === 1 || section === 2) && idx >= len - 4;
+      if (isFill) {
+        playTone(musicGain, 128 - (idx % 4) * 18, 0.07, 'sine', 0.10, 48);
+        playNoise(musicGain, 0.035, 'bandpass', 1800, 0.028);
+      } else if (idx % 4 === 0) {
+        playTone(musicGain, 96, 0.085, 'sine', section === 3 ? 0.08 : 0.115, 42);
+      } else if (idx % 4 === 2 && section !== 3) {
+        playNoise(musicGain, 0.04, 'bandpass', 2000, 0.028);
+      }
+
+      if (idx === 0) {
+        const bp = (tr.bellPitch || 146.83) * (section === 1 ? 1.5 : 1);
+        playTone(musicGain, bp, 1.1, 'sine', 0.085);
+        playTone(musicGain, bp * 2, 0.75, 'triangle', 0.04);
+      }
     }
 
     stepIndex = (stepIndex + 1) % len;
@@ -1040,7 +1261,27 @@ window.GameAudio = (() => {
     } else {
       awaitingUnlock = true;
     }
-    seqTimer = setInterval(tickSequencer, tr.stepMs);
+    seqTimer = setInterval(tickSequencer, getTrackStepMs(tr));
+  }
+
+  function setMusicStyle(style) {
+    const next = style === '8bit' ? '8bit' : 'flute';
+    if (musicStyle === next) return musicStyle;
+    musicStyle = next;
+    if (currentTrack && seqTimer) {
+      clearInterval(seqTimer);
+      const tr = TRACKS[currentTrack] || TRACKS.kirk;
+      seqTimer = setInterval(tickSequencer, getTrackStepMs(tr));
+    }
+    return musicStyle;
+  }
+
+  function toggleMusicStyle() {
+    return setMusicStyle(musicStyle === 'flute' ? '8bit' : 'flute');
+  }
+
+  function getMusicStyle() {
+    return musicStyle;
   }
 
   function stopMusic() {
@@ -1088,6 +1329,9 @@ window.GameAudio = (() => {
     stopMusic,
     setPaused,
     toggleMusic,
-    toggleSfx
+    toggleSfx,
+    setMusicStyle,
+    toggleMusicStyle,
+    getMusicStyle
   };
 })();

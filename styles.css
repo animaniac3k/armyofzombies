@@ -316,6 +316,14 @@ canvas {
   color: #e2e8f0;
 }
 
+.option-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
 .stage-pill {
   background: var(--surface-2);
   color: var(--text);
