@@ -52,14 +52,27 @@ window.PixelBackgrounds = (() => {
   }
 
   function drawMossTufts(ctx, x, y, w, seed = 1) {
-    for (let mx = x; mx < x + w; mx += 6) {
+    for (let mx = x; mx < x + w; mx += 8) {
       const h = hash2(mx, seed);
       if (h > 0.42) {
-        const len = 4 + Math.floor(h * 6);
+        const len = 5 + Math.floor(h * 7);
+        const mh = 2 + Math.floor(h * 2);
         ctx.fillStyle = '#164239';
-        ctx.fillRect(mx, y, len, 3);
+        ctx.beginPath();
+        ctx.moveTo(mx, y + 2);
+        ctx.lineTo(mx + Math.round(len * 0.25), y - mh + 1);
+        ctx.lineTo(mx + Math.round(len * 0.72), y - mh + 1);
+        ctx.lineTo(mx + len, y + 2);
+        ctx.closePath();
+        ctx.fill();
         ctx.fillStyle = '#28695a';
-        ctx.fillRect(mx + 1, y - 1, Math.max(2, len - 2), 2);
+        ctx.beginPath();
+        ctx.moveTo(mx + 1, y);
+        ctx.lineTo(mx + Math.round(len * 0.35), y - mh);
+        ctx.lineTo(mx + Math.round(len * 0.78), y - mh + 1);
+        ctx.lineTo(mx + len - 1, y);
+        ctx.closePath();
+        ctx.fill();
       }
     }
   }
@@ -296,7 +309,7 @@ window.PixelBackgrounds = (() => {
     return ctx.createPattern(DITHER_PAT_CACHE.get(key), 'repeat');
   }
 
-  /** Draw a Bayer-dithered horizontal gradient band for 16-bit skies & mist. */
+  /** Draw a smooth linear gradient mist or clean horizontal atmospheric banded sky (no pixel dithering). */
   function fillDitherBand16(ctx, x, y, w, h, cols, stepPx = 1) {
     const n = cols.length - 1;
     if (n <= 0) {
@@ -304,23 +317,35 @@ window.PixelBackgrounds = (() => {
       ctx.fillRect(x, y, w, h);
       return;
     }
-    for (let row = 0; row < h; row += stepPx) {
+    const hasAlpha = cols.some((c) => typeof c === 'string' && c.indexOf('rgba') === 0);
+    if (hasAlpha) {
+      const grad = ctx.createLinearGradient(0, y, 0, y + h);
+      for (let i = 0; i < cols.length; i++) {
+        grad.addColorStop(i / n, cols[i]);
+      }
+      ctx.fillStyle = grad;
+      ctx.fillRect(x, y, w, h);
+      return;
+    }
+    // Crisp horizontal stepped atmospheric banding (matches Stage III polygon style)
+    const bandH = Math.max(4, stepPx * 3);
+    for (let row = 0; row < h; row += bandH) {
       const t = row / Math.max(1, h - 1);
       const seg = Math.min(n - 1, Math.floor(t * n));
       const local = t * n - seg;
-      const lv = Math.round(local * 16);
-      if (lv <= 0) {
-        ctx.fillStyle = cols[seg];
-      } else if (lv >= 16) {
-        ctx.fillStyle = cols[seg + 1];
-      } else {
-        ctx.fillStyle = getDitherPattern(ctx, cols[seg], cols[seg + 1], lv);
-      }
-      ctx.fillRect(x, y + row, w, Math.min(stepPx, h - row));
+      const cA = cols[seg];
+      const cB = cols[seg + 1];
+      const pa = parseInt(cA.slice(1), 16);
+      const pb = parseInt(cB.slice(1), 16);
+      const r = Math.round(((pa >> 16) & 255) + (((pb >> 16) & 255) - ((pa >> 16) & 255)) * local);
+      const g = Math.round(((pa >> 8) & 255) + (((pb >> 8) & 255) - ((pa >> 8) & 255)) * local);
+      const b = Math.round((pa & 255) + ((pb & 255) - (pa & 255)) * local);
+      ctx.fillStyle = `rgb(${r},${g},${b})`;
+      ctx.fillRect(x, y + row, w, Math.min(bandH, h - row));
     }
   }
 
-  /** 16-bit staggered ashlar stone masonry with soft misty-slate bevels, subtle cracks & muted moss. */
+  /** Clean flat-shaded polygonal ashlar stone wall with subtle architectural stone facets & bevel rims. */
   function drawAshlarWall16(ctx, x, y, w, h, pal, seed = 1, rowH = 10) {
     const rx = Math.round(x);
     const ry = Math.round(y);
@@ -328,45 +353,42 @@ window.PixelBackgrounds = (() => {
     const rh = Math.round(h);
     if (rw <= 0 || rh <= 0) return;
 
-    ctx.fillStyle = pal.mortar || '#151f30';
+    // Clean flat-shaded base plane + left/right bevel shadows
+    ctx.fillStyle = pal.mid || '#1d2b42';
     ctx.fillRect(rx, ry, rw, rh);
+    ctx.fillStyle = pal.dark || '#172336';
+    ctx.fillRect(rx, ry, Math.min(4, rw), rh);
 
-    const rows = Math.ceil(rh / rowH);
+    // Wide, low-contrast architectural block courses (clean polygonal look, zero small-brick noise)
+    const stepH = Math.max(14, Math.round(rowH * 1.45));
+    const rows = Math.ceil(rh / stepH);
     for (let r = 0; r < rows; r++) {
-      const by = ry + r * rowH;
-      const bh = Math.min(rowH - 1, ry + rh - by);
-      if (bh <= 1) continue;
-      let bx = rx - ((r % 2) * 10);
+      const by = ry + r * stepH;
+      const bh = Math.min(stepH, ry + rh - by);
+      if (bh <= 2) continue;
+      let bx = rx - ((r % 2) * 18);
       let colIdx = 0;
       while (bx < rx + rw) {
-        const bwRaw = 16 + Math.floor(hash2(r * 17 + colIdx, seed) * 12);
+        const bwRaw = 32 + Math.floor(hash2(r * 17 + colIdx, seed) * 22);
         const startX = Math.max(rx, bx);
-        const endX = Math.min(rx + rw, bx + bwRaw - 1);
+        const endX = Math.min(rx + rw, bx + bwRaw);
         const bw = endX - startX;
-        if (bw >= 3) {
+        if (bw >= 4) {
           const tone = hash2(colIdx * 13 + r, seed + 29);
-          const bodyCol = tone < 0.28 ? pal.dark : tone > 0.72 ? pal.light : pal.mid;
-          ctx.fillStyle = bodyCol;
-          ctx.fillRect(startX, by, bw, bh);
-
-          // Softened, broken top ambient bevel (avoids harsh high-contrast grid lines)
-          if (tone > 0.38) {
-            ctx.fillStyle = tone > 0.62 ? (pal.rim || pal.light) : pal.light;
-            ctx.fillRect(startX, by, Math.max(2, bw - 3), 1);
+          if (tone < 0.25 || tone > 0.72) {
+            ctx.fillStyle = tone < 0.25 ? pal.dark : pal.light;
+            ctx.fillRect(startX, by, bw, bh);
           }
-
-          // Subtle bottom course shadow
-          ctx.fillStyle = pal.dark;
+          // Subtle mortar hairline seam
+          ctx.fillStyle = pal.mortar || '#141d2e';
           ctx.fillRect(startX, by + bh - 1, bw, 1);
-
-          // Subtle pixel weathering / stone pit / muted moss
-          if (tone > 0.84 && bw >= 8 && bh >= 5) {
-            ctx.fillStyle = pal.mortar || '#151f30';
-            ctx.fillRect(startX + 3, by + 2, 1, 2);
-            ctx.fillRect(startX + 4, by + 3, 2, 1);
-          } else if (tone < 0.16 && bw >= 6 && bh >= 5) {
-            ctx.fillStyle = pal.mossDark || '#164239';
-            ctx.fillRect(startX + 2, by + 1, Math.min(4, bw - 3), 2);
+          if (endX < rx + rw) {
+            ctx.fillRect(endX - 1, by, 1, bh);
+          }
+          // Occasional crisp top bevel highlight
+          if (tone > 0.56 && bw >= 8) {
+            ctx.fillStyle = pal.rim || pal.light;
+            ctx.fillRect(startX, by, bw - 2, 1);
           }
         }
         bx += bwRaw;
@@ -375,11 +397,11 @@ window.PixelBackgrounds = (() => {
     }
     if (pal.rim) {
       ctx.fillStyle = pal.rim;
-      ctx.fillRect(rx, ry, rw, 1);
+      ctx.fillRect(rx, ry, rw, 2);
     }
   }
 
-  /** 16-bit dry-stone fieldstone dyke with fitted irregular cobbles & muted moss cushions. */
+  /** Clean polygonal dry-stone fieldstone dyke with faceted stone blocks & angular moss cushions. */
   function drawFieldstoneWall16(ctx, x, y, w, h, pal, seed = 1) {
     const rx = Math.round(x);
     const ry = Math.round(y);
@@ -388,55 +410,63 @@ window.PixelBackgrounds = (() => {
     ctx.fillStyle = pal.mortar || '#141d2e';
     ctx.fillRect(rx, ry + 2, rw, rh - 2);
 
-    const rowH = 9;
+    const rowH = 10;
     const rows = Math.ceil((rh - 2) / rowH);
     for (let r = 0; r < rows; r++) {
-      let cx = rx + ((r % 2) * 6);
+      let cx = rx + ((r % 2) * 8);
       const cy = ry + 3 + r * rowH;
       let idx = 0;
       while (cx < rx + rw - 4) {
-        const sw = 10 + Math.floor(hash2(idx + r * 13, seed) * 9);
+        const sw = 14 + Math.floor(hash2(idx + r * 13, seed) * 11);
         const sh = Math.min(rowH - 1, ry + rh - cy);
         const sx = cx;
         const maxW = Math.min(sw - 1, rx + rw - sx);
-        if (maxW >= 5 && sh >= 4) {
+        if (maxW >= 6 && sh >= 4) {
           const hVal = hash2(idx * 7 + r, seed + 41);
           const body = hVal < 0.3 ? pal.dark : hVal > 0.7 ? pal.light : pal.mid;
           ctx.fillStyle = body;
-          ctx.fillRect(sx + 1, cy, maxW - 2, sh);
-          ctx.fillRect(sx, cy + 1, maxW, Math.max(1, sh - 2));
-          // Softened top bevel highlight
+          ctx.beginPath();
+          ctx.moveTo(sx + 2, cy);
+          ctx.lineTo(sx + maxW - 2, cy);
+          ctx.lineTo(sx + maxW, cy + 2);
+          ctx.lineTo(sx + maxW - 1, cy + sh);
+          ctx.lineTo(sx + 1, cy + sh);
+          ctx.lineTo(sx, cy + 2);
+          ctx.closePath();
+          ctx.fill();
           if (hVal > 0.35) {
-            ctx.fillStyle = hVal > 0.58 ? pal.rim : pal.light;
-            ctx.fillRect(sx + 1, cy, Math.max(2, maxW - 3), 1);
+            ctx.fillStyle = hVal > 0.60 ? pal.rim : pal.light;
+            ctx.fillRect(sx + 2, cy, Math.max(2, maxW - 4), 1);
           }
-          // Bottom shadow
-          ctx.fillStyle = pal.dark;
-          ctx.fillRect(sx + 1, cy + sh - 1, maxW - 2, 1);
         }
         cx += sw;
         idx++;
       }
     }
 
-    // Irregular draped moss cushions along top cap
-    for (let mx = rx + 2; mx < rx + rw - 6; mx += 7) {
+    // Crisp polygonal moss patches along top cap
+    for (let mx = rx + 2; mx < rx + rw - 8; mx += 11) {
       const m = hash2(mx, seed + 77);
-      if (m > 0.34) {
-        const mw = 6 + Math.floor(m * 8);
+      if (m > 0.36) {
+        const mw = 8 + Math.floor(m * 10);
         ctx.fillStyle = pal.mossDark || '#164239';
-        ctx.fillRect(mx, ry + 1, mw, 4);
-        ctx.fillStyle = pal.mossMid || '#1f5448';
-        ctx.fillRect(mx + 1, ry, mw - 2, 3);
+        ctx.beginPath();
+        ctx.moveTo(mx, ry + 4);
+        ctx.lineTo(mx + 2, ry);
+        ctx.lineTo(mx + mw - 2, ry);
+        ctx.lineTo(mx + mw, ry + 4);
+        ctx.closePath();
+        ctx.fill();
         ctx.fillStyle = pal.mossLight || '#28695a';
-        ctx.fillRect(mx + 2, ry, Math.max(2, mw - 5), 1);
+        ctx.fillRect(mx + 2, ry, Math.max(3, mw - 4), 2);
       }
     }
   }
 
-  /** 16-bit scalloped/coursed slate or timber shingle roof. */
+  /** Clean flat-shaded polygonal slate or timber roof with crisp bevel ridge & faceted slopes. */
   function drawShingledRoof16(ctx, xL, xR, yBase, yPeak, xPeakL, xPeakR, pal, seed = 5) {
-    ctx.fillStyle = pal.base;
+    // Sunlit left roof slope polygon
+    ctx.fillStyle = pal.light || pal.base;
     ctx.beginPath();
     ctx.moveTo(xL, yBase);
     ctx.lineTo(xPeakL, yPeak);
@@ -445,32 +475,43 @@ window.PixelBackgrounds = (() => {
     ctx.closePath();
     ctx.fill();
 
+    // Right-side faceted shadow slope for crisp 3D polygonal depth
+    const midTop = (xPeakL + xPeakR) * 0.5;
+    const midBot = (xL + xR) * 0.5;
+    ctx.fillStyle = pal.dark;
+    ctx.beginPath();
+    ctx.moveTo(midTop, yPeak);
+    ctx.lineTo(xPeakR, yPeak);
+    ctx.lineTo(xR, yBase);
+    ctx.lineTo(midBot, yBase);
+    ctx.closePath();
+    ctx.fill();
+
+    // Subtle wide slate tier lines
     const height = Math.max(1, yBase - yPeak);
-    const courseH = 6;
-    for (let dy = 3; dy < height; dy += courseH) {
+    const courseH = Math.max(12, Math.round(height / 5));
+    for (let dy = courseH; dy < height; dy += courseH) {
       const t = dy / height;
       const rowY = Math.round(yPeak + dy);
       const lx = Math.round(xPeakL + (xL - xPeakL) * t);
       const rx = Math.round(xPeakR + (xR - xPeakR) * t);
-      // Horizontal shingle course shadow
-      ctx.fillStyle = pal.dark;
+      ctx.fillStyle = pal.base;
       ctx.fillRect(lx, rowY, Math.max(1, rx - lx), 1);
-      // Individual shingle tabs & moonlight highlights
-      let idx = 0;
-      for (let sx = lx + ((dy % 12 === 3) ? 0 : 4); sx < rx - 3; sx += 8) {
-        const sh = hash2(sx + dy, seed);
-        if (sh > 0.55) {
-          ctx.fillStyle = pal.light;
-          ctx.fillRect(sx, rowY - 3, 5, 2);
-        } else if (sh < 0.25) {
-          ctx.fillStyle = pal.moss || '#065f46';
-          ctx.fillRect(sx, rowY - 2, 4, 2);
-        }
-        ctx.fillStyle = pal.dark;
-        ctx.fillRect(sx + 6, rowY - 4, 1, 4);
-        idx++;
-      }
     }
+
+    // Crisp angular moss accents
+    if (pal.moss) {
+      ctx.fillStyle = pal.moss;
+      const mx = Math.round((xL + xPeakL) * 0.52);
+      const my = Math.round((yBase + yPeak) * 0.58);
+      ctx.beginPath();
+      ctx.moveTo(mx - 8, my + 5);
+      ctx.lineTo(mx, my - 3);
+      ctx.lineTo(mx + 9, my + 5);
+      ctx.closePath();
+      ctx.fill();
+    }
+
     // Left sunlit roof slope rim & ridge cap
     ctx.strokeStyle = pal.rim;
     ctx.lineWidth = 2;
@@ -483,18 +524,66 @@ window.PixelBackgrounds = (() => {
   }
 
   const TREE_16BIT_PALS = [
-    { barkDark: '#04080f', barkMid: '#0a1421', barkHi: '#16273d', leafDeep: '#030910', leafDark: '#06141f', leafMid: '#0b222d', leafLight: '#12333e', leafRim: '#1f4950' },
-    { barkDark: '#03080c', barkMid: '#09161e', barkHi: '#132a33', leafDeep: '#03090d', leafDark: '#06161c', leafMid: '#0b272a', leafLight: '#103937', leafRim: '#1e524a' },
-    { barkDark: '#040810', barkMid: '#0b1424', barkHi: '#172642', leafDeep: '#030812', leafDark: '#071224', leafMid: '#0f1f38', leafLight: '#162d4f', leafRim: '#274670' },
-    { barkDark: '#03070b', barkMid: '#08111a', barkHi: '#11202c', leafDeep: '#02070c', leafDark: '#051017', leafMid: '#091d24', leafLight: '#0e2b31', leafRim: '#1b4346' }
+    { barkDark: '#03070d', barkMid: '#0c1829', barkHi: '#203859', leafDeep: '#02070d', leafDark: '#071826', leafMid: '#0f2f40', leafLight: '#194959', leafRim: '#296b78' },
+    { barkDark: '#03070b', barkMid: '#0b1b24', barkHi: '#1c3b47', leafDeep: '#02080b', leafDark: '#071b24', leafMid: '#0e3338', leafLight: '#174d4c', leafRim: '#277068' },
+    { barkDark: '#03070e', barkMid: '#0e192e', barkHi: '#223861', leafDeep: '#02060e', leafDark: '#08162b', leafMid: '#132a4d', leafLight: '#1f4170', leafRim: '#325f99' },
+    { barkDark: '#02060a', barkMid: '#0a1521', barkHi: '#192e40', leafDeep: '#02060a', leafDark: '#06151f', leafMid: '#0c2933', leafLight: '#143f47', leafRim: '#226166' }
   ];
 
   const _treeSpriteCache = new Map();
 
+  /** Draw a bold, crisp faceted low-poly foliage polygon with sharp crease edges and moonlit highlight plane. */
+  function drawPolyCanopyCluster(ctx, cx, cy, rx, ry, tier, pal, seed) {
+    const pts = [];
+    const sides = 6;
+    for (let i = 0; i < sides; i++) {
+      const ang = (i / sides) * Math.PI * 2 - Math.PI / 2 + ((seed % 5) - 2) * 0.06;
+      const radMod = i % 2 === 0 ? 1.04 : 0.84 + hash2(i + seed * 3, tier + 11) * 0.14;
+      pts.push([cx + Math.cos(ang) * rx * radMod, cy + Math.sin(ang) * ry * radMod]);
+    }
+    const tracePoly = (ox = 0, oy = 0, scale = 1) => {
+      ctx.beginPath();
+      for (let i = 0; i < pts.length; i++) {
+        const px = cx + (pts[i][0] - cx) * scale + ox;
+        const py = cy + (pts[i][1] - cy) * scale + oy;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+    };
+
+    // 1. Dark polygon silhouette & crisp edge
+    ctx.fillStyle = tier === 0 ? pal.leafDeep : pal.leafDark;
+    tracePoly(0, 2, 1.05);
+    ctx.fill();
+
+    // 2. Main flat-shaded midtone facet
+    ctx.fillStyle = tier === 0 ? pal.leafDark : tier === 1 ? pal.leafMid : pal.leafLight;
+    tracePoly(-1, -1, 0.96);
+    ctx.fill();
+
+    // 3. Crisp upper moonlit highlight facet plane (Stage III polygonal look)
+    ctx.fillStyle = tier === 2 ? pal.leafRim : tier === 1 ? pal.leafLight : pal.leafMid;
+    ctx.beginPath();
+    ctx.moveTo(cx - 2, cy - 2);
+    ctx.lineTo(pts[5][0], pts[5][1]);
+    ctx.lineTo(pts[0][0], pts[0][1]);
+    ctx.lineTo(pts[1][0], pts[1][1]);
+    ctx.lineTo(pts[2][0], pts[2][1]);
+    ctx.closePath();
+    ctx.fill();
+
+    // 4. Crisp dark polygon outline for unmistakable low-poly silhouette separation
+    ctx.strokeStyle = '#02050a';
+    ctx.lineWidth = 1.5;
+    tracePoly(0, 0, 1.0);
+    ctx.stroke();
+  }
+
   function getBaked16BitTree(variant, shade, thick) {
     const v = ((variant % 4) + 4) % 4;
     const s = ((shade % TREE_16BIT_PALS.length) + TREE_16BIT_PALS.length) % TREE_16BIT_PALS.length;
-    const key = `${v}_${s}_${thick ? 1 : 0}`;
+    const key = `poly2_${v}_${s}_${thick ? 1 : 0}`;
     if (_treeSpriteCache.has(key)) return _treeSpriteCache.get(key);
 
     const pal = TREE_16BIT_PALS[s];
@@ -503,184 +592,93 @@ window.PixelBackgrounds = (() => {
     const ax = 100;
     const ay = 228;
     const { c, ctx } = makeCanvas(W, H);
+    ctx.imageSmoothingEnabled = true;
     const trunkH = [108, 128, 104, 92][v];
     const tw = thick ? 22 : 16;
 
-    // 1. Pixel-art gnarled trunk, spreading roots & bough forks
-    const fillBarkCol = (bx, by, bw, bh, col) => {
-      ctx.fillStyle = col;
-      ctx.fillRect(Math.round(bx), Math.round(by), Math.round(bw), Math.round(bh));
-    };
-    const rootSpread = thick ? 1.15 : 0.95;
-    for (let ry = 0; ry <= trunkH; ry++) {
-      const t = ry / trunkH;
-      const flare = ry < 22 ? Math.pow(1 - ry / 22, 1.8) * (tw * 0.72 * rootSpread) : 0;
-      const crownFlare = ry > trunkH - 18 ? ((ry - (trunkH - 18)) / 18) * 5 : 0;
-      const sway = Math.round(Math.sin(t * Math.PI * 1.4 + v * 1.3) * (v === 2 ? 3.5 : 2));
-      const halfW = Math.max(4, Math.round(tw * (0.48 - t * 0.14) + flare + crownFlare));
-      const yPos = ay - ry;
-      fillBarkCol(ax + sway - halfW, yPos, halfW * 2, 1, pal.barkDark);
-      // Interior midtone & right/left furrowed ridges (moonlit toward upper-right)
-      const midW = Math.max(2, Math.round(halfW * 1.1));
-      fillBarkCol(ax + sway - Math.round(halfW * 0.35), yPos, midW, 1, pal.barkMid);
-      if ((ry + v * 3) % 7 < 5 && halfW >= 6) {
-        fillBarkCol(ax + sway + Math.max(1, halfW - 4), yPos, 2, 1, pal.barkHi);
-      }
-      if ((ry + v * 5) % 9 < 3 && halfW >= 7) {
-        fillBarkCol(ax + sway - Math.round(halfW * 0.65), yPos, 2, 1, pal.barkDark);
-      }
-    }
-    // Root tendrils gripping soil
-    fillBarkCol(ax - Math.round(tw * 0.95), ay - 3, 6, 4, pal.barkDark);
-    fillBarkCol(ax + Math.round(tw * 0.55), ay - 4, 7, 5, pal.barkDark);
-    fillBarkCol(ax - Math.round(tw * 0.5), ay - 6, 3, 4, pal.barkHi);
-    fillBarkCol(ax + Math.round(tw * 0.35), ay - 5, 3, 3, pal.barkMid);
-    // Knot hollow on trunk
-    fillBarkCol(ax - 2, ay - Math.round(trunkH * 0.52), 4, 7, pal.barkDark);
-    fillBarkCol(ax + 1, ay - Math.round(trunkH * 0.52) + 1, 1, 5, pal.barkHi);
+    // 1. Clean polygonal trunk, spreading roots & angular bough forks
+    const swayTop = v === 2 ? 4 : v === 1 ? -3 : 2;
+    const baseHalf = Math.round(tw * (thick ? 0.92 : 0.78));
+    const topHalf = Math.max(4, Math.round(tw * 0.34));
+    const topY = ay - trunkH;
 
-    // Gnarled primary boughs branching into sub-crowns
-    const drawBarkLimb = (x0, y0, x1, y1, w0, w1) => {
-      const steps = Math.max(8, Math.ceil(Math.hypot(x1 - x0, y1 - y0)));
-      for (let i = 0; i <= steps; i++) {
-        const p = i / steps;
-        const lx = Math.round(x0 + (x1 - x0) * p);
-        const ly = Math.round(y0 + (y1 - y0) * p + Math.sin(p * Math.PI) * -4);
-        const lw = Math.max(2, Math.round(w0 + (w1 - w0) * p));
-        fillBarkCol(lx - Math.floor(lw / 2), ly - Math.floor(lw / 2), lw, lw, pal.barkDark);
-        if (lw >= 4 && i % 2 === 0) {
-          fillBarkCol(lx, ly - Math.floor(lw / 2), Math.max(1, lw - 2), 1, pal.barkHi);
-        }
-      }
-    };
-    drawBarkLimb(ax - 2, ay - trunkH + 16, ax - 30, ay - trunkH - 10, thick ? 7 : 5, 2);
-    drawBarkLimb(ax + 2, ay - trunkH + 14, ax + 32, ay - trunkH - 12, thick ? 7 : 5, 2);
-    drawBarkLimb(ax, ay - trunkH + 10, ax + (v % 2 === 0 ? -6 : 6), ay - trunkH - 26, thick ? 6 : 4, 2);
+    // Outer dark bark silhouette polygon
+    ctx.fillStyle = pal.barkDark;
+    ctx.beginPath();
+    ctx.moveTo(ax - baseHalf - 5, ay);
+    ctx.lineTo(ax - Math.round(tw * 0.48), ay - 18);
+    ctx.lineTo(ax + swayTop - topHalf - 3, topY);
+    ctx.lineTo(ax + swayTop + topHalf + 3, topY);
+    ctx.lineTo(ax + Math.round(tw * 0.48), ay - 18);
+    ctx.lineTo(ax + baseHalf + 5, ay);
+    ctx.closePath();
+    ctx.fill();
 
-    // 2. Authentic 16-bit Pixel-Cluster Foliage (clustered boughs + serrated leaf edge + 2x2 Bayer dithering, ZERO emboss rim)
-    // Coordinates relative to (ax, ay); sub-crowns carry depth layer (0 = back/deep pocket, 1 = mid mass, 2 = upper moonlit tuft)
+    // Main midtone bark polygon
+    ctx.fillStyle = pal.barkMid;
+    ctx.beginPath();
+    ctx.moveTo(ax - baseHalf + 2, ay);
+    ctx.lineTo(ax - Math.round(tw * 0.35), ay - 18);
+    ctx.lineTo(ax + swayTop - topHalf, topY);
+    ctx.lineTo(ax + swayTop + topHalf, topY);
+    ctx.lineTo(ax + Math.round(tw * 0.38), ay - 18);
+    ctx.lineTo(ax + baseHalf - 1, ay);
+    ctx.closePath();
+    ctx.fill();
+
+    // Right-edge moonlit bark highlight polygon
+    ctx.fillStyle = pal.barkHi;
+    ctx.beginPath();
+    ctx.moveTo(ax + swayTop + 1, topY + 4);
+    ctx.lineTo(ax + swayTop + topHalf, topY + 2);
+    ctx.lineTo(ax + Math.round(tw * 0.36), ay - 18);
+    ctx.lineTo(ax + baseHalf - 2, ay);
+    ctx.lineTo(ax + Math.round(tw * 0.14), ay);
+    ctx.closePath();
+    ctx.fill();
+
+    // Polygonal primary boughs branching into canopy
+    const drawPolyLimb = (x0, y0, x1, y1, w0, w1) => {
+      ctx.fillStyle = pal.barkDark;
+      ctx.beginPath();
+      ctx.moveTo(x0 - w0 * 0.5, y0);
+      ctx.lineTo(x1 - w1 * 0.5, y1);
+      ctx.lineTo(x1 + w1 * 0.5, y1);
+      ctx.lineTo(x0 + w0 * 0.5, y0 + w0 * 0.35);
+      ctx.closePath();
+      ctx.fill();
+    };
+    drawPolyLimb(ax + swayTop - 2, topY + 18, ax - 32, topY - 12, thick ? 8 : 6, 3);
+    drawPolyLimb(ax + swayTop + 2, topY + 14, ax + 34, topY - 14, thick ? 8 : 6, 3);
+    drawPolyLimb(ax + swayTop, topY + 10, ax + (v % 2 === 0 ? -6 : 6), topY - 26, thick ? 7 : 5, 3);
+
+    // 2. Bold, crisp 4-to-5-cluster faceted low-poly canopies (clean geometric planes like screenshot)
     const crownBoughs = [
-      // v=0 Broad gnarled oak
-      [
-        [-34, -104, 24, 20, 0], [34, -102, 24, 20, 0], [0, -110, 30, 24, 0],
-        [-22, -132, 24, 21, 1], [24, -128, 25, 21, 1], [0, -146, 26, 20, 2],
-        [-36, -118, 17, 15, 1], [38, -115, 18, 16, 2], [-10, -126, 22, 18, 1]
-      ],
-      // v=1 Tall layered graveyard elm
-      [
-        [-32, -98, 22, 18, 0], [32, -96, 22, 18, 0], [0, -114, 28, 22, 0],
-        [-24, -130, 22, 19, 1], [24, -128, 22, 19, 1],
-        [-14, -152, 21, 18, 1], [16, -150, 20, 18, 2], [0, -166, 22, 18, 2]
-      ],
+      // v=0 Broad gothic oak
+      [[-36, -106, 30, 24, 0], [36, -104, 30, 24, 0], [-18, -132, 30, 24, 1], [22, -128, 30, 24, 1], [0, -150, 32, 24, 2]],
+      // v=1 Tall layered churchyard elm
+      [[-32, -100, 26, 22, 0], [32, -98, 26, 22, 0], [-20, -132, 26, 22, 1], [22, -130, 26, 22, 1], [0, -162, 28, 24, 2]],
       // v=2 Wide spreading kirk yew
-      [
-        [-42, -98, 24, 19, 0], [42, -96, 24, 19, 0], [0, -108, 32, 24, 0],
-        [-24, -128, 23, 19, 1], [26, -126, 24, 20, 2], [0, -140, 26, 20, 2],
-        [-44, -112, 16, 14, 1], [44, -110, 16, 14, 2]
-      ],
-      // v=3 Slender churchyard thorn/cypress
-      [
-        [-22, -90, 18, 16, 0], [22, -88, 18, 16, 0], [0, -106, 24, 22, 0],
-        [-14, -124, 18, 17, 1], [16, -122, 18, 17, 2], [0, -140, 18, 16, 2]
-      ]
+      [[-42, -102, 30, 22, 0], [42, -100, 30, 22, 0], [-22, -126, 28, 22, 1], [24, -124, 28, 22, 2], [0, -142, 32, 24, 2]],
+      // v=3 Slender churchyard cypress/thorn
+      [[-22, -94, 22, 20, 0], [22, -92, 22, 20, 0], [-10, -122, 22, 22, 1], [12, -120, 22, 22, 2], [0, -144, 22, 22, 2]]
     ][v];
 
-    // Precompute bounding box in canvas coords & draw pixel-by-pixel organic foliage
-    let minX = W, minY = H, maxX = 0, maxY = 0;
-    for (const [bx, by, rx, ry] of crownBoughs) {
-      minX = Math.min(minX, Math.floor(ax + bx - rx - 8));
-      maxX = Math.max(maxX, Math.ceil(ax + bx + rx + 8));
-      minY = Math.min(minY, Math.floor(ay + by - ry - 8));
-      maxY = Math.max(maxY, Math.ceil(ay + by + ry + 8));
-    }
-    minX = Math.max(0, minX); maxX = Math.min(W - 1, maxX);
-    minY = Math.max(0, minY); maxY = Math.min(H - 1, maxY);
-
-    const BAYER2 = [[0, 2], [3, 1]];
-    const leafColors = [pal.leafDeep, pal.leafDark, pal.leafMid, pal.leafLight, pal.leafRim];
-
-    // Quantize to crisp 2x2px pixel-art clusters + 1px leaf-edge breakup for true 16-bit SNES foliage texture
-    for (let py = minY; py <= maxY; py++) {
-      for (let px = minX; px <= maxX; px++) {
-        const lx = px - ax;
-        const ly = py - ay;
-
-        // Quantized leaf cluster grid coordinate creates distinct leafy pixel tufts
-        const gx = Math.floor((px + v * 3) / 3);
-        const gy = Math.floor((py + v * 5) / 3);
-        const clumpNoise = hash2(gx + s * 17, gy + v * 29);
-        const fineNoise = hash2(px * 0.7 + v * 11, py * 0.7 + s * 13);
-
-        let inside = false;
-        let bestDepth = -1;
-        let bestLocalLit = -1;
-        let edgeDist = 0;
-
-        for (let i = 0; i < crownBoughs.length; i++) {
-          const [bx, by, rx, ry, tier] = crownBoughs[i];
-          const dx = lx - bx;
-          const dy = ly - by;
-          // Serrated organic leaf-tuft edge perturbation instead of smooth vector arc!
-          const ang = Math.atan2(dy, dx);
-          const notch = (Math.sin(ang * 7 + i * 2.1) * 0.08 + Math.cos(ang * 11 - i * 1.4) * 0.06 + (clumpNoise - 0.5) * 0.19);
-          const normDist = Math.hypot(dx / (rx * (1 + notch)), dy / (ry * (1 + notch * 0.85)));
-
-          if (normDist <= 1.0) {
-            inside = true;
-            // Upper-right directional moonlight within each sub-bough clump (never concentric rings!)
-            const directional = (dx / rx) * 0.24 - (dy / ry) * 0.56;
-            const clumpLift = (clumpNoise - 0.35) * 0.42;
-            const creviceDrop = normDist > 0.78 ? -0.34 : 0;
-            const localLit = tier * 0.26 + directional + clumpLift + creviceDrop + (1 - normDist) * 0.22;
-            if (tier > bestDepth || (tier === bestDepth && localLit > bestLocalLit)) {
-              bestDepth = tier;
-              bestLocalLit = localLit;
-            }
-            edgeDist = Math.max(edgeDist, 1.0 - normDist);
-          }
-        }
-
-        if (!inside) continue;
-
-        // Break outer 1-2px margin into irregular pixel leaves (eliminates smooth paper cutout edge)
-        if (edgeDist < 0.09 && fineNoise < 0.46) continue;
-
-        // Global canopy lighting + interior bough-crevice pockets
-        const bayer = (BAYER2[py & 1][px & 1] - 1.5) * 0.09;
-        const val = bestLocalLit + bayer;
-
-        let toneIdx = 0;
-        if (edgeDist < 0.14 && bestDepth < 2) {
-          // Dark underside/edge leaf shadow (never bright emboss rim!)
-          toneIdx = fineNoise > 0.72 && val > 0.25 ? 1 : 0;
-        } else if (val > 0.96 && bestDepth === 2 && clumpNoise > 0.58) {
-          // Sparse moonlit leaf-tip pixels ONLY on upper-right top boughs
-          toneIdx = 4;
-        } else if (val > 0.68) {
-          toneIdx = 3;
-        } else if (val > 0.36) {
-          toneIdx = 2;
-        } else if (val > 0.10) {
-          toneIdx = 1;
-        } else {
-          toneIdx = 0;
-        }
-
-        ctx.fillStyle = leafColors[toneIdx];
-        ctx.fillRect(px, py, 1, 1);
-      }
-    }
+    const sorted = [...crownBoughs].sort((a, b) => a[4] - b[4]);
+    sorted.forEach(([bx, by, rx, ry, tier], idx) => {
+      drawPolyCanopyCluster(ctx, ax + bx, ay + by, rx, ry, tier, pal, v * 17 + s * 7 + idx);
+    });
 
     const baked = { canvas: c, ax, ay };
     _treeSpriteCache.set(key, baked);
     return baked;
   }
 
-  /** Draw a pre-baked 16-bit SNES pixel-art tree with gnarled roots, dithered leaf tufts & natural depth. */
+  /** Draw a pre-baked polygonal gothic tree with faceted foliage & crisp bark bevels. */
   function draw16BitTree(ctx, tx, base, { scale = 1, variant = 0, shade = 0, thick = false, leafAlpha = 1 } = {}) {
     const baked = getBaked16BitTree(variant, shade, thick);
     ctx.save();
-    ctx.imageSmoothingEnabled = false;
+    ctx.imageSmoothingEnabled = true;
     ctx.globalAlpha *= leafAlpha;
     const dw = Math.round(baked.canvas.width * scale);
     const dh = Math.round(baked.canvas.height * scale);
@@ -690,16 +688,15 @@ window.PixelBackgrounds = (() => {
     ctx.restore();
   }
 
-  /** Draw a live 16-bit ornate flaming iron brazier pedestal (Design 3 Part A) or emerald crypt brazier (Part C). */
+  /** Draw a crisp polygonal flaming iron brazier pedestal (Part A warm flame / Part C emerald flame). */
   function draw16BitBrazier(ctx, x, y, t, seed = 1, style = 'warm') {
     const px = Math.round(x);
     const py = Math.round(y);
     const isEmerald = style === 'emerald';
     const f = Math.floor(t * (8.2 + (seed % 4) * 0.9) + seed * 1.7) % 4;
-    const sw = f === 1 ? -1 : f === 3 ? 1 : 0;
+    const sw = f === 1 ? -1.5 : f === 3 ? 1.5 : 0;
 
     ctx.save();
-    ctx.imageSmoothingEnabled = false;
 
     // Warm or spectral emerald atmospheric glow halo
     const wave = Math.sin(t * 6.2 + seed * 2.1) * 0.5 + Math.cos(t * 9.8 + seed) * 0.5;
@@ -709,7 +706,7 @@ window.PixelBackgrounds = (() => {
     ctx.globalAlpha = 1;
 
     if (!isEmerald) {
-      // Ornate wrought-iron tripod / stone-plinth brazier stand (Design 3 Part A)
+      // Ornate wrought-iron tripod / stone-plinth brazier stand
       ctx.fillStyle = '#0c1524';
       ctx.fillRect(px - 8, py + 48, 16, 8);
       ctx.fillStyle = '#243a59';
@@ -718,42 +715,48 @@ window.PixelBackgrounds = (() => {
       ctx.fillRect(px - 2, py + 4, 4, 44);
       ctx.fillStyle = '#334155';
       ctx.fillRect(px - 1, py + 5, 1, 42);
-      // Tripod scroll legs
       ctx.fillStyle = '#0f172a';
-      ctx.fillRect(px - 6, py + 38, 3, 10);
-      ctx.fillRect(px + 3, py + 38, 3, 10);
-      // Forged iron fire-basket bowl
+      ctx.beginPath();
+      ctx.moveTo(px - 7, py + 48);
+      ctx.lineTo(px - 2, py + 36);
+      ctx.lineTo(px + 2, py + 36);
+      ctx.lineTo(px + 7, py + 48);
+      ctx.closePath();
+      ctx.fill();
+      // Flared iron fire-basket polygon
       ctx.fillStyle = '#0f172a';
-      ctx.fillRect(px - 9, py - 2, 18, 5);
-      ctx.fillRect(px - 7, py + 3, 14, 4);
+      ctx.beginPath();
+      ctx.moveTo(px - 10, py - 2);
+      ctx.lineTo(px + 10, py - 2);
+      ctx.lineTo(px + 7, py + 7);
+      ctx.lineTo(px - 7, py + 7);
+      ctx.closePath();
+      ctx.fill();
       ctx.fillStyle = '#475569';
-      ctx.fillRect(px - 9, py - 2, 18, 2);
-      ctx.fillRect(px - 6, py + 1, 12, 1);
+      ctx.fillRect(px - 10, py - 2, 20, 2);
     }
 
-    // Multi-layered 16-bit animated flame tongues
+    // Crisp polygonal multi-layered flame tongues
     const cols = isEmerald
       ? ['#047857', '#10b981', '#5eead4', '#ecfdf5']
       : ['#b91c1c', '#f97316', '#fde047', '#fef9c3'];
 
-    // Outer flame silhouette
-    ctx.fillStyle = cols[0];
-    ctx.fillRect(px - 7, py - 9, 14, 7);
-    ctx.fillRect(px - 5 + sw, py - 15 - (f & 1), 10, 7);
-    ctx.fillRect(px - 2 + sw, py - 20 - (f % 2), 5, 6);
-    // Mid bright flame
-    ctx.fillStyle = cols[1];
-    ctx.fillRect(px - 5, py - 8, 10, 6);
-    ctx.fillRect(px - 3 + sw, py - 14 - (f & 1), 7, 7);
-    ctx.fillRect(px - 1 + sw, py - 18, 3, 5);
-    // Inner hot core
-    ctx.fillStyle = cols[2];
-    ctx.fillRect(px - 3, py - 7, 6, 5);
-    ctx.fillRect(px - 2 + sw, py - 11, 4, 5);
-    // White-hot kernel
+    const drawFlamePoly = (wHalf, hPeak, col) => {
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.moveTo(px - wHalf, py - 2);
+      ctx.lineTo(px - wHalf * 0.7 + sw * 0.4, py - hPeak * 0.55);
+      ctx.lineTo(px + sw, py - hPeak);
+      ctx.lineTo(px + wHalf * 0.7 + sw * 0.4, py - hPeak * 0.52);
+      ctx.lineTo(px + wHalf, py - 2);
+      ctx.closePath();
+      ctx.fill();
+    };
+    drawFlamePoly(7, 21 + (f % 2) * 2, cols[0]);
+    drawFlamePoly(5, 16 + (f & 1) * 2, cols[1]);
+    drawFlamePoly(3, 11 + (f % 2), cols[2]);
     ctx.fillStyle = cols[3];
     ctx.fillRect(px - 1, py - 6, 3, 3);
-    // Rising spark pixel
     const sparkY = py - 22 - ((f * 3 + seed) % 9);
     const sparkX = px + ((f + seed) % 3) - 1;
     ctx.fillStyle = cols[2];
@@ -787,7 +790,7 @@ window.PixelBackgrounds = (() => {
       }
     }
 
-    // Detailed 16-bit Full Moon with Dithered Halo & Cratered Lunar Maria
+    // Smooth vector-crisp Full Moon with Soft Halo & Lunar Maria
     const mx = 590;
     const my = 96;
     const halo = ctx.createRadialGradient(mx, my, 34, mx, my, 132);
@@ -799,21 +802,19 @@ window.PixelBackgrounds = (() => {
     ctx.arc(mx, my, 132, 0, Math.PI * 2);
     ctx.fill();
 
-    // Pixel-stepped moon disc
     const moonR = 38;
-    for (let dy = -moonR; dy <= moonR; dy++) {
-      for (let dx = -moonR; dx <= moonR; dx++) {
-        const d2 = dx * dx + dy * dy;
-        if (d2 > moonR * moonR) continue;
-        const d = Math.sqrt(d2);
-        let col = '#e2e8f0';
-        if (dx < -4 && dy < -4 && d < 30) col = '#f8fafc';
-        else if (d > 33 && dx > 8 && dy > 6) col = '#94a3b8';
-        else if (d > 35) col = '#cbd5e1';
-        ctx.fillStyle = col;
-        ctx.fillRect(mx + dx, my + dy, 1, 1);
-      }
-    }
+    ctx.fillStyle = '#cbd5e1';
+    ctx.beginPath();
+    ctx.arc(mx, my, moonR, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#e2e8f0';
+    ctx.beginPath();
+    ctx.arc(mx - 2, my - 2, moonR - 2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath();
+    ctx.arc(mx - 7, my - 7, moonR - 11, 0, Math.PI * 2);
+    ctx.fill();
     // Lunar Maria & Crater Rims
     [
       [-12, -9, 10, '#cbd5e1', '#94a3b8'],
@@ -939,13 +940,18 @@ window.PixelBackgrounds = (() => {
     }
     ctx.stroke();
 
-    // Distant woodland silhouettes & misty parish spire on horizon
+    // Distant polygonal woodland silhouettes & misty parish spire on horizon
     [136, 468, 682].forEach((tx, idx) => {
       const baseY = cheviotY(tx) + 6;
+      const rw = 14 + (idx % 2) * 4;
       ctx.fillStyle = '#081120';
       ctx.beginPath();
-      ctx.arc(tx, baseY - 8, 12 + (idx % 2) * 4, Math.PI, 0);
-      ctx.arc(tx + 12, baseY - 6, 10, Math.PI, 0);
+      ctx.moveTo(tx - rw, baseY);
+      ctx.lineTo(tx - rw * 0.65, baseY - 14);
+      ctx.lineTo(tx, baseY - 19);
+      ctx.lineTo(tx + rw * 0.75, baseY - 12);
+      ctx.lineTo(tx + rw + 8, baseY);
+      ctx.closePath();
       ctx.fill();
     });
     const spireX = 638;
@@ -1224,47 +1230,52 @@ window.PixelBackgrounds = (() => {
     return c;
   }
 
-  /** Distant continuous 16-bit woodland along the valley horizon (0.07x). */
+  /** Distant continuous polygonal woodland along the valley horizon (0.07x). */
   function buildStage1BackForest() {
     const { c, ctx } = makeCanvas(LAYER_W, LAYER_H);
     const base = GROUND_Y;
 
-    // 1. Far misty woodland ridge (stride 50 divides 800 cleanly so wrap seam is invisible)
+    const drawPolyCrown = (cx, topY, rx, fillCol, hiCol) => {
+      ctx.fillStyle = fillCol;
+      ctx.beginPath();
+      ctx.moveTo(cx - rx, base);
+      ctx.lineTo(cx - rx * 0.92, topY + rx * 0.65);
+      ctx.lineTo(cx - rx * 0.42, topY + rx * 0.14);
+      ctx.lineTo(cx, topY);
+      ctx.lineTo(cx + rx * 0.48, topY + rx * 0.18);
+      ctx.lineTo(cx + rx * 0.94, topY + rx * 0.68);
+      ctx.lineTo(cx + rx, base);
+      ctx.closePath();
+      ctx.fill();
+      if (hiCol) {
+        ctx.fillStyle = hiCol;
+        ctx.beginPath();
+        ctx.moveTo(cx, topY);
+        ctx.lineTo(cx + rx * 0.48, topY + rx * 0.18);
+        ctx.lineTo(cx + rx * 0.72, topY + rx * 0.48);
+        ctx.lineTo(cx, topY + rx * 0.35);
+        ctx.closePath();
+        ctx.fill();
+      }
+    };
+
+    // 1. Far misty polygonal woodland ridge (stride 50 divides 800 cleanly so wrap seam is invisible)
     ctx.fillStyle = '#050e17';
-    ctx.fillRect(0, base - 82, LAYER_W, 82);
+    ctx.fillRect(0, base - 76, LAYER_W, 76);
     for (const ox of [-LAYER_W, 0, LAYER_W]) {
       for (let x = 25; x < LAYER_W; x += 50) {
-        const h = 78 + hash2(x, 19) * 30;
-        const r = 22 + hash2(x, 37) * 10;
-        ctx.fillStyle = '#05101a';
-        ctx.beginPath();
-        ctx.arc(x + ox, base - h, r, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#091b29';
-        ctx.beginPath();
-        ctx.arc(x + ox - 3, base - h - 4, r * 0.72, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = 'rgba(34, 150, 140, 0.14)';
-        ctx.beginPath();
-        ctx.arc(x + ox, base - h - 2, r * 0.88, Math.PI * 1.15, Math.PI * 1.85);
-        ctx.fill();
+        const h = 88 + hash2(x, 19) * 32;
+        const r = 24 + hash2(x, 37) * 10;
+        drawPolyCrown(x + ox, base - h, r, '#061320', '#0a1f30');
       }
     }
 
-    // 2. Closer dark gnarled forest canopy
+    // 2. Closer dark faceted forest canopy
     for (const ox of [-LAYER_W, 0, LAYER_W]) {
       for (let x = 0; x < LAYER_W; x += 50) {
-        const h = 58 + hash2(x, 61) * 24;
-        const r = 20 + hash2(x, 79) * 9;
-        ctx.fillStyle = '#040c14';
-        ctx.fillRect(x + ox - 5, base - h, 10, h);
-        ctx.beginPath();
-        ctx.arc(x + ox, base - h, r, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#081724';
-        ctx.beginPath();
-        ctx.arc(x + ox - 2, base - h - 4, r * 0.72, 0, Math.PI * 2);
-        ctx.fill();
+        const h = 68 + hash2(x, 61) * 26;
+        const r = 22 + hash2(x, 79) * 9;
+        drawPolyCrown(x + ox, base - h, r, '#040c14', '#081724');
       }
     }
 
@@ -1447,39 +1458,34 @@ window.PixelBackgrounds = (() => {
     ctx.fillRect(0, 0, gw, h);
     fillDitherBand16(ctx, 0, 18, gw, h - 18, ['#0e1624', '#0b111c', '#080c15'], 2);
 
-    // 16-bit Softened Beveled Flagstones (y = 0..17) with varied block widths, subtle cracks & muted moss
+    // Crisp Beveled Polygonal Flagstones (y = 0..17)
     ctx.fillStyle = '#141e2e';
     ctx.fillRect(0, 0, gw, 18);
     let sx = 0;
     let sIdx = 0;
     while (sx < gw) {
-      const sw = 28 + Math.floor(hash2(sIdx, 91) * 26);
+      const sw = 40 + Math.floor(hash2(sIdx, 91) * 26);
       const bw = Math.min(sw - 2, gw - sx);
-      if (bw >= 6) {
+      if (bw >= 8) {
         const tone = hash2(sIdx, 43);
-        const body = tone < 0.3 ? '#1c2a3f' : tone > 0.7 ? '#273a55' : '#22324a';
+        const body = tone < 0.3 ? '#1c2a3f' : tone > 0.7 ? '#293e5c' : '#22334d';
         ctx.fillStyle = body;
         ctx.fillRect(sx, 1, bw, 15);
-        // Softened top highlight rim
-        ctx.fillStyle = tone > 0.5 ? '#3e587d' : '#324869';
-        ctx.fillRect(sx, 1, bw, 1);
-        ctx.fillStyle = '#2b3f5e';
-        ctx.fillRect(sx, 2, bw, 3);
-        // Bottom bevel shadow
+        ctx.fillStyle = tone > 0.5 ? '#46648f' : '#365075';
+        ctx.fillRect(sx, 1, bw, 2);
         ctx.fillStyle = '#141e2e';
         ctx.fillRect(sx, 13, bw, 3);
-        // Hairline stone crack
-        if (tone > 0.75 && bw > 14) {
-          ctx.fillStyle = '#121a29';
-          ctx.fillRect(sx + 8, 3, 1, 5);
-          ctx.fillRect(sx + 9, 7, 3, 1);
-        }
-        // Grass & moss tucked into stone seam
         if (tone < 0.45) {
           ctx.fillStyle = '#164239';
-          ctx.fillRect(sx - 2, 0, 6, 3);
+          ctx.beginPath();
+          ctx.moveTo(sx - 2, 3);
+          ctx.lineTo(sx, 0);
+          ctx.lineTo(sx + 5, 0);
+          ctx.lineTo(sx + 6, 3);
+          ctx.closePath();
+          ctx.fill();
           ctx.fillStyle = '#28695a';
-          ctx.fillRect(sx - 1, 0, 3, 2);
+          ctx.fillRect(sx, 0, 4, 2);
         }
       }
       sx += sw;
@@ -1556,16 +1562,26 @@ window.PixelBackgrounds = (() => {
         13
       );
       drawMossTufts(ctx, 0, 0, nw, 33);
-      // Hanging moss/root tendrils
+      // Hanging triangular moss tendrils
       for (let rx = 14; rx < nw - 10; rx += 28) {
         ctx.fillStyle = '#164239';
-        ctx.fillRect(rx, 12, 3, 5 + (rx % 3));
+        ctx.beginPath();
+        ctx.moveTo(rx, 12);
+        ctx.lineTo(rx + 4, 12);
+        ctx.lineTo(rx + 2, 18 + (rx % 3));
+        ctx.closePath();
+        ctx.fill();
       }
-      // Carved stepped stone corbels underneath
+      // Carved beveled stone corbels underneath
       for (let bx = 10; bx < nw - 14; bx += 34) {
         ctx.fillStyle = '#141d2e';
-        ctx.fillRect(bx, 13, 14, 6);
-        ctx.fillRect(bx + 3, 19, 8, 3);
+        ctx.beginPath();
+        ctx.moveTo(bx, 13);
+        ctx.lineTo(bx + 14, 13);
+        ctx.lineTo(bx + 10, 22);
+        ctx.lineTo(bx + 4, 22);
+        ctx.closePath();
+        ctx.fill();
         ctx.fillStyle = '#1f2e45';
         ctx.fillRect(bx + 1, 13, 11, 4);
         ctx.fillStyle = '#375075';
@@ -1829,7 +1845,7 @@ window.PixelBackgrounds = (() => {
     ctx.fillStyle = '#415d85';
     ctx.fillRect(ax - 22, base - 50, 44, 1);
 
-    // Sculpted layered feathered stone wings
+    // Sculpted angular faceted stone wings
     [-1, 1].forEach((dir) => {
       ctx.fillStyle = '#1a273d';
       ctx.beginPath();
@@ -1840,13 +1856,22 @@ window.PixelBackgrounds = (() => {
       ctx.closePath();
       ctx.fill();
 
-      // Layered feather ridges
+      // Faceted upper wing plane & rim highlight
       ctx.fillStyle = '#283d5c';
-      for (let f = 0; f < 4; f++) {
-        ctx.fillRect(ax + dir * (10 + f * 3) - (dir < 0 ? 5 : 0), base - 94 + f * 8, 6, 4);
-      }
-      ctx.fillStyle = '#3d5880';
-      ctx.fillRect(ax + dir * 23 - (dir < 0 ? 3 : 0), base - 104, 3, 28);
+      ctx.beginPath();
+      ctx.moveTo(ax + dir * 6, base - 78);
+      ctx.lineTo(ax + dir * 26, base - 106);
+      ctx.lineTo(ax + dir * 22, base - 82);
+      ctx.lineTo(ax + dir * 8, base - 64);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = '#3d5880';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(ax + dir * 10, base - 84);
+      ctx.lineTo(ax + dir * 25, base - 105);
+      ctx.stroke();
     });
 
     // Draped fluted marble robe & praying arms
@@ -4540,12 +4565,16 @@ window.PixelBackgrounds = (() => {
       if (id === 1) {
         if (variant === 0) {
           const th = sh(24);
-          ctx.fillRect(x, tileH - th, 15, th);
-          ctx.fillRect(x + 2, tileH - th - 4, 11, 4);
+          ctx.beginPath();
+          ctx.moveTo(x, tileH);
+          ctx.lineTo(x + 2, tileH - th);
+          ctx.lineTo(x + 7, tileH - th - 5);
+          ctx.lineTo(x + 13, tileH - th);
+          ctx.lineTo(x + 15, tileH);
+          ctx.closePath();
+          ctx.fill();
           ctx.fillStyle = pal.soft;
-          ctx.fillRect(x + 2, tileH - th - 4, 9, 1);
-          ctx.fillRect(x - 5, tileH - 8, 4, 8);
-          ctx.fillRect(x + 16, tileH - 6, 3, 6);
+          ctx.fillRect(x + 3, tileH - th - 2, 7, 1);
         } else if (variant === 1) {
           const th = sh(30);
           ctx.fillRect(x + 8, tileH - th, 4, th);
@@ -4555,11 +4584,20 @@ window.PixelBackgrounds = (() => {
           ctx.fillRect(x + 2, tileH - th + 6, 16, 1);
         } else {
           // Foreground wrought-iron fence spike & grass clump silhouette
-          ctx.fillRect(x, tileH - sh(14), 12, sh(14));
+          ctx.beginPath();
+          ctx.moveTo(x, tileH);
+          ctx.lineTo(x + 4, tileH - sh(14));
+          ctx.lineTo(x + 10, tileH - sh(11));
+          ctx.lineTo(x + 13, tileH);
+          ctx.closePath();
+          ctx.fill();
           ctx.fillRect(x + 15, tileH - sh(20), 3, sh(20));
-          ctx.fillRect(x + 14, tileH - sh(23), 5, 3);
-          ctx.fillStyle = pal.soft;
-          ctx.fillRect(x, tileH - sh(14), 12, 1);
+          ctx.beginPath();
+          ctx.moveTo(x + 14, tileH - sh(20));
+          ctx.lineTo(x + 16.5, tileH - sh(25));
+          ctx.lineTo(x + 19, tileH - sh(20));
+          ctx.closePath();
+          ctx.fill();
         }
       } else if (id === 2) {
         if (variant === 0) {
@@ -4705,6 +4743,9 @@ window.PixelBackgrounds = (() => {
     drawAshlarWall16(nCtx, 0, base - 34, 240, 34, wallPal, 41, 9);
     drawAshlarWall16(nCtx, 310, base - 30, 290, 30, wallPal, 53, 9);
     drawAshlarWall16(nCtx, 660, base - 36, 140, 36, wallPal, 67, 9);
+    drawMossTufts(nCtx, 4, base - 34, 232, 41);
+    drawMossTufts(nCtx, 314, base - 30, 282, 53);
+    drawMossTufts(nCtx, 664, base - 36, 132, 67);
     [236, 302, 594, 654].forEach((px) => {
       drawAshlarWall16(nCtx, px, base - 52, 16, 52, wallPal, px, 8);
       nCtx.fillStyle = '#334a6e';

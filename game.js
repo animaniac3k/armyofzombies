@@ -4923,7 +4923,7 @@
         g.imageSmoothingEnabled = false;
         return { c, g };
       };
-      const paintAshlar = (g, x, y, w, h, cols, seed = 1, stoneH = 16, stoneW = 28) => {
+      const paintAshlar = (g, x, y, w, h, cols, seed = 1, stoneH = 20, stoneW = 38) => {
         g.fillStyle = cols.mortar;
         g.fillRect(x, y, w, h);
         const rows = Math.ceil(h / stoneH);
@@ -4938,10 +4938,10 @@
             const n = hash(r * 13 + seed, lx * 0.25);
             g.fillStyle = n > 0.72 ? cols.light : n > 0.3 ? cols.mid : cols.dark;
             g.fillRect(sx, sy, sw, sh);
-            g.fillStyle = cols.rim;
-            g.fillRect(sx, sy, sw, 1);
-            g.fillStyle = cols.mortar;
-            g.fillRect(sx, sy + sh - 1, sw, 1);
+            if (n > 0.45) {
+              g.fillStyle = cols.rim;
+              g.fillRect(sx, sy, sw, 1);
+            }
           }
         }
       };
@@ -4959,25 +4959,36 @@
         const goldM = corrupt ? '#10b981' : '#d97706';
         const goldH = corrupt ? '#6ee7b7' : '#fde047';
 
-        // 1. 16-bit Multi-Tone Cathedral Sanctuary Ashlar Nave & Dado Wainscoting
-        paintAshlar(g, 0, 0, W, floorY, wallPal, 7, 16, 30);
-        // Sculpted stone dado rail & blind gothic arcading along lower nave
+        // 1. Clean Faceted Polygonal Cathedral Sanctuary Nave & Blind Gothic Dado Arcading
+        paintAshlar(g, 0, 0, W, floorY, wallPal, 7, 20, 40);
         g.fillStyle = trimDark;
         g.fillRect(0, floorY - 62, W, 62);
         g.fillStyle = trimMid;
         g.fillRect(0, floorY - 62, W, 4);
         g.fillStyle = trimHi;
         g.fillRect(0, floorY - 62, W, 1);
-        for (let dx = 10; dx < W; dx += 26) {
+        for (let dx = 10; dx < W; dx += 28) {
           g.fillStyle = wallPal.dark;
-          g.fillRect(dx, floorY - 52, 18, 42);
+          g.beginPath();
+          g.moveTo(dx, floorY - 10);
+          g.lineTo(dx, floorY - 44);
+          g.lineTo(dx + 9, floorY - 54);
+          g.lineTo(dx + 18, floorY - 44);
+          g.lineTo(dx + 18, floorY - 10);
+          g.closePath();
+          g.fill();
           g.fillStyle = trimMid;
-          g.fillRect(dx + 2, floorY - 48, 14, 38);
-          g.fillStyle = trimHi;
-          g.fillRect(dx + 4, floorY - 48, 10, 1);
+          g.beginPath();
+          g.moveTo(dx + 2, floorY - 10);
+          g.lineTo(dx + 2, floorY - 43);
+          g.lineTo(dx + 9, floorY - 50);
+          g.lineTo(dx + 16, floorY - 43);
+          g.lineTo(dx + 16, floorY - 10);
+          g.closePath();
+          g.fill();
         }
 
-        // 2. Curved Ribbed Gothic Vaulted Ceiling & Keystones
+        // 2. Clean Polygonal Ribbed Gothic Vaulted Ceiling & Keystones
         g.fillStyle = trimDark;
         g.fillRect(0, 0, W, 32);
         g.fillStyle = trimMid;
@@ -4990,90 +5001,130 @@
           const xA = pillarXs[i] + 14;
           const xB = pillarXs[i + 1] + 10;
           const mid = Math.round((xA + xB) / 2);
-          const halfSpan = (xB - xA) / 2;
-          for (let px = xA; px <= xB; px++) {
-            const norm = Math.abs(px - mid) / Math.max(1, halfSpan);
-            const archTop = Math.round(28 + Math.pow(norm, 1.85) * 38);
-            g.fillStyle = trimDark;
-            g.fillRect(px, 28, 1, archTop - 28 + 6);
-            g.fillStyle = trimMid;
-            g.fillRect(px, 28, 1, archTop - 28 + 2);
-            if (norm > 0.25 && norm < 0.96) {
-              g.fillStyle = trimHi;
-              g.fillRect(px, archTop, 1, 2);
-            }
-          }
-          // Carved gilded vault boss / keystone
+          g.fillStyle = trimDark;
+          g.beginPath();
+          g.moveTo(xA, 28);
+          g.lineTo(xB, 28);
+          g.lineTo(xB, 72);
+          g.lineTo(mid, 34);
+          g.lineTo(xA, 72);
+          g.closePath();
+          g.fill();
+          g.fillStyle = trimMid;
+          g.beginPath();
+          g.moveTo(xA, 28);
+          g.lineTo(xB, 28);
+          g.lineTo(xB, 64);
+          g.lineTo(mid, 31);
+          g.lineTo(xA, 64);
+          g.closePath();
+          g.fill();
+          g.strokeStyle = trimHi;
+          g.lineWidth = 2;
+          g.beginPath();
+          g.moveTo(xA, 64);
+          g.lineTo(mid, 31);
+          g.lineTo(xB, 64);
+          g.stroke();
+
+          // Carved gilded polygonal vault boss / keystone
           g.fillStyle = goldD;
-          g.fillRect(mid - 5, 24, 10, 12);
+          g.beginPath();
+          g.moveTo(mid, 22);
+          g.lineTo(mid + 7, 30);
+          g.lineTo(mid, 38);
+          g.lineTo(mid - 7, 30);
+          g.closePath();
+          g.fill();
           g.fillStyle = goldM;
-          g.fillRect(mid - 4, 25, 8, 10);
+          g.fillRect(mid - 4, 26, 8, 8);
           g.fillStyle = goldH;
           g.fillRect(mid - 1, 26, 2, 8);
           g.fillRect(mid - 3, 29, 6, 2);
         }
 
-        // 3. Ornate 16-Bit Stained-Glass Lancet Windows + Floor Light Cones
+        // 3. Clean Geometric Faceted Stained-Glass Lancet Windows
         const drawLancet16 = (wx, wy) => {
-          // Pointed stone jambs & splayed hood-mould
+          // Pointed stone jamb polygon & splayed hood-mould
           g.fillStyle = trimDark;
-          g.fillRect(wx - 8, wy - 8, 64, 152);
-          g.fillRect(wx - 2, wy - 20, 52, 16);
-          g.fillRect(wx + 8, wy - 30, 32, 14);
-          g.fillRect(wx + 16, wy - 36, 16, 8);
-          g.fillStyle = trimHi;
-          g.fillRect(wx - 8, wy - 8, 2, 152);
-          g.fillRect(wx + 54, wy - 8, 2, 152);
-          g.fillRect(wx + 8, wy - 30, 32, 2);
+          g.beginPath();
+          g.moveTo(wx - 8, wy + 144);
+          g.lineTo(wx - 8, wy - 8);
+          g.lineTo(wx + 24, wy - 38);
+          g.lineTo(wx + 56, wy - 8);
+          g.lineTo(wx + 56, wy + 144);
+          g.closePath();
+          g.fill();
+          g.strokeStyle = trimHi;
+          g.lineWidth = 2;
+          g.beginPath();
+          g.moveTo(wx - 7, wy + 144);
+          g.lineTo(wx - 7, wy - 8);
+          g.lineTo(wx + 24, wy - 37);
+          g.stroke();
 
-          // Glowing leaded glass quarries (warm sapphire/crimson/amber vs emerald)
           const panes = corrupt
             ? ['#064e3b', '#047857', '#10b981', '#059669']
             : ['#1e3a8a', '#991b1b', '#d97706', '#2563eb'];
           const paneHi = corrupt ? '#6ee7b7' : '#fef08a';
           g.fillStyle = '#04070d';
-          g.fillRect(wx - 2, wy, 52, 138);
-          g.fillRect(wx + 4, wy - 14, 40, 16);
-          g.fillRect(wx + 14, wy - 24, 20, 12);
-          for (let py = 0; py < 126; py += 14) {
+          g.beginPath();
+          g.moveTo(wx - 2, wy + 138);
+          g.lineTo(wx - 2, wy - 2);
+          g.lineTo(wx + 24, wy - 26);
+          g.lineTo(wx + 50, wy - 2);
+          g.lineTo(wx + 50, wy + 138);
+          g.closePath();
+          g.fill();
+
+          // Faceted glass panes inside pointed arch
+          for (let py = 0; py < 126; py += 16) {
             for (let px = 0; px < 48; px += 12) {
-              const idx = ((px / 12 + py / 14) | 0) % panes.length;
+              const idx = ((px / 12 + py / 16) | 0) % panes.length;
               g.fillStyle = panes[idx];
-              g.fillRect(wx + px + 1, wy + py + 1, 10, 12);
+              g.fillRect(wx + px + 1, wy + py + 1, 10, 14);
               g.fillStyle = paneHi;
-              g.globalAlpha = 0.28;
-              g.fillRect(wx + px + 2, wy + py + 2, 4, 4);
+              g.globalAlpha = 0.24;
+              g.beginPath();
+              g.moveTo(wx + px + 1, wy + py + 1);
+              g.lineTo(wx + px + 10, wy + py + 1);
+              g.lineTo(wx + px + 1, wy + py + 10);
+              g.closePath();
+              g.fill();
               g.globalAlpha = 1;
             }
           }
-          // Upper rose tracery medallion & lead mullions
+          // Geometric rose tracery medallion & lead mullions
           g.fillStyle = goldM;
-          g.fillRect(wx + 16, wy - 16, 16, 12);
+          g.beginPath();
+          g.arc(wx + 24, wy - 10, 9, 0, Math.PI * 2);
+          g.fill();
           g.fillStyle = paneHi;
-          g.fillRect(wx + 20, wy - 14, 8, 8);
+          g.beginPath();
+          g.arc(wx + 24, wy - 10, 5, 0, Math.PI * 2);
+          g.fill();
           g.fillStyle = '#070a12';
-          g.fillRect(wx + 22, wy - 18, 4, 154);
+          g.fillRect(wx + 22, wy - 22, 4, 158);
           g.fillRect(wx - 2, wy + 54, 52, 3);
           g.fillRect(wx - 2, wy + 104, 52, 3);
         };
         drawLancet16(212, 74);
         drawLancet16(302, 74);
 
-        // 4. Fluted Grand Gothic Columns with Carved Capitals & Plinths
+        // 4. Clean Faceted Gothic Columns with Carved Capitals & Plinths
         pillarXs.forEach((px) => {
           g.fillStyle = trimDark;
           g.fillRect(px, 0, 26, floorY);
           g.fillStyle = wallPal.mid;
           g.fillRect(px + 2, 0, 22, floorY);
-          // 16-bit column fluting (vertical highlights & recessed grooves)
+          // Clean faceted vertical shadow/highlight bands
           g.fillStyle = trimHi;
-          g.fillRect(px + 4, 0, 3, floorY);
-          g.fillRect(px + 11, 0, 2, floorY);
+          g.fillRect(px + 3, 0, 4, floorY);
+          g.fillStyle = wallPal.light;
+          g.fillRect(px + 9, 0, 5, floorY);
           g.fillStyle = wallPal.dark;
-          g.fillRect(px + 8, 0, 2, floorY);
-          g.fillRect(px + 15, 0, 3, floorY);
-          g.fillRect(px + 20, 0, 4, floorY);
-          // Carved gothic capital & stepped plinth
+          g.fillRect(px + 16, 0, 8, floorY);
+          // Beveled gothic capital & stepped plinth
           g.fillStyle = trimDark;
           g.fillRect(px - 5, 32, 36, 14);
           g.fillRect(px - 6, floorY - 18, 38, 18);
@@ -5087,12 +5138,12 @@
           g.fillRect(px + 2, 43, 22, 2);
         });
 
-        // 5. Folded Cloth Sanctuary Banners (Scottish Saltire & Cross Banners)
+        // 5. Crisp Polygonal Draped Sanctuary Banners (Scottish Saltire & Cross Banners)
         const drawBanner16 = (bx, by, bw, bh, kind) => {
           const fD = kind === 'scottish' ? (corrupt ? '#052420' : '#172554') : (corrupt ? '#03291e' : '#581212');
           const fM = kind === 'scottish' ? (corrupt ? '#0a3d35' : '#1d4ed8') : (corrupt ? '#064e3b' : '#991b1b');
           const fL = kind === 'scottish' ? (corrupt ? '#115e52' : '#3b82f6') : (corrupt ? '#047857' : '#dc2626');
-          // Chains & gilded crossbar with acorn finials
+          // Chains & gilded crossbar with faceted finials
           g.fillStyle = '#334155';
           g.fillRect(bx + 4, by - 14, 2, 14);
           g.fillRect(bx + bw - 6, by - 14, 2, 14);
@@ -5103,41 +5154,53 @@
           g.fillRect(bx - 7, by - 4, 4, 6);
           g.fillRect(bx + bw + 3, by - 4, 4, 6);
 
-          // Vertical draped banner body with pleated cloth folds
-          for (let cx = 0; cx < bw; cx++) {
-            const col = (cx + 1) % 8 < 2 ? fD : (cx + 3) % 8 < 3 ? fL : fM;
-            const notch = Math.round(Math.abs(cx - bw / 2) < 6 ? 11 - Math.abs(cx - bw / 2) * 1.4 : 0);
-            const hCol = bh - Math.max(0, notch);
-            g.fillStyle = col;
-            g.fillRect(bx + cx, by + 1, 1, hCol);
-          }
+          // Crisp swallowtail polygonal cloth banner with flat-shaded vertical pleats
+          const midX = bx + bw * 0.5;
+          g.fillStyle = fM;
+          g.beginPath();
+          g.moveTo(bx, by + 1);
+          g.lineTo(bx + bw, by + 1);
+          g.lineTo(bx + bw, by + bh);
+          g.lineTo(midX, by + bh - 12);
+          g.lineTo(bx, by + bh);
+          g.closePath();
+          g.fill();
+
+          // Clean angled fold highlights & shadows
+          g.fillStyle = fL;
+          g.fillRect(bx + 3, by + 2, Math.floor(bw * 0.24), bh - 6);
+          g.fillStyle = fD;
+          g.fillRect(bx + bw - Math.floor(bw * 0.28), by + 2, Math.floor(bw * 0.24), bh - 6);
 
           if (kind === 'scottish') {
             const saltCol = corrupt ? '#99f6e4' : '#f8fafc';
             const saltSh = corrupt ? '#5eead4' : '#cbd5e1';
             const pad = 5;
-            const xSpan = bw - pad * 2;
-            const ySpan = bh - 34;
-            for (let s = 0; s <= 28; s++) {
-              const p = s / 28;
-              const sx1 = Math.round(bx + pad + (xSpan - 4) * p);
-              const sx2 = Math.round(bx + bw - pad - 4 - (xSpan - 4) * p);
-              const sy = Math.round(by + 10 + ySpan * p);
-              g.fillStyle = saltSh;
-              g.fillRect(sx1 + 1, sy + 1, 4, 4);
-              g.fillRect(sx2 + 1, sy + 1, 4, 4);
-              g.fillStyle = saltCol;
-              g.fillRect(sx1, sy, 4, 4);
-              g.fillRect(sx2, sy, 4, 4);
-            }
+            const yBot = by + bh - 22;
+            g.strokeStyle = saltSh;
+            g.lineWidth = 5;
+            g.beginPath();
+            g.moveTo(bx + pad + 1, by + 11);
+            g.lineTo(bx + bw - pad + 1, yBot + 1);
+            g.moveTo(bx + bw - pad + 1, by + 11);
+            g.lineTo(bx + pad + 1, yBot + 1);
+            g.stroke();
+            g.strokeStyle = saltCol;
+            g.lineWidth = 4;
+            g.beginPath();
+            g.moveTo(bx + pad, by + 10);
+            g.lineTo(bx + bw - pad, yBot);
+            g.moveTo(bx + bw - pad, by + 10);
+            g.lineTo(bx + pad, yBot);
+            g.stroke();
           } else {
-            const midX = Math.round(bx + bw / 2);
+            const cx = Math.round(midX);
             g.fillStyle = goldD;
-            g.fillRect(midX - 2, by + 17, 5, bh - 46);
-            g.fillRect(midX - Math.floor(bw * 0.32), by + 29, Math.floor(bw * 0.64), 5);
+            g.fillRect(cx - 2, by + 17, 5, bh - 46);
+            g.fillRect(cx - Math.floor(bw * 0.32), by + 29, Math.floor(bw * 0.64), 5);
             g.fillStyle = goldH;
-            g.fillRect(midX - 1, by + 17, 3, bh - 47);
-            g.fillRect(midX - Math.floor(bw * 0.32), by + 29, Math.floor(bw * 0.64) - 1, 3);
+            g.fillRect(cx - 1, by + 17, 3, bh - 47);
+            g.fillRect(cx - Math.floor(bw * 0.32), by + 29, Math.floor(bw * 0.64) - 1, 3);
           }
 
           g.fillStyle = goldM;
@@ -5149,21 +5212,19 @@
         drawBanner16(580, 48, 32, 100, 'cross');
         drawBanner16(700, 48, 32, 100, 'cross');
 
-        // 6. Left Sanctuary Oak Portal (Beveled Stone Archway + Moonlit Mist) & Secret Crypt Alcove
+        // 6. Left Sanctuary Oak Portal (Beveled Polygonal Stone Archway) & Crypt Alcove
         const doorX = 68;
         const doorW = 88;
         const doorTop = floorY - 168;
-        paintAshlar(g, doorX - 14, doorTop - 22, doorW + 28, 190, { mortar: trimDark, dark: trimMid, mid: trimMid, light: trimHi, rim: trimHi }, 21, 14, 22);
+        paintAshlar(g, doorX - 14, doorTop - 22, doorW + 28, 190, { mortar: trimDark, dark: trimMid, mid: trimMid, light: trimHi, rim: trimHi }, 21, 18, 26);
         g.fillStyle = '#090d16';
         g.fillRect(doorX, doorTop, doorW, 168);
-        // Moonlit mist outside doorway
         g.fillStyle = '#1e293b';
         g.fillRect(doorX + 6, doorTop + 6, doorW - 12, 162);
         g.fillStyle = '#334155';
         g.fillRect(doorX + 14, doorTop + 20, doorW - 28, 148);
         g.fillStyle = '#475569';
         g.fillRect(doorX + 14, doorTop + 132, doorW - 28, 36);
-        // Open inner oak door edges
         g.fillStyle = '#361402';
         g.fillRect(doorX, doorTop, 7, 168);
         g.fillRect(doorX + doorW - 7, doorTop, 7, 168);
@@ -5171,18 +5232,35 @@
         g.fillRect(doorX + 5, doorTop, 2, 168);
         g.fillRect(doorX + doorW - 7, doorTop, 2, 168);
 
-        // Crypt alcove beside the altar dais
+        // Pointed Gothic Crypt Alcove beside the altar dais
         g.fillStyle = trimDark;
-        g.fillRect(462, floorY - 132, 80, 132);
+        g.beginPath();
+        g.moveTo(462, floorY);
+        g.lineTo(462, floorY - 118);
+        g.lineTo(502, floorY - 144);
+        g.lineTo(542, floorY - 118);
+        g.lineTo(542, floorY);
+        g.closePath();
+        g.fill();
         g.fillStyle = '#030806';
-        g.fillRect(470, floorY - 122, 64, 122);
-        g.fillRect(480, floorY - 134, 44, 14);
-        g.fillStyle = trimHi;
-        g.fillRect(466, floorY - 124, 3, 124);
-        g.fillRect(535, floorY - 124, 3, 124);
+        g.beginPath();
+        g.moveTo(470, floorY);
+        g.lineTo(470, floorY - 114);
+        g.lineTo(502, floorY - 135);
+        g.lineTo(534, floorY - 114);
+        g.lineTo(534, floorY);
+        g.closePath();
+        g.fill();
+        g.strokeStyle = trimHi;
+        g.lineWidth = 2;
+        g.beginPath();
+        g.moveTo(468, floorY);
+        g.lineTo(468, floorY - 116);
+        g.lineTo(502, floorY - 138);
+        g.stroke();
 
-        // 7. 16-Bit Cathedral Flagstones & Ceremonial Runner Carpet
-        paintAshlar(g, 0, floorY, W, H - floorY, { mortar: '#05070e', dark: corrupt ? '#061711' : '#101524', mid: corrupt ? '#0b261c' : '#182036', light: corrupt ? '#12382b' : '#232e4a', rim: corrupt ? '#1f5744' : '#394970' }, 31, 14, 32);
+        // 7. Clean Polygonal Cathedral Flagstones & Ceremonial Runner Carpet
+        paintAshlar(g, 0, floorY, W, H - floorY, { mortar: '#05070e', dark: corrupt ? '#061711' : '#101524', mid: corrupt ? '#0b261c' : '#182036', light: corrupt ? '#12382b' : '#232e4a', rim: corrupt ? '#1f5744' : '#394970' }, 31, 18, 40);
         g.fillStyle = corrupt ? '#0b3828' : '#7f1d1d';
         g.fillRect(72, floorY + 2, 650, 15);
         g.fillStyle = corrupt ? '#114f38' : '#991b1b';
@@ -5191,7 +5269,7 @@
         g.fillRect(72, floorY + 2, 650, 2);
         g.fillRect(72, floorY + 15, 650, 2);
 
-        // 8. 4-Step Beveled Stone Altar Dais & Ornate 16-Bit High Throne at tx = 656
+        // 8. 4-Step Beveled Stone Altar Dais & Clean Faceted Gothic High Throne at tx = 656
         const tx = 656;
         for (let s = 0; s < 4; s++) {
           const halfW = 76 - s * 11;
@@ -5211,7 +5289,6 @@
         }
 
         const ty = floorY - 40;
-        // High Carved Throne Frame, Velvet Tufted Back, Crockets & Pointed Finials
         g.fillStyle = '#09070f';
         g.fillRect(tx - 34, ty - 116, 68, 116);
         g.fillStyle = trimMid;
@@ -5220,30 +5297,47 @@
         g.fillRect(tx - 22, ty - 104, 44, 92);
         g.fillStyle = corrupt ? '#096348' : '#991b1b';
         g.fillRect(tx - 16, ty - 98, 32, 76);
-        // Subtle diamond tufting across throne cushion
+        // Clean faceted diamond tufting across throne cushion
         g.fillStyle = goldD;
-        for (let qy = ty - 92; qy < ty - 34; qy += 12) {
+        for (let qy = ty - 92; qy < ty - 34; qy += 14) {
           for (let qx = tx - 10; qx <= tx + 10; qx += 10) {
-            g.fillRect(qx, qy, 2, 2);
+            g.beginPath();
+            g.moveTo(qx + 1, qy - 2);
+            g.lineTo(qx + 3, qy);
+            g.lineTo(qx + 1, qy + 2);
+            g.lineTo(qx - 1, qy);
+            g.closePath();
+            g.fill();
           }
         }
-        // Flanking carved oak spires & gilded finials
+        // Flanking spires & triangular gothic finials
         g.fillStyle = trimMid;
         g.fillRect(tx - 36, ty - 122, 12, 122);
         g.fillRect(tx + 24, ty - 122, 12, 122);
         g.fillStyle = trimHi;
         g.fillRect(tx - 35, ty - 122, 3, 122);
         g.fillRect(tx + 25, ty - 122, 3, 122);
-        g.fillRect(tx - 34, ty - 130, 8, 8);
-        g.fillRect(tx + 26, ty - 130, 8, 8);
-        g.fillStyle = goldH;
-        g.fillRect(tx - 31, ty - 136, 2, 7);
-        g.fillRect(tx + 29, ty - 136, 2, 7);
-        // Carved canopy arch crest & central cabochon
+        [tx - 30, tx + 30].forEach((fx) => {
+          g.fillStyle = trimHi;
+          g.beginPath();
+          g.moveTo(fx - 5, ty - 122);
+          g.lineTo(fx, ty - 135);
+          g.lineTo(fx + 5, ty - 122);
+          g.closePath();
+          g.fill();
+          g.fillStyle = goldH;
+          g.fillRect(fx - 1, ty - 140, 2, 7);
+        });
+        // Pointed gothic canopy arch crest & central cabochon
         g.fillStyle = trimMid;
-        g.fillRect(tx - 24, ty - 120, 48, 12);
-        g.fillRect(tx - 16, ty - 129, 32, 10);
-        g.fillRect(tx - 6, ty - 136, 12, 8);
+        g.beginPath();
+        g.moveTo(tx - 24, ty - 108);
+        g.lineTo(tx - 24, ty - 120);
+        g.lineTo(tx, ty - 138);
+        g.lineTo(tx + 24, ty - 120);
+        g.lineTo(tx + 24, ty - 108);
+        g.closePath();
+        g.fill();
         g.fillStyle = goldM;
         g.fillRect(tx - 22, ty - 118, 44, 2);
         g.fillStyle = goldH;
