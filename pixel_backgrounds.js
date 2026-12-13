@@ -1046,85 +1046,18 @@ window.PixelBackgrounds = (() => {
     7: 'rgba(2, 4, 10, 0.42)'
   };
 
-  function drawScotsPine(ctx, tx, base, scale = 1, lean = 1) {
-    ctx.fillStyle = '#060b14';
-    ctx.beginPath();
-    ctx.moveTo(tx - 9 * scale, base);
-    ctx.lineTo(tx - 5 * scale + lean * 5, base - 70 * scale);
-    ctx.lineTo(tx - 2 * scale + lean * 10, base - 150 * scale);
-    ctx.lineTo(tx + 3 * scale + lean * 10, base - 150 * scale);
-    ctx.lineTo(tx + 6 * scale + lean * 5, base - 70 * scale);
-    ctx.lineTo(tx + 9 * scale, base);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = '#111c2e';
-    ctx.fillRect(tx - 4 * scale + lean * 4, base - 130 * scale, Math.max(2, 3 * scale), 120 * scale);
-
-    ctx.strokeStyle = '#060b14';
-    ctx.lineCap = 'round';
-    ctx.lineWidth = Math.max(3, 5 * scale);
-    ctx.beginPath();
-    ctx.moveTo(tx + lean * 5, base - 96 * scale);
-    ctx.lineTo(tx - 32 * scale, base - 110 * scale);
-    ctx.lineTo(tx - 46 * scale, base - 102 * scale);
-    ctx.moveTo(tx + lean * 6, base - 116 * scale);
-    ctx.lineTo(tx + 32 * scale, base - 130 * scale);
-    ctx.lineTo(tx + 48 * scale, base - 122 * scale);
-    ctx.stroke();
-
-    const pads = [
-      { dx: -28, dy: -116, rx: 32, ry: 12 },
-      { dx: 30, dy: -130, rx: 32, ry: 13 },
-      { dx: lean * 8, dy: -156, rx: 40, ry: 15 },
-      { dx: -10, dy: -168, rx: 24, ry: 10 }
-    ];
-    pads.forEach((p) => {
-      ctx.fillStyle = '#070d18';
-      ctx.beginPath();
-      ctx.ellipse(tx + p.dx * scale, base + p.dy * scale, p.rx * scale, p.ry * scale, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#0f1b2d';
-      ctx.beginPath();
-      ctx.ellipse(tx + p.dx * scale - 2, base + p.dy * scale - 2, p.rx * scale * 0.7, p.ry * scale * 0.55, 0, 0, Math.PI * 2);
-      ctx.fill();
-    });
-  }
-
-  function drawGnarledWeepingWillow(ctx, tx, base) {
-    ctx.fillStyle = '#060a12';
-    ctx.beginPath();
-    ctx.moveTo(tx - 11, base);
-    ctx.lineTo(tx - 5, base - 72);
-    ctx.lineTo(tx - 2, base - 118);
-    ctx.lineTo(tx + 4, base - 118);
-    ctx.lineTo(tx + 7, base - 72);
-    ctx.lineTo(tx + 11, base);
-    ctx.closePath();
-    ctx.fill();
-    ctx.strokeStyle = '#09111f';
-    ctx.lineWidth = 3;
-    [
-      [-4, -100, -34, -124, -50, -72],
-      [3, -106, 32, -128, 48, -74],
-      [0, -114, -14, -144, -24, -96],
-      [2, -114, 16, -146, 26, -92]
-    ].forEach(([sx, sy, cx, cy, ex, ey]) => {
-      ctx.beginPath();
-      ctx.moveTo(tx + sx, base + sy);
-      ctx.quadraticCurveTo(tx + cx, base + cy, tx + ex, base + ey);
-      ctx.stroke();
-    });
-    ctx.fillStyle = '#0c1626';
-    for (let fx = tx - 46; fx <= tx + 46; fx += 8) {
-      const fh = 22 + (Math.abs(fx * 7) % 18);
-      ctx.fillRect(fx, base - 108, 2, fh);
-    }
-  }
-
-  /** Dead cemetery silhouette retained only if needed elsewhere. */
-  function drawDeadCemeteryTree(ctx, tx, base, scale = 1, shade = 3) {
-    drawRoundyTree(ctx, tx, base, { scale, variant: 1, shade, thick: true, leafAlpha: 0.88 });
-  }
+  const STAGE1_CRESSET_ANCHORS = [
+    { x: 148, y: GROUND_Y - 56, seed: 11 },
+    { x: 256, y: GROUND_Y - 58, seed: 23 },
+    { x: 560, y: GROUND_Y - 56, seed: 37 },
+    { x: 702, y: GROUND_Y - 58, seed: 53 }
+  ];
+  const STAGE1_SOUL_ANCHORS = [
+    { x: 162, y: GROUND_Y - 62, seed: 61 },
+    { x: 454, y: GROUND_Y - 60, seed: 79 },
+    { x: 598, y: GROUND_Y - 62, seed: 89 },
+    { x: 768, y: GROUND_Y - 60, seed: 97 }
+  ];
 
   function drawStoneObelisk(ctx, ox, base, h = 92, colBody = '#101f30', colShade = '#08111c', colRim = '#2b4a69') {
     const bw = 26;
@@ -1769,12 +1702,7 @@ window.PixelBackgrounds = (() => {
         w,
         camX,
         0.21,
-        [
-          { x: 148, y: GROUND_Y - 56, seed: 11 },
-          { x: 256, y: GROUND_Y - 58, seed: 23 },
-          { x: 560, y: GROUND_Y - 56, seed: 37 },
-          { x: 702, y: GROUND_Y - 58, seed: 53 }
-        ],
+        STAGE1_CRESSET_ANCHORS,
         t,
         'cresset',
         1,
@@ -1790,12 +1718,7 @@ window.PixelBackgrounds = (() => {
         w,
         camX,
         0.21,
-        [
-          { x: 162, y: GROUND_Y - 62, seed: 61 },
-          { x: 454, y: GROUND_Y - 60, seed: 79 },
-          { x: 598, y: GROUND_Y - 62, seed: 89 },
-          { x: 768, y: GROUND_Y - 60, seed: 97 }
-        ],
+        STAGE1_SOUL_ANCHORS,
         t,
         'bonesconce',
         1,
@@ -1836,6 +1759,119 @@ window.PixelBackgrounds = (() => {
     ctx.restore();
   }
 
+  /** Draw a single zone-aware midground gravestone onto the parallax canvas. */
+  function stampStage1Gravestone(ctx, w, pxCam, gx, seed, checkpointX, bossCutX) {
+    const sx = Math.round(gx - pxCam);
+    if (sx < -52 || sx > w + 52) return;
+
+    const worldApprox = gx / 0.58;
+    if (worldApprox >= bossCutX) return; // Leave Boss Mausoleum courtyard clean
+    const inPartB = worldApprox >= checkpointX;
+
+    const kind = seed % 4;
+    const sc = inPartB
+      ? 1.14 + ((seed * 7) % 28) / 100  // Part B: 1.14x–1.41x grander monuments
+      : 0.86 + ((seed * 7) % 24) / 100; // Part A: 0.86x–1.09x modest parish graves
+    const sink = (seed * 11) % 6;
+    const lean = ((((seed * 17) % 21) - 10) * (inPartB ? 0.75 : 1.15) * Math.PI) / 180;
+
+    ctx.save();
+    ctx.translate(sx, GROUND_Y + 5);
+    ctx.rotate(lean);
+    ctx.scale(sc, sc);
+    ctx.translate(0, sink);
+
+    if (!inPartB) {
+      if (kind === 0) {
+        // Part A Type 1: Small Rounded Parish Headstone
+        ctx.fillStyle = '#09111f';
+        ctx.fillRect(-7, -3, 14, 7);
+        ctx.fillRect(-5, -17, 10, 14);
+        ctx.fillRect(-3, -19, 6, 2);
+        ctx.fillStyle = '#17253d';
+        ctx.fillRect(-6, -2, 12, 6);
+        ctx.fillRect(-4, -16, 8, 14);
+        ctx.fillStyle = '#2b4266';
+        ctx.fillRect(-4, -16, 2, 12);
+      } else if (kind === 1) {
+        // Part A Type 2: Modest Timber Churchyard Cross
+        ctx.fillStyle = '#140c08';
+        ctx.fillRect(-2, -23, 4, 23);
+        ctx.fillRect(-7, -18, 14, 3);
+        ctx.fillStyle = '#2e1b12';
+        ctx.fillRect(-1, -22, 3, 22);
+        ctx.fillRect(-6, -17, 12, 2);
+      } else if (kind === 2) {
+        // Part A Type 3: Low Mossy Slate Marker
+        ctx.fillStyle = '#09111f';
+        ctx.fillRect(-6, -13, 12, 16);
+        ctx.fillStyle = '#152236';
+        ctx.fillRect(-5, -12, 10, 15);
+        ctx.fillStyle = '#047857';
+        ctx.fillRect(-2, -13, 5, 2);
+      } else {
+        // Part A Type 4: Small Gabled Stone Marker
+        ctx.fillStyle = '#09111f';
+        ctx.fillRect(-6, -16, 12, 19);
+        ctx.fillRect(-4, -19, 8, 3);
+        ctx.fillStyle = '#16243b';
+        ctx.fillRect(-5, -15, 10, 18);
+        ctx.fillRect(-3, -18, 6, 3);
+        ctx.fillStyle = '#294063';
+        ctx.fillRect(-5, -15, 2, 13);
+      }
+    } else if (kind === 0) {
+      // Part B Type 1: Tall Stepped Granite Obelisk
+      ctx.fillStyle = '#071019';
+      ctx.fillRect(-9, -6, 18, 10);
+      ctx.fillRect(-6, -12, 12, 6);
+      ctx.fillStyle = '#112233';
+      ctx.fillRect(-5, -34, 10, 22);
+      ctx.fillRect(-3, -40, 6, 6);
+      ctx.fillRect(-1, -43, 2, 3);
+      ctx.fillStyle = '#2b4d6e';
+      ctx.fillRect(-5, -34, 2, 22);
+    } else if (kind === 1) {
+      // Part B Type 2: Ornate Celtic Ring-Cross Monument
+      ctx.fillStyle = '#071019';
+      ctx.fillRect(-9, -5, 18, 9);
+      ctx.fillRect(-3, -33, 6, 28);
+      ctx.fillRect(-9, -26, 18, 5);
+      ctx.fillStyle = '#15293d';
+      ctx.fillRect(-8, -4, 16, 8);
+      ctx.fillRect(-2, -32, 4, 28);
+      ctx.fillRect(-8, -25, 16, 3);
+      ctx.strokeStyle = '#2f5273';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, -24, 6, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (kind === 2) {
+      // Part B Type 3: Raised Stone Family Box-Tomb
+      ctx.fillStyle = '#071019';
+      ctx.fillRect(-15, -14, 30, 18);
+      ctx.fillStyle = '#132436';
+      ctx.fillRect(-14, -13, 28, 17);
+      ctx.fillStyle = '#2a4a69';
+      ctx.fillRect(-16, -16, 32, 3);
+      ctx.fillStyle = '#0a1521';
+      ctx.fillRect(-10, -10, 8, 6);
+      ctx.fillRect(2, -10, 8, 6);
+    } else {
+      // Part B Type 4: Hooded Statue / Urn Pedestal Memorial
+      ctx.fillStyle = '#071019';
+      ctx.fillRect(-9, -16, 18, 20);
+      ctx.fillStyle = '#15283b';
+      ctx.fillRect(-8, -15, 16, 19);
+      ctx.fillRect(-5, -28, 10, 13);
+      ctx.fillRect(-3, -34, 6, 6);
+      ctx.fillStyle = '#31577a';
+      ctx.fillRect(-5, -28, 3, 12);
+      ctx.fillRect(-3, -34, 3, 3);
+    }
+    ctx.restore();
+  }
+
   /** Render zone-aware midground graves (0.58x): small parish graves in Part A, larger monuments in Part B. */
   function drawStage1Gravestones(ctx, w, camX, level) {
     const pxCam = camX * 0.58;
@@ -1845,126 +1881,14 @@ window.PixelBackgrounds = (() => {
     const checkpointX = (level && level.checkpointX) || 3680;
     const bossCutX = ((level && level.bossArenaX) || 7100) - 240;
 
-    const stampStone = (gx, seed) => {
-      const sx = Math.round(gx - pxCam);
-      if (sx < -52 || sx > w + 52) return;
-
-      const worldApprox = gx / 0.58;
-      if (worldApprox >= bossCutX) return; // Leave Boss Mausoleum courtyard clean
-      const inPartB = worldApprox >= checkpointX;
-
-      const kind = seed % 4;
-      const sc = inPartB
-        ? 1.14 + ((seed * 7) % 28) / 100  // Part B: 1.14x–1.41x grander monuments
-        : 0.86 + ((seed * 7) % 24) / 100; // Part A: 0.86x–1.09x modest parish graves
-      const sink = (seed * 11) % 6;
-      const lean = ((((seed * 17) % 21) - 10) * (inPartB ? 0.75 : 1.15) * Math.PI) / 180;
-
-      ctx.save();
-      ctx.translate(sx, GROUND_Y + 5);
-      ctx.rotate(lean);
-      ctx.scale(sc, sc);
-      ctx.translate(0, sink);
-
-      if (!inPartB) {
-        if (kind === 0) {
-          // Part A Type 1: Small Rounded Parish Headstone
-          ctx.fillStyle = '#09111f';
-          ctx.fillRect(-7, -3, 14, 7);
-          ctx.fillRect(-5, -17, 10, 14);
-          ctx.fillRect(-3, -19, 6, 2);
-          ctx.fillStyle = '#17253d';
-          ctx.fillRect(-6, -2, 12, 6);
-          ctx.fillRect(-4, -16, 8, 14);
-          ctx.fillStyle = '#2b4266';
-          ctx.fillRect(-4, -16, 2, 12);
-        } else if (kind === 1) {
-          // Part A Type 2: Modest Timber Churchyard Cross
-          ctx.fillStyle = '#140c08';
-          ctx.fillRect(-2, -23, 4, 23);
-          ctx.fillRect(-7, -18, 14, 3);
-          ctx.fillStyle = '#2e1b12';
-          ctx.fillRect(-1, -22, 3, 22);
-          ctx.fillRect(-6, -17, 12, 2);
-        } else if (kind === 2) {
-          // Part A Type 3: Low Mossy Slate Marker
-          ctx.fillStyle = '#09111f';
-          ctx.fillRect(-6, -13, 12, 16);
-          ctx.fillStyle = '#152236';
-          ctx.fillRect(-5, -12, 10, 15);
-          ctx.fillStyle = '#047857';
-          ctx.fillRect(-2, -13, 5, 2);
-        } else {
-          // Part A Type 4: Small Gabled Stone Marker
-          ctx.fillStyle = '#09111f';
-          ctx.fillRect(-6, -16, 12, 19);
-          ctx.fillRect(-4, -19, 8, 3);
-          ctx.fillStyle = '#16243b';
-          ctx.fillRect(-5, -15, 10, 18);
-          ctx.fillRect(-3, -18, 6, 3);
-          ctx.fillStyle = '#294063';
-          ctx.fillRect(-5, -15, 2, 13);
-        }
-      } else if (kind === 0) {
-        // Part B Type 1: Tall Stepped Granite Obelisk
-        ctx.fillStyle = '#071019';
-        ctx.fillRect(-9, -6, 18, 10);
-        ctx.fillRect(-6, -12, 12, 6);
-        ctx.fillStyle = '#112233';
-        ctx.fillRect(-5, -34, 10, 22);
-        ctx.fillRect(-3, -40, 6, 6);
-        ctx.fillRect(-1, -43, 2, 3);
-        ctx.fillStyle = '#2b4d6e';
-        ctx.fillRect(-5, -34, 2, 22);
-      } else if (kind === 1) {
-        // Part B Type 2: Ornate Celtic Ring-Cross Monument
-        ctx.fillStyle = '#071019';
-        ctx.fillRect(-9, -5, 18, 9);
-        ctx.fillRect(-3, -33, 6, 28);
-        ctx.fillRect(-9, -26, 18, 5);
-        ctx.fillStyle = '#15293d';
-        ctx.fillRect(-8, -4, 16, 8);
-        ctx.fillRect(-2, -32, 4, 28);
-        ctx.fillRect(-8, -25, 16, 3);
-        ctx.strokeStyle = '#2f5273';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(0, -24, 6, 0, Math.PI * 2);
-        ctx.stroke();
-      } else if (kind === 2) {
-        // Part B Type 3: Raised Stone Family Box-Tomb
-        ctx.fillStyle = '#071019';
-        ctx.fillRect(-15, -14, 30, 18);
-        ctx.fillStyle = '#132436';
-        ctx.fillRect(-14, -13, 28, 17);
-        ctx.fillStyle = '#2a4a69';
-        ctx.fillRect(-16, -16, 32, 3);
-        ctx.fillStyle = '#0a1521';
-        ctx.fillRect(-10, -10, 8, 6);
-        ctx.fillRect(2, -10, 8, 6);
-      } else {
-        // Part B Type 4: Hooded Statue / Urn Pedestal Memorial
-        ctx.fillStyle = '#071019';
-        ctx.fillRect(-9, -16, 18, 20);
-        ctx.fillStyle = '#15283b';
-        ctx.fillRect(-8, -15, 16, 19);
-        ctx.fillRect(-5, -28, 10, 13);
-        ctx.fillRect(-3, -34, 6, 6);
-        ctx.fillStyle = '#31577a';
-        ctx.fillRect(-5, -28, 3, 12);
-        ctx.fillRect(-3, -34, 3, 3);
-      }
-      ctx.restore();
-    };
-
     for (let idx = Math.max(0, idxStart); idx <= idxEnd; idx++) {
       const wx = idx * SPACING;
       const h = ((idx * 2654435761) >>> 0) % 1000;
       if (h % 100 < 12) continue;
       const gx = wx + ((h % 49) - 24);
-      stampStone(gx, h);
+      stampStage1Gravestone(ctx, w, pxCam, gx, h, checkpointX, bossCutX);
       if ((h % 7) === 0) {
-        stampStone(gx + 34 + (h % 14), h + 31);
+        stampStage1Gravestone(ctx, w, pxCam, gx + 34 + (h % 14), h + 31, checkpointX, bossCutX);
       }
     }
   }
@@ -1995,9 +1919,9 @@ window.PixelBackgrounds = (() => {
     }
     ctx.globalAlpha = 1;
 
+    ctx.fillStyle = zb > 0.5 ? 'rgba(45, 212, 191, 0.09)' : 'rgba(103, 232, 249, 0.08)';
     for (let i = 0; i < 5; i++) {
       const mx = mod(i * 220 - drift, w + 240) - 120;
-      ctx.fillStyle = zb > 0.5 ? 'rgba(45, 212, 191, 0.09)' : 'rgba(103, 232, 249, 0.08)';
       ctx.beginPath();
       ctx.ellipse(mx, GROUND_Y - 6, 125, 14, 0, 0, Math.PI * 2);
       ctx.fill();
@@ -3389,15 +3313,33 @@ window.PixelBackgrounds = (() => {
     const bridges = level.bridges || [];
     const maxLen = level.stageLength || 5200;
 
-    // 1. Sparse Ground Flora (~240px apart, skipping pits & bridge decks)
-    for (let wx = 195; wx < maxLen - 160; wx += 235) {
+    // 1. Sparse Ground Flora (~235px apart, culled to viewport before hashing/pit checks)
+    const minSlot = Math.max(0, Math.floor((camX - 42 - 195) / 235));
+    const wxStart = 195 + minSlot * 235;
+    const wxEnd = Math.min(maxLen - 160, camX + w + 42);
+    for (let wx = wxStart; wx < wxEnd; wx += 235) {
       const hash = ((wx * 2654435761) >>> 0) % 100;
       if (hash < 22) continue;
       const fx = wx + ((hash % 41) - 20);
       const sx = Math.round(fx - camX);
       if (sx < -20 || sx > w + 20) continue;
-      if (pits.some((pt) => fx >= pt.x - 16 && fx <= pt.x + pt.w + 16)) continue;
-      if (bridges.some((br) => fx >= br.x - 12 && fx <= br.x + br.w + 12)) continue;
+      let blocked = false;
+      for (let pi = 0; pi < pits.length; pi++) {
+        const pt = pits[pi];
+        if (fx >= pt.x - 16 && fx <= pt.x + pt.w + 16) {
+          blocked = true;
+          break;
+        }
+      }
+      if (blocked) continue;
+      for (let bi = 0; bi < bridges.length; bi++) {
+        const br = bridges[bi];
+        if (fx >= br.x - 12 && fx <= br.x + br.w + 12) {
+          blocked = true;
+          break;
+        }
+      }
+      if (blocked) continue;
       // Sparse creeping vines overhang the top stone lip every few tufts
       const kind = hash % 4;
       const overhangDir = kind === 3 || hash > 72 ? (hash % 2 === 0 ? 1 : -1) : 0;
@@ -3405,17 +3347,18 @@ window.PixelBackgrounds = (() => {
     }
 
     // 2. Sparse Platform Flora (on ~40% of elevated platforms, perched & overhanging near edges)
-    platforms.forEach((plat, idx) => {
-      if (idx % 3 !== 0 && idx % 5 !== 2) return;
+    for (let idx = 0; idx < platforms.length; idx++) {
+      if (idx % 3 !== 0 && idx % 5 !== 2) continue;
+      const plat = platforms[idx];
       const onRightEdge = idx % 2 === 1;
       const px = onRightEdge ? plat.x + plat.w - 14 : plat.x + 14;
       const sx = Math.round(px - camX);
-      if (sx < -24 || sx > w + 24) return;
+      if (sx < -24 || sx > w + 24) continue;
       const sy = Math.round(plat.y);
       // Alternate trailing bramble vine vs edge fern so platforms get delicate hanging silhouettes
       const kind = idx % 2 === 0 ? 3 : 0;
       drawFloraSprite(ctx, sx, sy + 1, kind, pal, onRightEdge ? 1 : -1);
-    });
+    }
   }
 
   /** Render stage-themed intact and broken chasm bridges from level.bridges. */
@@ -3663,13 +3606,16 @@ window.PixelBackgrounds = (() => {
             if (alpha <= 0.03) continue;
             const pw = Math.round((8 + cycle * 20) * src.size);
             const ph = Math.round((6 + cycle * 11) * src.size);
-            ctx.fillStyle = `rgba(24, 15, 14, ${alpha.toFixed(3)})`;
+            ctx.globalAlpha = alpha;
+            ctx.fillStyle = '#180f0e';
             ctx.fillRect(px - (pw >> 1), py - (ph >> 1), pw, ph);
-            ctx.fillStyle = `rgba(68, 48, 44, ${(alpha * 0.72).toFixed(3)})`;
+            ctx.globalAlpha = alpha * 0.72;
+            ctx.fillStyle = '#44302c';
             ctx.fillRect(px - (pw >> 2), py - (ph >> 2) - 1, Math.max(4, pw >> 1), Math.max(3, ph >> 1));
           }
         }
       }
+      ctx.globalAlpha = 1;
     }
 
     blitTiledLayer(ctx, L.near, camX * 0.21);

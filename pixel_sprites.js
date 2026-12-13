@@ -2414,17 +2414,16 @@ window.PixelSprites = (() => {
       const mask = getSpriteMask(img);
       const haloScale = scale * 1.1;
       const haloY = yBottom + (img.height * (haloScale - scale)) * 0.5;
-      ctx.save();
-      ctx.globalAlpha = Math.min(0.32, hitFlash * 2.8);
+      const prevAlpha = ctx.globalAlpha;
+      ctx.globalAlpha = prevAlpha * Math.min(0.32, hitFlash * 2.8);
       drawPixelSprite(ctx, mask, x, haloY, haloScale, flipX, true);
-      ctx.restore();
 
+      ctx.globalAlpha = prevAlpha;
       drawPixelSprite(ctx, img, x, yBottom, scale, flipX, true);
 
-      ctx.save();
-      ctx.globalAlpha = Math.min(0.42, hitFlash * 3.5);
+      ctx.globalAlpha = prevAlpha * Math.min(0.42, hitFlash * 3.5);
       drawPixelSprite(ctx, mask, x, yBottom, scale, flipX, true);
-      ctx.restore();
+      ctx.globalAlpha = prevAlpha;
       return;
     }
     drawPixelSprite(ctx, img, x, yBottom, scale, flipX, true);

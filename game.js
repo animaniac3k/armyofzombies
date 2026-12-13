@@ -1828,13 +1828,30 @@
       }
     }
 
+    countFriendlyProjectiles(wKey) {
+      let count = 0;
+      const prs = this.projectiles;
+      for (let i = 0; i < prs.length; i++) {
+        if (prs[i].friendly && prs[i].weapon === wKey) count++;
+      }
+      return count;
+    }
+
+    countActiveEnemies(flagKey) {
+      let count = 0;
+      const ens = this.enemies;
+      for (let i = 0; i < ens.length; i++) {
+        if (ens[i][flagKey] && ens[i].hp > 0) count++;
+      }
+      return count;
+    }
+
     firePlayerWeapon() {
       const p = this.player;
       const wKey = p.weapon;
       const wSpec = window.GAME_WEAPONS[wKey];
       if (!wSpec || p.fireCooldown > 0) return;
-      const activeOwn = this.projectiles.filter((pr) => pr.friendly && pr.weapon === wKey).length;
-      if (activeOwn >= wSpec.maxOnScreen) return;
+      if (this.countFriendlyProjectiles(wKey) >= wSpec.maxOnScreen) return;
 
       p.fireCooldown = p.armor === 'golden' ? wSpec.cooldown * 0.8 : wSpec.cooldown;
       const dmgMult = p.armor === 'golden' ? 1.5 : 1;
@@ -2042,12 +2059,13 @@
     }
 
     updateGroundHazards(dt) {
-      if (!this.groundHazards || !this.groundHazards.length) return;
+      const hzs = this.groundHazards;
+      if (!hzs || !hzs.length) return;
       const p = this.player;
       const hb = this.getPlayerHurtbox();
-      const next = [];
-      for (let i = 0; i < this.groundHazards.length; i++) {
-        const hz = this.groundHazards[i];
+      let write = 0;
+      for (let i = 0; i < hzs.length; i++) {
+        const hz = hzs[i];
         hz.timer -= dt;
         if (hz.timer > 0) {
           if (
@@ -2058,10 +2076,10 @@
           ) {
             this.hurtPlayer();
           }
-          next.push(hz);
+          hzs[write++] = hz;
         }
       }
-      this.groundHazards = next;
+      hzs.length = write;
     }
 
     updateSubBoss(dt, lvl) {
@@ -3465,7 +3483,7 @@
               en.lungeTimer = 0.45;
               en.vx = en.dir * Math.max(235, en.speed * 2.35);
             } else if (act === 'summon') {
-              const activeThralls = this.enemies.filter((o) => o.isSummoned && o.hp > 0).length + spawnedMinions.length;
+              const activeThralls = this.countActiveEnemies('isSummoned') + spawnedMinions.length;
               if (activeThralls < 2) {
                 let sx = Math.max(40, Math.min(lvl.bossArenaX - 60, en.x + en.dir * 48));
                 if (isOverOpenChasm(lvl, sx, -14)) sx = en.x;
@@ -3782,7 +3800,7 @@
     }
 
     spawnBossMinion(lvl, archIdx, x, y, hpOverride = 1) {
-      const activeMinions = this.enemies.filter((en) => en.isBossMinion && en.hp > 0).length;
+      const activeMinions = this.countActiveEnemies('isBossMinion');
       if (activeMinions >= 2 || !lvl.enemies || !lvl.enemies.length) return false;
       const arch = lvl.enemies[archIdx % lvl.enemies.length];
       const isAir = arch.behavior === 'swoop' || arch.behavior === 'homing_wisp' || arch.behavior === 'diagonal_ring';
@@ -3810,12 +3828,13 @@
     }
 
     updateBossHazards(dt, b, lvl) {
-      if (!b.hazards || !b.hazards.length) return;
+      const hzs = b.hazards;
+      if (!hzs || !hzs.length) return;
       const p = this.player;
       const hb = this.getPlayerHurtbox();
-      const next = [];
-      for (let i = 0; i < b.hazards.length; i++) {
-        const hz = b.hazards[i];
+      let write = 0;
+      for (let i = 0; i < hzs.length; i++) {
+        const hz = hzs[i];
         hz.timer -= dt;
         if (hz.kind === 'pillar_warn') {
           if (hz.timer <= 0) {
@@ -3826,7 +3845,7 @@
             const burstColor =
               hz.style === 'thorn' ? '#69f0ae' : hz.style === 'lightning' ? '#80d8ff' : '#00e676';
             this.spawnBurst(hz.x, GROUND_Y - 16, burstColor, 14);
-            next.push({
+            hzs[write++] = {
               kind: 'pillar_erupt',
               style: hz.style,
               x: hz.x,
@@ -3834,9 +3853,9 @@
               h: hz.h,
               timer: eruptDur,
               maxTimer: eruptDur
-            });
+            };
           } else {
-            next.push(hz);
+            hzs[write++] = hz;
           }
         } else if (hz.kind === 'pillar_erupt') {
           if (hz.timer > 0) {
@@ -3848,7 +3867,7 @@
             ) {
               this.hurtPlayer();
             }
-            next.push(hz);
+            hzs[write++] = hz;
           }
         } else if (hz.kind === 'fire_pool') {
           if (hz.timer > 0) {
@@ -3860,17 +3879,17 @@
             ) {
               this.hurtPlayer();
             }
-            next.push(hz);
+            hzs[write++] = hz;
           }
         }
       }
-      b.hazards = next;
+      hzs.length = write;
     }
 
     chooseBossAction(b, p, lvl) {
       const dist = Math.abs(p.x - b.x);
       const id = lvl.id;
-      const activeMinions = this.enemies.filter((en) => en.isBossMinion && en.hp > 0).length;
+      const activeMinions = this.countActiveEnemies('isBossMinion');
       let pool = [];
       if (id === 1) {
         pool = dist < 190
@@ -4580,20 +4599,42 @@
       const throwingSecond = p >= 0.70 && p <= 0.72;
       const isThrowing = !jumping && (throwingFirst || throwingSecond);
 
+      if (!this._titleMock) {
+        const z1Arch = lvl.enemies[0];
+        const z2Arch = lvl.enemies[1] || z1Arch;
+        const crowArch = lvl.enemies.find((e) => e.behavior === 'swoop') || lvl.enemies[lvl.enemies.length - 1];
+        this._titleMock = {
+          z1: { ...z1Arch, x: 0, y: GROUND_Y - z1Arch.height, dir: -1, frame: 0.1 },
+          z2: { ...z2Arch, x: 0, y: GROUND_Y - z2Arch.height, dir: -1, frame: 0.45 },
+          crow: crowArch ? { ...crowArch, x: 0, y: 148, dir: -1, frame: 0.25 } : null,
+          proj: { weapon: 'crucifix', x: 0, y: GROUND_Y - 28, vx: 240, vy: 0 },
+          hero: {
+            x: 0,
+            y: 0,
+            dir: 1,
+            vy: 0,
+            onGround: true,
+            doubleJumped: false,
+            hero: 'johnathan',
+            armor: 'iron',
+            weapon: 'crucifix',
+            fireCooldown: 0,
+            state: 'walk',
+            aim: 'right',
+            moving: true
+          }
+        };
+      }
+      const tm = this._titleMock;
+
       window.SpriteRenderer.drawParallaxBackground(ctx, W, H, camX, lvl, t, lvl.platforms, lvl.pits);
       ctx.save();
       ctx.translate(-camX, 0);
 
       // Encounter 1 & 2: zombies stay strictly on solid ground (left or right of the x=730..802 pit)
-      const z1Arch = lvl.enemies[0];
       if (p < 0.288) {
-        const z1X = 650 - p * 340;
-        window.SpriteRenderer.drawEnemy(
-          ctx,
-          { ...z1Arch, x: z1X, y: GROUND_Y - z1Arch.height, dir: -1, frame: 0.1 },
-          1,
-          t
-        );
+        tm.z1.x = 650 - p * 340;
+        window.SpriteRenderer.drawEnemy(ctx, tm.z1, 1, t);
       } else if (p < 0.34) {
         const sp = (p - 0.288) / 0.052;
         ctx.fillStyle = '#90e0ef';
@@ -4605,15 +4646,9 @@
         ctx.globalAlpha = 1;
       }
 
-      const z2Arch = lvl.enemies[1] || lvl.enemies[0];
       if (p >= 0.54 && p < 0.765) {
-        const z2X = 1120 - (p - 0.54) * cycle * 30;
-        window.SpriteRenderer.drawEnemy(
-          ctx,
-          { ...z2Arch, x: z2X, y: GROUND_Y - z2Arch.height, dir: -1, frame: 0.45 },
-          1,
-          t
-        );
+        tm.z2.x = 1120 - (p - 0.54) * cycle * 30;
+        window.SpriteRenderer.drawEnemy(ctx, tm.z2, 1, t);
       } else if (p >= 0.765 && p < 0.82) {
         const sp = (p - 0.765) / 0.055;
         ctx.fillStyle = '#90e0ef';
@@ -4626,56 +4661,36 @@
       }
 
       // Swooping night crow across the moonlit sky
-      const crowArch = lvl.enemies.find((e) => e.behavior === 'swoop') || lvl.enemies[lvl.enemies.length - 1];
-      if (crowArch) {
-        const crowX = camX + 840 - ((t * 78) % 980);
-        const crowY = 148 + Math.sin(t * 3.4) * 20;
-        window.SpriteRenderer.drawEnemy(
-          ctx,
-          { ...crowArch, x: crowX, y: crowY, dir: -1, frame: 0.25 },
-          1,
-          t
-        );
+      if (tm.crow) {
+        tm.crow.x = camX + 840 - ((t * 78) % 980);
+        tm.crow.y = 148 + Math.sin(t * 3.4) * 20;
+        window.SpriteRenderer.drawEnemy(ctx, tm.crow, 1, t);
       }
 
       // Spinning crucifix throws anchored to launch position so they cleanly intercept each zombie
       if (p >= 0.22 && p < 0.288) {
         const dtProj = (p - 0.22) * cycle;
         const launchX = 120 + 0.22 * 1040 + 16;
-        window.SpriteRenderer.drawProjectile(
-          ctx,
-          { weapon: 'crucifix', x: launchX + dtProj * 240, y: GROUND_Y - 28, vx: 240, vy: 0 },
-          t
-        );
+        tm.proj.x = launchX + dtProj * 240;
+        window.SpriteRenderer.drawProjectile(ctx, tm.proj, t);
       } else if (p >= 0.70 && p < 0.765) {
         const dtProj = (p - 0.70) * cycle;
         const launchX = 120 + 0.70 * 1040 + 16;
-        window.SpriteRenderer.drawProjectile(
-          ctx,
-          { weapon: 'crucifix', x: launchX + dtProj * 240, y: GROUND_Y - 28, vx: 240, vy: 0 },
-          t
-        );
+        tm.proj.x = launchX + dtProj * 240;
+        window.SpriteRenderer.drawProjectile(ctx, tm.proj, t);
       }
 
-      window.SpriteRenderer.drawJohnathan(
-        ctx,
-        {
-          x: heroX,
-          y: heroY,
-          dir: 1,
-          vy: heroVy,
-          onGround: !jumping,
-          doubleJumped,
-          hero: this.options.hero || 'johnathan',
-          armor: this.options.armor || 'iron',
-          weapon: 'crucifix',
-          fireCooldown: isThrowing ? 0.16 : 0,
-          state: doubleJumped ? 'doublejump' : jumping ? 'jump' : isThrowing ? 'attack' : 'walk',
-          aim: 'right',
-          moving: !jumping
-        },
-        t
-      );
+      tm.hero.x = heroX;
+      tm.hero.y = heroY;
+      tm.hero.vy = heroVy;
+      tm.hero.onGround = !jumping;
+      tm.hero.doubleJumped = doubleJumped;
+      tm.hero.hero = this.options.hero || 'johnathan';
+      tm.hero.armor = this.options.armor || 'iron';
+      tm.hero.fireCooldown = isThrowing ? 0.16 : 0;
+      tm.hero.state = doubleJumped ? 'doublejump' : jumping ? 'jump' : isThrowing ? 'attack' : 'walk';
+      tm.hero.moving = !jumping;
+      window.SpriteRenderer.drawJohnathan(ctx, tm.hero, t);
 
       ctx.restore();
       window.SpriteRenderer.drawForegroundWeather(ctx, W, H, camX, lvl, t);
@@ -5938,17 +5953,16 @@
         ctx.font = isSea
           ? 'italic 10px "IM Fell English", "Crimson Pro", Georgia, serif'
           : 'bold 9.5px "IM Fell English SC", "Cinzel", Georgia, serif';
-        const displayTxt = isSea ? txt : txt.split('').join(' ');
         ctx.fillStyle = '#020617';
-        ctx.fillText(displayTxt, gx + 1, gy + 1);
+        ctx.fillText(txt, gx + 1, gy + 1);
         ctx.fillStyle = col;
-        ctx.fillText(displayTxt, gx, gy);
+        ctx.fillText(txt, gx, gy);
       };
-      drawGeoLabel('NORTHUMBERLAND', 558, 304, 'rgba(203, 213, 225, 0.78)');
-      drawGeoLabel('CUMBRIA', 360, 354, 'rgba(203, 213, 225, 0.78)');
-      drawGeoLabel('BORDERS', 442, 248, 'rgba(203, 213, 225, 0.78)');
-      drawGeoLabel('FIFE', 524, 146, 'rgba(203, 213, 225, 0.78)');
-      drawGeoLabel('HIGHLANDS', 318, 104, 'rgba(203, 213, 225, 0.78)');
+      drawGeoLabel('N O R T H U M B E R L A N D', 558, 304, 'rgba(203, 213, 225, 0.78)');
+      drawGeoLabel('C U M B R I A', 360, 354, 'rgba(203, 213, 225, 0.78)');
+      drawGeoLabel('B O R D E R S', 442, 248, 'rgba(203, 213, 225, 0.78)');
+      drawGeoLabel('F I F E', 524, 146, 'rgba(203, 213, 225, 0.78)');
+      drawGeoLabel('H I G H L A N D S', 318, 104, 'rgba(203, 213, 225, 0.78)');
       drawGeoLabel('Solway Firth', 256, 326, 'rgba(125, 211, 252, 0.84)', true);
       drawGeoLabel('Firth of Forth', 642, 152, 'rgba(125, 211, 252, 0.84)', true);
       drawGeoLabel('North Sea', 706, 238, 'rgba(125, 211, 252, 0.84)', true);
@@ -6381,32 +6395,40 @@
       ctx.save();
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
-      const rawStory = this.adaptHeroText((focusLvl.story || '').trim());
-      const maskedStory = rawStory.replace(/\b(St|Mr|Mrs|Dr|Rev|Fr)\.\s/g, '$1.\u00A0');
-      const firstSentence = maskedStory.split('. ')[0].replace(/\u00A0/g, ' ').trim();
-      const loreLine = firstSentence.endsWith('.') ? firstSentence : `${firstSentence}.`;
       ctx.font = 'italic 14px "IM Fell English", "Crimson Pro", Georgia, serif';
-      const maxLoreW = W - 56;
-      if (ctx.measureText(loreLine).width <= maxLoreW) {
-        ctx.fillStyle = '#020617';
-        ctx.fillText(loreLine, 29, 419);
-        ctx.fillStyle = '#cbd5e1';
-        ctx.fillText(loreLine, 28, 418);
-      } else {
-        const words = loreLine.split(' ');
-        let line1 = '';
+      const loreKey = `${focusLvl.id}|${this.options.hero || 'johnathan'}`;
+      if (!this._mapLoreCache || this._mapLoreCache.key !== loreKey) {
+        const rawStory = this.adaptHeroText((focusLvl.story || '').trim());
+        const maskedStory = rawStory.replace(/\b(St|Mr|Mrs|Dr|Rev|Fr)\.\s/g, '$1.\u00A0');
+        const firstSentence = maskedStory.split('. ')[0].replace(/\u00A0/g, ' ').trim();
+        const loreLine = firstSentence.endsWith('.') ? firstSentence : `${firstSentence}.`;
+        const maxLoreW = W - 56;
+        let line1 = loreLine;
         let line2 = '';
-        for (const w of words) {
-          const cand = line1 ? `${line1} ${w}` : w;
-          if (!line2 && ctx.measureText(cand).width <= maxLoreW) line1 = cand;
-          else line2 = line2 ? `${line2} ${w}` : w;
+        if (ctx.measureText(loreLine).width > maxLoreW) {
+          const words = loreLine.split(' ');
+          line1 = '';
+          for (const w of words) {
+            const cand = line1 ? `${line1} ${w}` : w;
+            if (!line2 && ctx.measureText(cand).width <= maxLoreW) line1 = cand;
+            else line2 = line2 ? `${line2} ${w}` : w;
+          }
         }
+        this._mapLoreCache = { key: loreKey, line1, line2 };
+      }
+      const { line1, line2 } = this._mapLoreCache;
+      if (!line2) {
+        ctx.fillStyle = '#020617';
+        ctx.fillText(line1, 29, 419);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillText(line1, 28, 418);
+      } else {
         ctx.fillStyle = '#020617';
         ctx.fillText(line1, 29, 409);
-        if (line2) ctx.fillText(line2, 29, 427);
+        ctx.fillText(line2, 29, 427);
         ctx.fillStyle = '#cbd5e1';
         ctx.fillText(line1, 28, 408);
-        if (line2) ctx.fillText(line2, 28, 426);
+        ctx.fillText(line2, 28, 426);
       }
       ctx.restore();
     }
@@ -6541,17 +6563,19 @@
         ctx.restore();
       }
 
-      for (const ft of this.floatingTexts) {
-        if (ft.x < camX - 140 || ft.x > camX + W + 140) continue;
-        ctx.save();
-        ctx.globalAlpha = Math.max(0, Math.min(1, ft.life));
+      if (this.floatingTexts.length) {
         ctx.font = 'bold 12px "Crimson Pro", Georgia, serif';
         ctx.textAlign = 'center';
-        ctx.fillStyle = '#020617';
-        ctx.fillText(ft.text, ft.x + 1, ft.y + 1);
-        ctx.fillStyle = ft.color;
-        ctx.fillText(ft.text, ft.x, ft.y);
-        ctx.restore();
+        for (const ft of this.floatingTexts) {
+          if (ft.x < camX - 140 || ft.x > camX + W + 140) continue;
+          ctx.globalAlpha = Math.max(0, Math.min(1, ft.life));
+          ctx.fillStyle = '#020617';
+          ctx.fillText(ft.text, ft.x + 1, ft.y + 1);
+          ctx.fillStyle = ft.color;
+          ctx.fillText(ft.text, ft.x, ft.y);
+        }
+        ctx.globalAlpha = 1;
+        ctx.textAlign = 'left';
       }
 
       if (this.groundHazards && this.groundHazards.length && window.SpriteRenderer.drawBossHazards) {
@@ -6646,11 +6670,20 @@
 
         // Comically waving & leaning Johnathan centered on shoulder pivot
         const wavePose = Math.floor(this.elapsed * 7) % 2 === 0 ? 'jump' : 'throw';
-        window.SpriteRenderer.drawJohnathan(
-          ctx,
-          { ...this.player, x: 0, y: -26, state: wavePose, onGround: false },
-          this.elapsed
-        );
+        const p = this.player;
+        const origX = p.x;
+        const origY = p.y;
+        const origState = p.state;
+        const origOnGround = p.onGround;
+        p.x = 0;
+        p.y = -26;
+        p.state = wavePose;
+        p.onGround = false;
+        window.SpriteRenderer.drawJohnathan(ctx, p, this.elapsed);
+        p.x = origX;
+        p.y = origY;
+        p.state = origState;
+        p.onGround = origOnGround;
 
         // Floating Golden Halo above tilted head
         const haloBob = Math.sin(this.elapsed * 10) * 1.5;
